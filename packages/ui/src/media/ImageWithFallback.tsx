@@ -1,0 +1,214 @@
+import React, { useState, useEffect } from "react";
+import { View } from "react-native";
+import {
+  Image as ExpoImage,
+  type ImageProps as ExpoImageProps,
+  type ImageSource,
+  type ImageContentFit,
+} from "expo-image";
+import { cssInterop } from "nativewind";
+import { Utensils, User } from "lucide-react-native";
+import { cn } from "../tailwind";
+
+cssInterop(ExpoImage, { className: "style" });
+
+// Dedicated brand placeholder assets copied directly from Eatzy Web
+export const placeholderImages = {
+  vertical: require("../assets/placeholders/vertical_placeholder.jpg"),
+  horizontal: require("../assets/placeholders/horizontal_placeholder.jpg"),
+  backgroundPattern: require("../assets/placeholders/background_pattern.jpg"),
+  backgroundPatternLight: require("../assets/placeholders/background_pattern_light.jpg"),
+};
+
+// Pleasant warm/dark placeholder blurhash for Eatzy
+const DEFAULT_BLURHASH = "L6PZfSi_.AyE_3t7t7R**0o#DgR4";
+
+export type PlaceholderMode = "food" | "horizontal" | "vertical" | "avatar" | "icon";
+
+export type ImageWithFallbackProps = Omit<ExpoImageProps, "source"> & {
+  /**
+   * Source for the image. Can be:
+   * - A URL string: "https://..."
+   * - A local asset require: require('./image.png')
+   * - An expo-image ImageSource object: { uri: "https://..." }
+   */
+  source?: ImageSource | string | number | null;
+  /**
+   * Alias for `source` to match web / next/image syntax seamlessly.
+   */
+  src?: string | null;
+  /**
+   * Fallback source to load if the main image fails.
+   */
+  fallbackSource?: ImageSource | string | number;
+  /**
+   * Visual preset mode for placeholders when image is empty or loading failed.
+   * - "vertical": Uses Eatzy vertical_placeholder.jpg (aspect 3:4, opacity-40)
+   * - "horizontal": Uses Eatzy horizontal_placeholder.jpg (aspect 16:9, opacity-40)
+   * - "avatar": Circular user avatar with User icon.
+   * - "food": Square/rounded food dish placeholder with Utensils icon.
+   * - "icon": Compact icon placeholder.
+   * @default "food"
+   */
+  placeholderMode?: PlaceholderMode;
+  /**
+   * Custom Tailwind classes for the outer wrapper container.
+   */
+  containerClassName?: string;
+  /**
+   * Custom Blurhash string for smooth progressive loading.
+   */
+  blurhash?: string;
+};
+
+/**
+ * ImageWithFallback (EatzyImage)
+ *
+ * High-performance mobile image component powered by `expo-image`.
+ * Features:
+ * - Uses exact brand placeholder images (`vertical_placeholder.jpg`, `horizontal_placeholder.jpg`)
+ * - Native Memory & Disk caching (`cachePolicy="memory-disk"`)
+ * - Progressive Blurhash placeholder with cross-fade transition
+ * - Graceful multi-mode fallback (Food, Avatar, Horizontal, Vertical, Icon)
+ * - Dual API compatibility (accepts either `source` or `src`)
+ * - Full NativeWind v4 styling support via `className` and `containerClassName`
+ */
+export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
+  source,
+  src,
+  fallbackSource,
+  placeholderMode = "food",
+  className,
+  containerClassName,
+  blurhash = DEFAULT_BLURHASH,
+  contentFit = "cover",
+  cachePolicy = "memory-disk",
+  transition = 300,
+  style,
+  onError,
+  onLoad,
+  ...props
+}) => {
+  const [hasError, setHasError] = useState(false);
+
+  // Normalize source from either source or src prop
+  const rawSource = source ?? src;
+
+  // Reset error state when source changes
+  useEffect(() => {
+    setHasError(false);
+  }, [rawSource]);
+
+  // Validate source
+  const isValid = Boolean(
+    rawSource &&
+      (typeof rawSource === "number" ||
+        (typeof rawSource === "string" && rawSource.trim() !== "") ||
+        (typeof rawSource === "object" && Boolean((rawSource as any)?.uri)))
+  );
+
+  const normalizedSource: ImageSource | number | undefined = (() => {
+    if (!isValid || hasError) {
+      if (fallbackSource) {
+        if (typeof fallbackSource === "string") return { uri: fallbackSource };
+        return fallbackSource;
+      }
+      return undefined;
+    }
+    if (typeof rawSource === "string") {
+      return { uri: rawSource };
+    }
+    return rawSource as ImageSource | number;
+  })();
+
+  const renderPlaceholder = () => {
+    switch (placeholderMode) {
+      case "vertical":
+        return (
+          <View className="flex-1 w-full h-full items-center justify-center bg-zinc-900 aspect-[3/4] overflow-hidden">
+            <ExpoImage
+              source={placeholderImages.vertical}
+              contentFit="cover"
+              className="w-full h-full opacity-40 absolute inset-0"
+            />
+          </View>
+        );
+      case "horizontal":
+        return (
+          <View className="flex-1 w-full h-full items-center justify-center bg-zinc-900 aspect-[16/9] overflow-hidden">
+            <ExpoImage
+              source={placeholderImages.horizontal}
+              contentFit="cover"
+              className="w-full h-full opacity-40 absolute inset-0"
+            />
+          </View>
+        );
+      case "avatar":
+        return (
+          <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border rounded-full">
+            <User size={24} color="#8A94A6" />
+          </View>
+        );
+      case "icon":
+        return (
+          <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border p-2">
+            <Utensils size={16} color="#8A94A6" />
+          </View>
+        );
+      case "food":
+      default:
+        return (
+          <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border p-4">
+            <Utensils size={28} color="#8A94A6" />
+          </View>
+        );
+    }
+  };
+
+  // If there's no valid source and no fallback image source, display UI placeholder
+  if (!normalizedSource) {
+    return (
+      <View
+        className={cn(
+          "overflow-hidden bg-dark-card",
+          placeholderMode === "avatar" && "rounded-full",
+          containerClassName
+        )}
+      >
+        {renderPlaceholder()}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      className={cn(
+        "overflow-hidden relative bg-dark-card",
+        placeholderMode === "avatar" && "rounded-full",
+        containerClassName
+      )}
+    >
+      <ExpoImage
+        source={normalizedSource}
+        placeholder={{ blurhash }}
+        contentFit={contentFit}
+        cachePolicy={cachePolicy}
+        transition={transition}
+        className={cn("w-full h-full", className)}
+        style={style}
+        onError={(e) => {
+          setHasError(true);
+          onError?.(e);
+        }}
+        onLoad={(e) => {
+          setHasError(false);
+          onLoad?.(e);
+        }}
+        {...props}
+      />
+    </View>
+  );
+};
+
+export const EatzyImage = ImageWithFallback;
+export default ImageWithFallback;

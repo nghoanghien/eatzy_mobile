@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./react-native.json",
+  "compilerOptions": {
+    "moduleResolution": "Bundler",
+    "jsx": "react-native",
+    "skipLibCheck": true
+  }
+}

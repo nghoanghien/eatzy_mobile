@@ -1,0 +1,7 @@
+{
+  "extends": "../typescript-config/react-native.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

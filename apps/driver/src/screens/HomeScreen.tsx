@@ -25,6 +25,7 @@ import {
 } from "@repo/ui";
 import { useAuthStore } from "@repo/store";
 import { formatVND } from "@repo/lib";
+import { useScreenAwake, SCREEN_AWAKE_TAGS } from "@repo/hooks";
 
 const { width } = Dimensions.get("window");
 
@@ -35,6 +36,9 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   const { user, logout } = useAuthStore();
   const [isOnline, setIsOnline] = useState(true);
+
+  // Keep screen awake while online
+  useScreenAwake(isOnline, SCREEN_AWAKE_TAGS.DRIVER_ONLINE);
   const [activeOrder, setActiveOrder] = useState<any | null>(null);
   const [orderOffer, setOrderOffer] = useState<any | null>(null);
   const [countdown, setCountdown] = useState(15);

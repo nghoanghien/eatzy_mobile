@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { cn } from "../tailwind";
+import { haptic } from "../utils/haptics";
 
 export interface NavTabItem {
   id: string;
@@ -31,7 +32,12 @@ export const LiquidGlassNavigation: React.FC<LiquidGlassNavigationProps> = ({
             <TouchableOpacity
               key={tab.id}
               activeOpacity={0.8}
-              onPress={() => onTabChange(tab.id)}
+              onPress={() => {
+                if (tab.id !== activeTab) {
+                  haptic.selection();
+                }
+                onTabChange(tab.id);
+              }}
               className={cn(
                 "flex-row items-center gap-1.5 px-4 py-2 rounded-full",
                 isActive && "bg-lime-500"

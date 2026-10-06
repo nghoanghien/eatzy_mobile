@@ -183,10 +183,10 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 
 | STT | Từ khóa Kế hoạch | Hiện trạng `eatzy_mobile` | Trạng thái | Đánh giá chi tiết |
 | :---: | :--- | :--- | :---: | :--- |
-| 28 | **@rnmapbox/maps** | Cần thư viện native | **CHƯA CÓ** | App driver đang dùng `DriverMapSimulation.tsx` vẽ mô phỏng tĩnh. |
-| 29 | **expo-location** | Cần thư viện vị trí | **CHƯA CÓ** | `useUserLocation.ts` đang dùng tọa độ cứng mặc định TP.HCM. |
+| 28 | **@rnmapbox/maps** | `@rnmapbox/maps: 10.2.10` | **ĐÃ CÓ** | Đã cài bản 10.2.10, cấu hình config plugin `RNMapboxMapsDownloadToken` cho `customer` và `driver`, bộ component bản đồ dùng chung `@repo/ui/src/map` (`EatzyMapView`, `RestaurantMarker`, `CustomerMarker`, `DriverMarker` nội suy mượt, `UserMarker`, `RouteLine`, `MapFallback` cho Expo Go/mock mode), dịch vụ Directions API `@repo/api/directions` + hook TanStack Query `@repo/hooks/useDirectionsRoute` (làm tròn 4 số thập phân, hành lang 50m tránh gọi trùng). Thay thế `DriverMapSimulation` bằng `DriverMap` thật trên app driver. |
+| 29 | **expo-location** | Cần thư viện vị trí | **ĐÃ CÓ** | Đã cài `~18.0.10`, cấu hình plugin cho 3 app, viết lại `useUserLocation` lấy GPS thật kèm cơ chế chống gọi trùng & fallback. |
 | 30 | **Background Location** | `expo-task-manager` | **CHƯA CÓ** | Chưa cấu hình service chạy ngầm cho tài xế. |
-| 31 | **expo-keep-awake** | Node modules | **ĐÃ CÓ** | Có sẵn qua dependencies của Expo. |
+| 31 | **expo-keep-awake** | Cần giữ màn hình sáng | **ĐÃ CÓ** | Đã khai báo trực tiếp `~14.0.3` trong `@repo/hooks`, `driver`, `restaurant`; hook `useScreenAwake` với tag độc lập và toggle tiết kiệm pin trong cài đặt. |
 
 ---
 
@@ -194,10 +194,10 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 
 | STT | Từ khóa Kế hoạch | Hiện trạng `eatzy_mobile` | Trạng thái | Đánh giá chi tiết |
 | :---: | :--- | :--- | :---: | :--- |
-| 32 | **expo-secure-store** | Lưu Refresh Token Keystore/Keychain | **CHƯA CÀI** | `http.ts` đã có interface `RefreshTokenHandler` nhưng chưa cài gói native. |
+| 32 | **expo-secure-store** | `expo-secure-store: ~14.0.1` | **ĐÃ CÓ** | Đã cài đặt, cấu hình `keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK` trong `@repo/store/src/secureStorage.ts`, nối vào `setRefreshTokenHandler` của `@repo/api` và `useAuthStore`. |
 | 33 | **expo-local-authentication** | Sinh trắc học rút tiền (FaceID/Vân tay) | **CHƯA CÓ** | Chưa cài đặt gói này. |
-| 34 | **expo-haptics** | Rung phản hồi thao tác quẹt SwipeToConfirm | **CHƯA CÓ** | Chưa cài đặt gói này. |
-| 35 | **expo-audio / expo-av** | Chuông báo đơn hàng mới / offer tài xế | **CHƯA CÓ** | Chưa cài đặt gói này. |
+| 34 | **expo-haptics** | Rung phản hồi thao tác quẹt SwipeToConfirm, điểm chạm chính | **ĐÃ CÓ** | Đã cài `expo-haptics: ~14.0.1` cho `@repo/ui` và 3 app (`customer`, `driver`, `restaurant`). Xây dựng lớp tiện ích dùng chung `@repo/ui/src/utils/haptics.ts` với API ngữ nghĩa (`selection`, `light`, `medium`, `heavy`, `success`, `warning`, `error`), cơ chế chống spam rung (throttle 60ms), áp dụng mẫu Dependency Injection (`configureHaptics`) tách rời hoàn toàn `@repo/ui` khỏi `@repo/store`, tiêm getter cài đặt người dùng từ MMKV (`useAppSettingsStore.hapticsEnabled`) tại `_layout.tsx` của từng app, hook `useHapticsSetting()`. Tích hợp vào `SwipeToConfirm` (vượt ngưỡng 85% & hoàn tất quẹt), `Button` (prop `haptic`), tab navigation, bật/tắt online tài xế, nhận/từ chối offer, nhận đơn/xong món quán ăn kèm switch bật/tắt trong màn cài đặt. |
+| 35 | **expo-audio / expo-av** | Chuông báo đơn hàng mới / offer tài xế | **ĐÃ CÓ** | Đã cài đặt `expo-audio: ~0.3.5` (thay thế hoàn toàn `expo-av` lỗi thời) cho `@repo/lib` và 3 app (`restaurant`, `driver`, `customer`). Xây dựng engine âm thanh độc lập `@repo/lib/audio` (`AlertSound`) với API `play`, `startLoop`, `stopLoop`, `stopAll`, `preload`, trần thời lượng an toàn (60s cho KDS, 15s cho Offer tài xế trong `@repo/config`), cấu hình audio mode phát xuyên chế độ im lặng iPhone (`playsInSilentMode: true`) và hạ nhỏ nhạc nền Android (`shouldDuckAndroid: true`). Quản lý vòng đời `AppState` (tạm dừng khi app xuống nền, khôi phục khi lên foreground). Tách rời store qua Dependency Injection (`configureAlertSound`). Hook khử trùng `@repo/hooks` (`useNewOrderAlert`, `useOfferAlert`, `useMessageSound`, `useSoundSetting`) không báo động giả khi mở app/tải danh sách lần đầu, dừng ngay khi xác nhận đơn. Tích hợp cài đặt âm lượng và bật/tắt âm báo lưu MMKV `eatzy-app-settings`. Tài liệu chi tiết `docs/AUDIO_ASSETS.md` và cơ chế fallback an toàn trong dev. |
 | 36 | **expo-notifications** | Push notifications native (FCM/APNs) | **CHƯA CÓ** | Chưa cài đặt gói này. |
 | 37 | **expo-image-picker / manipulator** | Chụp/chọn và nén ảnh giấy tờ tài xế | **CHƯA CÓ** | Chưa cài đặt gói này. |
 | 38 | **expo-file-system / expo-sharing** | Xuất báo cáo Excel/CSV và chia sẻ | **MỚI CÓ 1/2** | `expo-file-system` đã có sẵn, nhưng `expo-sharing` chưa cài. |
@@ -209,7 +209,7 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 
 | STT | Từ khóa Kế hoạch | Hiện trạng `eatzy_mobile` | Trạng thái | Đánh giá chi tiết |
 | :---: | :--- | :--- | :---: | :--- |
-| 40 | **@shopify/flash-list** | Danh sách dài hiệu năng cao | **CHƯA CÓ** | Các màn hình đang dùng tạm `ScrollView` / `FlatList` thường. |
+| 40 | **@shopify/flash-list** | Danh sách dài hiệu năng cao | **ĐÃ CÓ** | Đã cài đặt `@shopify/flash-list: 1.7.3` (bản tương thích chính thức của Expo SDK 52) cho `@repo/ui` và cả 4 ứng dụng (`customer`, `driver`, `restaurant`, `super-admin`). Xây dựng bộ wrapper danh sách cao cấp tại `@repo/ui/src/lists`: component `<List />` (bắt buộc `keyExtractor`, tích hợp empty state tùy biến, placeholder Shimmer loading, tự động padding safe area), component `<InfiniteList />` (kết nối trực tiếp TanStack Query `useInfiniteQuery`, bảo vệ debounce chống gọi trùng `onEndReached`, footer loading & nút thử lại khi lỗi mạng, pull-to-refresh độc lập với state `isRefreshingByUser`), hook `useFlatPages` (làm phẳng và khử trùng dữ liệu theo ID), và bộ tiện ích `flattenSections` / `useFlattenSections` (hỗ trợ danh sách có nhóm/tiêu đề dính sticky headers và `getItemType`). Di chuyển triệt để màn hình KDS nhà hàng (`OrderCard` bọc `React.memo`), thanh trượt ngang `RestaurantSlider`, và màn hình Home khách hàng (loại bỏ lỗi lồng ScrollView cùng chiều bằng cách cấu trúc header vào `ListHeaderComponent`). |
 | 41 | **@gorhom/bottom-sheet** | Kéo vuốt chọn món, voucher, địa chỉ | **CHƯA CÓ** | Các modal hiện đang dùng native `<Modal>`. |
 | 42 | **sonner-native** | Toast thông báo đẹp chuẩn native | **CHƯA CÓ** | Đang dùng NotificationProvider tự code đơn giản. |
 | 43 | **Biểu đồ (victory-native / gifted-charts)** | Biểu đồ doanh thu nhà hàng | **CHƯA CÓ** | Chưa cài thư viện vẽ biểu đồ. |

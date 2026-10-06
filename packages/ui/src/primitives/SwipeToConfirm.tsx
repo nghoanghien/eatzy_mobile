@@ -1,6 +1,10 @@
 import React, { useRef, useState } from "react";
 import { View, Text, Animated, PanResponder, LayoutChangeEvent } from "react-native";
 import { cn } from "../tailwind";
+import { haptic } from "../utils/haptics";
+import { calculateThresholdCrossing } from "../utils/swipeUtils";
+
+export { calculateThresholdCrossing };
 
 export interface SwipeToConfirmProps {
   onComplete?: () => void;
@@ -22,7 +26,9 @@ export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
   const [containerWidth, setContainerWidth] = useState(280);
   const knobWidth = 48;
   const maxDrag = Math.max(0, containerWidth - knobWidth - 8);
+  const threshold = maxDrag * 0.85;
   const pan = useRef(new Animated.Value(0)).current;
+  const hasCrossedThresholdRef = useRef(false);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -31,10 +37,24 @@ export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
         if (disabled || isLoading) return;
         const newX = Math.max(0, Math.min(gestureState.dx, maxDrag));
         pan.setValue(newX);
+
+        // Haptic: Light vibration ONCE upon crossing the 85% confirmation threshold
+        const { shouldTrigger, nowCrossed } = calculateThresholdCrossing(
+          gestureState.dx,
+          threshold,
+          hasCrossedThresholdRef.current
+        );
+        hasCrossedThresholdRef.current = nowCrossed;
+        if (shouldTrigger) {
+          haptic.light();
+        }
       },
       onPanResponderRelease: (_, gestureState) => {
         if (disabled || isLoading) return;
-        if (gestureState.dx >= maxDrag * 0.85) {
+        if (gestureState.dx >= threshold) {
+          hasCrossedThresholdRef.current = false;
+          // Haptic: Success vibration upon completing swipe action
+          haptic.success();
           Animated.timing(pan, {
             toValue: maxDrag,
             duration: 150,
@@ -49,6 +69,11 @@ export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
             }, 800);
           });
         } else {
+          // Haptic: Light reset vibration if user crossed threshold then retreated
+          if (hasCrossedThresholdRef.current) {
+            haptic.light();
+          }
+          hasCrossedThresholdRef.current = false;
           Animated.spring(pan, {
             toValue: 0,
             useNativeDriver: false,

@@ -14,7 +14,8 @@ export interface UseInfiniteScrollResult {
 }
 
 /**
- * Mobile-friendly infinite scroll hook for React Native FlatList / ScrollView.
+ * Legacy mobile-friendly infinite scroll hook for React Native FlatList / ScrollView.
+ * @deprecated Prefer using `<InfiniteList />` or `useFlatPages()` from `@repo/ui` which are powered by FlashList.
  */
 export function useInfiniteScroll({
   hasMore,

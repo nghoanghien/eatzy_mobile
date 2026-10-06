@@ -59,6 +59,81 @@ export const getRefreshToken = () => refreshTokenHandler.get();
 export const setRefreshToken = (token: string) => refreshTokenHandler.set(token);
 export const clearRefreshToken = () => refreshTokenHandler.clear();
 
+/**
+ * Single-flight token refresh function, shared across foreground and background tasks.
+ * Reads refresh token from SecureStore handler, exchanges for new access/refresh tokens.
+ */
+export const refreshAuthSession = async (): Promise<string | null> => {
+  if (isRefreshing) {
+    return new Promise((resolve) => {
+      subscribeTokenRefresh((token) => resolve(token));
+    });
+  }
+
+  const currentRt = await refreshTokenHandler.get();
+  if (!currentRt) {
+    return null;
+  }
+
+  isRefreshing = true;
+
+  try {
+    const refreshResponse = await axios.post(
+      `${API_BASE_URL}/api/v1/auth/refresh`,
+      { refreshToken: currentRt },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "X-Client-Platform": "mobile",
+          Authorization: `Bearer ${currentRt}`,
+        },
+      }
+    );
+
+    const resData: any = refreshResponse?.data;
+    const newAccessToken =
+      resData?.access_token ||
+      resData?.data?.access_token ||
+      resData?.data?.user?.token;
+    const newRefreshToken =
+      resData?.refresh_token ||
+      resData?.data?.refresh_token;
+
+    if (newAccessToken) {
+      setAccessToken(newAccessToken);
+      if (newRefreshToken) {
+        await refreshTokenHandler.set(newRefreshToken);
+      }
+      isRefreshing = false;
+      onRefreshed(newAccessToken);
+      return newAccessToken;
+    } else {
+      isRefreshing = false;
+      setAccessToken(null);
+      await refreshTokenHandler.clear();
+      refreshSubscribers = [];
+      return null;
+    }
+  } catch (refreshError) {
+    isRefreshing = false;
+    setAccessToken(null);
+    await refreshTokenHandler.clear();
+    refreshSubscribers = [];
+    throw refreshError;
+  }
+};
+
+/**
+ * Ensures an active access token is present in memory.
+ * If accessToken is missing (e.g. app awakened in background), attempts refresh via SecureStore.
+ */
+export const ensureValidToken = async (): Promise<string | null> => {
+  if (accessToken) {
+    return accessToken;
+  }
+  return refreshAuthSession();
+};
+
 // ======= Base URL & Axios Instance =======
 const API_BASE_URL =
   (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL) ||
@@ -141,62 +216,19 @@ http.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          subscribeTokenRefresh((token) => {
-            if (originalRequest.headers) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
-            }
-            resolve(http(originalRequest));
-          });
-        });
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        const currentRt = await refreshTokenHandler.get();
-        // In mobile, pass refresh token in payload and headers
-        const refreshResponse = await axios.post(
-          `${API_BASE_URL}/api/v1/auth/refresh`,
-          { refreshToken: currentRt },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              "X-Client-Platform": "mobile",
-              ...(currentRt ? { Authorization: `Bearer ${currentRt}` } : {}),
-            },
-          }
-        );
-
-        const resData: any = refreshResponse?.data;
-        const newAccessToken = resData?.access_token || resData?.data?.access_token;
-        const newRefreshToken = resData?.refresh_token || resData?.data?.refresh_token;
-
+        const newAccessToken = await refreshAuthSession();
         if (newAccessToken) {
-          setAccessToken(newAccessToken);
-          if (newRefreshToken) {
-            await refreshTokenHandler.set(newRefreshToken);
-          }
-          isRefreshing = false;
-          onRefreshed(newAccessToken);
-
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           }
           return http(originalRequest);
         } else {
-          isRefreshing = false;
-          setAccessToken(null);
-          await refreshTokenHandler.clear();
           return Promise.reject(error);
         }
       } catch (refreshError) {
-        isRefreshing = false;
-        setAccessToken(null);
-        await refreshTokenHandler.clear();
-        refreshSubscribers = [];
         return Promise.reject(refreshError);
       }
     }

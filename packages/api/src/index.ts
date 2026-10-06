@@ -1,11 +1,28 @@
 // Main API exports
-export { http, getAccessToken, setAccessToken, isMockModeEnabled, setMockMode } from "./http";
+export {
+  http,
+  getAccessToken,
+  setAccessToken,
+  refreshAuthSession,
+  ensureValidToken,
+  getRefreshToken,
+  setRefreshToken,
+  clearRefreshToken,
+  setRefreshTokenHandler,
+  isMockModeEnabled,
+  setMockMode,
+} from "./http";
 export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";
 export { favoriteApi } from "./favorite";
-export { driverApi } from "./driver";
+export {
+  driverApi,
+  type DriverLocationPoint,
+  type DriverBatchLocationPayload,
+  type DriverBatchLocationResponse,
+} from "./driver";
 export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";
 export { fileApi } from "./file";
@@ -43,3 +60,4 @@ export { walletApi } from "./wallet";
 export * from "./wallet/mappers/wallet.mapper";
 
 export { chatApi } from "./chat";
+export * from "./directions";

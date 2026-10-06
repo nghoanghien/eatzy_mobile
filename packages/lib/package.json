@@ -6,7 +6,7 @@
   "types": "./src/index.ts",
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "tsx --test src/query/__tests__/*.test.ts"
+    "test": "tsx --test src/**/__tests__/*.test.ts"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -14,7 +14,8 @@
     "./query/onlineManager": "./src/query/onlineManager.ts",
     "./query/queryPersister": "./src/query/queryPersister.ts",
     "./form": "./src/form/index.ts",
-    "./zod": "./src/zod.ts"
+    "./zod": "./src/zod.ts",
+    "./audio": "./src/audio/index.ts"
   },
   "peerDependencies": {
     "react": "*",
@@ -23,10 +24,12 @@
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
     "@react-native-community/netinfo": "11.4.1",
+    "@repo/config": "workspace:*",
     "@repo/store": "workspace:*",
     "@tanstack/query-sync-storage-persister": "5.104.5",
     "@tanstack/react-query": "5.104.5",
     "@tanstack/react-query-persist-client": "5.104.5",
+    "expo-audio": "~0.3.5",
     "react-hook-form": "^7.53.0",
     "zod": "^3.23.8"
   },

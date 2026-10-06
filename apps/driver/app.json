@@ -3,7 +3,26 @@
     "name": "Eatzy Driver",
     "slug": "eatzy-driver",
     "scheme": "eatzy-driver",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cho phép Eatzy Driver truy cập vị trí của bạn khi mở app để tìm đơn và điều hướng đến quán ăn.",
+          "locationAlwaysAndWhenInUsePermission": "Cho phép Eatzy Driver chia sẻ vị trí thời gian thực cho khách khi bạn đang giao đơn, ngay cả khi tắt màn hình hoặc chuyển sang ứng dụng bản đồ khác.",
+          "locationAlwaysPermission": "Cho phép Eatzy Driver thu thập vị trí chạy nền liên tục để khách hàng theo dõi đơn giao và hệ thống gán đơn phù hợp nhất.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsDownloadToken": ""
+        }
+      ]
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -14,13 +33,24 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.eatzy.driver"
+      "bundleIdentifier": "com.eatzy.driver",
+      "infoPlist": {
+        "UIBackgroundModes": ["location"]
+      }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#84CC16"
       },
-      "package": "com.eatzy.driver"
+      "package": "com.eatzy.driver",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     }
   }
 }

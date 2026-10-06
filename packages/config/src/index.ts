@@ -144,3 +144,60 @@ export const APP_METADATA = {
     role: APP_ROLES.SUPER_ADMIN,
   },
 } as const;
+
+/**
+ * Background Location Service & Battery Balancing Configurations
+ */
+export const DRIVER_LOCATION_CONFIG = {
+  TASK_NAME: "EATZY_DRIVER_BACKGROUND_LOCATION_TASK",
+  STORAGE_ID: "eatzy-driver-location-queue",
+  MAX_QUEUE_SIZE: 50, // Circular buffer max limit
+  MAX_POINT_AGE_MS: 30 * 60 * 1000, // Discard points older than 30 minutes
+  ACCURACY_THRESHOLD_METERS: 65, // Discard points with accuracy > 65m (bad GPS)
+
+  MODES: {
+    online_idle: {
+      accuracy: 3, // LocationAccuracy.Balanced
+      timeInterval: 15000, // 15 seconds
+      distanceInterval: 25, // 25 meters
+      deferredUpdatesInterval: 15000,
+      deferredUpdatesDistance: 25,
+      notificationTitle: "Eatzy Driver đang sẵn sàng",
+      notificationBody: "Đang duy trì định vị nền để tìm chuyến xe gần bạn",
+    },
+    on_delivery: {
+      accuracy: 4, // LocationAccuracy.High
+      timeInterval: 5000, // 5 seconds
+      distanceInterval: 10, // 10 meters
+      deferredUpdatesInterval: 5000,
+      deferredUpdatesDistance: 10,
+      notificationTitle: "Eatzy Driver đang giao đơn",
+      notificationBody: "Đang chia sẻ lộ trình thời gian thực cho khách hàng",
+    },
+  },
+} as const;
+
+export type DriverLocationMode = keyof typeof DRIVER_LOCATION_CONFIG.MODES;
+
+/**
+ * In-App Sound Alerts & Audio Mode Configuration
+ */
+export const AUDIO_CONFIG = {
+  // Max duration ceiling for repeating alert loops (e.g. restaurant new order)
+  // Default: 60,000ms (1 minute). Reason: Prevents indefinite ringing if kitchen staff steps away or tablet is unattended, saving battery and avoiding noise pollution.
+  MAX_LOOP_DURATION_MS: 60000,
+
+  // Driver offer countdown ceiling: 15,000ms (15 seconds)
+  // Reason: Matches backend offer expiration countdown.
+  DRIVER_OFFER_MAX_DURATION_MS: 15000,
+
+  // Audio mode defaults for expo-audio setAudioModeAsync
+  AUDIO_MODE: {
+    // Mission-critical: Ring even when iPhone hardware ringer switch is set to silent/mute
+    playsInSilentMode: true,
+    // Lower other background audio (Spotify, etc.) when alert sounds rather than pausing it permanently
+    shouldDuckAndroid: true,
+    // Foreground-only: Release audio session when backgrounded; push notifications handle background alerts
+    staysActiveInBackground: false,
+  },
+} as const;

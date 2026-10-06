@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, Modal } from "react-native";
-import { Button } from "@repo/ui";
+import { Button, haptic } from "@repo/ui";
 import { DriverOrderOffer } from "../hooks/useDriverOrders";
 
 export const OfferAlertModal: React.FC<{
@@ -11,6 +11,16 @@ export const OfferAlertModal: React.FC<{
   formatVnd: (val: number) => string;
 }> = ({ offer, countdown, onAccept, onReject, formatVnd }) => {
   if (!offer) return null;
+
+  const handleAccept = () => {
+    haptic.success();
+    onAccept();
+  };
+
+  const handleReject = () => {
+    haptic.light();
+    onReject();
+  };
 
   return (
     <Modal transparent animationType="slide" visible={Boolean(offer)}>
@@ -54,10 +64,10 @@ export const OfferAlertModal: React.FC<{
           </View>
 
           <View className="flex-row gap-3 mt-1">
-            <Button variant="outline" size="lg" onPress={onReject} className="flex-1">
+            <Button variant="outline" size="lg" onPress={handleReject} className="flex-1">
               Bỏ qua
             </Button>
-            <Button variant="primary" size="lg" onPress={onAccept} className="flex-1">
+            <Button variant="primary" size="lg" onPress={handleAccept} className="flex-1">
               Nhận cuốc
             </Button>
           </View>

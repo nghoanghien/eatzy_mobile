@@ -5,10 +5,12 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test": "tsx --test src/**/__tests__/*.test.ts"
   },
   "exports": {
     ".": "./src/index.ts",
+    "./map": "./src/map/index.ts",
     "./icons": "./src/icons/index.ts",
     "./tokens": "./src/tokens/index.ts",
     "./auth": "./src/auth/index.ts",
@@ -20,14 +22,20 @@
     "./providers": "./src/providers/index.ts",
     "./motion": "./src/motion.ts",
     "./primitives": "./src/primitives/index.ts",
-    "./media": "./src/media/index.ts"
+    "./media": "./src/media/index.ts",
+    "./utils": "./src/utils/index.ts",
+    "./lists": "./src/lists/index.ts"
   },
   "dependencies": {
+    "@repo/config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/hooks": "workspace:*",
     "@repo/lib": "workspace:*",
     "@repo/types": "workspace:*",
+    "@rnmapbox/maps": "10.2.10",
+    "@shopify/flash-list": "1.7.3",
     "expo-blur": "^58.0.5",
+    "expo-haptics": "~14.0.1",
     "expo-image": "^58.0.17",
     "lucide-react-native": "^1.62.0",
     "moti": "^0.30.0",
@@ -35,6 +43,8 @@
     "tailwindcss": "^3.4.19"
   },
   "peerDependencies": {
+    "@rnmapbox/maps": "*",
+    "@shopify/flash-list": "*",
     "react": "*",
     "react-native": "*",
     "react-native-safe-area-context": "*",

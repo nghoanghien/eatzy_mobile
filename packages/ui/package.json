@@ -26,9 +26,12 @@
     "./utils": "./src/utils/index.ts",
     "./lists": "./src/lists/index.ts",
     "./keyboard": "./src/keyboard/index.ts",
-    "./chat": "./src/chat/index.ts"
+    "./chat": "./src/chat/index.ts",
+    "./sheets": "./src/sheets/index.ts",
+    "./dialog": "./src/dialog/index.ts"
   },
   "dependencies": {
+    "@gorhom/bottom-sheet": "5.2.14",
     "@repo/config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/hooks": "workspace:*",
@@ -42,7 +45,9 @@
     "lucide-react-native": "^1.62.0",
     "moti": "^0.30.0",
     "nativewind": "^4.2.7",
+    "react-native-gesture-handler": "3.4.0",
     "react-native-keyboard-controller": "1.22.9",
+    "react-native-reanimated": "4.7.1",
     "tailwindcss": "^3.4.19"
   },
   "peerDependencies": {

@@ -34,6 +34,8 @@ configureAlertSound({
 // Register AppState listener to silence loops when app enters background
 registerAudioAppStateListener();
 
+import { KeyboardProvider } from "react-native-keyboard-controller";
+
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
 
@@ -43,25 +45,27 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryProvider>
-        <ThemeProvider defaultTheme="dark">
-          <NotificationProvider>
-            <LoadingProvider>
-              <SwipeConfirmationProvider>
-                <StatusBar style="light" />
-                <OfflineBanner />
-                <GlassTarget>
-                  <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
-                    <Stack.Screen name="index" />
-                    <Stack.Screen name="(public)" />
-                    <Stack.Screen name="(protected)" />
-                  </Stack>
-                </GlassTarget>
-              </SwipeConfirmationProvider>
-            </LoadingProvider>
-          </NotificationProvider>
-        </ThemeProvider>
-      </QueryProvider>
+      <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+        <QueryProvider>
+          <ThemeProvider defaultTheme="dark">
+            <NotificationProvider>
+              <LoadingProvider>
+                <SwipeConfirmationProvider>
+                  <StatusBar style="light" />
+                  <OfflineBanner />
+                  <GlassTarget>
+                    <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
+                      <Stack.Screen name="index" />
+                      <Stack.Screen name="(public)" />
+                      <Stack.Screen name="(protected)" />
+                    </Stack>
+                  </GlassTarget>
+                </SwipeConfirmationProvider>
+              </LoadingProvider>
+            </NotificationProvider>
+          </ThemeProvider>
+        </QueryProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

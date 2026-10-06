@@ -1,6 +1,7 @@
 import React from "react";
-import { View, Text } from "react-native";
-import { SwipeToConfirm } from "@repo/ui";
+import { View, Text, TouchableOpacity } from "react-native";
+import { useRouter } from "expo-router";
+import { SwipeToConfirm, MessageSquare } from "@repo/ui";
 import { DriverOrderOffer, OrderStep } from "../hooks/useDriverOrders";
 
 export const ActiveOrderCard: React.FC<{
@@ -9,6 +10,7 @@ export const ActiveOrderCard: React.FC<{
   onAdvance: () => void;
   formatVnd: (val: number) => string;
 }> = ({ order, step, onAdvance, formatVnd }) => {
+  const router = useRouter();
   const getStepDetails = () => {
     switch (step) {
       case "to_restaurant":
@@ -69,7 +71,27 @@ export const ActiveOrderCard: React.FC<{
           </View>
           <Text className="text-white font-bold text-sm">{details.targetName}</Text>
         </View>
-        <Text className="text-gray-400 text-xs pl-1">{details.targetAddress}</Text>
+        <Text className="text-gray-400 text-xs">{details.targetAddress}</Text>
+      </View>
+
+      <View className="flex-row items-center justify-between pt-1">
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() =>
+            router.push({
+              pathname: "/(protected)/chat",
+              params: {
+                orderId: String(order.id),
+                customerName: order.customerName,
+                customerPhone: "0912345678",
+              },
+            })
+          }
+          className="flex-row items-center bg-dark-surface border border-dark-border px-3.5 py-2 rounded-full gap-1.5"
+        >
+          <MessageSquare size={14} color="#84CC16" />
+          <Text className="text-white text-xs font-bold">Nhắn tin cho khách</Text>
+        </TouchableOpacity>
       </View>
 
       {step !== "completed" ? (

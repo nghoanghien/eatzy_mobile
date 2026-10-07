@@ -1,34 +1,54 @@
-import {
-  useKeyboardAnimation,
-  useReanimatedKeyboardAnimation,
-} from "react-native-keyboard-controller";
+import React from "react";
+import { Animated } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
+import { isExpoGo } from "./KeyboardProvider";
+
+function useKeyboardInsetExpoGo() {
+  const height = useSharedValue(0);
+  const progress = useSharedValue(0);
+  const animatedHeight = React.useRef(new Animated.Value(0)).current;
+  const animatedProgress = React.useRef(new Animated.Value(0)).current;
+
+  return {
+    height,
+    progress,
+    animatedHeight,
+    animatedProgress,
+  };
+}
+
+function useKeyboardInsetNative() {
+  const {
+    useKeyboardAnimation,
+    useReanimatedKeyboardAnimation,
+  } = require("react-native-keyboard-controller");
+
+  const reanimated = useReanimatedKeyboardAnimation();
+  const animated = useKeyboardAnimation();
+
+  return {
+    height: reanimated.height,
+    progress: reanimated.progress,
+    animatedHeight: animated.height,
+    animatedProgress: animated.progress,
+  };
+}
 
 /**
  * useKeyboardInset
  *
  * Hook providing real-time keyboard animation metrics (height and progress).
  * Returns both Reanimated shared values and standard Animated values for flexible usage.
+ * In Expo Go, provides safe zeroed values without crashing on missing native modules.
  */
 export function useKeyboardInset() {
-  const reanimated = useReanimatedKeyboardAnimation();
-  const animated = useKeyboardAnimation();
+  if (isExpoGo) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    return useKeyboardInsetExpoGo();
+  }
 
-  return {
-    /**
-     * Reanimated SharedValue representing current keyboard height
-     * (0 when closed, negative translation when opened, e.g. -336 on iOS).
-     */
-    height: reanimated.height,
-    /**
-     * Reanimated SharedValue representing transition progress (0: closed, 1: fully opened).
-     */
-    progress: reanimated.progress,
-    /**
-     * Standard Animated.Value for standard React Native Animated API consumers.
-     */
-    animatedHeight: animated.height,
-    animatedProgress: animated.progress,
-  };
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return useKeyboardInsetNative();
 }
 
 export default useKeyboardInset;

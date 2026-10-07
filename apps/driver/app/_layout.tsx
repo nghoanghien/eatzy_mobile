@@ -42,13 +42,12 @@ import {
   SwipeConfirmationProvider,
   GlassTarget,
   OfflineBanner,
+  KeyboardProvider,
+  BottomSheetModalProvider,
 } from "@repo/ui";
 import { useEatzyFonts } from "@repo/fonts";
 
-import { KeyboardProvider } from "react-native-keyboard-controller";
-
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BottomSheetModalProvider } from "@repo/ui";
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

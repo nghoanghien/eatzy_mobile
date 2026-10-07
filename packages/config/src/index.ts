@@ -201,3 +201,22 @@ export const AUDIO_CONFIG = {
     staysActiveInBackground: false,
   },
 } as const;
+
+/**
+ * In-App Toast & Notification Configuration (sonner-native)
+ */
+export const NOTIFICATION_CONFIG = {
+  // Default display duration for toasts (in milliseconds)
+  DEFAULT_DURATION_MS: 3500,
+  // Minimum deduplication window to suppress duplicate consecutive messages
+  DEDUPLICATION_WINDOW_MS: 2000,
+  // Max visible toasts on screen at once
+  MAX_VISIBLE_TOASTS: 3,
+  // Toast screen position
+  POSITION: "top-center" as const,
+  // Top offset from notch / status bar
+  TOP_OFFSET: 48,
+  // Swipe to dismiss direction
+  SWIPE_DIRECTION: "up" as const,
+} as const;
+

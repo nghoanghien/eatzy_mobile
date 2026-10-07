@@ -15,6 +15,11 @@ export {
   CACHE_THROTTLE_TIME,
   PERSIST_WHITELIST_PREFIXES,
   PERSIST_BLACKLIST_PREFIXES,
+  setGlobalErrorNotifier,
+  resetGlobalErrorNotifier,
+  handleGlobalQueryError,
+  type EatzyQueryMeta,
+  type GlobalErrorNotifier,
   type QueryProviderProps,
   type QueryClientConfigOptions,
 } from "./query/QueryProvider";
@@ -24,4 +29,5 @@ export * from "./currency";
 export * from "./auth/registerSchema";
 export * from "./time";
 export * from "./audio";
+export * from "./errors";
 export { z } from "zod";

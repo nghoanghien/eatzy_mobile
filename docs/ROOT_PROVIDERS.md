@@ -50,7 +50,7 @@ Thứ tự lồng chuẩn mực được áp dụng đồng bộ trên cả 4 �
 | **4** | `<QueryProvider>` | Quản lý cache và truy vấn dữ liệu TanStack Query v5. | Đặt trên tầng UI Theme để dữ liệu có sẵn cho toàn bộ components và error boundaries. |
 | **5** | `<ThemeProvider>` | Cung cấp Design Tokens màu sắc, typography và chế độ dark/light. | Bao bọc toàn bộ UI để màu sắc nhất quán. |
 | **6** | `<BottomSheetModalProvider>` | Quản lý portal hiển thị các Bottom Sheet trượt từ đáy của `@gorhom/bottom-sheet`. | **Nằm bên trong ThemeProvider** để kế thừa màu sắc/theme, đồng thời **bọc ngoài Stack Navigator** để khi Sheet mở ra bằng Portal, nó **hiển thị đè lên trên Tab Bar** mà không bao giờ bị Tab Bar che lấp. |
-| **7** | `<NotificationProvider>` | Toast notifications / In-app alerts. | Cho phép bắn thông báo nổi toàn app từ bất kỳ component con nào. |
+| **7** | `<NotificationProvider>` | Toast notifications / In-app alerts (`sonner-native`). | Tích hợp `<Toaster />` của `sonner-native`, nằm trong GestureHandler để vuốt tắt và trong SafeArea để tự động né tai thỏ; cung cấp facade `notify` và giữ tương thích 100% `useNotification`. |
 | **8** | `<LoadingProvider>` | Lớp phủ loading toàn cục khi thực hiện tác vụ chặn (blocking mutation). | Nằm trên Stack navigator để có thể che phủ màn hình khi cần. |
 | **9** | `<SwipeConfirmationProvider>` | Quản lý modal xác nhận cử chỉ vuốt (Swipe To Confirm) bằng Dialog giữa màn hình. | Nằm trên Stack navigator. |
 | **10** | `<StatusBar>` & `<OfflineBanner>` | Hiển thị thanh trạng thái và cảnh báo mất kết nối mạng. | Cập nhật phản hồi tức thời theo trạng thái mạng/giao diện. |

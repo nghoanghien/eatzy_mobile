@@ -7,8 +7,15 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
-import { ChevronRight, Key, Eye, EyeOff, toast, cn } from "@repo/ui";
-import { AuthInputCapsule } from "./AuthInputCapsule";
+import {
+  ChevronRight,
+  Key,
+  Eye,
+  EyeOff,
+  toast,
+  cn,
+  AuthInputCapsule,
+} from "@repo/ui";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 
 export interface CustomerLoginFormProps {

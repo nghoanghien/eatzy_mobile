@@ -6,7 +6,7 @@ import {
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
 } from "react-native";
-import { cn } from "@repo/ui";
+import { cn } from "../tailwind";
 
 export interface OTPInputProps {
   value: string;

@@ -11,7 +11,11 @@ export function useCustomerAuth() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = async (customEmail?: string, customPassword?: string): Promise<boolean> => {
+  const handleLogin = async (
+    customEmail?: string,
+    customPassword?: string,
+    onSuccess?: () => void
+  ): Promise<boolean> => {
     setError(null);
     setIsLoading(true);
     const targetEmail = (customEmail !== undefined ? customEmail : email).trim();
@@ -35,7 +39,11 @@ export function useCustomerAuth() {
         toast.success("Đăng nhập thành công!", {
           description: "Đang chuyển hướng về trang chủ...",
         });
-        router.replace("/(protected)/home");
+        if (onSuccess) {
+          onSuccess();
+        } else {
+          router.replace("/(protected)/home");
+        }
         return true;
       } else {
         throw new Error("Dữ liệu đăng nhập không hợp lệ");

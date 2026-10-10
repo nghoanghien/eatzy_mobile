@@ -1,70 +1,181 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { cn, haptic } from "@repo/ui";
-import { RestaurantTab } from "../hooks/useRestaurantOrders";
+import { RestaurantTab, OrderCounts } from "../types/order.types";
 
 export interface OrderTabsProps {
   activeTab: RestaurantTab;
   onTabChange: (tab: RestaurantTab) => void;
-  counts: Record<RestaurantTab, number>;
+  counts: OrderCounts;
 }
 
-export const OrderTabs: React.FC<OrderTabsProps> = ({ activeTab, onTabChange, counts }) => {
-  const tabs: { key: RestaurantTab; label: string }[] = [
-    { key: "pending", label: "Chờ xác nhận" },
-    { key: "in_progress", label: "Đang chế biến" },
-    { key: "waiting_driver", label: "Chờ tài xế lấy" },
-  ];
+export const OrderTabs: React.FC<OrderTabsProps> = ({
+  activeTab,
+  onTabChange,
+  counts,
+}) => {
+  const pendingCount = counts.pending ?? 0;
+  const inProgressCount = counts.in_progress ?? 0;
+  const waitingCount = counts.waiting_driver ?? 0;
 
   return (
-    <View className="flex-row px-4 py-2 gap-2">
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.key;
-        const count = counts[tab.key];
-        return (
-          <TouchableOpacity
-            key={tab.key}
-            onPress={() => {
-              if (activeTab !== tab.key) {
-                haptic.selection();
-              }
-              onTabChange(tab.key);
-            }}
+    <View className="px-3 pb-2 pt-2">
+      <View
+        style={{
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.05,
+          shadowRadius: 8,
+          elevation: 2,
+        }}
+        className="flex-row bg-[#F8FAFC] rounded-3xl p-1 border-2 border-white"
+      >
+        {/* Pending Tab */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => {
+            if (activeTab !== "pending") {
+              haptic.selection();
+              onTabChange("pending");
+            }
+          }}
+          style={
+            activeTab === "pending"
+              ? {
+                  backgroundColor: "#1A1A1A",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.15,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }
+              : { backgroundColor: "transparent" }
+          }
+          className="flex-1 py-2.5 rounded-2xl flex-row items-center justify-center gap-1.5"
+        >
+          <Text
             className={cn(
-              "flex-1 py-2 px-1 rounded-full border border-dark-border items-center justify-center flex-row gap-1.5",
-              isActive ? "bg-lime-500 border-lime-500" : "bg-dark-card"
+              "text-xs",
+              activeTab === "pending" ? "text-white font-bold" : "text-gray-400 font-medium"
             )}
+          >
+            Pending
+          </Text>
+          <View
+            style={{
+              backgroundColor: activeTab === "pending" ? "#FACC15" : "#F3F4F6",
+            }}
+            className="px-1.5 py-0.5 rounded-lg items-center justify-center"
           >
             <Text
               className={cn(
-                "text-xs font-bold",
-                isActive ? "text-black" : "text-gray-300"
+                "text-[10px] font-black leading-none",
+                activeTab === "pending" ? "text-black" : "text-gray-500"
               )}
-              numberOfLines={1}
             >
-              {tab.label}
+              {pendingCount}
             </Text>
-            {count > 0 ? (
-              <View
-                className={cn(
-                  "px-1.5 py-0.5 rounded-full",
-                  isActive ? "bg-black" : "bg-lime-500/20"
-                )}
-              >
-                <Text className="text-[10px] font-black text-lime-400">
-                  {count}
-                </Text>
-              </View>
-            ) : null}
-          </TouchableOpacity>
-        );
-      })}
+          </View>
+        </TouchableOpacity>
+
+        {/* In Progress Tab */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => {
+            if (activeTab !== "in_progress") {
+              haptic.selection();
+              onTabChange("in_progress");
+            }
+          }}
+          style={
+            activeTab === "in_progress"
+              ? {
+                  backgroundColor: "#1A1A1A",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.15,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }
+              : { backgroundColor: "transparent" }
+          }
+          className="flex-1 py-2.5 rounded-2xl flex-row items-center justify-center gap-1.5"
+        >
+          <Text
+            className={cn(
+              "text-xs",
+              activeTab === "in_progress" ? "text-white font-bold" : "text-gray-400 font-medium"
+            )}
+          >
+            In Progress
+          </Text>
+          <View
+            style={{
+              backgroundColor: activeTab === "in_progress" ? "#3B82F6" : "#F3F4F6",
+            }}
+            className="px-1.5 py-0.5 rounded-lg items-center justify-center"
+          >
+            <Text
+              className={cn(
+                "text-[10px] font-black leading-none",
+                activeTab === "in_progress" ? "text-white" : "text-gray-500"
+              )}
+            >
+              {inProgressCount}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* Waiting Tab */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => {
+            if (activeTab !== "waiting_driver") {
+              haptic.selection();
+              onTabChange("waiting_driver");
+            }
+          }}
+          style={
+            activeTab === "waiting_driver"
+              ? {
+                  backgroundColor: "#1A1A1A",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.15,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }
+              : { backgroundColor: "transparent" }
+          }
+          className="flex-1 py-2.5 rounded-2xl flex-row items-center justify-center gap-1.5"
+        >
+          <Text
+            className={cn(
+              "text-xs",
+              activeTab === "waiting_driver" ? "text-white font-bold" : "text-gray-400 font-medium"
+            )}
+          >
+            Waiting
+          </Text>
+          <View
+            style={{
+              backgroundColor: activeTab === "waiting_driver" ? "#84CC16" : "#F3F4F6",
+            }}
+            className="px-1.5 py-0.5 rounded-lg items-center justify-center"
+          >
+            <Text
+              className={cn(
+                "text-[10px] font-black leading-none",
+                activeTab === "waiting_driver" ? "text-white" : "text-gray-500"
+              )}
+            >
+              {waitingCount}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
 
 export default OrderTabs;
-
-// Backwards-compatible re-exports for any callers importing from OrderTabs
-export * from "./OrderCard";
-export * from "./OrderDetailModal";

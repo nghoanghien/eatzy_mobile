@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text } from "react-native";
-import Mapbox from "@rnmapbox/maps";
+import Mapbox from "../mapboxModule";
 import { MapPin } from "../../icons";
 
 export interface CustomerMarkerProps {
@@ -14,6 +14,8 @@ export const CustomerMarker: React.FC<CustomerMarkerProps> = ({
   title,
   subtitle,
 }) => {
+  if (!Mapbox) return null;
+
   return (
     <Mapbox.MarkerView coordinate={coordinate} anchor={{ x: 0.5, y: 1 }}>
       <View className="items-center">

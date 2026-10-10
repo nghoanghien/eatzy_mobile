@@ -59,11 +59,12 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
     isExitingRef.current = false;
     setIsExiting(false);
 
-    // Silky smooth physical spring entrance
+    // Silky smooth physical spring entrance that settles promptly
     translateY.value = withSpring(0, {
-      damping: 28,
-      stiffness: 140,
-      mass: 0.8,
+      damping: 30,
+      stiffness: 160,
+      mass: 0.7,
+      overshootClamping: true,
     });
 
     return () => {
@@ -124,29 +125,32 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
     [animateExit, isExiting]
   );
 
-  // Track keyboard height once on completion events
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  // Clamped once when keyboard finishes opening: prevents drawer top from ever overflowing past screen
+  // Fixed max height to prevent abrupt layout resizing/jolting when keyboard shows or hides
   const resolvedMaxHeight = useMemo(() => {
-    if (keyboardHeight > 0) {
-      return screenHeight - keyboardHeight - insets.top - 16;
-    }
     return screenHeight * 0.88;
-  }, [screenHeight, keyboardHeight, insets.top]);
+  }, [screenHeight]);
+
+  // Track drawer content height to dynamically adapt the keyboard lift for each drawer
+  const [drawerContentHeight, setDrawerContentHeight] = useState(0);
+
+  // Dynamic offset calculation based on drawer content height:
+  // - Short drawers (e.g. Forgot Password ~280px): opened offset is 0 -> lifts fully with keyboard, NEVER covered.
+  // - Tall drawers (e.g. Login ~510px): offsets the overflow so the drawer top never pushes into the status bar/notch.
+  const stickyOffset = useMemo(() => {
+    // Top boundary ceiling: leaves comfortable breathing room below status bar for hero image
+    const maxAllowedTop = Math.max(insets.top + 70, 130);
+    const projectedTop = screenHeight - drawerContentHeight - 300;
+
+    const openedOffset =
+      drawerContentHeight > 0 && projectedTop < maxAllowedTop
+        ? Math.round(maxAllowedTop - projectedTop)
+        : 0;
+
+    return {
+      closed: 0,
+      opened: openedOffset,
+    };
+  }, [screenHeight, drawerContentHeight, insets.top]);
 
   return (
     <AuthDrawerContext.Provider value={contextValue}>
@@ -155,8 +159,9 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
         <View className="absolute inset-0 w-full h-full" pointerEvents="none">
           <ImageWithFallback
             source={
-              heroImageSource ??
-              (heroImageUri ? { uri: heroImageUri } : placeholderImages.vertical)
+              heroImageUri
+                ? { uri: heroImageUri }
+                : (heroImageSource ?? placeholderImages.vertical)
             }
             containerClassName="w-full h-full absolute inset-0"
             className="w-full h-full"
@@ -164,7 +169,8 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
             priority="high"
             cachePolicy="memory-disk"
           />
-          <View className="absolute inset-0 bg-black/35" />
+          {/* Subtle dark overlay for sketched doodle contrast matching original hero */}
+          <View className="absolute inset-0 bg-black/30" />
         </View>
 
         {/* 2. Top Area Spacer: tapping dismisses keyboard */}
@@ -175,9 +181,15 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
         />
 
         {/* 3. Outer View: KeyboardStickyView moves drawer with keyboard purely via GPU Transform on UI thread */}
-        <StickyContainer enabled={!isExiting}>
+        <StickyContainer enabled={!isExiting} offset={stickyOffset}>
           {/* 4. Middle View: Animated.View handles route entrance (withSpring) and exit (withTiming) */}
           <Animated.View
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              if (h > 0 && Math.abs(h - drawerContentHeight) > 10) {
+                setDrawerContentHeight(h);
+              }
+            }}
             pointerEvents={isExiting ? "none" : "auto"}
             style={[
               drawerAnimatedStyle,

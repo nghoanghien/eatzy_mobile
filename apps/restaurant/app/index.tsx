@@ -4,5 +4,5 @@ import { useAuthStore } from "@repo/store";
 
 export default function Index() {
   const { isAuthenticated } = useAuthStore();
-  return <Redirect href={isAuthenticated ? "/(protected)/orders" : "/(public)/login"} />;
+  return <Redirect href={isAuthenticated ? "/orders" : "/(public)/login"} />;
 }

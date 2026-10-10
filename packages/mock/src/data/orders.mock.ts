@@ -742,11 +742,118 @@ export const MOCK_ORDERS: Order[] = [
     fee: 18000,
     discount: 20000,
     total: 198000,
-    createdAt: new Date(Date.now() - 25 * 3600 * 1000).toISOString(),
+  },
+
+  // 15. PREPARED (In-Progress Cooking) for Restaurant 101
+  {
+    id: "1015",
+    code: "#ORD-1015",
+    restaurantId: "101",
+    status: "PREPARED",
+    deliveryLocation: {
+      lat: 10.7788,
+      lng: 106.6998,
+      address: "Tòa Diamond Plaza, 34 Lê Duẩn, Bến Nghé, Quận 1, TP.HCM",
+    },
+    restaurantLocation: {
+      lat: 10.7932,
+      lng: 106.6719,
+      name: "Cơm Tấm Ba Ghiền",
+    },
+    driverLocation: {
+      lat: 10.791,
+      lng: 106.673,
+      name: "Tài xế Nguyễn Văn Hùng",
+    },
+    items: [
+      {
+        id: "item-1015-1",
+        name: "Cơm Tấm Sườn Bì Chả Đặc Biệt",
+        price: 85000,
+        quantity: 2,
+        restaurantId: "101",
+        imageUrl: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80",
+        options: {
+          addons: [{ id: "opt-egg-15", name: "Trứng ốp la lòng đào", price: 10000 }],
+        },
+      },
+      {
+        id: "item-1015-2",
+        name: "Canh Khổ Qua Nhồi Thịt",
+        price: 25000,
+        quantity: 1,
+        restaurantId: "101",
+        imageUrl: "https://images.unsplash.com/photo-1547592180-85f173990554?w=400&q=80",
+      },
+      {
+        id: "item-1015-3",
+        name: "Trà Tắc Mật Ong Hạt Chia",
+        price: 20000,
+        quantity: 2,
+        restaurantId: "101",
+        imageUrl: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&q=80",
+      },
+    ],
+    subtotal: 245000,
+    fee: 16000,
+    discount: 20000,
+    total: 241000,
+    createdAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
     customer: {
-      id: 5,
-      name: "Hoàng Lan Anh",
-      phoneNumber: "0938123456",
+      id: 3,
+      name: "Lê Thị Thảo",
+      phoneNumber: "0912345678",
+    },
+  },
+
+  // 16. PICKED (Ready for Driver) for Restaurant 101
+  {
+    id: "1016",
+    code: "#ORD-1016",
+    restaurantId: "101",
+    status: "PICKED",
+    deliveryLocation: {
+      lat: 10.7712,
+      lng: 106.6934,
+      address: "135 Nam Kỳ Khởi Nghĩa, Bến Thành, Quận 1, TP.HCM",
+    },
+    restaurantLocation: {
+      lat: 10.7932,
+      lng: 106.6719,
+      name: "Cơm Tấm Ba Ghiền",
+    },
+    driverLocation: {
+      lat: 10.7925,
+      lng: 106.6715,
+      name: "Tài xế Phan Quốc Bảo",
+    },
+    items: [
+      {
+        id: "item-1016-1",
+        name: "Cơm Tấm Sườn Cốt Lết Nướng Khổng Lồ",
+        price: 75000,
+        quantity: 2,
+        restaurantId: "101",
+        imageUrl: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80",
+      },
+      {
+        id: "item-1016-2",
+        name: "Trà Chanh Mật Ong Giã Tay",
+        price: 22000,
+        quantity: 2,
+        restaurantId: "101",
+        imageUrl: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&q=80",
+      },
+    ],
+    subtotal: 194000,
+    fee: 15000,
+    discount: 15000,
+    total: 194000,
+    createdAt: new Date(Date.now() - 22 * 60 * 1000).toISOString(),
+    customer: {
+      id: 4,
+      name: "Phạm Minh Hoàng",
+      phoneNumber: "0987654321",
     },
   },
 ];

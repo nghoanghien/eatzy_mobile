@@ -43,7 +43,7 @@ export function useRestaurantAuth() {
         if (onSuccess) {
           onSuccess();
         } else {
-          router.replace("/(protected)/orders");
+          router.replace("/orders");
         }
         return true;
       } else {

@@ -1,19 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, StyleSheet, NativeModules, Platform, TouchableOpacity, Text, type StyleProp, type ViewStyle } from "react-native";
-import Mapbox from "@rnmapbox/maps";
+import { View, StyleSheet, TouchableOpacity, Text, type StyleProp, type ViewStyle } from "react-native";
+import Mapbox, { isMapboxNativeAvailable } from "./mapboxModule";
 import { getEnv, MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
 import { MapFallback, type MapFallbackProps } from "./MapFallback";
 import { calculateCameraBounds, type CameraPadding, type LngLat } from "./utils/mapUtils";
 import { LocateFixed } from "../icons";
 
-/**
- * Check if the native Mapbox module (RNMBXModule) is present in the current runtime.
- * Expo Go or web runtimes will return false, allowing safe fallback without crashing.
- */
-export const isMapboxNativeAvailable = (): boolean => {
-  if (Platform.OS === "web") return false;
-  return Boolean(NativeModules && NativeModules.RNMBXModule);
-};
+export { isMapboxNativeAvailable };
 
 export interface EatzyMapViewProps {
   /**
@@ -116,7 +109,7 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
 
   // Track whether user has manually panned or zoomed away from fitted bounds
   const [isUserPanning, setIsUserPanning] = useState(false);
-  const cameraRef = useRef<Mapbox.Camera>(null);
+  const cameraRef = useRef<any>(null);
 
   // Compute bounding box when fitCoordinates are provided and user hasn't panned
   const cameraBounds = useMemo(() => {

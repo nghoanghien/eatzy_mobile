@@ -12,6 +12,7 @@
     "./Antonio/*": "./Antonio/*"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
     "expo-font": "~13.0.4"
   },
   "peerDependencies": {

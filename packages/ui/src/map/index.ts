@@ -1,4 +1,5 @@
-export { EatzyMapView, isMapboxNativeAvailable, type EatzyMapViewProps } from "./EatzyMapView";
+export { EatzyMapView, type EatzyMapViewProps } from "./EatzyMapView";
+export { Mapbox, isMapboxNativeAvailable } from "./mapboxModule";
 export { MapFallback, type MapFallbackProps } from "./MapFallback";
 export { RouteLine, type RouteLineProps } from "./RouteLine";
 

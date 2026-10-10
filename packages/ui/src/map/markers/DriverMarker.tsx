@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text } from "react-native";
-import Mapbox from "@rnmapbox/maps";
+import Mapbox from "../mapboxModule";
 import { Bike } from "../../icons";
 import { calculateBearing, interpolatePosition, type LngLat } from "../utils/mapUtils";
 
@@ -19,6 +19,8 @@ export const DriverMarker: React.FC<DriverMarkerProps> = ({
   subtitle,
   animationDurationMs = 1200,
 }) => {
+  if (!Mapbox) return null;
+
   // Current animated position
   const [animatedCoord, setAnimatedCoord] = useState<LngLat>(coordinate);
   const [heading, setHeading] = useState<number>(explicitBearing ?? 0);

@@ -30,6 +30,23 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.log
+*.log.*
+
+# Private Restaurant development documents (local only)
+/docs/restaurant-private/
+
+# Temporary caches and native build artifacts
+.cache/
+.gradle/
+.cxx/
+.kotlin/
+.tmp/
+*.tmp
+*.temp
+*.apk
+*.aab
+*.ipa
 
 # OS & Misc
 .DS_Store

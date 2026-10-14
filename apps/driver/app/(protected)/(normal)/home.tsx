@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, ScrollView, Switch, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ModernHeader } from "@repo/ui";
+import { ModernHeader, haptic } from "@repo/ui";
 import { useRouter } from "expo-router";
 import { useAuthStore, useDriverStore } from "@repo/store";
 import {
@@ -16,16 +16,15 @@ import {
   LocationPermissionDisclosureModal,
   useDriverBackgroundLocation,
   mockLocationEmitter,
-} from "../../src/features/online";
-import { haptic } from "@repo/ui";
-import { DriverMap } from "../../src/features/map";
+} from "@/features/online";
+import { DriverMap } from "@/features/map";
 import {
   ActiveOrderCard,
   OfferAlertModal,
   useDriverOrders,
-} from "../../src/features/orders";
+} from "@/features/orders";
 
-export default function DriverHomeRoute() {
+export default function DriverHomePage() {
   const router = useRouter();
   const { logout, user } = useAuthStore();
   const { isOnline, toggleOnline } = useDriverStore();
@@ -81,7 +80,7 @@ export default function DriverHomeRoute() {
         }}
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-12">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 128 }}>
         <OnlineToggle
           isOnline={isOnline}
           onToggle={toggleOnline}

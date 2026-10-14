@@ -9,8 +9,7 @@ export const HERO_IMAGES: Record<RestaurantAuthTab, string> = {
 
 export const DEMO_CREDENTIALS = {
   restaurant: {
-    email: "restaurant@eatzy.vn",
+    email: "restaurant.a@example.test",
     password: "eatzy123",
   },
-  demoOtp: "123456",
 };

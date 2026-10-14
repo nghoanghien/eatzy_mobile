@@ -16,6 +16,8 @@ import {
   cn,
   AuthInputCapsule,
 } from "@repo/ui";
+import { restaurantConfig } from "../../../services/restaurant-api";
+import { DEMO_CREDENTIALS } from "../constants/authConstants";
 
 export interface RestaurantLoginFormProps {
   onSubmit: (email: string, password: string) => Promise<boolean | void>;
@@ -32,8 +34,13 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
   apiError,
   onClearApiError,
 }) => {
-  const [email, setEmail] = useState(__DEV__ ? "restaurant@gmail.com" : "");
-  const [password, setPassword] = useState(__DEV__ ? "eatzy123" : "");
+  const demo = __DEV__ && restaurantConfig.isMock;
+  const [email, setEmail] = useState(
+    demo ? DEMO_CREDENTIALS.restaurant.email : "",
+  );
+  const [password, setPassword] = useState(
+    demo ? DEMO_CREDENTIALS.restaurant.password : "",
+  );
   const [showPassword, setShowPassword] = useState(false);
 
   const [emailTouched, setEmailTouched] = useState(false);
@@ -69,12 +76,12 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
   };
 
   const prefillSampleCredentials = () => {
-    setEmail("restaurant@gmail.com");
-    setPassword("eatzy123");
+    setEmail(DEMO_CREDENTIALS.restaurant.email);
+    setPassword(DEMO_CREDENTIALS.restaurant.password);
     setEmailTouched(true);
     setPasswordTouched(true);
     onClearApiError?.();
-    toast.info("Đã điền tài khoản: restaurant@gmail.com / eatzy123");
+    toast.info("Đã điền tài khoản mẫu.");
   };
 
   return (
@@ -147,7 +154,6 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
         <TouchableOpacity
           focusable={false}
           activeOpacity={0.6}
-          onPressIn={onForgotPassword}
           onPress={onForgotPassword}
           hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
           pressRetentionOffset={{ top: 40, bottom: 40, left: 40, right: 40 }}
@@ -163,7 +169,8 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
       {/* Privacy Note matching MobileLoginDrawer */}
       <View className="pt-6 flex-col">
         <Text className="text-[10px] text-gray-300 font-semibold leading-relaxed max-w-xs ml-2 mb-8">
-          Eatzy ensures your partner details and operational data are fully protected by advanced encryption systems.
+          Eatzy ensures your partner details and operational data are fully
+          protected by advanced encryption systems.
         </Text>
 
         {/* Submit CTA Button matching ForgotPasswordDrawer & MobileLoginDrawer */}
@@ -179,20 +186,22 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
           ]}
           className={cn(
             "w-full h-[60px] rounded-full items-center justify-center mb-3",
-            isButtonDisabled ? "bg-gray-100" : "bg-black"
+            isButtonDisabled ? "bg-gray-100" : "bg-black",
           )}
         >
           {isLoading ? (
             <View className="flex-row items-center gap-2.5">
               <ActivityIndicator size="small" color="#FFFFFF" />
-              <Text className="text-white font-bold text-sm">Authenticating...</Text>
+              <Text className="text-white font-bold text-sm">
+                Authenticating...
+              </Text>
             </View>
           ) : (
             <View className="flex-row items-center gap-2">
               <Text
                 className={cn(
                   "text-[17px] font-black tracking-tight",
-                  isButtonDisabled ? "text-gray-300" : "text-white"
+                  isButtonDisabled ? "text-gray-300" : "text-white",
                 )}
               >
                 Sign In to Dashboard
@@ -207,7 +216,7 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
         </Pressable>
 
         {/* Quick Prefill helper in DEV */}
-        {__DEV__ && (
+        {demo && (
           <TouchableOpacity
             focusable={false}
             activeOpacity={0.6}

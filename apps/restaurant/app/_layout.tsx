@@ -1,5 +1,5 @@
 import "../global.css";
-import React from "react";
+import React, { useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -7,6 +7,7 @@ import {
   QueryProvider,
   configureAlertSound,
   registerAudioAppStateListener,
+  createDefaultQueryClient,
 } from "@repo/lib";
 import {
   ThemeProvider,
@@ -21,6 +22,8 @@ import {
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+import { RestaurantSessionBoundary } from "../src/features/auth";
+import { restaurantConfig } from "../src/services/restaurant-api";
 
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({
@@ -40,9 +43,17 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
+  const [queryClient] = useState(() =>
+    createDefaultQueryClient({ isMock: restaurantConfig.isMock }),
+  );
 
   if (__DEV__) {
-    console.log("[RootLayout] Restaurant app loaded. Fonts ready:", fontsLoaded, "Font error:", fontError);
+    console.log(
+      "[RootLayout] Restaurant app loaded. Fonts ready:",
+      fontsLoaded,
+      "Font error:",
+      fontError,
+    );
   }
 
   if (!fontsLoaded && !fontError) {
@@ -53,26 +64,33 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
-          <QueryProvider>
-            <ThemeProvider defaultTheme="dark">
-              <BottomSheetModalProvider>
-                <NotificationProvider>
-                  <LoadingProvider>
-                    <SwipeConfirmationProvider>
-                      <StatusBar style="light" />
-                      <OfflineBanner />
-                      <GlassTarget>
-                        <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
-                          <Stack.Screen name="index" />
-                          <Stack.Screen name="(public)" />
-                          <Stack.Screen name="(protected)" />
-                        </Stack>
-                      </GlassTarget>
-                    </SwipeConfirmationProvider>
-                  </LoadingProvider>
-                </NotificationProvider>
-              </BottomSheetModalProvider>
-            </ThemeProvider>
+          <QueryProvider client={queryClient} isMock={restaurantConfig.isMock}>
+            <RestaurantSessionBoundary>
+              <ThemeProvider defaultTheme="dark">
+                <BottomSheetModalProvider>
+                  <NotificationProvider>
+                    <LoadingProvider>
+                      <SwipeConfirmationProvider>
+                        <StatusBar style="light" />
+                        <OfflineBanner />
+                        <GlassTarget>
+                          <Stack
+                            screenOptions={{
+                              headerShown: false,
+                              animation: "fade",
+                            }}
+                          >
+                            <Stack.Screen name="index" />
+                            <Stack.Screen name="(public)" />
+                            <Stack.Screen name="(protected)" />
+                          </Stack>
+                        </GlassTarget>
+                      </SwipeConfirmationProvider>
+                    </LoadingProvider>
+                  </NotificationProvider>
+                </BottomSheetModalProvider>
+              </ThemeProvider>
+            </RestaurantSessionBoundary>
           </QueryProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

@@ -1,0 +1,98 @@
+import React, { useEffect, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Mapbox, isMapboxNativeAvailable, MapPin, Hand } from "@repo/ui";
+import { MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
+import type { MapPosition } from "../hooks/usePlaceSearch";
+
+interface MapViewForPickerProps {
+  /** Current pin position. */
+  pickupPos?: MapPosition;
+  /** Fired once the user stops moving the map (idle) — the pin stays fixed at the map centre. */
+  onPickupChange?: (pos: MapPosition) => void;
+  /** Increment to re-centre the camera on `pickupPos` (search result / GPS). */
+  flyVersion?: number;
+  /** Bottom padding so the centre pin sits in the visible area above the footer drawer. */
+  bottomInset?: number;
+}
+
+/**
+ * Map for the delivery-location picker. On mobile we use the "fixed centre pin" pattern
+ * (pan the map under the pin) instead of web's draggable marker — far more usable with a thumb.
+ */
+export default function MapViewForPicker({
+  pickupPos,
+  onPickupChange,
+  flyVersion,
+  bottomInset = 0,
+}: MapViewForPickerProps) {
+  const cameraRef = useRef<{ setCamera: (config: Record<string, unknown>) => void } | null>(null);
+  const lastFlyVersion = useRef(flyVersion);
+
+  const center: [number, number] = pickupPos
+    ? [pickupPos.lng, pickupPos.lat]
+    : [VIETNAM_COORDINATES.HO_CHI_MINH.longitude, VIETNAM_COORDINATES.HO_CHI_MINH.latitude];
+
+  // Fly to the position whenever the parent asks for it (search result / locate me)
+  useEffect(() => {
+    if (flyVersion === lastFlyVersion.current) return;
+    lastFlyVersion.current = flyVersion;
+    cameraRef.current?.setCamera({
+      centerCoordinate: center,
+      zoomLevel: 16,
+      animationDuration: 800,
+      animationMode: "flyTo",
+    });
+  }, [flyVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!isMapboxNativeAvailable() || !Mapbox) {
+    return (
+      <View className="flex-1 items-center justify-center bg-gray-100 gap-3 px-8">
+        <View className="w-16 h-16 rounded-3xl bg-white items-center justify-center shadow-sm">
+          <MapPin size={28} color="#78C841" />
+        </View>
+        <Text className="text-sm font-bold text-gray-500 text-center">
+          Bản đồ yêu cầu Development Build. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Mapbox.MapView
+        style={StyleSheet.absoluteFill}
+        styleURL={MAPBOX_CONFIG.STYLES.LIGHT ?? "mapbox://styles/mapbox/streets-v12"}
+        compassEnabled={false}
+        scaleBarEnabled={false}
+        logoEnabled={false}
+        attributionEnabled={false}
+        onMapIdle={(state: { properties: { center: [number, number] } }) => {
+          const [lng, lat] = state.properties.center;
+          onPickupChange?.({ lng, lat });
+        }}
+      >
+        <Mapbox.Camera
+          ref={cameraRef}
+          defaultSettings={{ centerCoordinate: center, zoomLevel: 16 }}
+          padding={{ paddingBottom: bottomInset }}
+        />
+      </Mapbox.MapView>
+
+      {/* Fixed centre pin */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { paddingBottom: bottomInset }]} className="items-center justify-center">
+        <View className="items-center" style={{ marginBottom: 36 }}>
+          <View className="w-11 h-11 rounded-full bg-primary items-center justify-center border-4 border-white shadow-lg">
+            <MapPin size={20} color="#fff" strokeWidth={2.5} />
+          </View>
+          <View className="w-1 h-3 bg-primary" />
+          <View className="w-2 h-1 rounded-full bg-black/20" />
+        </View>
+      </View>
+
+      <View pointerEvents="none" className="absolute top-44 self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80">
+        <Hand size={12} color="#6B7280" />
+        <Text className="text-[10px] font-bold text-gray-500">Kéo bản đồ để chọn vị trí</Text>
+      </View>
+    </View>
+  );
+}

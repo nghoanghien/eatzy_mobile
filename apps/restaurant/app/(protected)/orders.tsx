@@ -1,12 +1,11 @@
-import React, { useMemo, useCallback, useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView } from "react-native";
+import React, { useMemo, useCallback, useState, useRef } from "react";
+import { View, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  haptic,
   cn,
   List,
   OrderCardShimmer,
-  useSwipeConfirmation,
+  SwipeToConfirm,
   Power,
   ClipboardList,
   ChefHat,
@@ -15,8 +14,15 @@ import {
   toast,
 } from "@repo/ui";
 import { formatVnd, getErrorMessage } from "@repo/lib";
-import { useRestaurantIdentity } from "../../src/features/auth";
-import { restaurantApi } from "../../src/services/restaurant-api";
+import {
+  useRestaurantIdentity,
+  useRestaurantSession,
+} from "../../src/features/auth";
+import {
+  restaurantApi,
+  restaurantSession,
+} from "../../src/services/restaurant-api";
+import { RejectReasonSheet } from "../../src/features/orders/components/RejectReasonSheet";
 import {
   OrderTabs,
   OrderCard,
@@ -27,15 +33,24 @@ import {
 } from "../../src/features/orders";
 import { RestaurantBottomNav } from "../../src/features/navigation";
 
+type PendingAction =
+  | { kind: "accept" | "ready" | "reject"; id: string; reason?: string }
+  | { kind: "store"; open: boolean };
+
 export default function RestaurantOrdersRoute() {
-  const { confirm } = useSwipeConfirmation();
-  const { isStoreOpen, refetch: refetchIdentity } = useRestaurantIdentity();
+  const { epoch } = useRestaurantSession();
+  const current = () => restaurantSession.getSnapshot().epoch === epoch;
+  const identity = useRestaurantIdentity();
+  const { isStoreOpen, refetch: refetchIdentity } = identity;
 
   // Screen UI state
   const [activeTab, setActiveTab] = useState<RestaurantTab>("pending");
-  const [selectedOrder, setSelectedOrder] = useState<RestaurantOrder | null>(
-    null,
-  );
+  const [selectedId, setSelectedId] = useState<string>();
+  const [rejectId, setRejectId] = useState<string>();
+  const [action, setAction] = useState<PendingAction | null>(null);
+  const [working, setWorking] = useState(false);
+  const busy = useRef(false);
+  const [showOther, setShowOther] = useState(false);
 
   // TanStack Query API orders hook
   const {
@@ -53,10 +68,19 @@ export default function RestaurantOrdersRoute() {
     isActionLoading,
     isError,
     error,
-  } = useRestaurantOrders();
+    selectedOrder,
+    detailError,
+    detailLoading,
+    otherOrders,
+    total,
+    hasNextPage,
+    loadMore,
+    isFetchingNextPage,
+  } = useRestaurantOrders(selectedId);
 
   // Orders filtered by the active operational tab
   const displayedOrders = useMemo(() => {
+    if (showOther) return otherOrders;
     switch (activeTab) {
       case "pending":
         return pendingOrders;
@@ -67,70 +91,78 @@ export default function RestaurantOrdersRoute() {
       default:
         return orders;
     }
-  }, [activeTab, pendingOrders, inProgressOrders, waitingDriverOrders, orders]);
-
-  // Keep selected order in sync when query data refetches in background
-  useEffect(() => {
-    if (selectedOrder) {
-      const freshOrder = orders.find((o) => o.id === selectedOrder.id);
-      if (freshOrder && freshOrder.status !== selectedOrder.status) {
-        setSelectedOrder(freshOrder);
-      }
-    }
-  }, [orders, selectedOrder]);
+  }, [
+    activeTab,
+    pendingOrders,
+    inProgressOrders,
+    waitingDriverOrders,
+    orders,
+    showOther,
+    otherOrders,
+  ]);
 
   const handleToggleStore = () => {
-    const nextStatus = !isStoreOpen;
-    confirm({
-      title: nextStatus ? "Activate App" : "Deactivate App",
-      description: nextStatus
-        ? "Activate the app to receive new orders from customers."
-        : "Deactivating will stop receiving new orders. Are you sure?",
-      confirmText: nextStatus ? "Activate" : "Deactivate",
-      type: nextStatus ? "success" : "warning",
-      onConfirm: async () => {
-        haptic.medium();
-        try {
-          await restaurantApi.restaurant.setOpen(nextStatus);
+    if (!identity.restaurant || working) return;
+    setAction({ kind: "store", open: !isStoreOpen });
+  };
+
+  const completeAction = async () => {
+    if (!action || busy.current || !current()) return;
+    busy.current = true;
+    setWorking(true);
+    try {
+      if (action.kind === "store") {
+        await restaurantApi.restaurant.setOpen(action.open);
+        if (current()) {
           await refetchIdentity();
-        } catch (error) {
-          if (!(error instanceof Error && error.name === "CanceledError"))
-            toast.error(getErrorMessage(error));
+          if (current()) toast.success("Đã cập nhật trạng thái quán.");
         }
-      },
-    });
+      } else {
+        await (action.kind === "accept"
+          ? acceptOrder(action.id)
+          : action.kind === "ready"
+            ? finishCooking(action.id)
+            : rejectOrder(action.id, action.reason ?? ""));
+      }
+    } catch (failure) {
+      if (current()) {
+        await refetchIdentity();
+        if (
+          current() &&
+          !(failure instanceof Error && failure.name === "CanceledError")
+        )
+          toast.error(getErrorMessage(failure));
+      }
+    } finally {
+      busy.current = false;
+      if (current()) {
+        setWorking(false);
+        setAction(null);
+      }
+    }
   };
 
   const handleSelectOrder = useCallback(
     (order: RestaurantOrder) => {
-      setSelectedOrder(order);
+      if (!busy.current && !action) setSelectedId(order.id);
     },
-    [setSelectedOrder],
+    [action],
   );
 
-  const handleAcceptOrder = useCallback(
-    (orderId: string) => {
-      acceptOrder(orderId);
-    },
-    [acceptOrder],
-  );
+  const handleAcceptOrder = useCallback((orderId: string) => {
+    setSelectedId(undefined);
+    setAction({ kind: "accept", id: orderId });
+  }, []);
 
-  const handleRejectOrder = useCallback(
-    (orderId: string, reason: string) => {
-      rejectOrder(orderId, reason);
-      if (selectedOrder?.id === orderId) {
-        setSelectedOrder(null);
-      }
-    },
-    [rejectOrder, selectedOrder],
-  );
+  const handleRejectOrder = useCallback((orderId: string) => {
+    setSelectedId(undefined);
+    setRejectId(orderId);
+  }, []);
 
-  const handleFinishCooking = useCallback(
-    (orderId: string) => {
-      finishCooking(orderId);
-    },
-    [finishCooking],
-  );
+  const handleFinishCooking = useCallback((orderId: string) => {
+    setSelectedId(undefined);
+    setAction({ kind: "ready", id: orderId });
+  }, []);
 
   const renderOrderItem = useCallback(
     ({ item }: { item: RestaurantOrder }) => (
@@ -192,6 +224,18 @@ export default function RestaurantOrdersRoute() {
 
   // End of list footer matching web orders page
   const renderListFooter = useMemo(() => {
+    if (hasNextPage)
+      return (
+        <TouchableOpacity
+          onPress={loadMore}
+          disabled={isFetchingNextPage}
+          className="p-5 items-center"
+        >
+          <Text className="font-bold text-gray-900">
+            {isFetchingNextPage ? "Đang tải…" : "Tải thêm đơn"}
+          </Text>
+        </TouchableOpacity>
+      );
     if (displayedOrders.length === 0) return null;
 
     return (
@@ -209,7 +253,7 @@ export default function RestaurantOrdersRoute() {
         <View className="h-[1px] bg-gray-300 w-16" />
       </View>
     );
-  }, [displayedOrders.length]);
+  }, [displayedOrders.length, hasNextPage, isFetchingNextPage, loadMore]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#F7F7F7]" edges={["top"]}>
@@ -225,6 +269,7 @@ export default function RestaurantOrdersRoute() {
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={handleToggleStore}
+            disabled={!identity.restaurant || working || identity.isError}
             style={
               isStoreOpen
                 ? {
@@ -254,7 +299,13 @@ export default function RestaurantOrdersRoute() {
                 isStoreOpen ? "text-white" : "text-gray-500",
               )}
             >
-              {isStoreOpen ? "Open" : "Closed"}
+              {!identity.restaurant
+                ? "Đang tải…"
+                : identity.isError
+                  ? "Chưa xác định"
+                  : isStoreOpen
+                    ? "Open"
+                    : "Closed"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -263,9 +314,73 @@ export default function RestaurantOrdersRoute() {
       {/* Status Tabs: Pending, In Progress, Waiting */}
       <OrderTabs
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(tab) => {
+          setActiveTab(tab);
+          setShowOther(false);
+        }}
         counts={counts}
       />
+
+      <View className="px-5 py-2 flex-row justify-between">
+        <Text className="text-xs text-gray-500">
+          Đã tải {orders.length}
+          {total !== undefined ? `/${total}` : ""} đơn · số tab theo dữ liệu đã
+          tải
+        </Text>
+        <TouchableOpacity onPress={() => setShowOther(!showOther)}>
+          <Text className="text-xs text-blue-700">
+            {showOther
+              ? "Về đơn bếp"
+              : `Đang giao / khác (${otherOrders.length})`}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {action && (
+        <View className="mx-5 my-2 p-4 bg-white rounded-3xl gap-3">
+          <Text className="text-lg font-bold text-gray-900">
+            {action.kind === "store"
+              ? action.open
+                ? "Mở quán?"
+                : "Đóng quán?"
+              : `${action.kind === "accept" ? "Nhận" : action.kind === "ready" ? "Xong món" : "Từ chối"} đơn #${action.id}?`}
+          </Text>
+          {action.kind === "reject" && (
+            <Text className="text-gray-600">{action.reason}</Text>
+          )}
+          <SwipeToConfirm
+            key={JSON.stringify(action)}
+            onComplete={() => {
+              void completeAction();
+            }}
+            disabled={working}
+            isLoading={working}
+            text="Vuốt để xác nhận"
+          />
+          <TouchableOpacity
+            disabled={working}
+            onPress={() => setAction(null)}
+            className="p-3 items-center"
+          >
+            <Text className="text-gray-900">Hủy</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {(detailLoading || detailError) && selectedId && (
+        <TouchableOpacity
+          onPress={() => {
+            void refetch();
+          }}
+          className="mx-5 p-3"
+        >
+          <Text className="text-red-700">
+            {detailLoading
+              ? "Đang tải chi tiết…"
+              : "Không tải được chi tiết. Nhấn thử lại."}
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {isError && (
         <View className="mx-5 my-2 rounded-2xl bg-red-50 p-4">
@@ -284,33 +399,61 @@ export default function RestaurantOrdersRoute() {
       )}
 
       {/* Main Order List */}
-      <List
-        data={displayedOrders}
-        extraData={activeTab}
-        keyExtractor={(item) => item.id}
-        estimatedItemSize={140}
-        renderItem={renderOrderItem}
-        isLoading={isLoading}
-        refreshing={isRefetching}
-        onRefresh={refetch}
-        ListEmptyComponent={renderEmptyComponent}
-        ListFooterComponent={renderListFooter}
-        renderSkeleton={() => <OrderCardShimmer />}
-        skeletonCount={3}
-        bottomSpacing={100}
-        showsVerticalScrollIndicator={false}
-      />
+      <View style={{ flex: 1 }}>
+        <List
+          data={displayedOrders}
+          extraData={activeTab}
+          keyExtractor={(item) => item.id}
+          estimatedItemSize={140}
+          renderItem={renderOrderItem}
+          isLoading={isLoading}
+          refreshing={isRefetching}
+          onRefresh={refetch}
+          ListEmptyComponent={
+            isError ? (
+              <View />
+            ) : showOther ? (
+              <View className="p-8">
+                <Text className="text-gray-500">
+                  Chưa có đơn đang giao hoặc trạng thái khác trong dữ liệu đã
+                  tải.
+                </Text>
+              </View>
+            ) : (
+              renderEmptyComponent
+            )
+          }
+          ListFooterComponent={renderListFooter}
+          renderSkeleton={() => <OrderCardShimmer />}
+          skeletonCount={3}
+          bottomSpacing={100}
+          showsVerticalScrollIndicator={false}
+        />
+      </View>
 
       {/* Comprehensive Order Detail Drawer */}
       <OrderDetailDrawer
         order={selectedOrder}
-        onClose={() => setSelectedOrder(null)}
+        onClose={() => setSelectedId(undefined)}
         onAccept={handleAcceptOrder}
         onReject={handleRejectOrder}
         onFinish={handleFinishCooking}
         formatVnd={formatVnd}
         loading={isActionLoading}
+        stale={Boolean(detailError)}
       />
+      {rejectId && (
+        <RejectReasonSheet
+          key={rejectId}
+          visible
+          orderId={rejectId}
+          onClose={() => setRejectId(undefined)}
+          onConfirmReject={(reason) => {
+            setAction({ kind: "reject", id: rejectId, reason });
+            setRejectId(undefined);
+          }}
+        />
+      )}
 
       {/* Centralized Restaurant Floating Bottom Navigation */}
       <RestaurantBottomNav />

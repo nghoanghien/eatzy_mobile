@@ -23,7 +23,7 @@ export interface OrderItem {
 export interface OrderCustomer {
   id?: string;
   name: string;
-  phoneNumber: string;
+  phoneNumber?: string;
   avatar?: string;
 }
 
@@ -37,7 +37,7 @@ export interface OrderDeliveryLocation {
 export interface OrderDriver {
   id?: string;
   name: string;
-  phoneNumber: string;
+  phoneNumber?: string;
   vehiclePlate?: string;
   statusText?: string;
 }
@@ -45,7 +45,11 @@ export interface OrderDriver {
 export interface RestaurantOrder {
   id: string;
   code: string;
-  status: RestaurantTab | "picked" | "completed" | "cancelled";
+  status: RestaurantTab | "picked" | "completed" | "cancelled" | "unsupported";
+  rawOrderStatus: string;
+  workflowStatus?: string;
+  driverAcceptance: "finding" | "pending" | "accepted";
+  driverOfferExpiresAt?: string | null;
   customer: OrderCustomer;
   deliveryLocation: OrderDeliveryLocation;
   driver?: OrderDriver;
@@ -53,11 +57,13 @@ export interface RestaurantOrder {
   subtotal: number;
   fee: number;
   discount: number;
-  commissionRate: number; // e.g. 15 for 15%
+  restaurantCommissionAmount: number | null;
+  restaurantNetEarning: number | null;
   total: number;
   createdAt: string;
   timeOnly: string;
   customerNotes?: string;
+  cancellationReason?: string;
 }
 
 export interface OrderCounts {

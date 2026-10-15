@@ -47,8 +47,6 @@ export function createRestaurantApi(session: RestaurantSession) {
           signal,
           decode: decodeOrder,
         }),
-      // Wire requests are defined here. Mock mutations intentionally remain
-      // unsupported until the phase-2 state machine is verified against source.
       accept: async (id: number) =>
         session.request({
           method: "PATCH",

@@ -11,7 +11,7 @@ export type MockAccount = {
 };
 // Synthetic development credentials only. The server fixture, never a UI role
 // parameter, determines the role and restaurant ownership.
-export function createFixtures() {
+export function createFixtures(orderCountPerRestaurant = 5) {
   const accounts: MockAccount[] = [
     {
       user: {
@@ -60,53 +60,56 @@ export function createFixtures() {
     },
   ];
   const orders: RestaurantOrderDto[] = restaurants.flatMap((restaurant) =>
-    Array.from({ length: 5 }, (_, index): RestaurantOrderDto => ({
-      id: restaurant.id * 1000 + index + 1,
-      restaurant: { id: restaurant.id, name: restaurant.name },
-      customer: { id: 201 + index, name: `Khách mẫu ${index + 1}` },
-      orderStatus: ["PENDING", "PREPARING", "READY", "DELIVERED", "REJECTED"][
-        index
-      ]!,
-      workflowStatus: "ACTIVE",
-      specialInstructions: index === 0 ? "Không lấy muỗng nhựa" : "",
-      deliveryAddress: `Địa chỉ giao mẫu ${index + 1}`,
-      deliveryLatitude: 10.77,
-      deliveryLongitude: 106.69,
-      distance: 0,
-      subtotal: 35000,
-      deliveryFee: 15000,
-      discountAmount: 0,
-      totalAmount: 50000,
-      restaurantCommissionAmount: index === 3 ? null : 7000,
-      restaurantNetEarning: index === 3 ? null : 28000,
-      paymentMethod: "COD",
-      paymentStatus: index === 3 ? "PAID" : "PENDING",
-      createdAt: `2026-12-22T0${index + 1}:00:00Z`,
-      assignedAt: null,
-      driverOfferExpiresAt: null,
-      orderItems: [
-        {
-          id: restaurant.id * 10000 + index + 1,
-          dish: {
-            id: restaurant.id * 10,
-            name: `Món mẫu ${restaurant.id}`,
-            price: 35000,
-          },
-          quantity: 1,
-          priceAtPurchase: 35000,
-          orderItemOptions: [
-            {
-              id: 400 + index,
-              menuOption: {
-                id: 42,
-                name: "Tùy chọn miễn phí",
-                priceAdjustment: 0,
-              },
+    Array.from(
+      { length: orderCountPerRestaurant },
+      (_, index): RestaurantOrderDto => ({
+        id: restaurant.id * 1000 + index + 1,
+        restaurant: { id: restaurant.id, name: restaurant.name },
+        customer: { id: 201 + index, name: `Khách mẫu ${index + 1}` },
+        orderStatus: ["PENDING", "PREPARING", "READY", "DELIVERED", "REJECTED"][
+          index % 5
+        ]!,
+        workflowStatus: "ACTIVE",
+        specialInstructions: index === 0 ? "Không lấy muỗng nhựa" : "",
+        deliveryAddress: `Địa chỉ giao mẫu ${index + 1}`,
+        deliveryLatitude: 10.77,
+        deliveryLongitude: 106.69,
+        distance: 0,
+        subtotal: 35000,
+        deliveryFee: 15000,
+        discountAmount: 0,
+        totalAmount: 50000,
+        restaurantCommissionAmount: index === 3 ? null : 7000,
+        restaurantNetEarning: index === 3 ? null : 28000,
+        paymentMethod: "COD",
+        paymentStatus: index === 3 ? "PAID" : "PENDING",
+        createdAt: new Date(Date.UTC(2026, 11, 22, index + 1)).toISOString(),
+        assignedAt: null,
+        driverOfferExpiresAt: null,
+        orderItems: [
+          {
+            id: restaurant.id * 10000 + index + 1,
+            dish: {
+              id: restaurant.id * 10,
+              name: `Món mẫu ${restaurant.id}`,
+              price: 35000,
             },
-          ],
-        },
-      ],
-    })),
+            quantity: 1,
+            priceAtPurchase: 35000,
+            orderItemOptions: [
+              {
+                id: 400 + index,
+                menuOption: {
+                  id: 42,
+                  name: "Tùy chọn miễn phí",
+                  priceAdjustment: 0,
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    ),
   );
   return { accounts, restaurants, orders };
 }

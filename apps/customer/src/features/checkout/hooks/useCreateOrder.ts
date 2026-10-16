@@ -46,7 +46,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       }
 
       // Redirect to home page after successful order
-      router.replace('/(protected)/home');
+      router.replace('/home');
 
       options.onSuccess?.(data!);
     },

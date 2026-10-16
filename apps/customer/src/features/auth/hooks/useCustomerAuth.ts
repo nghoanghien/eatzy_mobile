@@ -42,7 +42,7 @@ export function useCustomerAuth() {
         if (onSuccess) {
           onSuccess();
         } else {
-          router.replace("/(protected)/home");
+          router.replace("/home");
         }
         return true;
       } else {

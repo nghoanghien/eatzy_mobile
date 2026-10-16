@@ -7,5 +7,5 @@ export default function Index() {
   if (__DEV__) {
     console.log("[Index] Redirecting. isAuthenticated:", isAuthenticated);
   }
-  return <Redirect href={isAuthenticated ? "/(protected)/home" : "/(public)/login"} />;
+  return <Redirect href={isAuthenticated ? "/home" : "/login"} />;
 }

@@ -1,0 +1,99 @@
+import React, { useEffect } from "react";
+import { View } from "react-native";
+import { Stack, usePathname, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import HomeHeader from "@/features/home/components/HomeHeader";
+import BottomNav from "@/features/navigation/components/BottomNav";
+import { DeliveryLocationButton } from "@/features/location";
+import { useSearch } from "@/features/search/hooks/useSearch";
+import { useMobileExitGuard } from "@repo/hooks";
+import { useUIStore } from "@/store/uiStore";
+
+/**
+ * Authenticated shell shared by every "normal" customer page (web: `(protected)/(normal)/layout.tsx`).
+ * Owns the floating header, bottom navigation and the global overlays (cart, orders, search, location).
+ */
+export default function NormalLayout() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
+  const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
+  const isHeaderVisible = useUIStore((s) => s.isHeaderVisible);
+  const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
+  const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
+  const ordersOpen = useUIStore((s) => s.isOrdersDrawerOpen);
+  const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
+  const setCartOpen = useUIStore((s) => s.setCartOpen);
+  const setSearchOpen = useUIStore((s) => s.setSearchOpen);
+  const setMenuOpen = useUIStore((s) => s.setMenuOpen);
+
+  const { isSearchMode, clearSearch } = useSearch();
+
+  const isHome = pathname === "/home" || pathname === "/";
+  const isRestaurantDetail = pathname.startsWith("/restaurants/");
+  const isOrderHistory = pathname.startsWith("/order-history");
+  const isFavorites = pathname.startsWith("/favorites");
+  const isReviewPage = pathname.includes("/review");
+  const isProfile = pathname.startsWith("/profile");
+  const isMessages = pathname.startsWith("/messages");
+
+  const effectiveSearchMode = isSearchMode || isRecommendedMode;
+  // Pages with a white background use the light header variant
+  const useLightHeader = effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
+  const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
+
+  useMobileExitGuard(isHome && !effectiveSearchMode);
+
+  // Reset recommended mode when leaving Home
+  useEffect(() => {
+    if (!isHome && isRecommendedMode) setRecommendedMode(false);
+  }, [isHome, isRecommendedMode, setRecommendedMode]);
+
+  // Close every drawer/overlay and restore chrome when navigating to a new page
+  useEffect(() => {
+    setOrdersDrawerOpen(false);
+    setCartOpen(false);
+    setMenuOpen(false);
+    setSearchOpen(false);
+    setHeaderVisible(true);
+    setBottomNavVisible(true);
+  }, [pathname, setOrdersDrawerOpen, setCartOpen, setMenuOpen, setSearchOpen, setHeaderVisible, setBottomNavVisible]);
+
+  // Search mode closes the search overlay
+  useEffect(() => {
+    if (isSearchMode) setSearchOpen(false);
+  }, [isSearchMode, setSearchOpen]);
+
+  const handleLogoPress = () => {
+    if (isHome && !isSearchMode && !isRecommendedMode) return;
+    clearSearch();
+    setRecommendedMode(false);
+    if (!isHome) router.replace("/home");
+  };
+
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <StatusBar style={useLightHeader && !isHome ? "dark" : effectiveSearchMode ? "dark" : "light"} />
+      <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }} />
+
+      {!hideHeaderEntirely && (
+        <HomeHeader
+          visible={isHeaderVisible}
+          hideSearchIcon={useLightHeader}
+          hideCart={isRestaurantDetail}
+          onSearchPress={() => setSearchOpen(true)}
+          onCartPress={() => setCartOpen(true)}
+          onMessagesPress={() => router.push("/messages")}
+          onLogoPress={handleLogoPress}
+        />
+      )}
+
+      {!isRestaurantDetail && !effectiveSearchMode && !isReviewPage && (
+        <BottomNav onCurrentOrdersPress={() => setOrdersDrawerOpen(true)} isOrdersOpen={ordersOpen} />
+      )}
+
+      <DeliveryLocationButton variant="listener" />
+    </View>
+  );
+}

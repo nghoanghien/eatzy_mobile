@@ -67,7 +67,7 @@ export default function DriverHomePage() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-dark" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-dark pt-16" edges={["top"]}>
       <ModernHeader
         title={user?.name || "Tài xế Eatzy"}
         subtitle="Hệ thống điều phối chuyến xe"

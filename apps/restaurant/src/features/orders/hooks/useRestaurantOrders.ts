@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  onlineManager,
 } from "@tanstack/react-query";
 import { toast } from "@repo/ui";
 import { getErrorMessage } from "@repo/lib";
@@ -48,7 +49,6 @@ export function useRestaurantOrders(selectedId?: string) {
       page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined,
     enabled: session.status === "authenticated" && Boolean(identity.restaurant),
     retry: false,
-    refetchInterval: 5000,
   });
   const detail = useQuery({
     meta: { skipGlobalError: true, persist: false },
@@ -62,11 +62,11 @@ export function useRestaurantOrders(selectedId?: string) {
       Boolean(identity.restaurant) &&
       Boolean(selectedId),
     retry: false,
-    refetchInterval: 5000,
   });
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
   const locked = useRef(false);
   const mutation = useMutation({
+    networkMode: "always",
     retry: false,
     meta: { skipGlobalError: true },
     mutationFn: async (action: {
@@ -75,6 +75,12 @@ export function useRestaurantOrders(selectedId?: string) {
       reason?: string;
     }) => {
       assertCurrent();
+      if (!onlineManager.isOnline())
+        throw new RestaurantApiError(
+          "Đang ngoại tuyến. Thao tác chưa được gửi.",
+          0,
+          "ERR_NETWORK",
+        );
       if (
         !/^[1-9]\d*$/.test(action.id) ||
         !Number.isSafeInteger(Number(action.id))
@@ -154,6 +160,7 @@ export function useRestaurantOrders(selectedId?: string) {
     all: orders.length,
   };
   return {
+    firstPageOrders: query.data?.pages[0]?.result,
     orders,
     pendingOrders,
     inProgressOrders,

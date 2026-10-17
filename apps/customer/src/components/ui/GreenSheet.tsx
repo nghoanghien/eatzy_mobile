@@ -1,0 +1,64 @@
+import React from "react";
+import { Modal, Pressable, Text, View, type DimensionValue } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MotiView, X } from "@repo/ui";
+
+interface GreenSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  /** Big uppercase title in the pale-green header. */
+  title: string;
+  /** Dark chip next to the subtitle (e.g. "3 ITEMS", "WARNING"). */
+  badge?: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  /** Sheet max height (default 85%). */
+  maxHeight?: DimensionValue;
+}
+
+/**
+ * The recurring "pale green header + white body" bottom sheet used by the cart,
+ * delivery-limit warning and similar confirmation dialogs in the web customer app.
+ */
+export function GreenSheet({ visible, onClose, title, badge, subtitle, children, maxHeight = "85%" }: GreenSheetProps) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View className="flex-1 justify-end bg-black/40">
+        <Pressable className="flex-1" onPress={onClose} />
+        <MotiView
+          from={{ translateY: 600 }}
+          animate={{ translateY: 0 }}
+          transition={{ type: "spring", damping: 20, stiffness: 100 }}
+          className="bg-white rounded-t-[40px] overflow-hidden"
+          style={{ maxHeight, paddingBottom: insets.bottom }}
+        >
+          <View className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]">
+            <View className="gap-1 flex-1 pr-3">
+              <Text numberOfLines={1} className="text-2xl font-anton font-bold uppercase text-[#154D1B]">
+                {title}
+              </Text>
+              {(badge || subtitle) && (
+                <View className="flex-row items-center gap-2 mt-0.5">
+                  {badge ? (
+                    <View className="px-2 py-0.5 bg-[#154D1B] rounded-xl">
+                      <Text className="text-[9px] font-black font-anton text-white uppercase">{badge}</Text>
+                    </View>
+                  ) : null}
+                  {subtitle ? (
+                    <Text className="text-[9px] text-[#154D1B]/50 font-bold uppercase tracking-widest">• {subtitle}</Text>
+                  ) : null}
+                </View>
+              )}
+            </View>
+            <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95">
+              <X size={20} color="#154D1B" strokeWidth={3} />
+            </Pressable>
+          </View>
+          {children}
+        </MotiView>
+      </View>
+    </Modal>
+  );
+}

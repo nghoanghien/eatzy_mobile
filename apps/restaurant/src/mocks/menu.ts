@@ -1,6 +1,8 @@
 import type { HttpRequest } from "../services/restaurant-api/contracts";
 import type { CategoryDto, DishDto, MenuTreeDto } from "../services/restaurant-api/menu";
 import { RestaurantApiError } from "../services/restaurant-api/errors";
+import { isRecord } from "../services/restaurant-api/errors";
+import { categorySchema } from "../services/restaurant-api/menu";
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export class MockMenu {
@@ -27,6 +29,31 @@ export class MockMenu {
     return item;
   }
   handle(request: HttpRequest, path: string, owner: number): { data: unknown } | undefined {
+    if (path === "/api/v1/dish-categories" && ["POST", "PUT"].includes(request.method)) {
+      const body = request.body;
+      if (!isRecord(body) || !isRecord(body.restaurant) || body.restaurant.id !== owner)
+        throw new RestaurantApiError("Nhà hàng không hợp lệ.", 403);
+      const { id, restaurant: _, ...fields } = body;
+      if (request.method === "POST" && "id" in body) throw new RestaurantApiError("Danh mục mới không gửi id.", 400);
+      const parsed = categorySchema.safeParse(fields);
+      if (!parsed.success) throw new RestaurantApiError(parsed.error.issues.map(issue => issue.message).join("; "), 400);
+      if (request.method === "PUT") {
+        const item = this.category(Number(id), owner);
+        Object.assign(item, parsed.data);
+        for (const dish of this.dishes) if (dish.category?.id === item.id) dish.category.name = item.name;
+        return { data: clone(item) };
+      }
+      const item = { ...parsed.data, id: ++this.nextId, restaurant: { id: owner } };
+      this.categories.push(item);
+      return { data: clone(item) };
+    }
+    const deleteCategory = /^\/api\/v1\/dish-categories\/([1-9]\d*)$/.exec(path);
+    if (deleteCategory && request.method === "DELETE") {
+      const item = this.category(Number(deleteCategory[1]), owner);
+      if (this.dishes.some(dish => dish.category?.id === item.id)) throw new RestaurantApiError("Chỉ xóa được danh mục rỗng.", 409);
+      this.categories = this.categories.filter(category => category.id !== item.id);
+      return { data: null };
+    }
     const list = /^\/api\/v1\/(dishes|dish-categories)\/restaurant\/([1-9]\d*)$/.exec(path);
     const tree = /^\/api\/v1\/restaurants\/([1-9]\d*)\/menu$/.exec(path);
     if ((list || tree) && request.method === "GET") {

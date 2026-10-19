@@ -44,7 +44,7 @@ function Section({
   onSelect: (id: number | null) => void;
   isEligible: (v: Voucher) => boolean;
   currentOrderValue: number;
-  restaurantSlug?: string;
+  restaurantSlug?: string | null;
   onNavigateAway: () => void;
   emptyText?: string;
 }) {

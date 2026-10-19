@@ -13,6 +13,7 @@ import { pageOrders } from "./paging";
 import queryString from "query-string";
 import { applyKitchenAction } from "./kitchen";
 import { MockInbox } from "./inbox";
+import { MockMenu } from "./menu";
 import type { InboxItem } from "../services/restaurant-api/notifications";
 import type {
   ConnectEvents,
@@ -56,6 +57,7 @@ function utf8Length(text: string): number {
 
 export class RestaurantMockServer {
   private db = createFixtures();
+  private menu = new MockMenu();
   private sessions = new Map<number, MockSession>();
   private sequence = 0;
   private faults: MockFault[] = [];
@@ -158,6 +160,7 @@ export class RestaurantMockServer {
     if (!Number.isInteger(count) || count < 0 || count > 500)
       throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
     this.db = createFixtures(count);
+    this.menu = new MockMenu();
     this.inbox = new MockInbox(this.now);
     this.lastEvent.clear();
     if (options.emptyOrders) this.db.orders = [];
@@ -395,6 +398,8 @@ export class RestaurantMockServer {
           403,
         );
 
+      const menuResponse = this.menu.handle(request, url.pathname, account.restaurantId);
+      if (menuResponse) return this.reply(200, menuResponse.data);
       if (
         url.pathname === "/api/v1/orders/my-restaurant" &&
         request.method === "GET"

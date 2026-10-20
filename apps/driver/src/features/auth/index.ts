@@ -6,4 +6,5 @@ export * from "./components/DriverLoginDrawer";
 export * from "./components/DriverForgotPasswordDrawer";
 export * from "./components/DriverRegisterDrawer";
 export * from "./hooks/useDriverAuth";
+export * from "./hooks/useLogout";
 

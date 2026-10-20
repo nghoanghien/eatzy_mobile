@@ -13,6 +13,7 @@ export type ToastActionType =
   | "order_cancel"
   | "new_message"
   | "store_closed"
+  | "favorite_error"
   | "profile_update_success"
   | "profile_update_error"
   | "error";

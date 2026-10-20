@@ -1,0 +1,343 @@
+import React from "react";
+import { Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useRouter } from "expo-router";
+import type { OrderResponse } from "@repo/types";
+import { formatVnd } from "@repo/lib";
+import {
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  FileText,
+  ImageWithFallback,
+  MapPin,
+  Package,
+  Phone,
+  ShieldCheck,
+  Star,
+  Store,
+  User,
+} from "@repo/ui";
+
+const SHADOW = { shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 20, elevation: 2 } as const;
+
+export function CancellationAlert({ reason }: { reason?: string }) {
+  return (
+    <View className="bg-red-50 border border-red-100 rounded-[40px] p-6 flex-row items-start gap-5">
+      <View className="w-12 h-12 rounded-2xl bg-red-100 items-center justify-center">
+        <AlertTriangle size={24} color="#DC2626" />
+      </View>
+      <View className="flex-1">
+        <Text className="font-anton text-lg text-red-700 uppercase">ORDER CANCELLED</Text>
+        <Text className="text-sm text-red-600/80 font-medium mt-1 leading-5">
+          Reason: <Text className="font-bold">{reason || "No specific reason provided"}</Text>
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function RestaurantCard({ restaurant }: { restaurant?: OrderResponse["restaurant"] | null }) {
+  const router = useRouter();
+  if (!restaurant) return null;
+  return (
+    <Pressable
+      onPress={() => router.push(`/restaurants/${restaurant.slug || restaurant.id}`)}
+      className="relative bg-white rounded-[36px] overflow-hidden border border-gray-100/50 active:scale-[0.98]"
+      style={[{ minHeight: 160 }, SHADOW]}
+    >
+      <View className="absolute inset-0">
+        <ImageWithFallback src={restaurant.imageUrl || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
+        <View className="absolute inset-0 bg-black/45" />
+      </View>
+      <View className="flex-1 p-6 justify-between" style={{ minHeight: 160 }}>
+        <View className="flex-row justify-between items-start">
+          <View className="p-2 rounded-2xl bg-white/10 border border-white/20">
+            <Store size={16} color="#fff" />
+          </View>
+          <View className="flex-row items-center gap-1.5 bg-white/95 px-3 py-1.5 rounded-2xl">
+            <Star size={16} color="#FBBF24" fill="#FBBF24" />
+            <Text className="text-[15px] font-anton text-amber-700">
+              {(restaurant as { averageRating?: number }).averageRating?.toFixed(1) || "4.9"}
+            </Text>
+          </View>
+        </View>
+        <View className="gap-1.5">
+          <Text numberOfLines={1} className="font-anton text-2xl text-white uppercase">{restaurant.name}</Text>
+          <View className="flex-row items-center gap-2 pt-1">
+            <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest border-b border-white/30 pb-0.5">View Restaurant</Text>
+            <View className="w-4 h-4 rounded-full bg-white/20 items-center justify-center">
+              <ChevronRight size={10} color="#fff" />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export function DriverCard({ driver }: { driver?: OrderResponse["driver"] | null }) {
+  if (!driver) {
+    return (
+      <View className="bg-white rounded-[36px] p-5 border border-gray-100/50 items-center justify-center text-center" style={[{ minHeight: 160 }, SHADOW]}>
+        <View className="w-12 h-12 rounded-2xl bg-gray-50 items-center justify-center mb-3 border border-gray-100/50">
+          <User size={24} color="#D1D5DB" />
+        </View>
+        <Text className="text-[10px] font-black text-gray-400 uppercase tracking-[3px] mb-1">Driver</Text>
+        <Text className="font-anton text-xl text-gray-300 uppercase">NO DRIVER ASSIGNED</Text>
+        <Text className="text-[10px] text-gray-400 font-medium mt-1">Order is waiting for coordination</Text>
+      </View>
+    );
+  }
+
+  const d = driver as NonNullable<OrderResponse["driver"]> & {
+    phoneNumber?: string;
+    avatarUrl?: string;
+    averageRating?: string | number;
+    completedTrips?: number | string;
+    vehicleDetails?: string;
+  };
+
+  return (
+    <View className="bg-white rounded-[40px] p-5 border border-gray-100/50 justify-center" style={[{ minHeight: 160 }, SHADOW]}>
+      <View className="flex-row items-stretch">
+        <View className="flex-1 items-center justify-center">
+          <View>
+            <View className="w-20 h-20 rounded-full border border-gray-100 overflow-hidden">
+              <ImageWithFallback src={d.avatarUrl || ""} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
+            </View>
+            <View className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-pink-600 border-2 border-white items-center justify-center">
+              <ShieldCheck size={12} color="#fff" />
+            </View>
+          </View>
+          <Text className="mt-2 font-bold text-[#1A1A1A]">{d.name.split(" ").pop()}</Text>
+          {d.phoneNumber ? (
+            <Pressable
+              onPress={() => void Linking.openURL(`tel:${d.phoneNumber}`)}
+              className="mt-2 w-9 h-9 rounded-full bg-lime-50 border border-lime-100 items-center justify-center active:scale-90"
+            >
+              <Phone size={16} color="#65A30D" />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View className="w-[38%] justify-center">
+          <View className="flex-row items-center gap-1 mb-0.5">
+            <Text className="font-anton text-[22px] text-[#1A1A1A]">{parseFloat(String(d.averageRating || "5.0")).toFixed(2)}</Text>
+            <Star size={14} color="#1A1A1A" fill="#1A1A1A" />
+          </View>
+          <Text className="text-[10px] text-gray-400 font-bold uppercase">{d.completedTrips || "0"} Reviews</Text>
+          <View className="h-px w-full bg-gray-100 my-3" />
+          <Text className="font-anton text-[18px] text-[#1A1A1A]">{d.vehicleLicensePlate || "---"}</Text>
+          <Text numberOfLines={1} className="text-[9px] text-gray-500 font-bold">{d.vehicleDetails || "Vehicle"}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function OrderItemsList({ order }: { order: OrderResponse }) {
+  return (
+    <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50" style={SHADOW}>
+      <View className="px-6 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
+        <View className="flex-row items-center gap-2">
+          <Package size={20} color="#9CA3AF" />
+          <Text className="font-bold text-[#1A1A1A]">Order Items</Text>
+        </View>
+        <Text className="text-xs font-bold bg-[#1A1A1A] text-white px-2.5 py-1 rounded-lg overflow-hidden">
+          {order.orderItems?.reduce((a, i) => a + i.quantity, 0) ?? 0} items
+        </Text>
+      </View>
+      <View className="p-2">
+        {order.orderItems?.map((item, idx) => {
+          const options = (item as { orderItemOptions?: { menuOption?: { name?: string } }[] }).orderItemOptions
+            ?.map((o) => o.menuOption?.name)
+            .filter(Boolean)
+            .join(", ");
+          return (
+            <View key={idx} className="flex-row items-center justify-between p-3">
+              <View className="flex-row items-center gap-3 flex-1 min-w-0">
+                <View className="w-10 h-10 rounded-[14px] bg-gray-100 items-center justify-center">
+                  <Text className="font-anton font-bold text-lg text-[#1A1A1A]">{item.quantity}x</Text>
+                </View>
+                <View className="flex-1 min-w-0">
+                  <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-[15px]">{item.dish?.name}</Text>
+                  <Text numberOfLines={2} className="text-[11px] text-gray-400 font-medium italic mt-0.5">
+                    {options || "Standard option"}
+                  </Text>
+                </View>
+              </View>
+              <Text className="font-bold text-[#1A1A1A] text-sm ml-2">{formatVnd(item.priceAtPurchase)}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export function LogisticsInfo({ order }: { order: OrderResponse }) {
+  const restaurant = order.restaurant;
+  if (!restaurant && !order.deliveryAddress) return null;
+  const time = (iso?: string) =>
+    iso ? new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : null;
+
+  return (
+    <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50" style={SHADOW}>
+      <View className="px-6 py-4 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
+        <View className="flex-row items-center gap-2">
+          <MapPin size={20} color="#9CA3AF" />
+          <Text className="font-bold text-[#1A1A1A]">Delivery Route</Text>
+        </View>
+        {(order.distance ?? 0) > 0 && (
+          <Text className="text-[11px] font-black text-lime-600 bg-lime-50 px-2.5 py-1 rounded-xl border border-lime-100 overflow-hidden">
+            {order.distance?.toFixed(1)} km
+          </Text>
+        )}
+      </View>
+      <View className="p-5 flex-row gap-4">
+        <View className="items-center">
+          <View className="w-8 h-8 rounded-full bg-lime-100 items-center justify-center">
+            <View className="w-2.5 h-2.5 rounded-full bg-primary" />
+          </View>
+          <View className="flex-1 my-1 border-l-2 border-dotted border-gray-300" />
+          <View className="w-8 h-8 rounded-full bg-red-100 items-center justify-center">
+            <MapPin size={16} color="#EF4444" />
+          </View>
+        </View>
+        <View className="flex-1 justify-between" style={{ minHeight: 100 }}>
+          <View>
+            <View className="flex-row items-center justify-between mb-1">
+              <Text className="text-xs font-bold text-primary uppercase tracking-wide">Restaurant</Text>
+              {order.preparingAt ? <Text className="text-[10px] text-gray-400 font-bold opacity-70">{time(order.preparingAt)}</Text> : null}
+            </View>
+            <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-sm mb-0.5">{restaurant?.name || "Updating..."}</Text>
+            <Text numberOfLines={1} className="text-xs text-gray-500 font-medium">{restaurant?.address || "Address updating..."}</Text>
+          </View>
+          <View className="mt-4">
+            <View className="flex-row items-center justify-between mb-1">
+              <Text className="text-xs font-bold text-red-500 uppercase tracking-wide">Delivery point</Text>
+              {order.deliveredAt ? <Text className="text-[10px] text-gray-400 font-bold opacity-70">{time(order.deliveredAt)}</Text> : null}
+            </View>
+            <Text numberOfLines={2} className="font-bold text-[#1A1A1A] text-sm">{order.deliveryAddress}</Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function PaymentSummary({ order }: { order: OrderResponse }) {
+  const paid = order.paymentStatus === "PAID";
+  return (
+    <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50" style={SHADOW}>
+      <View className="px-6 pt-4 flex-row items-center gap-2.5">
+        <FileText size={20} color="#9CA3AF" />
+        <Text className="font-bold text-[#1A1A1A]">Payment Summary</Text>
+      </View>
+      <View className="p-6 gap-4">
+        <Row icon={<CreditCard size={18} color="#D1D5DB" />} label="Method">
+          <Text className="font-anton font-bold text-[#1A1A1A] uppercase bg-gray-50 px-3 py-1 rounded-lg overflow-hidden border border-gray-100">
+            {order.paymentMethod}
+          </Text>
+        </Row>
+        <Row icon={<Clock size={18} color="#D1D5DB" />} label="Placed at">
+          <Text className="font-bold text-[#1A1A1A] text-sm">
+            {order.createdAt
+              ? new Date(order.createdAt).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" })
+              : "--:--"}
+          </Text>
+        </Row>
+        <View className="pt-3 border-t border-gray-50 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-3">
+            <Banknote size={18} color="#9CA3AF" />
+            <Text className="text-[10px] font-black uppercase tracking-widest text-gray-400">Status</Text>
+          </View>
+          <View className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${paid ? "bg-lime-50 border-lime-100" : "bg-orange-50 border-orange-100"}`}>
+            <CheckCircle2 size={12} color={paid ? "#65A30D" : "#EA580C"} strokeWidth={3} />
+            <Text className={`text-[10px] font-bold uppercase ${paid ? "text-lime-600" : "text-orange-600"}`}>{paid ? "Paid" : "Unpaid"}</Text>
+          </View>
+        </View>
+
+        <View className="pt-3 border-t border-gray-50 gap-2">
+          <Line label="Subtotal" value={formatVnd(order.subtotal)} />
+          <Line label="Delivery fee" value={formatVnd(order.deliveryFee)} />
+          {(order.discountAmount ?? 0) > 0 && <Line label="Discount" value={`-${formatVnd(order.discountAmount ?? 0)}`} accent />}
+          <View className="flex-row justify-between items-center pt-2">
+            <Text className="font-bold text-[#1A1A1A] text-base">Total</Text>
+            <Text className="font-anton text-2xl text-primary">{formatVnd(order.totalAmount)}</Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Row({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <View className="flex-row items-center justify-between">
+      <View className="flex-row items-center gap-3">
+        {icon}
+        <Text className="text-gray-500 font-medium text-sm">{label}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Line({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <View className="flex-row justify-between items-center">
+      <Text className="text-gray-500 font-medium text-sm">{label}</Text>
+      <Text className={`font-bold text-sm ${accent ? "text-primary" : "text-gray-900"}`}>{value}</Text>
+    </View>
+  );
+}
+
+export function OrderNotes({ notes }: { notes: string }) {
+  return (
+    <View className="bg-[#FFF9E6] p-6 rounded-[28px] border border-[#FFE8A3]/50">
+      <View className="flex-row items-center gap-2.5 mb-3">
+        <FileText size={18} color="#B45309" />
+        <Text className="font-bold uppercase text-[11px] tracking-widest text-amber-700">Customer Notes</Text>
+      </View>
+      <Text className="text-sm text-amber-900/70 font-medium italic leading-5">&quot;{notes}&quot;</Text>
+    </View>
+  );
+}
+
+export function SafetyDisclaimer() {
+  return (
+    <View className="flex-row items-start gap-3 px-2 opacity-80">
+      <ShieldCheck size={18} color="#78C841" style={{ marginTop: 1 }} />
+      <Text className="flex-1 text-[11px] text-gray-500 font-medium leading-4">
+        Your order is protected by the Eatzy Guarantee. If something is not right, our support team will help you resolve it quickly.
+      </Text>
+    </View>
+  );
+}
+
+/** Horizontal paged cards (restaurant ↔ driver) used on phones. */
+export function MobileCarousel({ children }: { children: React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  const items = React.Children.toArray(children);
+  const cardWidth = width - 24;
+  return (
+    <ScrollView
+      horizontal
+      pagingEnabled
+      showsHorizontalScrollIndicator={false}
+      snapToInterval={cardWidth + 8}
+      decelerationRate="fast"
+      contentContainerStyle={{ gap: 8 }}
+    >
+      {items.map((child, i) => (
+        <View key={i} style={{ width: cardWidth }}>
+          {child}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}

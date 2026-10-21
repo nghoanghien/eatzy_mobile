@@ -46,7 +46,9 @@ function show(kind: Kind, opts: ExtendedToastOptions) {
     duration: opts.duration,
     ...(opts.onViewOrder
       ? { action: { label: "Xem đơn", onClick: opts.onViewOrder } }
-      : {}),
+      : opts.onReply
+        ? { action: { label: "Trả lời", onClick: opts.onReply } }
+        : {}),
   };
   return toast[kind](title, options as never);
 }

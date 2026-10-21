@@ -1,6 +1,8 @@
 import React from "react";
 import { Stack, Redirect } from "expo-router";
 import { useAuthStore } from "@repo/store";
+import { AuthInitializer } from "@/features/auth/components/AuthInitializer";
+import { SocketInitializer } from "@/features/socket/components/SocketInitializer";
 
 /** Auth guard for every signed-in route (web: `(protected)` group + middleware). */
 export default function ProtectedLayout() {
@@ -11,9 +13,12 @@ export default function ProtectedLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(normal)" />
-      <Stack.Screen name="checkout" options={{ animation: "slide_from_right" }} />
-    </Stack>
+    <SocketInitializer>
+      <AuthInitializer />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(normal)" />
+        <Stack.Screen name="checkout" options={{ animation: "slide_from_right" }} />
+      </Stack>
+    </SocketInitializer>
   );
 }

@@ -17,7 +17,8 @@ import {
   useHapticsSetting,
   useSoundSetting,
 } from "@repo/hooks";
-import { SettingsSwitch, CodLimitSlider } from "@/features/settings";
+import { SwitchButton } from "@/components/ui/SwitchButton";
+import { CodLimitSlider } from "@/features/settings";
 import { mockLocationEmitter } from "@/features/online";
 import { useUIStore } from "@/store/uiStore";
 
@@ -146,7 +147,7 @@ export default function DriverSettingsPage() {
                 Hệ thống sẽ tự động gán đơn hàng mới cho bạn
               </Text>
             </View>
-            <SettingsSwitch
+            <SwitchButton
               active={autoAccept}
               onToggle={() => setAutoAccept((prev) => !prev)}
               accessibilityLabel="Tự động nhận đơn"
@@ -227,7 +228,7 @@ export default function DriverSettingsPage() {
                     : "Đang tắt để tiết kiệm pin"}
                 </Text>
               </View>
-              <SettingsSwitch
+              <SwitchButton
                 active={keepAwakeWhenOnline}
                 onToggle={() => setKeepAwakeWhenOnline(!keepAwakeWhenOnline)}
                 accessibilityLabel="Giữ màn hình luôn sáng khi Online"
@@ -247,7 +248,7 @@ export default function DriverSettingsPage() {
                     : "Đang tắt rung khi tương tác"}
                 </Text>
               </View>
-              <SettingsSwitch
+              <SwitchButton
                 active={hapticsEnabled}
                 onToggle={() => {
                   const next = !hapticsEnabled;
@@ -271,7 +272,7 @@ export default function DriverSettingsPage() {
                     : "Đang tắt âm báo đơn mới"}
                 </Text>
               </View>
-              <SettingsSwitch
+              <SwitchButton
                 active={soundEnabled}
                 onToggle={() => {
                   const next = !soundEnabled;

@@ -398,7 +398,11 @@ export class RestaurantMockServer {
           403,
         );
 
-      const menuResponse = this.menu.handle(request, url.pathname, account.restaurantId);
+      const menuResponse = this.menu.handle(
+        request,
+        url.pathname,
+        account.restaurantId,
+      );
       if (menuResponse) return this.reply(200, menuResponse.data);
       if (
         url.pathname === "/api/v1/orders/my-restaurant" &&

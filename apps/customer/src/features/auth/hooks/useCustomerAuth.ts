@@ -2,7 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useAuthStore } from "@repo/store";
 import { authApi } from "@repo/api";
-import { toast } from "@repo/ui";
+import { toast } from "@/components/toast";
 
 export function useCustomerAuth() {
   const { setLogin } = useAuthStore();

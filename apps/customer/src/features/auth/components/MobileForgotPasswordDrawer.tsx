@@ -9,18 +9,8 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import Animated, { FadeIn } from "react-native-reanimated";
-import {
-  ChevronRight,
-  ArrowLeft,
-  Key,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  toast,
-  cn,
-  AuthInputCapsule,
-  OTPInput,
-} from "@repo/ui";
+import { ChevronRight, ArrowLeft, Key, CheckCircle2, Eye, EyeOff, cn, AuthInputCapsule, OTPInput } from "@repo/ui";
+import { toast } from "@/components/toast";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
 

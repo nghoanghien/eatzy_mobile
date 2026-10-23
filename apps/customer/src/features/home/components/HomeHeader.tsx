@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useFlyTarget } from "@/components/fly/flyToCart";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Search, ShoppingCart } from "@repo/ui";
@@ -36,6 +37,7 @@ export default function HomeHeader({
   const insets = useSafeAreaInsets();
   const { unreadCount } = useUnreadMessageCount();
   const isLight = hideSearchIcon;
+  const cartRef = useFlyTarget("header-cart-button");
 
   const buttonClass = isLight
     ? "bg-gray-100 border border-gray-200"
@@ -88,7 +90,7 @@ export default function HomeHeader({
           )}
 
           {!hideCart && (
-            <Pressable onPress={onCartPress} className="active:scale-95">
+            <Pressable ref={cartRef} collapsable={false} onPress={onCartPress} className="active:scale-95">
               <CartButton buttonClass={buttonClass} iconColor={iconColor} />
             </Pressable>
           )}

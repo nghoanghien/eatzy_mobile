@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { measureView, type Rect } from "@/components/fly/flyToCart";
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
@@ -17,7 +18,8 @@ interface DishCustomizeDrawerProps {
   open: boolean;
   onClose: () => void;
   dish: Dish | null;
-  onConfirm: (payload: DishCustomizePayload) => void | Promise<void>;
+  /** `startRect` = window rect of the confirm button, used as the origin of the fly-to-cart animation. */
+  onConfirm: (payload: DishCustomizePayload, startRect?: Rect) => void | Promise<void>;
 }
 
 const VARIANT_PREFIX = "variant";
@@ -30,6 +32,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   const [qty, setQty] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const confirmRef = useRef<View>(null);
   const groupY = useRef<Record<string, number>>({});
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
@@ -121,6 +124,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
     if (!dish) return;
     setIsAdding(true);
     try {
+      const startRect = (await measureView(confirmRef)) ?? undefined;
       await onConfirm({
         variant,
         addons,
@@ -149,7 +153,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
         ],
         quantity: qty,
         totalPrice,
-      });
+      }, startRect);
     } finally {
       setIsAdding(false);
     }
@@ -376,10 +380,11 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             className="absolute bottom-0 left-0 right-0 px-4 pt-4 bg-white/90 border-t border-gray-100 items-center"
             style={{ paddingBottom: insets.bottom + 12 }}
           >
+            <View ref={confirmRef} collapsable={false} className="w-full max-w-[420px]">
             <Pressable
               disabled={!canConfirm || isAdding}
               onPress={handleConfirm}
-              className={`w-full max-w-[420px] h-[72px] rounded-[32px] flex-row items-center justify-between px-4 active:scale-[0.98] ${
+              className={`w-full h-[72px] rounded-[32px] flex-row items-center justify-between px-4 active:scale-[0.98] ${
                 canConfirm && !isAdding ? "bg-lime-500" : "bg-gray-200"
               }`}
             >
@@ -407,6 +412,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                 </View>
               </View>
             </Pressable>
+            </View>
           </View>
         </MotiView>
       </View>

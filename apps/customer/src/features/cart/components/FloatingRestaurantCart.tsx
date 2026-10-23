@@ -7,6 +7,7 @@ import { useCartStore } from "@repo/store";
 import { ChevronRight, MotiView, AnimatePresence, ShoppingBag, useLoading } from "@repo/ui";
 import { GreenSheet } from "@/components/ui/GreenSheet";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { useFlyTarget } from "@/components/fly/flyToCart";
 import { useRestaurantCart } from "../hooks/useCart";
 import CartItemRow from "./CartItemRow";
 
@@ -25,6 +26,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
     useRestaurantCart(numericId);
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
   const [isOpen, setIsOpen] = useState(false);
+  const fabRef = useFlyTarget("local-cart-fab");
 
   useMobileBackHandler(isOpen, () => setIsOpen(false));
 
@@ -44,6 +46,8 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
 
   return (
     <>
+      {/* Always-mounted landing spot for the fly-to-cart ghost (the bar itself mounts after the first item) */}
+      <View ref={fabRef} collapsable={false} pointerEvents="none" className="absolute left-4 w-10 h-10 opacity-0" style={{ bottom: 14 + Math.max(insets.bottom - 8, 0) }} />
       <AnimatePresence>
         {!isOpen && cartItems.length > 0 && (
           <MotiView

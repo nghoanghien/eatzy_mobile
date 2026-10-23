@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { create } from "zustand";
 import type { UpdateDriverProfileDto } from "@repo/types";
 import { toast } from "@repo/ui";
 import {
@@ -11,75 +12,104 @@ import {
 
 const PAGE_SIZE = 5;
 
-/**
- * Local mock driver profile hook.
- */
+interface DriverProfileMockState {
+  profile: DriverProfileWithKyc;
+  kycHistory: DriverKycRevision[];
+  isUpdating: boolean;
+  setProfile: (updater: (prev: DriverProfileWithKyc) => DriverProfileWithKyc) => void;
+  setKycHistory: (updater: (prev: DriverKycRevision[]) => DriverKycRevision[]) => void;
+  setIsUpdating: (val: boolean) => void;
+}
+
+const useDriverProfileMockStore = create<DriverProfileMockState>((set) => ({
+  profile: INITIAL_MOCK_DRIVER_PROFILE,
+  kycHistory: INITIAL_MOCK_KYC_HISTORY,
+  isUpdating: false,
+  setProfile: (updater) => set((state) => ({ profile: updater(state.profile) })),
+  setKycHistory: (updater) => set((state) => ({ kycHistory: updater(state.kycHistory) })),
+  setIsUpdating: (val) => set({ isUpdating: val }),
+}));
+
 export function useDriverProfile() {
-  const [profile, setProfile] = useState<DriverProfileWithKyc>(INITIAL_MOCK_DRIVER_PROFILE);
-  const [kycHistory, setKycHistory] = useState<DriverKycRevision[]>(INITIAL_MOCK_KYC_HISTORY);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const profile = useDriverProfileMockStore((s) => s.profile);
+  const kycHistory = useDriverProfileMockStore((s) => s.kycHistory);
+  const isUpdating = useDriverProfileMockStore((s) => s.isUpdating);
+  const setProfile = useDriverProfileMockStore((s) => s.setProfile);
+  const setKycHistory = useDriverProfileMockStore((s) => s.setKycHistory);
+  const setIsUpdating = useDriverProfileMockStore((s) => s.setIsUpdating);
 
-  const updateProfile = useCallback((patch: UpdateDriverProfileDto) => {
-    setIsUpdating(true);
-    setTimeout(() => {
-      setProfile((prev) => ({ ...prev, ...patch }));
-      setIsUpdating(false);
-      toast.success("Profile Updated (Mock)", {
-        description: "Your information has been saved locally.",
-      });
-    }, 300);
-  }, []);
+  const updateProfile = useCallback(
+    (patch: UpdateDriverProfileDto, options?: { onSuccess?: () => void }) => {
+      setIsUpdating(true);
+      setTimeout(() => {
+        setProfile((prev) => ({
+          ...prev,
+          ...patch,
+          user: patch.user ? { ...prev.user, ...patch.user } : prev.user,
+        }));
+        setIsUpdating(false);
+        toast.success("Cập nhật hồ sơ thành công", {
+          description: "Thông tin cá nhân của bạn đã được lưu cục bộ.",
+        });
+        options?.onSuccess?.();
+      }, 300);
+    },
+    [setIsUpdating, setProfile]
+  );
 
-  const submitKycRevision = useCallback(async (patch: DriverKycDocuments) => {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    setProfile((prev) => {
-      const currentState = prev.kycRevisionState ?? {
-        activeRevisionNumber: 1,
-        legacyApproved: false,
-        pendingRevision: null,
-      };
-      const nextRevisionNumber =
-        currentState.pendingRevision?.revisionNumber ?? currentState.activeRevisionNumber + 1;
-      const mergedDocuments: DriverKycDocuments = {
-        ...(currentState.pendingRevision?.documents ?? {}),
-        ...patch,
-      };
-      return {
-        ...prev,
-        kycRevisionState: {
-          ...currentState,
-          pendingRevision: {
-            revisionNumber: nextRevisionNumber,
-            lockVersion: (currentState.pendingRevision?.lockVersion ?? 0) + 1,
-            documents: mergedDocuments,
+  const submitKycRevision = useCallback(
+    async (patch: DriverKycDocuments) => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      setProfile((prev) => {
+        const currentState = prev.kycRevisionState ?? {
+          activeRevisionNumber: 1,
+          legacyApproved: false,
+          pendingRevision: null,
+        };
+        const nextRevisionNumber =
+          currentState.pendingRevision?.revisionNumber ?? currentState.activeRevisionNumber + 1;
+        const mergedDocuments: DriverKycDocuments = {
+          ...(currentState.pendingRevision?.documents ?? {}),
+          ...patch,
+        };
+        return {
+          ...prev,
+          kycRevisionState: {
+            ...currentState,
+            pendingRevision: {
+              revisionNumber: nextRevisionNumber,
+              lockVersion: (currentState.pendingRevision?.lockVersion ?? 0) + 1,
+              documents: mergedDocuments,
+            },
           },
-        },
-      };
-    });
+        };
+      });
 
-    setKycHistory((prev) => {
-      const latestRevision = prev[0]?.revisionNumber ?? 1;
-      const hasPending = prev.some((item) => item.status === "PENDING");
-      if (hasPending) {
-        return prev.map((item) =>
-          item.status === "PENDING"
-            ? { ...item, submittedAt: new Date().toISOString() }
-            : item
-        );
-      }
-      return [
-        {
-          id: Date.now(),
-          revisionNumber: latestRevision + 1,
-          status: "PENDING",
-          reviewSource: "MANUAL",
-          submittedAt: new Date().toISOString(),
-          reason: null,
-        },
-        ...prev,
-      ];
-    });
-  }, []);
+      setKycHistory((prev) => {
+        const latestRevision = prev[0]?.revisionNumber ?? 1;
+        const hasPending = prev.some((item) => item.status === "PENDING");
+        if (hasPending) {
+          return prev.map((item) =>
+            item.status === "PENDING"
+              ? { ...item, submittedAt: new Date().toISOString() }
+              : item
+          );
+        }
+        return [
+          {
+            id: Date.now(),
+            revisionNumber: latestRevision + 1,
+            status: "PENDING",
+            reviewSource: "MANUAL",
+            submittedAt: new Date().toISOString(),
+            reason: null,
+          },
+          ...prev,
+        ];
+      });
+    },
+    [setKycHistory, setProfile]
+  );
 
   const getKycHistory = useCallback(
     async (page: number) => {

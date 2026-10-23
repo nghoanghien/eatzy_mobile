@@ -14,8 +14,8 @@ const SIZE_STYLES = {
   sm: {
     track: "w-12 h-6",
     thumb: "w-4 h-4",
-    translateOn: 26,
-    translateOff: 2,
+    translateOn: 24,
+    translateOff: 4,
   },
   md: {
     track: "w-14 h-7",

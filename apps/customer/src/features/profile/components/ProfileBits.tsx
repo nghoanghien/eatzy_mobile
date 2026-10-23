@@ -13,11 +13,11 @@ export function CustomerProfileCard({ profile }: { profile: ICustomerProfileDisp
   return (
     <View
       className="bg-white rounded-[32px] p-3 border border-gray-100/50 flex-row items-center gap-5 overflow-hidden"
-      style={{ shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 20, elevation: 2 }}
+      style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
     >
       <View className="absolute top-0 right-0 w-32 h-32 bg-lime-500/5 rounded-full -mr-16 -mt-16" />
       <View>
-        <View className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#F7F7F7]" style={{ shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 10, elevation: 5 }}>
+        <View className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#F7F7F7]" style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.15)" }}>
           <ImageWithFallback src={profile.profilePhoto} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
         </View>
         <View className="absolute -bottom-1 -right-1 w-7 h-7 bg-lime-500 rounded-xl border-4 border-white items-center justify-center">
@@ -47,7 +47,7 @@ export function ProfileMenuItem({ icon, label, subLabel, onPress, isDestructive 
     <Pressable
       onPress={onPress}
       className="flex-row items-center justify-between p-4 bg-white rounded-3xl border border-gray-100 active:scale-[0.98]"
-      style={{ shadowColor: "#000", shadowOpacity: 0.02, shadowRadius: 8, elevation: 1 }}
+      style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.02)" }}
     >
       <View className="flex-row items-center gap-4 flex-1">
         <View className={`w-10 h-10 rounded-full items-center justify-center ${isDestructive ? "bg-red-50" : "bg-gray-50"}`}>

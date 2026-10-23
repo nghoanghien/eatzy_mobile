@@ -18,7 +18,7 @@ interface OrderDetailsContentProps {
 }
 
 const CARD = "bg-white rounded-[28px] border border-gray-100/50";
-const SHADOW = { shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 20, elevation: 2 } as const;
+const SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.03)" } as const;
 
 /** Driver, route, items, bill and cancel flow — the body of the order detail drawer. */
 export default function OrderDetailsContent({

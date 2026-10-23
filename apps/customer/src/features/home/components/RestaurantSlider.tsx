@@ -142,7 +142,7 @@ export default function RestaurantSlider({
               <Pressable onPress={() => openRestaurant(restaurant)} className="active:scale-[0.98]">
                 <View
                   className="w-full rounded-[28px] overflow-hidden"
-                  style={{ height: imageHeight, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 30 }}
+                  style={{ height: imageHeight, boxShadow: "0 6px 30px rgba(0,0,0,0.12)" }}
                 >
                   <ImageWithFallback
                     src={restaurant.imageUrl ?? "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800"}

@@ -34,7 +34,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
     <>
       <View
         className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50"
-        style={{ shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 20, elevation: 2 }}
+        style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
       >
         <View className="px-4 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
           <View className="flex-row items-center gap-2">

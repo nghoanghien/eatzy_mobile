@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { AnimatePresence, MotiView } from "@repo/ui";
 import { ImageWithFallback } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 
 interface BackgroundTransitionProps {
   imageUrl: string;
@@ -36,7 +37,11 @@ export default function BackgroundTransition({ imageUrl }: BackgroundTransitionP
 
       {/* Overlays */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.5)" }]} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.12)" }]} />
+      <Scrim to="b" from="rgba(0,0,0,0.1)" via="rgba(0,0,0,0)" end="rgba(0,0,0,0.2)" />
+      {/* Vignette: `radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,.5) 100%)` approximated with edge scrims */}
+      <Scrim to="r" from="rgba(0,0,0,0.35)" end="rgba(0,0,0,0)" style={{ right: undefined, width: "45%" }} />
+      <Scrim to="l" from="rgba(0,0,0,0.35)" end="rgba(0,0,0,0)" style={{ left: undefined, width: "45%" }} />
+      <Scrim to="t" from="rgba(0,0,0,0.3)" end="rgba(0,0,0,0)" style={{ top: undefined, height: "35%" }} />
     </View>
   );
 }

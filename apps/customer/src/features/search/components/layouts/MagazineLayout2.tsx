@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { ImageWithFallback, MotiView, ChevronRight } from "@repo/ui";
 import { MagazineHeader, formatK } from "./MagazineHeader";
 import type { MagazineLayoutProps } from "./MagazineLayout1";
+import { Scrim } from "@/components/ui/Scrim";
 
 /** Layout 2 — Filmstrip: wide cover image followed by a horizontally scrolling rail of dishes. */
 export default function MagazineLayout2({ restaurant, dishes, distance }: MagazineLayoutProps) {
@@ -19,7 +20,8 @@ export default function MagazineLayout2({ restaurant, dishes, distance }: Magazi
 
       <Pressable onPress={open} className="overflow-hidden rounded-[32px] bg-gray-100 mb-5 active:opacity-90" style={{ aspectRatio: 4 / 3 }}>
         <ImageWithFallback src={restaurant.imageUrl ?? cover.imageUrl} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
-        <View className="absolute bottom-0 left-0 right-0 p-5 bg-black/35">
+        <View className="absolute bottom-0 left-0 right-0 p-5 pt-16">
+          <Scrim to="t" from="rgba(0,0,0,0.75)" end="rgba(0,0,0,0)" />
           <Text numberOfLines={1} className="text-white font-anton font-bold text-2xl uppercase">{cover.name}</Text>
           <Text className="text-white/80 font-anton font-bold text-base">{formatK(cover.price)}</Text>
         </View>

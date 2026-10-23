@@ -292,7 +292,7 @@ export default function CheckoutPage() {
       {/* Fixed CTA */}
       <View
         className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
-        style={{ paddingBottom: insets.bottom + 12, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 20, elevation: 12 }}
+        style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}
       >
         <Pressable
           onPress={handleCompleteOrder}

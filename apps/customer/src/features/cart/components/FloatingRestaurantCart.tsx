@@ -60,10 +60,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
               style={{
                 paddingBottom: Math.max(insets.bottom - 8, 0),
                 height: 68 + Math.max(insets.bottom - 8, 0),
-                shadowColor: "#000",
-                shadowOpacity: 0.06,
-                shadowRadius: 20,
-                elevation: 10,
+                boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
               }}
             >
               <View className="flex-row items-center gap-4">

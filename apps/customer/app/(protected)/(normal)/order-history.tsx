@@ -112,6 +112,7 @@ export default function OrderHistoryPage() {
             placeholder="Search orders, restaurants or address..."
             placeholderTextColor="#D1D5DB"
             className="bg-slate-50 border-2 border-white rounded-3xl py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
+            style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
           />
           {input ? (
             <Pressable

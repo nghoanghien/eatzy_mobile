@@ -6,6 +6,7 @@ import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
+import { FadeMask } from "@/components/ui/FadeMask";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
 
 interface SearchOverlayProps {
@@ -156,10 +157,11 @@ export default function SearchOverlay({
               animate={{ opacity: 1, translateY: isSearchBarCompact ? -140 : 0 }}
               exit={{ opacity: 0 }}
               transition={{ type: "timing", duration: 300 }}
-              className="absolute top-0 inset-x-0 z-[50] bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50"
-              style={{ paddingTop: insets.top + 12 }}
+              className="absolute top-0 inset-x-0 z-[50]"
             >
-              <View className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden">
+              <FadeMask>
+              <View className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50" style={{ paddingTop: insets.top + 12 }}>
+              <View className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden" style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}>
                 <View className="absolute left-5 z-20">
                   <Search size={20} color="#9CA3AF" />
                 </View>
@@ -192,6 +194,8 @@ export default function SearchOverlay({
                   </Pressable>
                 ) : null}
               </View>
+              </View>
+              </FadeMask>
             </MotiView>
 
             {!isCartOpen && (

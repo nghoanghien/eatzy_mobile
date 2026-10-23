@@ -20,8 +20,9 @@ import {
   Store,
   User,
 } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 
-const SHADOW = { shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 20, elevation: 2 } as const;
+const SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.04)" } as const;
 
 export function CancellationAlert({ reason }: { reason?: string }) {
   return (
@@ -50,7 +51,8 @@ export function RestaurantCard({ restaurant }: { restaurant?: OrderResponse["res
     >
       <View className="absolute inset-0">
         <ImageWithFallback src={restaurant.imageUrl || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
-        <View className="absolute inset-0 bg-black/45" />
+        <Scrim to="t" from="rgba(0,0,0,0.9)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0)" />
+        <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" />
       </View>
       <View className="flex-1 p-6 justify-between" style={{ minHeight: 160 }}>
         <View className="flex-row justify-between items-start">

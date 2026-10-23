@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Restaurant } from "@repo/types";
 import { Heart, ImageWithFallback, MapPin, MotiView, Star, Store } from "@repo/ui";
 import { sileo } from "@/components/DynamicIslandToast";
+import { Scrim } from "@/components/ui/Scrim";
 
 interface FavoriteRestaurantCardProps {
   restaurant: Restaurant;
@@ -27,7 +28,7 @@ export default function FavoriteRestaurantCard({ restaurant, onPress, onRemove, 
     <Pressable onPress={handlePress} className="relative w-full pt-1 active:scale-[0.98]" style={{ aspectRatio: 4 / 5 }}>
       <View
         className="absolute inset-0 overflow-hidden rounded-[32px]"
-        style={{ shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 15, elevation: 3 }}
+        style={{ boxShadow: "0 3px 15px rgba(0,0,0,0.08)" }}
       >
         <ImageWithFallback
           src={restaurant.imageUrl || ""}
@@ -37,8 +38,8 @@ export default function FavoriteRestaurantCard({ restaurant, onPress, onRemove, 
           style={isClosed ? { opacity: 0.75 } : undefined}
         />
         {isClosed && <View className="absolute inset-0 bg-primary/20" />}
-        <View className="absolute inset-x-0 bottom-0 h-3/5 bg-[#0A0A0A]/70" />
-        <View className="absolute inset-x-0 top-0 h-24 bg-black/15" />
+        <Scrim to="t" from="rgba(10,10,10,1)" via="rgba(10,10,10,0.4)" end="rgba(10,10,10,0)" />
+        <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" style={{ bottom: undefined, height: 96 }} />
       </View>
 
       <View className="flex-1 p-3 justify-between">

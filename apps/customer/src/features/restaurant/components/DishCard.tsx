@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ImageWithFallback, Info, Minus, Plus } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 
 interface DishCardProps {
   dish: Dish;
@@ -26,12 +27,12 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
     <Pressable
       onPress={onPress}
       className="relative w-full overflow-hidden rounded-[28px] bg-white active:scale-[0.98]"
-      style={{ aspectRatio: 4 / 5, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 20, elevation: 3 }}
+      style={{ aspectRatio: 4 / 5, boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
     >
       <View className="absolute inset-0">
         <ImageWithFallback src={dish.imageUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
-        <View className="absolute inset-x-0 bottom-0 h-[70%] bg-black/55" />
-        <View className="absolute inset-x-0 top-0 h-24 bg-black/10" />
+        <Scrim to="t" from="rgba(0,0,0,1)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0)" style={{ top: undefined, height: "70%" }} />
+        <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" style={{ bottom: undefined, height: 96 }} />
       </View>
 
       {dish.isAvailable === false && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Modal, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X } from "@repo/ui";
@@ -47,6 +47,7 @@ export default function SearchOverlay({
 }: SearchOverlayProps) {
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { totalItems } = useCart();
   const router = useRouter();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
@@ -91,9 +92,11 @@ export default function SearchOverlay({
       <Modal visible={open && !isSearchMode} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
         <Pressable className="flex-1 bg-black/60" onPress={onClose}>
           <Pressable>
+            {/* Grows out of the header search icon (web: shared `layoutId="search-bar"` morph) */}
             <MotiView
-              from={{ opacity: 0, translateY: 12 }}
-              animate={{ opacity: 1, translateY: 0 }}
+              from={{ opacity: 0, scale: 0.2, translateX: screenWidth / 2 - 40, translateY: -58 }}
+              animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
+              transition={{ type: "spring", damping: 16, stiffness: 150 }}
               className="mx-4"
               style={{ marginTop: insets.top + 90 }}
             >

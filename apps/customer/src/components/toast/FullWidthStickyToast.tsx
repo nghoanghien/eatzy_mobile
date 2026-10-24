@@ -26,7 +26,7 @@ export function FullWidthStickyToast({ toast, onDismiss }: FullWidthStickyToastP
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       style={{ backgroundColor: theme.banner, paddingTop: insets.top, borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.1)", overflow: "hidden" }}
     >
-      <BlurView intensity={30} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <BlurView intensity={30} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View className="h-10 flex-row items-center justify-between px-3.5">
         <View className="flex-row items-center gap-2.5 flex-1 min-w-0">
           <View className="w-5 h-5 rounded-full items-center justify-center" style={{ backgroundColor: theme.badge }}>

@@ -7,6 +7,15 @@ import { sileo } from '@/components/DynamicIslandToast';
 
 import { MAPBOX_TOKEN } from '@/shared/config/mapbox';
 
+const PLACEHOLDER_ADDRESS = "Vị trí hiện tại";
+
+/**
+ * Toạ độ đã thử geocode. Để ở cấp module vì nhiều màn hình cùng dùng hook này: mỗi vị trí chỉ gọi
+ * Mapbox một lần. Nếu không, khi geocode thất bại (token sai, mất mạng) địa chỉ vẫn là placeholder
+ * và effect sẽ gọi lại vô hạn.
+ */
+let lastGeocodedKey: string | null = null;
+
 // ======== Types ========
 
 export interface DeliveryLocationResult {
@@ -57,14 +66,13 @@ export function useDeliveryLocation(): DeliveryLocationResult {
       try {
         const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?types=poi,address,place&limit=1&language=vi&access_token=${MAPBOX_TOKEN}`;
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`Mapbox geocoding ${res.status}`);
         const json = await res.json();
 
-        const address = json.features?.[0]?.place_name || "Vị trí hiện tại";
-        const placeName = json.features?.[0]?.text || undefined;
-
-        updateAddress(address, placeName);
+        const feature = json.features?.[0];
+        if (feature?.place_name) updateAddress(feature.place_name, feature.text || undefined);
       } catch (error) {
-        console.error("Geocoding failed:", error);
+        console.warn("Geocoding failed:", error);
       }
     };
 
@@ -78,14 +86,17 @@ export function useDeliveryLocation(): DeliveryLocationResult {
       setAutoLocation({
         latitude: coords.latitude,
         longitude: coords.longitude,
-        address: "Vị trí hiện tại",
+        address: PLACEHOLDER_ADDRESS,
       });
       return;
     }
 
     // Case 2: Handled by geocoding - If the current address is just the placeholder, fetch the real address
     // We do this regardless of isManuallySelected because "Vị trí hiện tại" is a dummy value.
-    if (selectedLocation.address === "Vị trí hiện tại") {
+    if (selectedLocation.address === PLACEHOLDER_ADDRESS) {
+      const key = `${coords.latitude.toFixed(4)},${coords.longitude.toFixed(4)}`;
+      if (key === lastGeocodedKey) return;
+      lastGeocodedKey = key;
       fetchAddress(coords.latitude, coords.longitude);
     }
   }, [userLocation, isUserLocationLoading, selectedLocation, isManuallySelected, setAutoLocation, updateAddress]);

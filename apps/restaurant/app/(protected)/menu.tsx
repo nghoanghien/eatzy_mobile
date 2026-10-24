@@ -8,7 +8,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
   Button,
@@ -29,6 +32,8 @@ export default function RestaurantMenuRoute() {
   const menu = useRestaurantMenu();
   const router = useRouter();
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sheetHeight = Math.max(1, (height - insets.top - insets.bottom) * 0.65);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<number>();
   const [stock, setStock] = useState<"all" | "available" | "sold">("all");
@@ -185,6 +190,7 @@ export default function RestaurantMenuRoute() {
                   }}
                 >
                   <ImageWithFallback
+                    containerClassName="w-full h-full"
                     source={dish.imageUrl || null}
                     placeholderMode="food"
                     style={{ width: 72, height: 72 }}
@@ -230,10 +236,14 @@ export default function RestaurantMenuRoute() {
         onClose={() => {
           if (!menu.pending) setSelected(undefined);
         }}
-        snapPoints={["65%"]}
+        snapPoints={[sheetHeight]}
         backgroundStyle={{ backgroundColor: "#f3f4f6" }}
       >
-        <View style={{ height: height * 0.65 - 32 }}>
+        <View
+          style={{
+            height: Math.max(0, sheetHeight - 32),
+          }}
+        >
           <Text style={{ fontSize: 20, fontWeight: "700", padding: 16 }}>
             {selected?.name}
           </Text>

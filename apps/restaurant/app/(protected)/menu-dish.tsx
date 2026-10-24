@@ -10,7 +10,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button, ImageWithFallback, Sheet, SwipeToConfirm } from "@repo/ui";
 import { useRestaurantMenu } from "../../src/features/menu/useRestaurantMenu";
@@ -41,6 +44,8 @@ export default function MenuDishRoute() {
   const menu = useRestaurantMenu(id);
   const router = useRouter();
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sheetHeight = Math.max(1, (height - insets.top - insets.bottom) * 0.55);
   const [draft, setDraft] = useState<DishDraft>(emptyDish);
   const [ready, setReady] = useState(isNew);
   const loaded = useRef(false);
@@ -216,6 +221,7 @@ export default function MenuDishRoute() {
                   }}
                 >
                   <ImageWithFallback
+                    containerClassName="w-full h-full"
                     source={draft.imageUrl || null}
                     placeholderMode="food"
                     style={{ width: 120, height: 120 }}
@@ -442,10 +448,14 @@ export default function MenuDishRoute() {
       <Sheet
         visible={selecting}
         onClose={() => setSelecting(false)}
-        snapPoints={["55%"]}
+        snapPoints={[sheetHeight]}
         backgroundStyle={{ backgroundColor: "white" }}
       >
-        <View style={{ height: height * 0.55 - 32 }}>
+        <View
+          style={{
+            height: Math.max(0, sheetHeight - 32),
+          }}
+        >
           <Text style={{ fontSize: 20, fontWeight: "700", padding: 16 }}>
             Chọn danh mục
           </Text>

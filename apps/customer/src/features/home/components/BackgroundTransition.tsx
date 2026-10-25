@@ -31,7 +31,7 @@ export default function BackgroundTransition({ imageUrl }: BackgroundTransitionP
           transition={{ type: "timing", duration: 800 }}
           style={StyleSheet.absoluteFill}
         >
-          <ImageWithFallback src={currentImage} placeholderMode="vertical" className="absolute inset-0 w-full h-full" contentFit="cover" />
+          <ImageWithFallback src={currentImage} placeholderMode="vertical" containerClassName="absolute inset-0" className="w-full h-full" contentFit="cover" />
         </MotiView>
       </AnimatePresence>
 

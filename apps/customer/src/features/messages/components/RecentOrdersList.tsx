@@ -24,7 +24,7 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
     <Pressable onPress={onPress} className="relative w-[130px] active:scale-95">
       <View className="absolute inset-0 bg-[#F9FAFB] rounded-[32px] rounded-b-[24px]" style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.12)" }} />
       <View className="w-full bg-white rounded-[32px] overflow-hidden" style={{ aspectRatio: 4 / 5, boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
-        <ImageWithFallback src={order.restaurant?.imageUrl || ""} placeholderMode="vertical" className="absolute inset-0 w-full h-full" contentFit="cover" />
+        <ImageWithFallback src={order.restaurant?.imageUrl || ""} placeholderMode="vertical" containerClassName="absolute inset-0" className="w-full h-full" contentFit="cover" />
         <Scrim to="t" from="rgba(0,0,0,0.95)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0)" />
         <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" />
 

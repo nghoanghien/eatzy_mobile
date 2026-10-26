@@ -22,10 +22,16 @@ import { useSearchRestaurants } from "@/features/search/hooks/useSearchRestauran
 import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
+import { webTiming } from "@/shared/motion";
 
 export default function HomePage() {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
+  // The web page starts below the status bar: its `vh` is the height that is left
+  const vh = (screenHeight - insets.top) / 100;
+  const contentTop = insets.top + 14 * vh;
+  // `h-[28vh]`, which flexbox shrinks when the slider (min 400) and the bottom nav (`pb-24`) need the room
+  const rulerSectionHeight = Math.max(160, Math.min(28 * vh, screenHeight - contentTop - 400 - 96));
   const {
     categories,
     activeCategoryIndex,
@@ -156,7 +162,7 @@ export default function HomePage() {
             from={{ translateY: 0 }}
             animate={{ translateY: 0 }}
             exit={{ translateY: -screenHeight }}
-            transition={{ type: "timing", duration: 600 }}
+            transition={webTiming(600, 100)}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           >
             <BackgroundTransition imageUrl={backgroundImage} categoryName={activeCategory?.name} />
@@ -172,13 +178,14 @@ export default function HomePage() {
             from={{ opacity: 1, translateY: 0 }}
             animate={{ opacity: 1, translateY: 0 }}
             exit={{ translateY: screenHeight }}
-            transition={{ type: "timing", duration: 700 }}
+            transition={webTiming(800, 150)}
             style={{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }}
           >
             <ScrollView
               className="flex-1"
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ minHeight: "100%", paddingTop: screenHeight * 0.14 + insets.top * 0.4, paddingBottom: 110 }}
+              overScrollMode="never"
+              contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
               refreshControl={
                 <RefreshControl
                   refreshing={refreshing}
@@ -226,7 +233,7 @@ export default function HomePage() {
                     from={{ opacity: 0, translateY: 80 }}
                     animate={{ opacity: 1, translateY: 0 }}
                     transition={{ type: "timing", delay: 150, duration: 400 }}
-                    style={{ height: screenHeight * 0.28 }}
+                    style={{ height: rulerSectionHeight }}
                     className="items-center justify-center"
                   >
                     {isCategoriesLoading ? (
@@ -285,7 +292,7 @@ export default function HomePage() {
               animate={{ opacity: 1, translateY: 0 }}
               transition={{ type: "timing", duration: 600 }}
               className="absolute left-3 right-3"
-              style={{ top: insets.top + screenHeight * 0.093 - insets.top * 0.2, zIndex: showDistanceWarning ? 110 : 50 }}
+              style={{ top: insets.top + 9.3 * vh, zIndex: showDistanceWarning ? 110 : 50 }}
               pointerEvents="box-none"
             >
               <DeliveryLocationButton variant="compact" />
@@ -296,9 +303,9 @@ export default function HomePage() {
               animate={{ opacity: 1, translateY: 0 }}
               transition={{ type: "timing", duration: 600 }}
               className="absolute right-3 z-30"
-              style={{ top: insets.top + screenHeight * 0.152 - insets.top * 0.2 }}
+              style={{ top: insets.top + 15.2 * vh }}
             >
-              <Pressable onPress={() => setShowAllCategories(true)} className="active:scale-95">
+              <Pressable onPress={() => setShowAllCategories(true)} className="active:scale-[0.97]">
                 <Glass className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden">
                   <ListIcon size={16} color="#fff" />
                   <Text className="text-white text-xs font-medium">All categories</Text>
@@ -326,7 +333,7 @@ export default function HomePage() {
             from={{ opacity: 0, translateY: screenHeight }}
             animate={{ opacity: 1, translateY: 0 }}
             exit={{ opacity: 0, translateY: screenHeight }}
-            transition={{ type: "timing", duration: 600 }}
+            transition={webTiming(600)}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }}
             className="bg-[#F7F7F7]"
           >
@@ -376,7 +383,7 @@ export default function HomePage() {
             animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
             transition={{ type: "spring", damping: 18, stiffness: 150 }}
             className="absolute right-6 w-[280px] max-w-[92%]"
-            style={{ top: insets.top + screenHeight * 0.14 }}
+            style={{ top: insets.top + 18 * vh }}
           >
             <Pressable>
               <Glass className="rounded-2xl bg-black/50 backdrop-blur-xl border border-white/20 overflow-hidden">

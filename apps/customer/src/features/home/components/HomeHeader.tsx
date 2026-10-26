@@ -19,7 +19,7 @@ interface HomeHeaderProps {
 }
 
 const BADGE =
-  "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border border-white";
+  "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
 
 /**
  * Floating top bar: messages bell · my.Eatzy logo · search · cart.
@@ -59,12 +59,14 @@ export default function HomeHeader({
             <Glass
               className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}
             >
-              <BellRing size={20} strokeWidth={2.3} color={iconColor} />
+              <MotiView from={{ rotate: "-90deg", opacity: 0 }} animate={{ rotate: "0deg", opacity: 1 }}>
+                <BellRing size={20} strokeWidth={2.3} color={iconColor} />
+              </MotiView>
               {unreadCount > 0 && (
                 <MotiView
                   from={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className={`${BADGE} -top-2 -left-2`}
+                  className={`${BADGE} -top-[3px] -left-[3px] border-white`}
                 >
                   <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
                 </MotiView>
@@ -72,15 +74,22 @@ export default function HomeHeader({
             </Glass>
           </Pressable>
 
-          <Pressable onPress={onLogoPress} className="active:scale-95">
+          <MotiView from={{ opacity: 0, translateX: -20 }} animate={{ opacity: 1, translateX: 0 }} transition={{ type: "spring", delay: 100 }}>
+          <Pressable onPress={onLogoPress} className="active:scale-[0.96]">
             <Text className={`text-2xl font-black font-anton tracking-tight ${isLight ? "text-gray-900" : "text-white"}`}>
               my.<Text className={isLight ? "text-gray-700" : "text-white/90"}>Eatzy</Text>
             </Text>
           </Pressable>
+          </MotiView>
         </View>
 
         {/* Right: search + cart */}
-        <View className="flex-row items-center gap-2">
+        <MotiView
+          from={{ opacity: 0, translateX: 20 }}
+          animate={{ opacity: 1, translateX: 0 }}
+          transition={{ type: "spring", delay: 100 }}
+          className="flex-row items-center gap-2"
+        >
           {!hideSearchIcon && (
             <Pressable onPress={onSearchPress} className="active:scale-95">
               <Glass className={`w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center ${buttonClass}`}>
@@ -94,7 +103,7 @@ export default function HomeHeader({
               <CartButton buttonClass={buttonClass} iconColor={iconColor} />
             </Pressable>
           )}
-        </View>
+        </MotiView>
       </View>
     </MotiView>
   );
@@ -112,20 +121,24 @@ function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor
   }, [cartCount]);
 
   return (
-    <Glass className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}>
+    // Web: the button widens (`px-3 w-auto`) once there is something in the cart
+    <Glass
+      className={`relative h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${cartCount > 0 ? "px-3" : "w-10"} ${buttonClass}`}
+    >
       <MotiView animate={{ scale: pulse ? 1.15 : 1 }} transition={{ type: "timing", duration: 150 }}>
         <ShoppingCart size={20} strokeWidth={2.3} color={iconColor} />
+        {cartCount > 0 && (
+          <MotiView
+            key={cartCount}
+            from={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 300 }}
+            className={`${BADGE} -top-2 -right-2 border-white/60`}
+          >
+            <Text className="text-black text-[10px] font-bold">{cartCount}</Text>
+          </MotiView>
+        )}
       </MotiView>
-      {cartCount > 0 && (
-        <MotiView
-          key={cartCount}
-          from={{ scale: 0.6, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className={`${BADGE} -top-2 -right-2`}
-        >
-          <Text className="text-black text-[10px] font-bold">{cartCount}</Text>
-        </MotiView>
-      )}
     </Glass>
   );
 }

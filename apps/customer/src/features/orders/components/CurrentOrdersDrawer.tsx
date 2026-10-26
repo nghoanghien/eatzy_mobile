@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -22,6 +22,7 @@ import {
   X,
   useLoading,
   useSwipeConfirmation,
+  Overlay,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { sileo } from "@/components/DynamicIslandToast";
@@ -166,7 +167,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   };
 
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())} statusBarTranslucent>
+    <Overlay visible={open} animationType="slide" onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}>
       <View className="flex-1 bg-[#F8F9FA] overflow-hidden">
         <AnimatePresence exitBeforeEnter>
           {view === "LIST" ? (
@@ -334,7 +335,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
           )}
         </AnimatePresence>
       </View>
-    </Modal>
+    </Overlay>
   );
 }
 

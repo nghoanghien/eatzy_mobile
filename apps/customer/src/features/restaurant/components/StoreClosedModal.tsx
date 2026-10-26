@@ -1,8 +1,8 @@
 import React from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, MotiView, X } from "@repo/ui";
+import { ArrowLeft, Overlay, OverlayPanel, X } from "@repo/ui";
 
 interface StoreClosedModalProps {
   isOpen: boolean;
@@ -15,13 +15,11 @@ export default function StoreClosedModal({ isOpen, onClose, restaurantName }: St
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={isOpen} onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/50">
         <Pressable className="flex-1" onPress={onClose} />
-        <MotiView
-          from={{ translateY: 500, opacity: 0 }}
-          animate={{ translateY: 0, opacity: 1 }}
-          transition={{ type: "spring", damping: 20, stiffness: 120 }}
+        <OverlayPanel
+          stiffness={120}
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ paddingBottom: insets.bottom }}
         >
@@ -59,8 +57,8 @@ export default function StoreClosedModal({ isOpen, onClose, restaurantName }: St
               </Pressable>
             </View>
           </View>
-        </MotiView>
+        </OverlayPanel>
       </View>
-    </Modal>
+    </Overlay>
   );
 }

@@ -1,6 +1,7 @@
 import React from "react";
-import { View, Text, Modal, ActivityIndicator } from "react-native";
+import { View, Text, ActivityIndicator } from "react-native";
 import { Motion } from "../motion";
+import { Overlay } from "../overlay/Overlay";
 
 export interface LoadingOverlayProps {
   isLoading: boolean;
@@ -11,10 +12,8 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
   isLoading,
   message = "Đang xử lý...",
 }) => {
-  if (!isLoading) return null;
-
   return (
-    <Modal transparent animationType="fade" visible={isLoading}>
+    <Overlay visible={isLoading}>
       <View className="flex-1 bg-black/70 items-center justify-center p-4">
         <Motion.View
           from={{ opacity: 0, scale: 0.88 }}
@@ -26,7 +25,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
           <Text className="text-white text-sm font-medium text-center">{message}</Text>
         </Motion.View>
       </View>
-    </Modal>
+    </Overlay>
   );
 };
 

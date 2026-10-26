@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { measureView, type Rect } from "@/components/fly/flyToCart";
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { AlertCircle, Check, ChefHat, ImageWithFallback, MotiView, Plus, Users, Utensils, X } from "@repo/ui";
+import { AlertCircle, Check, ChefHat, ImageWithFallback, Plus, Users, Utensils, X, Overlay, OverlayPanel } from "@repo/ui";
 
 export interface DishCustomizePayload {
   variant?: DishVariant;
@@ -162,13 +162,11 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   if (!dish) return null;
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={open} onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/40">
         <Pressable className="flex-1" onPress={onClose} />
-        <MotiView
-          from={{ translateY: 700 }}
-          animate={{ translateY: 0 }}
-          transition={{ type: "spring", damping: 20, stiffness: 100 }}
+        <OverlayPanel
+          distance={760}
           className="bg-[#F7F7F7] rounded-t-[32px] overflow-hidden border-t border-gray-200"
           style={{ maxHeight: "92%" }}
         >
@@ -414,8 +412,8 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             </Pressable>
             </View>
           </View>
-        </MotiView>
+        </OverlayPanel>
       </View>
-    </Modal>
+    </Overlay>
   );
 }

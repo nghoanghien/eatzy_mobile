@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
-import { MotiView, MapPin, ChevronRight, Glass } from "@repo/ui";
+import { Pressable, Text, View } from "react-native";
+import { MotiView, MapPin, ChevronRight, Glass, Overlay } from "@repo/ui";
 
 interface DistanceWarningHomeProps {
   isOpen: boolean;
@@ -23,7 +23,7 @@ export default function DistanceWarningHome({
   }, [distance]);
 
   return (
-    <Modal visible={isOpen} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={isOpen} onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/60" onPress={onClose}>
         <View className="w-full pr-12 pl-3 pt-[15vh] items-start max-w-[360px]">
           <MotiView
@@ -52,6 +52,6 @@ export default function DistanceWarningHome({
           </MotiView>
         </View>
       </Pressable>
-    </Modal>
+    </Overlay>
   );
 }

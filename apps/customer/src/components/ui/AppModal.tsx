@@ -1,7 +1,7 @@
 import React from "react";
-import { Modal, Pressable, StyleSheet, View, type DimensionValue } from "react-native";
+import { Pressable, StyleSheet, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MotiView } from "@repo/ui";
+import { Overlay, OverlayPanel } from "@repo/ui";
 
 interface AppModalProps {
   visible: boolean;
@@ -22,7 +22,7 @@ interface AppModalProps {
 
 /**
  * Light-surface modal primitive for the customer app. The web renders these as
- * fixed overlays (z-[8x]); on native we use the RN `Modal` so they sit above the tab shell.
+ * fixed overlays (z-[8x]); on native the shared `Overlay` layer does the same.
  */
 export function AppModal({
   visible,
@@ -36,13 +36,10 @@ export function AppModal({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal
+    <Overlay
       visible={visible}
-      transparent
       animationType={variant === "fullscreen" ? "slide" : "fade"}
       onRequestClose={onClose}
-      statusBarTranslucent
-     
     >
       {variant === "fullscreen" ? (
         <View className={`flex-1 bg-white ${className}`} style={{ paddingTop: insets.top }}>
@@ -51,17 +48,15 @@ export function AppModal({
       ) : (
         <View className="flex-1 justify-end">
           <Pressable style={StyleSheet.absoluteFill} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
-          <MotiView
-            from={{ translateY: 600 }}
-            animate={{ translateY: 0 }}
-            transition={{ type: "spring", damping: 20, stiffness: 120 }}
+          <OverlayPanel
+            stiffness={120}
             className={`bg-[#F8F9FA] rounded-t-[40px] overflow-hidden ${className}`}
             style={{ height, paddingBottom: insets.bottom }}
           >
             {children}
-          </MotiView>
+          </OverlayPanel>
         </View>
       )}
-    </Modal>
+    </Overlay>
   );
 }

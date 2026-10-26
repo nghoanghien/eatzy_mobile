@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Text, TextInput, View } from "react-native";
+import { Overlay } from "@repo/ui";
+import { Text, TextInput, View } from "react-native";
 import type { IAddress } from "@repo/types";
 import PlacePickerView from "@/features/location/components/PlacePickerView";
 import { usePlaceSearch } from "@/features/location/hooks/usePlaceSearch";
@@ -52,7 +53,7 @@ export default function AddressFormModal({
   };
 
   return (
-    <Modal visible={isOpen} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={isOpen} animationType="slide" onRequestClose={onClose}>
       {isOpen ? (
         <PlacePickerView
           search={search}
@@ -77,6 +78,6 @@ export default function AddressFormModal({
           }
         />
       ) : null}
-    </Modal>
+    </Overlay>
   );
 }

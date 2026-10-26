@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X } from "@repo/ui";
+import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X, Overlay } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
@@ -89,7 +89,7 @@ export default function SearchOverlay({
   return (
     <>
       {/* 1. Full overlay with quick tags */}
-      <Modal visible={open && !isSearchMode} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Overlay visible={open && !isSearchMode} onRequestClose={onClose}>
         <Pressable className="flex-1 bg-black/60" onPress={onClose}>
           <Pressable>
             {/* Grows out of the header search icon (web: shared `layoutId="search-bar"` morph) */}
@@ -148,7 +148,7 @@ export default function SearchOverlay({
             </View>
           </Pressable>
         </Pressable>
-      </Modal>
+      </Overlay>
 
       {/* 2. Compact bar + bottom actions while browsing results */}
       <AnimatePresence>

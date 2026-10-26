@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
-import { ArrowLeft, ImageWithFallback, MessageSquare, Search, Star, X, Store } from "@repo/ui";
+import { ArrowLeft, ImageWithFallback, MessageSquare, Search, Star, X, Store, Overlay } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 
@@ -171,7 +171,7 @@ export const ReviewsModal = ({ restaurant, isOpen, onClose }: ReviewsModalProps)
   );
 
   return (
-    <Modal visible={isOpen} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={isOpen} animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
         <View className="flex-row items-center gap-3 px-4 py-3 bg-[#F7F7F7]">
           <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center border border-gray-100 active:scale-90">
@@ -222,6 +222,6 @@ export const ReviewsModal = ({ restaurant, isOpen, onClose }: ReviewsModalProps)
           showsVerticalScrollIndicator={false}
         />
       </View>
-    </Modal>
+    </Overlay>
   );
 };

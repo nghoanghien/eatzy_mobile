@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { Modal } from "react-native";
+import { Overlay } from "@repo/ui";
+
 import PlacePickerView from "./PlacePickerView";
 import { usePlaceSearch } from "../hooks/usePlaceSearch";
 
@@ -49,7 +50,7 @@ export default function LocationPickerModal({
   };
 
   return (
-    <Modal visible={isOpen} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={isOpen} animationType="slide" onRequestClose={onClose}>
       {isOpen ? (
         <PlacePickerView
           search={search}
@@ -69,6 +70,6 @@ export default function LocationPickerModal({
           }
         />
       ) : null}
-    </Modal>
+    </Overlay>
   );
 }

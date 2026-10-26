@@ -18,6 +18,7 @@ import {
   configureHaptics,
   KeyboardProvider,
   BottomSheetModalProvider,
+  OverlayHost,
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
@@ -74,6 +75,7 @@ export default function RootLayout() {
                           <Stack.Screen name="(protected)" />
                         </Stack>
                       </GlassTarget>
+                      <OverlayHost root />
                       <FlyToCartLayer />
                       <Toaster />
                     </SwipeConfirmationProvider>

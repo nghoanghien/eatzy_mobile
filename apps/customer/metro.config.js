@@ -25,4 +25,5 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+// 1rem = 16px like the browser (NativeWind defaults to 14 on native, which shrinks every size by 12.5%)
+module.exports = withNativeWind(config, { input: "./global.css", inlineRem: 16 });

@@ -26,3 +26,4 @@ export * from "./sheets";
 export { Sheet } from "./sheets";
 export * from "./dialog";
 export * from "./overlay";
+export * from "./text";

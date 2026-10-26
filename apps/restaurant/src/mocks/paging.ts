@@ -4,6 +4,7 @@ import type {
 } from "../services/restaurant-api/contracts";
 import { RestaurantApiError } from "../services/restaurant-api/errors";
 import type { ParsedQuery } from "query-string";
+import { filterHistory } from "./history";
 
 export function pageOrders(
   orders: RestaurantOrderDto[],
@@ -32,17 +33,7 @@ export function pageOrders(
   const filter = get("filter");
   let result = [...orders];
   if (filter !== null) {
-    const clauses = filter.split(/\s+or\s+/);
-    const states = clauses.map((clause) => {
-      const match = /^orderStatus\s*:\s*'([A-Z_]+)'$/.exec(clause.trim());
-      if (!match)
-        throw new RestaurantApiError(
-          "Bộ lọc trạng thái chưa được hỗ trợ.",
-          400,
-        );
-      return match[1]!;
-    });
-    result = result.filter((order) => states.includes(order.orderStatus));
+    result = filterHistory(result, filter);
   }
   const sort = get("sort") ?? "createdAt,desc";
   if (!["createdAt,desc", "createdAt,asc", "id,desc", "id,asc"].includes(sort))

@@ -16,6 +16,7 @@ export const restaurantConfig = readRestaurantConfig(
 const mockServer = restaurantConfig.isMock
   ? new RestaurantMockServer()
   : undefined;
+mockServer?.reset({ orderCountPerRestaurant: 125 });
 const transport = mockServer
   ? createMockTransport(mockServer, 150)
   : createFetchTransport(restaurantConfig.apiUrl ?? "");
@@ -27,6 +28,10 @@ restaurantSession.observeCredentials(restaurantEvents.setCredentials);
 // Development console only, never rendered in product flows. No credential getters.
 if (typeof __DEV__ !== "undefined" && __DEV__ && mockServer) {
   const dev = {
+    newReview: (restaurantId = 1, rating = 5) =>
+      mockServer.newReview(restaurantId, rating),
+    settleOrder: (id: number, net: number | null, commission: number | null) =>
+      mockServer.settleOrder(id, net, commission),
     newOrder: (restaurantId = 1) => mockServer.newOrder(restaurantId),
     system: (userId = 101) =>
       mockServer.notify(userId, {

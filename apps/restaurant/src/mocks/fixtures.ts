@@ -81,9 +81,14 @@ export function createFixtures(orderCountPerRestaurant = 5) {
         totalAmount: 50000,
         restaurantCommissionAmount: index === 3 ? null : 7000,
         restaurantNetEarning: index === 3 ? null : 28000,
-        paymentMethod: "COD",
+        paymentMethod:
+          index < 5
+            ? "COD"
+            : ["COD", "cod", "VNPAY", "WALLET", "CASH"][index % 5]!,
         paymentStatus: index === 3 ? "PAID" : "PENDING",
-        createdAt: new Date(Date.UTC(2026, 11, 22, index + 1)).toISOString(),
+        createdAt: new Date(
+          Date.UTC(2026, 11, index < 5 ? 22 : 20, index + 1),
+        ).toISOString(),
         assignedAt: null,
         driverOfferExpiresAt: null,
         orderItems: [

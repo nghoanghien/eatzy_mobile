@@ -1,22 +1,11 @@
-import { toast, type ToastIconName, type ToastOptions, type ToastTheme, type ToastType } from "@/components/toast";
+import { toast, type ToastActionType, type ToastOptions, type ToastType } from "@/components/toast";
+
+export type { ToastActionType };
 
 /**
  * Same call signature as the web `sileo.*({ title, description, actionType, ... })` facade,
- * rendered through the app's own LiquidGlass toast system (see `components/toast`).
+ * rendered by the app's own island toast (see `components/toast`).
  */
-export type ToastActionType =
-  | "favorite_add"
-  | "favorite_remove"
-  | "favorite_error"
-  | "cart_add"
-  | "order_place"
-  | "order_cancel"
-  | "new_message"
-  | "store_closed"
-  | "profile_update_success"
-  | "profile_update_error"
-  | "error";
-
 export interface ExtendedToastOptions {
   title?: string;
   description?: string;
@@ -28,54 +17,33 @@ export interface ExtendedToastOptions {
   dishOptions?: string[];
 }
 
-interface Preset {
-  type?: ToastType;
-  theme?: ToastTheme;
-  icon?: ToastIconName;
-  title?: string;
-}
-
-/** Rich presets for the web's custom toast bodies (heart, cart, order, store closed, chat...). */
-const PRESETS: Partial<Record<ToastActionType, Preset>> = {
-  favorite_add: { type: "success", theme: "rose", icon: "heart", title: "Đã thêm vào yêu thích" },
-  favorite_remove: { type: "default", icon: "heart", title: "Đã xóa khỏi yêu thích" },
-  favorite_error: { type: "error", icon: "heart" },
-  cart_add: { type: "success", icon: "cart", title: "Đã thêm vào giỏ hàng" },
-  order_place: { type: "success", icon: "receipt", title: "Đặt hàng thành công" },
-  order_cancel: { type: "warning", icon: "receipt", title: "Đơn Hàng Đã Được Hủy" },
-  new_message: { type: "info", icon: "message" },
-  store_closed: { type: "error", icon: "store", title: "Nhà hàng tạm đóng cửa" },
-  profile_update_success: { type: "success", icon: "user" },
-  profile_update_error: { type: "error", icon: "user" },
+/** Pill titles the web fixes for some actions; the caller's title then only shows in the body. */
+const FIXED_TITLES: Partial<Record<ToastActionType, string>> = {
+  order_cancel: "Đơn Hàng Đã Được Hủy",
+  order_place: "Đặt hàng thành công",
+  cart_add: "Đã thêm vào giỏ hàng",
+  store_closed: "Nhà hàng tạm đóng cửa",
 };
 
-function build(kind: ToastType, opts: ExtendedToastOptions | string): [string, ToastOptions] {
-  const o: ExtendedToastOptions = typeof opts === "string" ? { title: opts } : opts;
-  const preset = o.actionType ? PRESETS[o.actionType] : undefined;
-  const title = preset?.title ?? o.title ?? "";
-  return [
-    title,
-    {
-      type: preset?.type ?? kind,
-      theme: preset?.theme,
-      icon: preset?.icon,
-      description: o.description,
-      duration: o.duration === 0 ? Infinity : o.duration,
-      avatarUrl: o.avatarUrl,
-      chips: o.dishOptions?.length ? o.dishOptions : undefined,
-      action: o.onViewOrder
-        ? { label: "Xem đơn", onClick: o.onViewOrder }
-        : o.onReply
-          ? { label: "Trả lời", onClick: o.onReply }
-          : undefined,
-    },
-  ];
+function build(input: ExtendedToastOptions | string): ToastOptions & { title: string } {
+  const o: ExtendedToastOptions = typeof input === "string" ? { title: input } : input;
+  return {
+    title: (o.actionType && FIXED_TITLES[o.actionType]) ?? o.title ?? "",
+    bodyTitle: o.title,
+    description: o.description,
+    actionType: o.actionType,
+    avatarUrl: o.avatarUrl,
+    chips: o.dishOptions,
+    ...(o.duration === undefined ? {} : { duration: o.duration === 0 ? Infinity : o.duration }),
+    action: o.onViewOrder
+      ? { label: "Xem đơn hàng", onClick: o.onViewOrder }
+      : o.onReply
+        ? { label: "Trả lời", onClick: o.onReply }
+        : undefined,
+  };
 }
 
-const emit = (kind: ToastType) => (opts: ExtendedToastOptions | string) => {
-  const [title, options] = build(kind, opts);
-  return toast[kind](title, options);
-};
+const emit = (kind: Exclude<ToastType, "default" | "loading">) => (opts: ExtendedToastOptions | string) => toast[kind](build(opts));
 
 export const sileo = {
   success: emit("success"),
@@ -93,7 +61,7 @@ export const sileo = {
   ) =>
     toast.promise(promise, {
       loading: opts.loading.title ?? "Đang xử lý...",
-      success: (data) => opts.success(data).title ?? "Thành công",
-      error: (err) => opts.error(err).title ?? "Có lỗi xảy ra",
+      success: (data) => build(opts.success(data)),
+      error: (err) => build(opts.error(err)),
     }),
 };

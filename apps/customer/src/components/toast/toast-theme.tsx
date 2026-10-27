@@ -2,8 +2,7 @@ import React from "react";
 import { ActivityIndicator } from "react-native";
 import {
   AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
+  Check,
   Heart,
   Info,
   MessageCircle,
@@ -53,23 +52,43 @@ const ICONS: Record<ToastIconName, typeof Heart> = {
   user: User,
 };
 
-/** White glyph inside the circular badge. */
-export function ToastGlyph({ toast, size = 14 }: { toast: Pick<ToastItem, "type" | "icon">; size?: number }) {
-  if (toast.type === "loading") return <ActivityIndicator size="small" color="#FFFFFF" style={{ transform: [{ scale: 0.7 }] }} />;
+/** Title and badge colour of the island, from the web library's `--sileo-state-*` variables. */
+const TONES: Record<ToastItem["type"], string> = {
+  success: "#35C433",
+  error: "#FB2C36",
+  warning: "#F0B100",
+  info: "#00A6F4",
+  loading: "#A3A3A3",
+  default: "#35C433",
+};
+
+export const resolveTone = (type: ToastItem["type"]) => TONES[type] ?? TONES.default;
+
+/** Glyph inside the circular badge. */
+export function ToastGlyph({
+  toast,
+  size = 14,
+  color = "#FFFFFF",
+}: {
+  toast: Pick<ToastItem, "type" | "icon">;
+  size?: number;
+  color?: string;
+}) {
+  if (toast.type === "loading") return <ActivityIndicator size="small" color={color} style={{ transform: [{ scale: 0.7 }] }} />;
   if (toast.icon) {
     const Icon = ICONS[toast.icon];
-    return <Icon size={size} color="#FFFFFF" strokeWidth={2.8} fill={toast.icon === "heart" ? "#FFFFFF" : "transparent"} />;
+    return <Icon size={size} color={color} strokeWidth={2.8} fill={toast.icon === "heart" ? color : "transparent"} />;
   }
   switch (toast.type) {
     case "success":
-      return <CheckCircle2 size={size} color="#FFFFFF" strokeWidth={2.8} />;
+      return <Check size={size} color={color} strokeWidth={2.8} />;
     case "error":
-      return <AlertCircle size={size} color="#FFFFFF" strokeWidth={2.8} />;
+      return <AlertCircle size={size} color={color} strokeWidth={2.8} />;
     case "warning":
-      return <AlertTriangle size={size} color="#FFFFFF" strokeWidth={2.8} />;
+      return <AlertCircle size={size} color={color} strokeWidth={2.8} />;
     case "info":
-      return <Info size={size} color="#FFFFFF" strokeWidth={2.6} />;
+      return <Info size={size} color={color} strokeWidth={2.6} />;
     default:
-      return <Sparkles size={size} color="#FFFFFF" strokeWidth={2.4} />;
+      return <Sparkles size={size} color={color} strokeWidth={2.4} />;
   }
 }

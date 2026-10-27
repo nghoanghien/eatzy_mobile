@@ -48,6 +48,7 @@ import {
 import { useEatzyFonts } from "@repo/fonts";
 
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Toaster } from "@/components/toast";
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
@@ -79,6 +80,7 @@ export default function RootLayout() {
                           <Stack.Screen name="(protected)" />
                         </Stack>
                       </GlassTarget>
+                      <Toaster />
                     </SwipeConfirmationProvider>
                   </LoadingProvider>
                 </NotificationProvider>

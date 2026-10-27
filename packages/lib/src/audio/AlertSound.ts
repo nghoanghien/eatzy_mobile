@@ -91,9 +91,9 @@ function getExpoAudioModule() {
     return null;
   }
   try {
+    // Must stay a literal `require`: Metro only bundles modules whose name it can read here
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const req = module.require ?? require;
-    return req("expo-audio");
+    return require("expo-audio");
   } catch (err: unknown) {
     if (isDev) {
       console.warn("[AlertSound] expo-audio module not available:", err);

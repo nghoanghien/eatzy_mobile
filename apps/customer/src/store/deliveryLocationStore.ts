@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { zustandStorage } from '@repo/store';
 
 // ======== Types ========
 
@@ -32,7 +33,7 @@ interface DeliveryLocationState {
 /**
  * Global store for delivery location
  * Used across Home, Search, Checkout pages
- * Persisted to localStorage so location survives page refreshes
+ * Persisted on the device so the location survives closing the app
  */
 export const useDeliveryLocationStore = create<DeliveryLocationState>()(
   persist(
@@ -71,6 +72,7 @@ export const useDeliveryLocationStore = create<DeliveryLocationState>()(
     }),
     {
       name: 'eatzy-delivery-location',
+      storage: createJSONStorage(() => zustandStorage),
     }
   )
 );

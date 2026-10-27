@@ -13,10 +13,9 @@ function getSecureStore(): typeof import("expo-secure-store") | null {
   if (isNodeTest) return null;
 
   try {
+    // Must stay a literal: Metro only bundles modules whose name it can read here
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const req = module.require ?? require;
-    const pkg = "expo-secure-store";
-    secureStoreModule = req(pkg);
+    secureStoreModule = require("expo-secure-store") as typeof import("expo-secure-store");
     return secureStoreModule;
   } catch {
     return null;

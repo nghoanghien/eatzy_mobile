@@ -8,6 +8,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Sheet, SheetFooter, Button } from "@repo/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { vietnamDateTime } from "../../history/history";
 import type { RestaurantOrder } from "../types/order.types";
 import { driverLabels } from "../utils/order.mappers";
 
@@ -20,6 +22,7 @@ export interface OrderDetailDrawerProps {
   formatVnd: (value: number) => string;
   loading?: boolean;
   stale?: boolean;
+  readOnly?: boolean;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -40,8 +43,11 @@ export function OrderDetailDrawer({
   formatVnd,
   loading = false,
   stale = false,
+  readOnly = false,
 }: OrderDetailDrawerProps) {
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sheetHeight = Math.max(1, (height - insets.top - insets.bottom) * 0.88);
   if (!order) return null;
   const workflowBlocked = Boolean(
     order.workflowStatus && order.workflowStatus !== "ACTIVE",
@@ -55,10 +61,16 @@ export function OrderDetailDrawer({
     <Sheet
       visible
       onClose={onClose}
-      snapPoints={["88%", "96%"]}
+      snapPoints={readOnly ? [sheetHeight] : ["88%", "96%"]}
       backgroundStyle={{ backgroundColor: "#1A1D24" }}
     >
-      <View style={{ height: Math.max(260, height * 0.88 - 32) }}>
+      <View
+        style={{
+          height: readOnly
+            ? Math.max(0, sheetHeight - 32)
+            : Math.max(260, height * 0.88 - 32),
+        }}
+      >
         <Text className="text-white font-bold text-xl px-5 py-3">{`#${order.code} - ${order.rawOrderStatus}`}</Text>
         <GestureScrollView
           nestedScrollEnabled
@@ -68,6 +80,18 @@ export function OrderDetailDrawer({
         >
           <View className="bg-white p-5 rounded-3xl">
             <Row label="Trạng thái" value={order.rawOrderStatus} />
+            {readOnly && (
+              <>
+                <Row
+                  label="Thanh toán"
+                  value={order.paymentMethod ?? "Chưa có thông tin"}
+                />
+                <Row
+                  label="Trạng thái thanh toán"
+                  value={order.paymentStatus ?? "Chưa có thông tin"}
+                />
+              </>
+            )}
             {order.status === "unsupported" && (
               <Text className="text-amber-700">
                 Trạng thái chưa hỗ trợ. Không thể cập nhật đơn này.
@@ -81,7 +105,11 @@ export function OrderDetailDrawer({
             )}
             <Row
               label="Đặt lúc"
-              value={new Date(order.createdAt).toLocaleString("vi-VN")}
+              value={
+                readOnly
+                  ? vietnamDateTime(order.createdAt)
+                  : new Date(order.createdAt).toLocaleString("vi-VN")
+              }
             />
             <Row label="Khách hàng" value={order.customer.name} />
             {order.customer.phoneNumber && (
@@ -129,9 +157,13 @@ export function OrderDetailDrawer({
               order.driverOfferExpiresAt && (
                 <Row
                   label="Hạn xác nhận"
-                  value={new Date(
-                    order.driverOfferExpiresAt,
-                  ).toLocaleTimeString("vi-VN")}
+                  value={
+                    readOnly
+                      ? vietnamDateTime(order.driverOfferExpiresAt)
+                      : new Date(order.driverOfferExpiresAt).toLocaleTimeString(
+                          "vi-VN",
+                        )
+                  }
                 />
               )}
           </View>
@@ -192,7 +224,7 @@ export function OrderDetailDrawer({
               Chưa tải lại được đơn. Đóng và thử lại trước khi cập nhật.
             </Text>
           )}
-          {order.rawOrderStatus === "PENDING" && (
+          {!readOnly && order.rawOrderStatus === "PENDING" && (
             <View className="gap-2">
               <Button
                 disabled={loading || stale || workflowBlocked}
@@ -209,14 +241,15 @@ export function OrderDetailDrawer({
               </Button>
             </View>
           )}
-          {["PREPARING", "DRIVER_ASSIGNED"].includes(order.rawOrderStatus) && (
-            <Button
-              disabled={loading || stale || workflowBlocked}
-              onPress={() => onFinish(order.id)}
-            >
-              Đã xong món
-            </Button>
-          )}
+          {!readOnly &&
+            ["PREPARING", "DRIVER_ASSIGNED"].includes(order.rawOrderStatus) && (
+              <Button
+                disabled={loading || stale || workflowBlocked}
+                onPress={() => onFinish(order.id)}
+              >
+                Đã xong món
+              </Button>
+            )}
           <Button variant="secondary" onPress={onClose}>
             Đóng
           </Button>

@@ -51,7 +51,7 @@ export function ReviewsScreen() {
                 Thời gian phản hồi:{" "}
                 {summary.averageResponseTime === null
                   ? "Chưa có dữ liệu"
-                  : `${summary.averageResponseTime.toFixed(1)} giờ`}
+                  : `${summary.averageResponseTime.toFixed(1)} phút`}
               </Text>
             </View>
           )

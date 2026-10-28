@@ -190,11 +190,11 @@ export class RestaurantMockServer {
     if (!Number.isInteger(count) || count < 0 || count > 500)
       throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
     this.db = createFixtures(count);
-    this.reviews = new MockReviews(this.now, this.db.orders);
     this.menu = new MockMenu();
     this.inbox = new MockInbox(this.now);
     this.lastEvent.clear();
     if (options.emptyOrders) this.db.orders = [];
+    this.reviews = new MockReviews(this.now, this.db.orders);
     this.sessions.clear();
     this.faults = [];
     this.calls.length = 0;

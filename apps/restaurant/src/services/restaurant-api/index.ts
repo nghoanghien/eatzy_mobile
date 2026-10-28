@@ -28,6 +28,11 @@ restaurantSession.observeCredentials(restaurantEvents.setCredentials);
 // Development console only, never rendered in product flows. No credential getters.
 if (typeof __DEV__ !== "undefined" && __DEV__ && mockServer) {
   const dev = {
+    traffic: () =>
+      mockServer.calls.map(({ method, path }) => ({ method, path })),
+    clearTrace: () => {
+      mockServer.calls.length = 0;
+    },
     newReview: (restaurantId = 1, rating = 5) =>
       mockServer.newReview(restaurantId, rating),
     settleOrder: (id: number, net: number | null, commission: number | null) =>

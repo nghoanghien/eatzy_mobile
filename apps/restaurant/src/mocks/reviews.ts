@@ -177,7 +177,7 @@ export class MockReviews {
                 (sum, row) =>
                   sum +
                   Math.max(0, row.repliedAt! - Date.parse(row.dto.createdAt)) /
-                    3600000,
+                    60000,
                 0,
               ) / timed.length
             : null,

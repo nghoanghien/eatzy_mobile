@@ -1,0 +1,26 @@
+{
+  "name": "eatzy-mobile",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:customer": "turbo run dev --filter=customer",
+    "dev:driver": "turbo run dev --filter=driver",
+    "dev:restaurant": "turbo run dev --filter=restaurant",
+    "dev:admin": "turbo run dev --filter=super-admin",
+    "lint": "turbo run lint",
+    "check-types": "turbo run check-types",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "tsx": "^4.23.15",
+    "turbo": "^2.6.1",
+    "typescript": "5.9.2"
+  },
+  "packageManager": "pnpm@10.21.0",
+  "engines": {
+    "node": ">=18"
+  }
+}

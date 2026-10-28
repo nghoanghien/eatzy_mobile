@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Eatzy Customer",
+    "slug": "eatzy-customer",
+    "scheme": "eatzy-customer",
+    "plugins": ["expo-router"],
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0C0E"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.eatzy.customer"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#84CC16"
+      },
+      "package": "com.eatzy.customer"
+    }
+  }
+}

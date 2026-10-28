@@ -1,0 +1,47 @@
+import "../global.css";
+import React from "react";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { QueryProvider } from "@repo/lib";
+import {
+  ThemeProvider,
+  NotificationProvider,
+  LoadingProvider,
+  SwipeConfirmationProvider,
+  GlassTarget,
+  OfflineBanner,
+} from "@repo/ui";
+import { useEatzyFonts } from "@repo/fonts";
+
+export default function RootLayout() {
+  const { fontsLoaded, fontError } = useEatzyFonts();
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
+  return (
+    <SafeAreaProvider>
+      <QueryProvider>
+        <ThemeProvider defaultTheme="dark">
+          <NotificationProvider>
+            <LoadingProvider>
+              <SwipeConfirmationProvider>
+                <StatusBar style="light" />
+                <OfflineBanner />
+                <GlassTarget>
+                  <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
+                    <Stack.Screen name="index" />
+                    <Stack.Screen name="(public)" />
+                    <Stack.Screen name="(protected)" />
+                  </Stack>
+                </GlassTarget>
+              </SwipeConfirmationProvider>
+            </LoadingProvider>
+          </NotificationProvider>
+        </ThemeProvider>
+      </QueryProvider>
+    </SafeAreaProvider>
+  );
+}

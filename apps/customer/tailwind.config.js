@@ -12,7 +12,18 @@ module.exports = {
     require("../../packages/ui/tailwind.preset.js"),
   ],
   theme: {
-    extend: {},
+    extend: {
+      // NativeWind replaces these with fixed px values (-0.5px, 1px...), which leaves large titles much wider
+      // than on the web. Same em values as Tailwind, so the spacing follows the font size again.
+      letterSpacing: {
+        tighter: "-0.05em",
+        tight: "-0.025em",
+        normal: "0em",
+        wide: "0.025em",
+        wider: "0.05em",
+        widest: "0.1em",
+      },
+    },
   },
   plugins: [
     // NativeWind ignores compound selectors such as `.font-anton.font-bold`, so "which weight of Antonio" cannot

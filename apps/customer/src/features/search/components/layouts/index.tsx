@@ -35,27 +35,38 @@ export function MagazineItem({ item }: { item: RestaurantWithMenu }) {
   return <Layout restaurant={restaurant} dishes={dishes} menuCategories={menuCategories} distance={distance} />;
 }
 
-/** Pulse placeholder matching the magazine silhouette (web `MagazineLayout8Shimmer`). */
+const BARK = "rgba(139,115,85,0.3)";
+const INK = "rgba(44,36,22,0.15)";
+const SOIL = "rgba(90,74,58,0.15)";
+
+/** Cream placeholder of the feed (web `MagazineLayout8Shimmer`). One animation for the whole block. */
 export function MagazineShimmer() {
   return (
-    <View className="mb-8 gap-4">
-      {[0.5, 0.9, 0.35].map((w, i) => (
-        <MotiView
-          key={i}
-          from={{ opacity: 0.4 }}
-          animate={{ opacity: 1 }}
-          transition={{ type: "timing", duration: 900, loop: true, repeatReverse: true }}
-          className="bg-gray-200 rounded-2xl"
-          style={{ height: i === 1 ? 24 : 40, width: `${w * 100}%` }}
-        />
-      ))}
-      <MotiView
-        from={{ opacity: 0.4 }}
-        animate={{ opacity: 1 }}
-        transition={{ type: "timing", duration: 900, loop: true, repeatReverse: true }}
-        className="bg-gray-200 rounded-[32px]"
-        style={{ aspectRatio: 16 / 10 }}
-      />
+    <View className="mb-16 p-12 bg-[#F5E6D3]" style={{ opacity: 0.8 }}>
+      <MotiView from={{ opacity: 0.55 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 1000, loop: true }}>
+        <View className="flex-row justify-between mb-6">
+          <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
+          <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
+        </View>
+        <View className="h-12 w-3/4 rounded self-center mb-10" style={{ backgroundColor: INK }} />
+        <View className="gap-10">
+          {[1, 2].map((item) => (
+            <View key={item} className="gap-4">
+              <View className="h-8 w-1/2 rounded" style={{ backgroundColor: INK }} />
+              <View className="flex-row gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <View key={star} className="h-3 w-3 rounded-full bg-[#D4A574]/30" />
+                ))}
+              </View>
+              <View className="bg-white/80" style={{ aspectRatio: 4 / 3, borderTopRightRadius: 64, borderBottomLeftRadius: 64 }} />
+              <View className="gap-2">
+                <View className="h-3 w-full rounded" style={{ backgroundColor: SOIL }} />
+                <View className="h-3 w-2/3 rounded" style={{ backgroundColor: SOIL }} />
+              </View>
+            </View>
+          ))}
+        </View>
+      </MotiView>
     </View>
   );
 }

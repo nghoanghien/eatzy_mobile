@@ -14,7 +14,10 @@ interface UIState {
   isBottomNavVisible: boolean;
   /** Order id of the chat conversation currently on screen (null when not viewing a chat). */
   activeChatOrderId: string | null;
+  /** Category photo behind Home, reused (blurred) by the layers opened over it. */
+  homePhoto: string | null;
 
+  setHomePhoto: (url: string | null) => void;
   setCartOpen: (open: boolean) => void;
   setOrdersDrawerOpen: (open: boolean) => void;
   setLocationPickerOpen: (open: boolean) => void;
@@ -38,7 +41,9 @@ export const useUIStore = create<UIState>((set) => ({
   isHeaderVisible: true,
   isBottomNavVisible: true,
   activeChatOrderId: null,
+  homePhoto: null,
 
+  setHomePhoto: (url) => set({ homePhoto: url }),
   setCartOpen: (open) => set({ isCartOpen: open }),
   setOrdersDrawerOpen: (open) => set({ isOrdersDrawerOpen: open }),
   setLocationPickerOpen: (open) => set({ isLocationPickerOpen: open }),

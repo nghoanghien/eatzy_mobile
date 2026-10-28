@@ -1,16 +1,15 @@
-import React, { useCallback, useRef } from "react";
+import React, { useCallback } from "react";
 import {
-  ActivityIndicator,
-  FlatList,
   RefreshControl,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
+import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Reveal, RevealScrollContext } from "@/components/ui/Reveal";
 import { useUIStore } from "@/store/uiStore";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
+import { MotiView } from "@repo/ui";
 import { MagazineItem, MagazineShimmer } from "./layouts";
 
 interface MagazineFeedProps {
@@ -28,6 +27,8 @@ interface MagazineFeedProps {
   totalResults?: number;
   /** Fired when the user pulls beyond the top (used by Recommended to return Home). */
   onOverscrollTop?: () => void;
+  /** Space between the status bar and the title (web `pt-*`). */
+  topSpace?: number;
 }
 
 const HIDE_THRESHOLD = 100;
@@ -47,25 +48,40 @@ export default function MagazineFeed({
   onRefresh,
   endMessage = "You've seen all results",
   onOverscrollTop,
+  topSpace = 96,
 }: MagazineFeedProps) {
   const insets = useSafeAreaInsets();
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
-  const lastY = useRef(0);
+  const scrollY = useSharedValue(0);
+  const lastY = useSharedValue(0);
+  const isBarVisible = useSharedValue(true);
   const [refreshing, setRefreshing] = React.useState(false);
 
-  const handleScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = e.nativeEvent.contentOffset.y;
-      const goingDown = y > lastY.current;
-      if (Math.abs(y - lastY.current) < 6) return;
-      const visible = !(goingDown && y > HIDE_THRESHOLD);
+  const setBarsVisible = useCallback(
+    (visible: boolean) => {
       setHeaderVisible(visible);
       setBottomNavVisible(visible);
-      lastY.current = y;
     },
     [setHeaderVisible, setBottomNavVisible]
   );
+
+  const handleScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      const y = e.contentOffset.y;
+      scrollY.value = y;
+      if (Math.abs(y - lastY.value) < 6) return;
+      const visible = !(y > lastY.value && y > HIDE_THRESHOLD);
+      lastY.value = y;
+      if (visible === isBarVisible.value) return;
+      isBarVisible.value = visible;
+      runOnJS(setBarsVisible)(visible);
+    },
+    onEndDrag: (e) => {
+      // Pulling well past the top while already at the top → go back (web: wheel up at scrollTop 0)
+      if (onOverscrollTop && e.contentOffset.y < -90) runOnJS(onOverscrollTop)();
+    },
+  });
 
   const handleRefresh = useCallback(async () => {
     if (!onRefresh) return;
@@ -78,7 +94,8 @@ export default function MagazineFeed({
   }, [onRefresh]);
 
   return (
-    <FlatList
+    <RevealScrollContext.Provider value={scrollY}>
+    <Animated.FlatList
       data={isLoading ? [] : results}
       keyExtractor={(item) => String(item.restaurant.id)}
       renderItem={({ item }) => <MagazineItem item={item} />}
@@ -88,38 +105,39 @@ export default function MagazineFeed({
       onEndReached={() => {
         if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
       }}
-      onScrollEndDrag={(e) => {
-        // Pulling well past the top while already at the top → go back (web: wheel up at scrollTop 0)
-        if (onOverscrollTop && e.nativeEvent.contentOffset.y < -90) onOverscrollTop();
-      }}
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#78C841" progressViewOffset={insets.top + 40} />
         ) : undefined
       }
-      contentContainerStyle={{ paddingTop: insets.top + 72, paddingBottom: 140, paddingHorizontal: 12 }}
+      contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
       showsVerticalScrollIndicator={false}
       ListHeaderComponent={<View>{header}</View>}
       ListEmptyComponent={
         isLoading ? (
-          <View>
+          <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 300 }}>
             <MagazineShimmer />
             <MagazineShimmer />
-          </View>
+          </MotiView>
         ) : (
           <View className="py-2">{empty}</View>
         )
       }
       ListFooterComponent={
         isLoadingMore ? (
-          <View className="py-6 items-center">
-            <ActivityIndicator color="#78C841" />
-          </View>
+          <Reveal y={10} duration={300} className="py-4">
+            <MagazineShimmer />
+          </Reveal>
         ) : !hasMore && results.length > 0 ? (
-          <Text className="text-center text-gray-400 text-xs font-medium py-8">{endMessage}</Text>
+          <View className="items-center py-12">
+            <View className="px-6 py-3 bg-gray-100 rounded-full">
+              <Text className="text-sm text-gray-500">{endMessage}</Text>
+            </View>
+          </View>
         ) : null
       }
       style={{ backgroundColor: "#F7F7F7" }}
     />
+    </RevealScrollContext.Provider>
   );
 }

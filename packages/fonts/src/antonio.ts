@@ -10,6 +10,9 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold,
   Inter_900Black,
+  Inter_400Regular_Italic,
+  Inter_500Medium_Italic,
+  Inter_700Bold_Italic,
 } from "@expo-google-fonts/inter";
 
 /**
@@ -38,6 +41,9 @@ export const eatzyFonts = {
   "Inter-Bold": Inter_700Bold,
   "Inter-ExtraBold": Inter_800ExtraBold,
   "Inter-Black": Inter_900Black,
+  "Inter-RegularItalic": Inter_400Regular_Italic,
+  "Inter-MediumItalic": Inter_500Medium_Italic,
+  "Inter-BoldItalic": Inter_700Bold_Italic,
 };
 
 // Backward compatibility alias

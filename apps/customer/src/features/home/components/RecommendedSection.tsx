@@ -4,6 +4,7 @@ import { MapPin, MotiView, Store } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
+import { HighlightLine } from "@/features/search/components/HighlightLine";
 import MagazineFeed from "@/features/search/components/MagazineFeed";
 import type { RestaurantWithMenu } from "@/features/search/hooks/useSearch";
 
@@ -54,13 +55,10 @@ export default function RecommendedSection({
             <View className="w-12 h-1 bg-black" />
             <Text className="text-[10px] font-anton font-bold text-amber-600 uppercase tracking-[4px]">Curated For You</Text>
           </View>
-          <Text className="text-5xl font-anton font-bold text-black mb-4 uppercase leading-[48px]" style={{ letterSpacing: -1.5 }}>
+          <Text className="text-5xl font-anton font-bold text-black mb-4 uppercase tracking-tighter leading-[48px]">
             DINING{"\n"}RECOMMENDATIONS
           </Text>
-          <Text className="text-xl text-gray-500 font-medium italic">
-            Elite selections{" "}
-            <Text className="font-anton text-black not-italic bg-amber-400">{" near your location "}</Text>
-          </Text>
+          <HighlightLine before="Elite selections" highlight="near your location" />
         </MotiView>
       }
       empty={

@@ -1,4 +1,4 @@
-import { useContext, type Context } from "react";
+import { createContext, createElement, useContext, type Context, type ReactNode } from "react";
 import { Platform, StyleSheet, Text, TextInput, type TextStyle } from "react-native";
 import { getDisplayTextFix } from "./displayFontMetrics";
 
@@ -15,25 +15,35 @@ const firstNumber = (...values: unknown[]) => values.find(isNumber) ?? 0;
 const FACES = ["Thin", "ExtraLight", "Light", "Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Black"];
 /** Web chỉ khai báo EatzyMixedFont ở 100/300/400/600/700, trình duyệt tự lấy mức gần nhất cho phần còn lại. */
 const ANTONIO_FACES = ["Thin", "Thin", "Light", "Regular", "Regular", "SemiBold", "Bold", "Bold", "Bold"];
+/** Chữ nghiêng cũng là file riêng, chỉ nạp ba mức app có dùng. */
+const ITALIC_FACES = ["Regular", "Regular", "Regular", "Regular", "Medium", "Medium", "Bold", "Bold", "Bold"];
+
+/** Text cha đang in nghiêng: Text con đổi độ đậm vẫn phải lấy file nghiêng. */
+const ItalicContext = createContext(false);
 
 /**
  * Mỗi độ đậm là một file font riêng. Trả về đúng tên file và bỏ `fontWeight`, nếu không Android sẽ
  * tô đậm giả hoặc rơi về Roboto.
  */
-function resolveFace({ fontFamily, fontWeight }: TextStyle): TextStyle {
-  if (fontFamily && fontFamily !== "Antonio" && fontFamily !== "Inter") {
+function resolveFace({ fontFamily, fontWeight, fontStyle }: TextStyle, isParentItalic = false): TextStyle {
+  // Class độ đậm đã ghi sẵn tên file ("Inter-Medium"), chỉ cần xử lý lại khi chữ nghiêng.
+  const isInter = !fontFamily || fontFamily.startsWith("Inter");
+  if (fontFamily !== "Antonio" && !isInter) {
     return fontWeight == null ? {} : { fontWeight: "normal" };
   }
-  const weight = fontWeight === "bold" ? 700 : Number(fontWeight) || 400;
+  const namedFace = FACES.indexOf(fontFamily?.split("-")[1] ?? "");
+  const weight = fontWeight === "bold" ? 700 : Number(fontWeight) || (namedFace >= 0 ? (namedFace + 1) * 100 : 400);
   const index = Math.min(8, Math.max(0, Math.round(weight / 100) - 1));
-  const face = fontFamily === "Antonio" ? `Antonio-${ANTONIO_FACES[index]}` : `Inter-${FACES[index]}`;
-  return { fontFamily: face, fontWeight: "normal" };
+  if (fontFamily === "Antonio") return { fontFamily: `Antonio-${ANTONIO_FACES[index]}`, fontWeight: "normal", fontStyle: "normal" };
+  const isItalic = fontStyle ? fontStyle === "italic" : isParentItalic;
+  const face = isItalic ? `${ITALIC_FACES[index]}Italic` : FACES[index];
+  return { fontFamily: `Inter-${face}`, fontWeight: "normal", fontStyle: "normal" };
 }
 
 /** Text lồng nhau thừa hưởng font của Text cha, nên chỉ đổi khi nó tự khai báo font hoặc độ đậm. */
-function resolveNestedStyle(style: unknown): unknown {
+function resolveNestedStyle(style: unknown, isParentItalic: boolean): unknown {
   const flat = (StyleSheet.flatten(style as TextStyle) ?? {}) as TextStyle;
-  return flat.fontFamily || flat.fontWeight != null ? [style, resolveFace(flat)] : style;
+  return flat.fontFamily || flat.fontWeight != null || flat.fontStyle ? [style, resolveFace(flat, isParentItalic)] : style;
 }
 
 function resolveTextStyle(style: unknown): unknown {
@@ -75,8 +85,11 @@ export function installWebText() {
   if (renderText) {
     text.render = function WebText(props, ref) {
       const isNested = useContext(TextAncestorContext);
-      const style = isNested ? resolveNestedStyle(props.style) : resolveTextStyle(props.style);
-      return renderText({ ...props, allowFontScaling: props.allowFontScaling ?? false, style }, ref);
+      const isParentItalic = useContext(ItalicContext);
+      const style = isNested ? resolveNestedStyle(props.style, isParentItalic) : resolveTextStyle(props.style);
+      const node = renderText({ ...props, allowFontScaling: props.allowFontScaling ?? false, style }, ref);
+      const isItalic = !isNested && (StyleSheet.flatten(props.style as TextStyle) ?? {}).fontStyle === "italic";
+      return isItalic ? createElement(ItalicContext.Provider, { value: true }, node as ReactNode) : node;
     };
   }
 

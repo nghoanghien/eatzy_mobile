@@ -27,7 +27,7 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
     <Pressable
       onPress={onPress}
       className="relative w-full overflow-hidden rounded-[28px] bg-white active:scale-[0.98]"
-      style={{ aspectRatio: 4 / 5, boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
+      style={{ aspectRatio: 4 / 5, boxShadow: "0 0 20px rgba(0,0,0,0.08)" }}
     >
       <View className="absolute inset-0">
         <ImageWithFallback src={dish.imageUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
@@ -55,7 +55,8 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
 
         <View className="gap-2">
           <View className="gap-0.5">
-            <Text numberOfLines={2} className="text-base font-anton font-semibold text-white uppercase leading-5">
+            <Text numberOfLines={2} className="text-base font-anton font-semibold text-white uppercase tracking-wide leading-5"
+              style={{ textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }}>
               {dish.name}
             </Text>
             <Text numberOfLines={1} className="text-[9px] text-white/50 font-medium">

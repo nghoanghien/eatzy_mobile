@@ -1,5 +1,6 @@
 import React from "react";
 import { ActivityIndicator, Pressable, Text, View, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithFallback, Star } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 
@@ -13,7 +14,7 @@ interface RestaurantHeroProps {
   status?: string;
 }
 
-/** 160px cover photo that fades into the page background, with the Save (favorite) pill. */
+/** 160px cover photo (plus the status bar) that fades into the page background, with the Save (favorite) pill. */
 export function RestaurantHero({
   coverImageUrl,
   restaurantName,
@@ -24,9 +25,10 @@ export function RestaurantHero({
   status,
 }: RestaurantHeroProps) {
   const isClosed = !!status && status !== "OPEN";
+  const { top } = useSafeAreaInsets();
 
   return (
-    <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: 160 }}>
+    <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: 160 + top }}>
       <ImageWithFallback
         src={coverImageUrl || "https://placehold.co/600x400?text=Restaurant"}
         placeholderMode="horizontal"
@@ -37,12 +39,13 @@ export function RestaurantHero({
       {isClosed && <View style={StyleSheet.absoluteFill} className="bg-primary/20" />}
 
       {/* Fade into #F7F7F7 */}
-      <Scrim to="t" from="rgba(247,247,247,1)" via="rgba(247,247,247,0.8)" end="rgba(247,247,247,0)" style={{ top: undefined, height: 112 }} />
+      <Scrim to="t" from="rgba(247,247,247,1)" via="rgba(247,247,247,0.8)" end="rgba(247,247,247,0)" style={{ top: undefined, height: 160 }} />
 
       <Pressable
         onPress={() => numericRestaurantId && onToggleFavorite(numericRestaurantId, restaurantName)}
         disabled={isMutating}
-        className={`absolute top-4 right-4 z-10 border-2 px-4 py-2 rounded-[20px] flex-row items-center gap-2 active:scale-95 ${
+        style={{ top: top + 16, boxShadow: "0 25px 50px rgba(0,0,0,0.25)" }}
+        className={`absolute right-4 z-10 border-2 px-4 py-2 rounded-[20px] flex-row items-center gap-2 active:scale-95 ${
           favorited ? "bg-[#1A1A1A] border-white/10" : "bg-black/30 border-white/30"
         }`}
       >
@@ -59,8 +62,8 @@ export function RestaurantHero({
 
 export function RestaurantAvatar({ avatarUrl }: { avatarUrl?: string }) {
   return (
-    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.12)" }}>
-      <View className="flex-1 rounded-[26px] overflow-hidden">
+    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}>
+      <View className="flex-1 rounded-[28px] overflow-hidden">
         <ImageWithFallback src={avatarUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
       </View>
     </View>

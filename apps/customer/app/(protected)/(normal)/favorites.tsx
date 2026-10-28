@@ -5,6 +5,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -21,6 +22,7 @@ import { useUIStore } from "@/store/uiStore";
 export default function FavoritesPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { hide, show } = useLoading();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -111,7 +113,8 @@ export default function FavoritesPage() {
             returnKeyType="search"
             placeholder="Search favourite restaurants..."
             placeholderTextColor="#D1D5DB"
-            className="bg-slate-50 border-2 border-white rounded-3xl py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
+            numberOfLines={1}
+            className="h-16 bg-slate-50 border-2 border-white rounded-3xl pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
             style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
           />
           {input ? (
@@ -139,7 +142,8 @@ export default function FavoritesPage() {
         columnWrapperStyle={{ gap: 8 }}
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
         renderItem={({ item }) => (
-          <View style={{ flex: 1 }}>
+          // Half of the row (12px side padding, 8px gap), also for a lone last card
+          <View style={{ width: (screenWidth - 24 - 8) / 2 }}>
             <FavoriteRestaurantCard
               restaurant={item}
               onPress={() => handleOpen(item)}

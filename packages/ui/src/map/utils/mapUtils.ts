@@ -113,3 +113,8 @@ export function formatDuration(seconds: number): string {
   const remainingMinutes = minutes % 60;
   return `${hours}h ${remainingMinutes}p`;
 }
+
+/** A real Mapbox public token, not a placeholder such as `pk.your_mapbox_token`. */
+export function isMapboxToken(token: string): boolean {
+  return /^pk\.[\w-]{20,}\.[\w-]{10,}$/.test(token.trim());
+}

@@ -10,10 +10,7 @@ interface OrderMapViewProps {
   restaurantLocation?: LatLng;
   deliveryLocation?: LatLng;
   driverLocation?: LatLng;
-  restaurantName?: string;
-  deliveryAddress?: string;
   orderStatus?: string;
-  className?: string;
 }
 
 const isValid = (p?: LatLng): p is LatLng => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
@@ -42,10 +39,7 @@ export default function OrderMapView({
   restaurantLocation,
   deliveryLocation,
   driverLocation,
-  restaurantName = "Nhà hàng",
-  deliveryAddress,
   orderStatus,
-  className = "flex-1",
 }: OrderMapViewProps) {
   // Realtime position (falls back to the REST value until a socket frame arrives)
   const liveDriver = useDriverLocation(driverLocation);
@@ -58,9 +52,11 @@ export default function OrderMapView({
     () => (isValid(deliveryLocation) ? [deliveryLocation.lng, deliveryLocation.lat] : null),
     [deliveryLocation]
   );
+  // Nobody has taken the order yet
+  const isPending = orderStatus === "PENDING" || orderStatus === "PLACED";
   const driver = useMemo<LngLat | null>(
-    () => (isValid(liveDriver) ? [liveDriver.lng, liveDriver.lat] : null),
-    [liveDriver]
+    () => (!isPending && isValid(liveDriver) ? [liveDriver.lng, liveDriver.lat] : null),
+    [isPending, liveDriver]
   );
 
   if (!restaurant || !customer) {
@@ -74,11 +70,8 @@ export default function OrderMapView({
 
   return (
     <OrderTrackingMap
-      className={className}
       restaurantLocation={restaurant}
-      restaurantName={restaurantName}
       customerLocation={customer}
-      customerAddress={deliveryAddress}
       driverLocation={driver}
       orderStatus={toTrackingStatus(orderStatus)}
     />

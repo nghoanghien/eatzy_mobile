@@ -146,7 +146,7 @@ export function OrderItemsList({ order }: { order: OrderResponse }) {
       <View className="px-6 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
         <View className="flex-row items-center gap-2">
           <Package size={20} color="#9CA3AF" />
-          <Text className="font-bold text-[#1A1A1A]">Order Items</Text>
+          <Text className="text-base font-bold text-[#1A1A1A]">Order Items</Text>
         </View>
         <Text className="text-xs font-bold bg-[#1A1A1A] text-white px-2.5 py-1 rounded-lg overflow-hidden">
           {order.orderItems?.reduce((a, i) => a + i.quantity, 0) ?? 0} items
@@ -191,7 +191,7 @@ export function LogisticsInfo({ order }: { order: OrderResponse }) {
       <View className="px-6 py-4 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
         <View className="flex-row items-center gap-2">
           <MapPin size={20} color="#9CA3AF" />
-          <Text className="font-bold text-[#1A1A1A]">Delivery Route</Text>
+          <Text className="text-base font-bold text-[#1A1A1A]">Delivery Route</Text>
         </View>
         {(order.distance ?? 0) > 0 && (
           <Text className="text-[11px] font-black text-lime-600 bg-lime-50 px-2.5 py-1 rounded-xl border border-lime-100 overflow-hidden">
@@ -237,11 +237,11 @@ export function PaymentSummary({ order }: { order: OrderResponse }) {
     <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50" style={SHADOW}>
       <View className="px-6 pt-4 flex-row items-center gap-2.5">
         <FileText size={20} color="#9CA3AF" />
-        <Text className="font-bold text-[#1A1A1A]">Payment Summary</Text>
+        <Text className="text-base font-bold text-[#1A1A1A]">Payment Summary</Text>
       </View>
       <View className="p-6 gap-4">
         <Row icon={<CreditCard size={18} color="#D1D5DB" />} label="Method">
-          <Text className="font-anton font-bold text-[#1A1A1A] uppercase bg-gray-50 px-3 py-1 rounded-lg overflow-hidden border border-gray-100">
+          <Text className="text-base font-anton font-bold text-[#1A1A1A] uppercase bg-gray-50 px-3 py-1 rounded-lg overflow-hidden border border-gray-100">
             {order.paymentMethod}
           </Text>
         </Row>

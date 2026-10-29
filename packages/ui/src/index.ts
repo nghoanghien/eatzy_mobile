@@ -20,5 +20,7 @@ export * from "./map";
 export * from "./utils";
 export * from "./lists";
 export { List } from "./lists";
+export * from "./keyboard";
+export * from "./chat";
 
 

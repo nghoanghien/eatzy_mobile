@@ -10,6 +10,8 @@ import { InputField } from "../forms/InputField";
 import { Key, ChevronRight, AlertCircle } from "../icons";
 import Svg, { Path } from "react-native-svg";
 
+import { useFocusChain } from "../keyboard";
+
 export interface MobileLoginFormProps {
   onLogin: (data: { email: string; password: string }) => void;
   onForgotPassword?: () => void;
@@ -36,6 +38,8 @@ export const MobileLoginForm: React.FC<MobileLoginFormProps> = ({
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState(defaultPassword);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+
+  const { getFocusProps } = useFocusChain(["email", "password"] as const);
 
   const validate = () => {
     const errors: { email?: string; password?: string } = {};
@@ -89,6 +93,7 @@ export const MobileLoginForm: React.FC<MobileLoginFormProps> = ({
           error={fieldErrors.email}
           keyboardType="email-address"
           autoCapitalize="none"
+          {...getFocusProps("email")}
         />
 
         <InputField
@@ -101,6 +106,7 @@ export const MobileLoginForm: React.FC<MobileLoginFormProps> = ({
           }}
           error={fieldErrors.password}
           secureTextEntry
+          {...getFocusProps("password", { onSubmitEditing: handleSubmit })}
         />
 
         {/* Forgot password */}

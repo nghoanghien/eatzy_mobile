@@ -1,7 +1,8 @@
 import React, { useMemo, useCallback } from "react";
-import { View, Text } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { RestaurantCardShimmer, List } from "@repo/ui";
+import { useRouter } from "expo-router";
+import { RestaurantCardShimmer, List, MessageSquare } from "@repo/ui";
 import {
   HomeHeader,
   CategoryScroller,
@@ -16,6 +17,7 @@ import {
 } from "../../src/features/home/components/RestaurantSlider";
 
 export default function CustomerHomeRoute() {
+  const router = useRouter();
   const {
     user,
     logout,
@@ -41,6 +43,29 @@ export default function CustomerHomeRoute() {
     () => (
       <View>
         <LocationBanner address={address} />
+
+        {/* Active Order Chat Banner */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() =>
+            router.push({
+              pathname: "/(protected)/chat",
+              params: { orderId: "1003", partnerName: "Tài xế Lê Hoàng Phúc" },
+            })
+          }
+          className="mx-4 my-2 p-3 bg-lime-500/15 border border-lime-500/40 rounded-2xl flex-row items-center justify-between"
+        >
+          <View className="flex-row items-center gap-2.5">
+            <View className="w-8 h-8 rounded-full bg-lime-500 items-center justify-center">
+              <MessageSquare size={16} color="#000000" />
+            </View>
+            <View>
+              <Text className="text-white text-xs font-bold">Đơn hàng #1003 đang giao</Text>
+              <Text className="text-gray-400 text-[11px]">Chat với tài xế Lê Hoàng Phúc</Text>
+            </View>
+          </View>
+          <Text className="text-lime-400 text-xs font-bold">Nhắn tin »</Text>
+        </TouchableOpacity>
 
         <CategoryScroller
           selectedCategory={selectedCategory}

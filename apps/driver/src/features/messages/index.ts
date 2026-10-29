@@ -1,2 +1,2 @@
-// Feature module: messages
+export * from "./components/DriverChatScreen";
 export const messagesFeature = { name: "messages" };

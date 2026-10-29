@@ -3,7 +3,15 @@
     "name": "Eatzy Restaurant",
     "slug": "eatzy-restaurant",
     "scheme": "eatzy-restaurant",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý địa chỉ cửa hàng."
+        }
+      ]
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

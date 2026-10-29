@@ -1,7 +1,7 @@
-import React from "react";
-import { ScrollView, RefreshControl } from "react-native";
+import React, { useMemo, useCallback } from "react";
+import { View, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { RestaurantCardShimmer } from "@repo/ui";
+import { RestaurantCardShimmer, List } from "@repo/ui";
 import {
   HomeHeader,
   CategoryScroller,
@@ -9,7 +9,11 @@ import {
   useHomePage,
 } from "../../src/features/home";
 import { LocationBanner } from "../../src/features/home/components/CategoryScroller";
-import { RecommendedList } from "../../src/features/home/components/RestaurantSlider";
+import {
+  DishCard,
+  DEFAULT_RECOMMENDED_DISHES,
+  type DishItem,
+} from "../../src/features/home/components/RestaurantSlider";
 
 export default function CustomerHomeRoute() {
   const {
@@ -24,22 +28,18 @@ export default function CustomerHomeRoute() {
     formatVnd,
   } = useHomePage();
 
-  return (
-    <SafeAreaView className="flex-1 bg-dark" edges={["top"]}>
-      <HomeHeader user={user} onLogout={logout} />
+  // Memoized renderItem for recommended dishes
+  const renderDishItem = useCallback(
+    ({ item }: { item: DishItem }) => (
+      <DishCard dish={item} formatVnd={formatVnd} />
+    ),
+    [formatVnd]
+  );
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="pb-12"
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={refetch}
-            tintColor="#84CC16"
-            colors={["#84CC16"]}
-          />
-        }
-      >
+  // Structured ListHeaderComponent consolidating all top widgets
+  const renderHeader = useMemo(
+    () => (
+      <View>
         <LocationBanner address={address} />
 
         <CategoryScroller
@@ -53,8 +53,35 @@ export default function CustomerHomeRoute() {
           <RestaurantSlider restaurants={featuredRestaurants} />
         )}
 
-        <RecommendedList formatVnd={formatVnd} />
-      </ScrollView>
+        <Text className="px-4 text-white font-extrabold text-base mt-2 mb-3 tracking-tight">
+          Món Ngon Gợi Ý Hôm Nay
+        </Text>
+      </View>
+    ),
+    [
+      address,
+      selectedCategory,
+      setSelectedCategory,
+      isLoading,
+      featuredRestaurants,
+    ]
+  );
+
+  return (
+    <SafeAreaView className="flex-1 bg-dark" edges={["top"]}>
+      <HomeHeader user={user} onLogout={logout} />
+
+      <List<DishItem>
+        data={DEFAULT_RECOMMENDED_DISHES}
+        keyExtractor={(item) => String(item.id)}
+        estimatedItemSize={104}
+        renderItem={renderDishItem}
+        ListHeaderComponent={renderHeader}
+        showsVerticalScrollIndicator={false}
+        bottomSpacing={32}
+        onRefresh={refetch}
+        refreshing={isLoading}
+      />
     </SafeAreaView>
   );
 }

@@ -11,8 +11,15 @@ import {
   SwipeConfirmationProvider,
   GlassTarget,
   OfflineBanner,
+  configureHaptics,
 } from "@repo/ui";
+import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+
+// Connect user settings with UI haptics via Dependency Injection
+configureHaptics({
+  isEnabled: () => useAppSettingsStore.getState().hapticsEnabled,
+});
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

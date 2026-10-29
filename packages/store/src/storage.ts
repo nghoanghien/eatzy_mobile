@@ -127,14 +127,22 @@ type MMKVFactoryFn = (config?: { id?: string; path?: string; encryptionKey?: str
 let nativeCreateMMKV: MMKVFactoryFn | null = null;
 let nativeResolveError: unknown = null;
 
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const mmkvModule = require("react-native-mmkv");
-  if (typeof mmkvModule?.createMMKV === "function") {
-    nativeCreateMMKV = mmkvModule.createMMKV;
+const isNodeTestEnv =
+  typeof process !== "undefined" &&
+  (Boolean(process.env?.NODE_TEST_CONTEXT) || process.env?.NODE_ENV === "test");
+
+if (!isNodeTestEnv) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const req = module.require ?? require;
+    const mmkvPkg = "react-native-mmkv";
+    const mmkvModule = req(mmkvPkg);
+    if (typeof mmkvModule?.createMMKV === "function") {
+      nativeCreateMMKV = mmkvModule.createMMKV;
+    }
+  } catch (err) {
+    nativeResolveError = err;
   }
-} catch (err) {
-  nativeResolveError = err;
 }
 
 // Registry caching instances by ID to prevent multiple open handles

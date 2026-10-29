@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ScrollView, Modal } from "react-native";
-import { Button, cn } from "@repo/ui";
+import { Button, cn, haptic } from "@repo/ui";
 import { RestaurantTab, RestaurantOrder } from "../hooks/useRestaurantOrders";
 
 export const OrderTabs: React.FC<{
@@ -22,7 +22,12 @@ export const OrderTabs: React.FC<{
         return (
           <TouchableOpacity
             key={tab.key}
-            onPress={() => onTabChange(tab.key)}
+            onPress={() => {
+              if (activeTab !== tab.key) {
+                haptic.selection();
+              }
+              onTabChange(tab.key);
+            }}
             className={cn(
               "flex-1 py-2 px-1 rounded-full border border-dark-border items-center justify-center flex-row gap-1.5",
               isActive ? "bg-lime-500 border-lime-500" : "bg-dark-card"
@@ -62,7 +67,7 @@ export const OrderCard: React.FC<{
   onAccept?: () => void;
   onFinish?: () => void;
   formatVnd: (val: number) => string;
-}> = ({ order, onSelect, onAccept, onFinish, formatVnd }) => {
+}> = React.memo(({ order, onSelect, onAccept, onFinish, formatVnd }) => {
   return (
     <TouchableOpacity
       activeOpacity={0.9}
@@ -102,12 +107,26 @@ export const OrderCard: React.FC<{
       <View className="flex-row justify-between items-center pt-1">
         <Text className="text-gray-400 text-xs font-semibold">Chi tiết đơn »</Text>
         {order.status === "pending" && onAccept ? (
-          <Button variant="primary" size="sm" onPress={onAccept}>
+          <Button
+            variant="primary"
+            size="sm"
+            onPress={() => {
+              haptic.success();
+              onAccept();
+            }}
+          >
             Nhận đơn & Nấu
           </Button>
         ) : null}
         {order.status === "in_progress" && onFinish ? (
-          <Button variant="secondary" size="sm" onPress={onFinish}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              haptic.medium();
+              onFinish();
+            }}
+          >
             Món đã xong
           </Button>
         ) : null}
@@ -119,7 +138,7 @@ export const OrderCard: React.FC<{
       </View>
     </TouchableOpacity>
   );
-};
+});
 
 export const OrderDetailModal: React.FC<{
   order: RestaurantOrder | null;

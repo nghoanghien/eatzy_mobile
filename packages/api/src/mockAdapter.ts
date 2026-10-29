@@ -564,6 +564,27 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     });
   }
 
+  // ===================== DRIVER LOCATION & PROFILES =====================
+  if (cleanUrl.includes("/driver/locations/batch")) {
+    const locationsCount = Array.isArray(data?.locations) ? data.locations.length : 0;
+    return wrapRes({
+      processedCount: locationsCount,
+      serverTimestamp: new Date().toISOString(),
+    }, "Cập nhật lô vị trí thành công");
+  }
+
+  if (cleanUrl.includes("/driver-profiles/go-online")) {
+    return wrapRes({ status: "ONLINE", isAvailable: true }, "Tài xế đã trực tuyến");
+  }
+
+  if (cleanUrl.includes("/driver-profiles/go-offline")) {
+    return wrapRes({ status: "OFFLINE", isAvailable: false }, "Tài xế đã ngoại tuyến");
+  }
+
+  if (cleanUrl.includes("/driver-profiles/my-profile/status")) {
+    return wrapRes({ status: "ONLINE" });
+  }
+
   // Unhandled endpoint - return generic success response
   return wrapRes({}, "Success");
 }

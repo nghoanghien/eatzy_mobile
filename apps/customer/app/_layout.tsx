@@ -3,7 +3,11 @@ import React from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryProvider } from "@repo/lib";
+import {
+  QueryProvider,
+  configureAlertSound,
+  registerAudioAppStateListener,
+} from "@repo/lib";
 import {
   ThemeProvider,
   NotificationProvider,
@@ -11,8 +15,24 @@ import {
   SwipeConfirmationProvider,
   GlassTarget,
   OfflineBanner,
+  configureHaptics,
 } from "@repo/ui";
+import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+
+// Connect user settings with UI haptics via Dependency Injection
+configureHaptics({
+  isEnabled: () => useAppSettingsStore.getState().hapticsEnabled,
+});
+
+// Connect user settings with AlertSound via Dependency Injection
+configureAlertSound({
+  isEnabled: () => useAppSettingsStore.getState().soundEnabled,
+  getVolume: () => useAppSettingsStore.getState().soundVolume,
+});
+
+// Register AppState listener to silence loops when app enters background
+registerAudioAppStateListener();
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

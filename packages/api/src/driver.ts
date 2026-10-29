@@ -45,5 +45,37 @@ export const driverApi = {
   // Admin: Delete driver profile
   deleteDriverProfile: (id: number) => {
     return http.delete<IBackendRes<void>>(`/api/v1/driver-profiles/${id}`) as unknown as Promise<IBackendRes<void>>;
-  }
+  },
+
+  // Driver Location Services (Foreground & Background Batch)
+  updateBatchLocations: (payload: DriverBatchLocationPayload) => {
+    return http.post<IBackendRes<DriverBatchLocationResponse>>(
+      "/api/v1/driver/locations/batch",
+      payload
+    ) as unknown as Promise<IBackendRes<DriverBatchLocationResponse>>;
+  },
 };
+
+export interface DriverLocationPoint {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  speed?: number | null;
+  heading?: number | null;
+  altitude?: number | null;
+  timestamp: number; // Unix epoch in milliseconds
+}
+
+export interface DriverBatchLocationPayload {
+  locations: DriverLocationPoint[];
+  deviceId?: string;
+  isBackground?: boolean;
+  orderId?: string | null;
+  sentAt?: number;
+}
+
+export interface DriverBatchLocationResponse {
+  processedCount: number;
+  serverTimestamp: number | string;
+}
+

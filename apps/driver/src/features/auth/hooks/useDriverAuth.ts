@@ -17,7 +17,7 @@ export function useDriverAuth() {
     try {
       const response = await authApi.login({ username: email, password });
       if (response && response.data) {
-        setLogin(response.data.access_token, response.data.user);
+        setLogin(response.data.access_token, response.data.user, response.data.refresh_token);
         router.replace("/(protected)/home");
       } else {
         throw new Error("Dữ liệu đăng nhập không hợp lệ");

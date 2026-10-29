@@ -3,7 +3,21 @@
     "name": "Eatzy Customer",
     "slug": "eatzy-customer",
     "scheme": "eatzy-customer",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý quán gần bạn và điền địa chỉ giao hàng."
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsDownloadToken": ""
+        }
+      ]
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

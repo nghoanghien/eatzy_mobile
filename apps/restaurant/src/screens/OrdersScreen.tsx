@@ -24,6 +24,7 @@ import {
 import { useAuthStore } from "@repo/store";
 import { mockDb } from "@repo/mock";
 import { formatVND } from "@repo/lib";
+import { useScreenAwake, SCREEN_AWAKE_TAGS } from "@repo/hooks";
 
 interface OrdersScreenProps {
   onLogout: () => void;
@@ -32,6 +33,9 @@ interface OrdersScreenProps {
 export const OrdersScreen: React.FC<OrdersScreenProps> = ({ onLogout }) => {
   const { user, logout } = useAuthStore();
   const [isOpen, setIsOpen] = useState(true);
+
+  // Keep screen awake while restaurant is open (KDS mode)
+  useScreenAwake(isOpen, SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN);
   const [activeTab, setActiveTab] = useState<"pending" | "inprogress" | "waiting">("pending");
   const [orders, setOrders] = useState<any[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);

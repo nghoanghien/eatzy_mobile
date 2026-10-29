@@ -12,10 +12,15 @@
     ".": "./src/index.ts",
     "./auth": "./src/auth.ts",
     "./cart": "./src/cart.ts",
-    "./storage": "./src/storage.ts"
+    "./storage": "./src/storage.ts",
+    "./settings": "./src/settings.ts",
+    "./driver": "./src/driver.ts",
+    "./restaurant": "./src/restaurant.ts",
+    "./secureStorage": "./src/secureStorage.ts"
   },
   "dependencies": {
     "@repo/types": "workspace:*",
+    "expo-secure-store": "~14.0.1",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-modules": "^0.37.1",
     "zustand": "^4.5.5"

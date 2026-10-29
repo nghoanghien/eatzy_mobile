@@ -1,9 +1,11 @@
 import React from "react";
 import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from "react-native";
 import { cn } from "../tailwind";
+import { haptic } from "../utils/haptics";
 
 export type ButtonVariant = "primary" | "secondary" | "warning" | "danger" | "outline" | "ghost" | "glass";
 export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonHaptic = "none" | "selection" | "light" | "medium";
 
 export interface ButtonProps {
   children: React.ReactNode;
@@ -15,6 +17,7 @@ export interface ButtonProps {
   className?: string;
   style?: ViewStyle;
   textStyle?: TextStyle;
+  haptic?: ButtonHaptic;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -27,6 +30,7 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   style,
   textStyle,
+  haptic: hapticProp = "none",
 }) => {
   const getVariantClasses = () => {
     switch (variant) {
@@ -97,11 +101,22 @@ export const Button: React.FC<ButtonProps> = ({
   const vClass = getVariantClasses();
   const sClass = getSizeClasses();
 
+  const handlePress = () => {
+    if (hapticProp === "selection") {
+      haptic.selection();
+    } else if (hapticProp === "light") {
+      haptic.light();
+    } else if (hapticProp === "medium") {
+      haptic.medium();
+    }
+    onPress?.();
+  };
+
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       disabled={disabled || isLoading}
-      onPress={onPress}
+      onPress={handlePress}
       className={cn(
         "items-center justify-center flex-row gap-2",
         sClass.container,

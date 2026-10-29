@@ -1,11 +1,20 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { cn } from "@repo/ui";
+import { cn, haptic } from "@repo/ui";
 
 export const OnlineToggle: React.FC<{
   isOnline: boolean;
   onToggle: () => void;
 }> = ({ isOnline, onToggle }) => {
+  const handleToggle = () => {
+    if (isOnline) {
+      haptic.selection();
+    } else {
+      haptic.medium();
+    }
+    onToggle();
+  };
+
   return (
     <View className="p-4 bg-dark-card border-b border-dark-border flex-row items-center justify-between">
       <View className="flex-row items-center gap-3">
@@ -26,7 +35,7 @@ export const OnlineToggle: React.FC<{
       </View>
 
       <TouchableOpacity
-        onPress={onToggle}
+        onPress={handleToggle}
         activeOpacity={0.85}
         className={cn(
           "px-4 py-2 rounded-full border items-center justify-center",

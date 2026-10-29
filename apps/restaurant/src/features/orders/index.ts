@@ -1,2 +1,2 @@
-export * from "./components/OrderTabs";
+export * from "./components";
 export * from "./hooks/useRestaurantOrders";

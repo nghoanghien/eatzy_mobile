@@ -349,7 +349,7 @@ export default function DriverSettingsPage() {
 
 const styles = StyleSheet.create({
   cardShadow: {
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
+    boxShadow: '0 0 25px rgba(0, 0, 0, 0.05)',
   },
   ctaShadow: {
     shadowColor: "#000000",

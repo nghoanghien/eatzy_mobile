@@ -88,13 +88,13 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
         >
           {/* Header */}
           <View
-            className="flex-row items-center justify-between px-5 pb-4 bg-[#F8F9FA]/95"
-            style={{ paddingTop: insets.top + 16 }}
+            className="flex-row items-center justify-between px-5 pb-5 bg-[#F8F9FA]/95"
+            style={{ paddingTop: insets.top + 20 }}
           >
             <View className="gap-1">
               <Text className="text-3xl font-anton font-bold uppercase text-[#1A1A1A]">MY CART</Text>
               <View className="flex-row items-center gap-2 mt-1">
-                <View className="px-2 py-0.5 bg-[#1A1A1A] rounded-lg">
+                <View className="px-2 h-7 justify-center bg-[#1A1A1A] rounded-lg">
                   <Text className="text-[10px] font-black font-anton text-white uppercase">{carts.length} BASKETS</Text>
                 </View>
                 <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">• {totalItems} items</Text>
@@ -204,7 +204,7 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                   <View className="w-10 h-10 rounded-2xl bg-white/20 items-center justify-center">
                     {isDeleting ? <ActivityIndicator color="#fff" /> : <Trash size={20} color="#fff" strokeWidth={2.5} />}
                   </View>
-                  <Text className="text-md font-bold tracking-tight text-white">
+                  <Text className="text-base font-bold tracking-tight text-white">
                     {isDeleting ? "Processing..." : `Delete (${selectedIds.size}) selected baskets`}
                   </Text>
                 </Pressable>

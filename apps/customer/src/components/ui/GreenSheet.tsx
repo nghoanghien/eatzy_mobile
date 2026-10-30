@@ -31,15 +31,17 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ maxHeight, paddingBottom: insets.bottom }}
         >
-          <View className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]">
+          <View className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"
+            style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+          >
             <View className="gap-1 flex-1 pr-3">
-              <Text numberOfLines={1} className="text-2xl font-anton font-bold uppercase text-[#154D1B]">
+              <Text numberOfLines={1} className="text-2xl font-anton font-bold uppercase tracking-tight leading-6 text-[#154D1B]">
                 {title}
               </Text>
               {(badge || subtitle) && (
                 <View className="flex-row items-center gap-2 mt-0.5">
                   {badge ? (
-                    <View className="px-2 py-0.5 bg-[#154D1B] rounded-xl">
+                    <View className="px-2 h-7 justify-center bg-[#154D1B] rounded-xl">
                       <Text className="text-[9px] font-black font-anton text-white uppercase">{badge}</Text>
                     </View>
                   ) : null}

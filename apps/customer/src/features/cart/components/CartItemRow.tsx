@@ -7,16 +7,18 @@ import { ImageWithFallback, Minus, Plus, Trash } from "@repo/ui";
 interface CartItemRowProps {
   item: CartItem;
   disabled?: boolean;
+  isFirst?: boolean;
+  isLast?: boolean;
   onIncrement: (itemId: number, quantity: number) => void;
   onDecrement: (itemId: number, quantity: number) => void;
 }
 
 /** One cart line: thumbnail, name, chosen options and the quantity stepper. */
-export default function CartItemRow({ item, disabled, onIncrement, onDecrement }: CartItemRowProps) {
+export default function CartItemRow({ item, disabled, isFirst, isLast, onIncrement, onDecrement }: CartItemRowProps) {
   const optionNames = Array.from(new Set((item.cartItemOptions ?? []).map((opt) => opt.menuOption.name)));
 
   return (
-    <View className="flex-row gap-5 py-5">
+    <View className={`flex-row gap-5 ${isFirst ? "" : "pt-5"} ${isLast ? "" : "pb-5"}`}>
       <View className="w-20 h-20 rounded-[28px] overflow-hidden bg-gray-50 border-[3px] border-gray-100">
         <ImageWithFallback src={item.dish.image || ""} className="w-full h-full" contentFit="cover" />
       </View>

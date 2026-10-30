@@ -64,7 +64,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
               style={{
                 paddingBottom: Math.max(insets.bottom - 8, 0),
                 height: 68 + Math.max(insets.bottom - 8, 0),
-                boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
+                boxShadow: "0 -10px 20px rgba(0,0,0,0.06)",
               }}
             >
               <View className="flex-row items-center gap-4">
@@ -100,6 +100,8 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
             <View key={item.id} className={idx > 0 ? "border-t border-gray-100" : ""}>
               <CartItemRow
                 item={item}
+                isFirst={idx === 0}
+                isLast={idx === cartItems.length - 1}
                 disabled={isUpdating}
                 onIncrement={(id, q) => void updateItemQuantity(id, q + 1)}
                 onDecrement={(id, q) => void handleDecrement(id, q)}
@@ -113,9 +115,9 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
             <View className="flex-row items-center justify-between px-4 py-1.5">
               <Text className="text-sm font-bold text-[#154D1B]">Subtotal</Text>
               <View className="flex-row items-baseline">
-                <Text className="font-anton text-[28px] text-[#154D1B]">
+                <Text className="font-anton text-[28px] leading-[30px] tracking-tighter text-[#154D1B]">
                   {Math.floor(totalPrice / 1000)}
-                  <Text className="text-[14px] opacity-30">.000</Text>
+                  <Text className="text-[14px] text-[#154D1B]/30">.000</Text>
                 </Text>
                 <Text className="font-anton text-[12px] text-[#154D1B] ml-1 opacity-60">VND</Text>
               </View>
@@ -124,7 +126,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
               onPress={handleCheckout}
               disabled={cartItems.length === 0 || isUpdating}
               className="h-[56px] bg-primary rounded-full flex-row items-center justify-center gap-2.5 active:scale-[0.98]"
-              style={{ opacity: cartItems.length === 0 || isUpdating ? 0.6 : 1 }}
+              style={{ boxShadow: "0 12px 30px rgba(0,0,0,0.15)", opacity: cartItems.length === 0 || isUpdating ? 0.6 : 1 }}
             >
               {isUpdating && <ActivityIndicator color="#154D1B" />}
               <Text className="text-lg font-anton font-black uppercase text-[#154D1B]">

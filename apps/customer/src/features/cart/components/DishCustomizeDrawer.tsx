@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { AlertCircle, Check, ChefHat, ImageWithFallback, Plus, Users, Utensils, X, Overlay, OverlayPanel } from "@repo/ui";
+import { webTiming } from "@/shared/motion";
+import { AlertCircle, AnimatePresence, Check, ChefHat, MotiView, Plus, Users, Utensils, X, Overlay, OverlayPanel } from "@repo/ui";
 
 export interface DishCustomizePayload {
   variant?: DishVariant;
@@ -33,6 +34,9 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   const [isAdding, setIsAdding] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const confirmRef = useRef<View>(null);
+  // Offsets of the options area, the group list inside it and each group inside that list
+  const optionsY = useRef(0);
+  const groupsY = useRef(0);
   const groupY = useRef<Record<string, number>>({});
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
@@ -168,7 +172,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
         <OverlayPanel
           distance={760}
           className="bg-[#F7F7F7] rounded-t-[32px] overflow-hidden border-t border-gray-200"
-          style={{ maxHeight: "92%" }}
+          style={{ maxHeight: "90%" }}
         >
           {/* Sticky header */}
           <View className="bg-[#F7F7F7] px-6 py-4 border-b border-gray-200 flex-row items-start gap-4">
@@ -193,27 +197,35 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             contentContainerStyle={{ paddingBottom: 130 + insets.bottom }}
             showsVerticalScrollIndicator={false}
           >
-            {/* Image */}
-            <View className="mx-5 mt-4 rounded-[32px] overflow-hidden bg-white" style={{ aspectRatio: 16 / 10 }}>
-              <ImageWithFallback src={dish.imageUrl} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
-            </View>
-
             {/* Quantity */}
-            <View className="flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 mx-8 mt-5 mb-5">
-              <Pressable onPress={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 items-center justify-center">
+            <View className="flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 mx-[52px] mt-5 mb-10" style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}>
+              <Pressable onPress={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 items-center justify-center active:scale-90">
                 <Text className="text-4xl font-semibold text-gray-600 leading-9">−</Text>
               </Pressable>
               <View className="items-center gap-1">
                 <Text className="text-base text-gray-800 font-semibold">Quantity</Text>
-                <View className="flex-row items-center gap-1">
-                  <Users size={28} color="#1A1A1A" />
-                  <Text className="text-3xl font-bold text-[#1A1A1A] min-w-[36px] text-center">{qty}</Text>
+                <View className="flex-row items-center">
+                  <Users size={32} color="#1A1A1A" />
+                  <View className="h-9 w-12">
+                    <AnimatePresence exitBeforeEnter initial={false}>
+                      <MotiView
+                        key={qty}
+                        from={{ opacity: 0, translateY: 8 }}
+                        animate={{ opacity: 1, translateY: 0 }}
+                        exit={{ opacity: 0, translateY: -8 }}
+                        transition={webTiming(200)}
+                        className="absolute inset-0 items-center justify-center"
+                      >
+                        <Text className="text-3xl font-bold text-[#1A1A1A]">{qty}</Text>
+                      </MotiView>
+                    </AnimatePresence>
+                  </View>
                 </View>
                 <Text className="text-xs text-gray-500">
                   {qty} {qty === 1 ? "person" : "persons"}
                 </Text>
               </View>
-              <Pressable onPress={() => setQty(qty + 1)} className="w-8 h-8 items-center justify-center">
+              <Pressable onPress={() => setQty(qty + 1)} className="w-8 h-8 items-center justify-center active:scale-90">
                 <Text className="text-3xl font-bold text-gray-600 leading-9">+</Text>
               </Pressable>
             </View>
@@ -243,13 +255,19 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
               </View>
             ) : null}
 
+            <View
+              className="bg-[#f8f9fa] border-t border-gray-100"
+              onLayout={(e) => {
+                optionsY.current = e.nativeEvent.layout.y;
+              }}
+            >
             {/* Group tabs */}
             {nonVariantGroups.length > 0 && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 className="mt-4 border-b-2 border-gray-200 mx-5 flex-grow-0"
-                contentContainerStyle={{ gap: 16, paddingHorizontal: 8, paddingVertical: 8 }}
+                contentContainerStyle={{ gap: 16, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}
               >
                 {nonVariantGroups.map((g) => {
                   const count = (selectedAddonIds[g.id] ?? new Set<string>()).size;
@@ -259,7 +277,10 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                       key={g.id}
                       onPress={() => {
                         setActiveGroupId(g.id);
-                        scrollRef.current?.scrollTo({ y: (groupY.current[g.id] ?? 0) - 12, animated: true });
+                        scrollRef.current?.scrollTo({
+                          y: optionsY.current + groupsY.current + (groupY.current[g.id] ?? 0) - 12,
+                          animated: true,
+                        });
                       }}
                       className="relative px-3 py-2"
                     >
@@ -274,7 +295,12 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             )}
 
             {/* Option groups */}
-            <View className="px-4 py-5 gap-5">
+            <View
+              className="px-4 py-5 gap-5"
+              onLayout={(e) => {
+                groupsY.current = e.nativeEvent.layout.y;
+              }}
+            >
               {nonVariantGroups.length > 0 ? (
                 nonVariantGroups.map((g) => {
                   const set = selectedAddonIds[g.id] ?? new Set<string>();
@@ -286,9 +312,10 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                     <View
                       key={g.id}
                       onLayout={(e) => {
-                        groupY.current[g.id] = e.nativeEvent.layout.y + 300;
+                        groupY.current[g.id] = e.nativeEvent.layout.y;
                       }}
-                      className="bg-white rounded-[32px] overflow-hidden border border-gray-100/50"
+                      className="bg-white rounded-[32px] border border-gray-100/50"
+                      style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
                     >
                       <View className="px-6 py-4 flex-row items-center justify-between">
                         <View className="flex-row items-center gap-3 flex-1 min-w-0">
@@ -344,16 +371,22 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                                 <Utensils size={18} color={active ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.2} />
                               </View>
                               <View className="flex-1 min-w-0">
-                                <Text className={`text-sm font-bold ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}>
+                                <Text className={`text-sm font-bold tracking-tight ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}>
                                   {String(opt.name || "")}
                                 </Text>
-                                <Text className={`text-[11px] font-semibold ${active ? "text-lime-600" : "text-gray-400"}`}>
+                                <Text
+                                  className={`font-semibold ${Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
+                                >
                                   {Number(opt.price || 0) === 0 ? "Free" : `+ ${formatVnd(Number(opt.price || 0))}`}
                                 </Text>
                               </View>
-                              <View className={`w-7 h-7 rounded-full items-center justify-center ${active ? "bg-lime-500" : "bg-gray-100"}`}>
+                              <MotiView
+                                animate={{ scale: active ? 1 : 0.9, backgroundColor: active ? "#84CC16" : "#F3F4F6" }}
+                                transition={webTiming(500)}
+                                className="w-7 h-7 rounded-full items-center justify-center"
+                              >
                                 {active ? <Check size={14} color="#fff" strokeWidth={4} /> : null}
-                              </View>
+                              </MotiView>
                             </Pressable>
                           );
                         })}
@@ -370,6 +403,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                   <Text className="text-sm text-gray-500">Select a category or continue</Text>
                 </View>
               )}
+            </View>
             </View>
           </ScrollView>
 

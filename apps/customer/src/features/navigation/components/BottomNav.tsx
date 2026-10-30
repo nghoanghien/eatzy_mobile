@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { usePathname, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
+import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass, History, Heart, Home, MotiView, Truck, User, type LucideIcon } from "@repo/ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
@@ -22,7 +23,7 @@ interface Tab {
 
 /** Floating glass pill navigation (port of the web `BottomNav` mobile bar). */
 export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: BottomNavProps) {
-  const pathname = usePathname();
+  const pathname = useCurrentPathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activeOrdersCount } = useCurrentOrders();

@@ -168,7 +168,7 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
           className="h-14 px-6 rounded-[20px] bg-gray-100 items-center justify-center active:scale-95"
           style={{ opacity: isDefault ? 0.5 : 1 }}
         >
-          <Text className="font-bold text-gray-600">Reset</Text>
+          <Text className="text-base font-bold text-gray-600">Reset</Text>
         </Pressable>
         <Pressable onPress={handleApply} className="flex-1 h-14 rounded-[20px] bg-[#1A1A1A] items-center justify-center active:scale-[0.98]">
           <Text className="text-white font-bold text-base">Apply filters</Text>

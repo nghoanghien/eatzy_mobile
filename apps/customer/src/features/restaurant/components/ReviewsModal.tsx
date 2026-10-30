@@ -42,7 +42,7 @@ function ReviewCard({ review }: { review: ReviewDisplayItem }) {
           <ImageWithFallback src={review.authorAvatar} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
         </View>
         <View className="flex-1 min-w-0">
-          <Text numberOfLines={1} className="font-bold text-[#1A1A1A]">{review.authorName}</Text>
+          <Text numberOfLines={1} className="font-bold text-gray-900 text-sm">{review.authorName}</Text>
           <Text className="text-[11px] text-gray-400 font-medium">{review.date}</Text>
         </View>
         <Stars value={review.rating} />

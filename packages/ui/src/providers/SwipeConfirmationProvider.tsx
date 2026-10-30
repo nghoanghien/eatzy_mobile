@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
-import { View, Text, Modal, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { SwipeToConfirm } from "../primitives/SwipeToConfirm";
+import { Dialog } from "../dialog";
 
 export interface SwipeConfirmationConfig {
   title: string;
@@ -50,27 +51,22 @@ export const SwipeConfirmationProvider: React.FC<{ children: ReactNode }> = ({ c
   return (
     <SwipeConfirmationContext.Provider value={{ confirm, abort }}>
       {children}
-      <Modal transparent visible={isOpen} animationType="fade" onRequestClose={abort}>
-        <View className="flex-1 bg-black/75 items-center justify-center p-5">
-          <View className="bg-dark-card border border-dark-border w-full max-w-sm rounded-3xl p-6 gap-4">
-            <View className="flex-row justify-between items-center">
-              <Text className="text-white font-bold text-lg">{config.title}</Text>
-              <TouchableOpacity onPress={abort} disabled={isProcessing}>
-                <Text className="text-gray-400 font-bold text-sm">✕</Text>
-              </TouchableOpacity>
-            </View>
-            <Text className="text-gray-300 text-sm leading-5">{config.description}</Text>
-            <View className="mt-2">
-              <SwipeToConfirm
-                text={config.confirmText || "Quẹt để xác nhận"}
-                type={config.type}
-                isLoading={isProcessing}
-                onComplete={handleConfirm}
-              />
-            </View>
-          </View>
+      <Dialog
+        visible={isOpen}
+        onClose={abort}
+        title={config.title}
+        description={config.description}
+        dismissible={!isProcessing}
+      >
+        <View className="mt-2">
+          <SwipeToConfirm
+            text={config.confirmText || "Quẹt để xác nhận"}
+            type={config.type}
+            isLoading={isProcessing}
+            onComplete={handleConfirm}
+          />
         </View>
-      </Modal>
+      </Dialog>
     </SwipeConfirmationContext.Provider>
   );
 };

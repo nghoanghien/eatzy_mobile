@@ -4,8 +4,8 @@
 > **Tài liệu tham chiếu:** Kế hoạch chuyển đổi Eatzy Web → React Native (Repo mới độc lập - Phiên bản 2.0)  
 > **Repo nguồn:** `eatzy_frontend` (Web Next.js)  
 > **Repo đích:** `eatzy_mobile` (React Native Expo Monorepo)  
-> **Ngày lập báo cáo:** 28/10/2026  
-> **Trạng thái:** Hoàn thành rà soát chi tiết (Audit & Gap Analysis)
+> **Ngày lập báo cáo:** 28/10/2026 (Cập nhật tiến độ v2.4 ngày 30/10/2026)  
+> **Trạng thái:** Đã tích hợp trọn vẹn Bottom Sheet, Sonner Native, Keyboard Controller, FlashList & Background Location
 
 ---
 
@@ -14,7 +14,7 @@
 2. [PHẦN 1: ĐỐI CHIẾU CHI TIẾT PACKAGE UI (@repo/ui)](#2-phần-1-đối-chiếu-chi-tiết-package-ui-repoui)
    - [2.1. Bảng đối chiếu tổng hợp theo thư mục](#21-bảng-đối-chiếu-tổng-hợp-theo-thư-mục)
    - [2.2. Phân tích sâu các thư mục có độ lệch](#22-phân-tích-sâu-các-thư-mục-có-độ-lệch)
-     - [Thư mục `forms/`](#thư-mục-forms-thiếu-8-components)
+     - [Thư mục `forms/`](#thư-mục-forms-đã-có-5-components-tách-srp-thiếu-5)
      - [Thư mục `feedback/shimmer/`](#thư-mục-feedbackshimmer-thiếu-19-shimmer--6-file-alias)
      - [Thư mục `filters/`](#thư-mục-filters-thiếu-hoàn-toàn)
      - [Thư mục `modals/`](#thư-mục-modals-thiếu-exportdatamodal--profilemodal)
@@ -59,18 +59,23 @@
 | **`card.tsx`** | `<div>` HTML | `<View>` React Native | **100% Khớp** | Port sang View với styling NativeWind đồng bộ. |
 | **`code.tsx`** | `<code>` HTML | `<View><Text>` | **100% Khớp** | Port sang Text font mono. |
 | **`data/`** | `vietnamAdministrative.ts` | `vietnamAdministrative.ts` | **100% Khớp** | Dữ liệu hành chính Việt Nam 3 cấp. |
-| **`feedback/`** | 8 components | 6 components | **Thiếu 2** | Thiếu `InfiniteScrollContainer` & `PullToRefresh` (trên mobile dùng FlatList và native `RefreshControl`). |
+| **`feedback/`** | 8 components | 8 components | **100% Khớp** | Đầy đủ Skeleton, DotsLoader, LoadingOverlay, StatusBadge, ExportNotification, OfflineBanner, Shimmer, ToastShowcase. |
 | **`feedback/shimmer/`** | 32 files shimmer chi tiết | 14 files (7 thật + 6 alias) | **Thiếu 19** | 6 file chỉ là re-export mượn tạm, thiếu 19 file shimmer chuyên biệt của web. |
 | **`filters/`** | 2 components | **Chưa có thư mục** | **Thiếu 100%** | Thiếu `PremiumDateRangePicker` & `PremiumPriceRangeFilter`. |
-| **`forms/`** | 10 components | 2 components | **Thiếu 8** | Chỉ có `InputField`, `FloatingLabelInput`. Thiếu 8 component chọn ngày, địa chỉ, số lượng, dropdown. |
+| **`forms/`** | 10 components | 5 components | **Đã tách SRP** | Đã hoàn thành và tách riêng file độc lập: `InputField`, `FloatingLabelInput`, `CustomSelect` (dùng Sheet + FlashList), `NumberInput`, `AddressFields` (chọn Tỉnh $\rightarrow$ Quận $\rightarrow$ Phường cascade). Còn 5 component date/time picker sẽ chuyển đổi sau. |
+| **`sheets/`** | Không có (Web dùng Drawer) | 7 components | **Vượt trội** | Bộ Bottom Sheet dùng chung `@gorhom/bottom-sheet: 5.2.14`: `Sheet`, `SheetList`, `SheetScrollView`, `SheetHeader`, `SheetFooter`, `SheetTextInput`, `VoucherPickerSheet`, `DishOptionPickerSheet`. Hỗ trợ kéo vuốt native, tablet maxWidth 600px, BackHandler Android. |
+| **`dialog/`** | Modal HTML | 1 component | **Đã nâng cấp** | Component `Dialog` giữa màn hình cho các xác nhận quan trọng (SwipeConfirmation, Permission Disclosure) tách biệt với Bottom Sheet. |
+| **`keyboard/`** | Không có (Web không cần) | 3 components | **Chuẩn Native** | Bộ xử lý bàn phím `react-native-keyboard-controller: 1.22.9`: `KeyboardAwareScreen`, `StickyComposer`, `useKeyboardInset`, tích hợp edge-to-edge Android và màn chat. |
+| **`chat/`** | Chat Web | 4 components / files | **Chuẩn Native** | Giao diện nhắn tin `ChatMessageBubble`, `OrderChatView`, quản lý nháp tin nhắn `ChatDraftManager`, mẫu câu phản hồi nhanh. |
+| **`lists/`** | Virtual list web | 3 components / hooks | **Vượt trội** | Bộ wrapper danh sách cao cấp `@shopify/flash-list`: `<List />`, `<InfiniteList />`, `useFlatPages`, `flattenSections`. |
 | **`headers/`** | `ModernHeader`, `ModalHeader` | `ModernHeader` | **Thiếu 1** | Thiếu `ModalHeader` (header modal có hiệu ứng lấp lánh, nút đóng và toggle edit/view). |
 | **`icons/`** | `lucide-react` | `lucide-react-native` | **100% Khớp** | Clean export `lucide-react-native` kèm type `IconProps`. |
 | **`media/`** | `ImageWithFallback` (Next) | `ImageWithFallback` (Expo) | **Vượt trội** | Mobile có thêm cache disk-memory, blurhash, 5 chế độ placeholder, animation chuyển mượt. |
-| **`modals/`** | 8 files (kèm cụm `export/`) | **Chưa có thư mục** | **Thiếu 2** | Thiếu `ExportDataModal` & `ProfileModal`. Riêng `SwipeConfirmationModal` đã chuyển sang Provider. |
+| **`modals/`** | 8 files (kèm cụm `export/`) | **Đã chuyển sang Sheet/Dialog** | **Đã tối ưu** | Các modal web được chuyển đổi theo nguyên tắc UX mobile: Modal chọn lựa $\rightarrow$ `Sheet`, Modal xác nhận $\rightarrow$ `Dialog`. |
 | **`motion.ts`** | `framer-motion` | `moti` + `reanimated` | **100% Khớp** | Cung cấp `Motion.View`, `Motion.Text`, `AnimatePresence`. |
 | **`navigation/`** | 5 components | 1 component + 1 alias | **Thiếu 3** | Có `LiquidGlassNavigation`. `AnimatedTabNavigation` đang là alias gán tạm. Thiếu `AssistiveTouchNavigation`. |
 | **`primitives/`** | `Button`, `SwipeToConfirm` | `Button`, `SwipeToConfirm`, `Glass` | **Đã nâng cấp** | Bổ sung primitive `Glass.tsx` bọc `expo-blur` tương thích Android target. |
-| **`providers/`** | 4 providers | 4 providers | **100% Khớp** | Đầy đủ Theme, Loading, Notification (Sileo toast), SwipeConfirmation. |
+| **`providers/`** | 4 providers | 4 providers | **Vượt trội** | Đầy đủ `ThemeProvider`, `LoadingProvider`, `SwipeConfirmationProvider` (dùng `Dialog`), và `NotificationProvider` tích hợp `sonner-native: 0.24.0` (facade `notify`, rung haptics, khử trùng 2s, che giấu token/thẻ, tự động bắt lỗi TanStack Query v5 qua `MutationCache`). |
 | **`recipes/`** | 3 files | 3 files | **100% Khớp** | `createRecipe.ts`, `button.ts`, `index.ts`. |
 | **`search/`** | `SearchFilterBar`, `SearchPopup` | **Chưa có thư mục** | **Thiếu 100%** | Thanh tìm kiếm & popup tìm kiếm nhanh chưa có trên mobile. |
 | **`tables/`** | 4 files (`DataTable`, v.v.) | **Chưa có thư mục** | **Đặc thù Web** | Bảng dữ liệu desktop nhiều cột (phù hợp Web hơn Mobile). |
@@ -81,17 +86,20 @@
 
 ### 2.2. Phân tích sâu các thư mục có độ lệch
 
-#### Thư mục `forms/` (Thiếu 8 components)
-Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng bên mobile hiện tại mới chỉ có [`InputField.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/InputField.tsx) và [`FloatingLabelInput.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/FloatingLabelInput.tsx).
-- **8 component chưa được port**:
-  1. `CustomSelect.tsx`: Dropdown chọn tùy biến.
-  2. `AddressFields.tsx`: Khung chọn địa chỉ 3 cấp (Tỉnh/Thành -> Quận/Huyện -> Phường/Xã) sử dụng `vietnamAdministrative.ts`.
-  3. `CalendarDatePicker.tsx`: Lịch chọn ngày dạng popup bảng lưới.
-  4. `DateRangePicker.tsx`: Chọn khoảng ngày (Từ ngày - Đến ngày).
-  5. `NumberInput.tsx`: Ô nhập số có nút tăng/giảm `[+]` `[-]`.
-  6. `PremiumDatePicker.tsx`: Bộ chọn ngày giao diện kính phát sáng, có các nút chọn nhanh (Hôm nay, 7 ngày trước...).
-  7. `PremiumAddressPicker.tsx`: Hộp thoại tìm kiếm và chọn địa chỉ nâng cao.
-  8. `TimeInput.tsx`: Ô chọn giờ/phút (dùng cho cài đặt giờ mở cửa của nhà hàng).
+#### Thư mục `forms/` (Đã có 5 components tách SRP, thiếu 5)
+Bên `eatzy_frontend`, thư mục này có 10 component. Bên mobile đã hoàn thành việc chuẩn hóa và tách riêng từng component theo nguyên tắc **Single Responsibility**:
+- **5 component ĐÃ HOÀN THÀNH**:
+  1. [`InputField.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/InputField.tsx): Ô nhập liệu chuẩn với icon, hint, error và helper text.
+  2. [`FloatingLabelInput.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/FloatingLabelInput.tsx): Ô nhập có nhãn nổi (floating label) hỗ trợ `forwardRef`.
+  3. [`CustomSelect.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/CustomSelect.tsx): Dropdown chọn lựa dạng Bottom Sheet (`Sheet` + `SheetList`), hỗ trợ thao tác kéo vuốt một tay.
+  4. [`NumberInput.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/NumberInput.tsx): Bộ nút tăng/giảm số lượng `[-]` `[+]` tách độc lập.
+  5. [`AddressFields.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/AddressFields.tsx): Khung chọn địa chỉ 3 cấp (Tỉnh/Thành -> Quận/Huyện -> Phường/Xã) cascade mượt mà sử dụng `vietnamAdministrative.ts` và `CustomSelect`.
+- **5 component Date / Time picker còn lại (chuyển đổi sau)**:
+  1. `CalendarDatePicker.tsx`: Lịch chọn ngày dạng popup bảng lưới.
+  2. `DateRangePicker.tsx`: Chọn khoảng ngày (Từ ngày - Đến ngày).
+  3. `PremiumDatePicker.tsx`: Bộ chọn ngày giao diện kính phát sáng, có các nút chọn nhanh (Hôm nay, 7 ngày trước...).
+  4. `PremiumAddressPicker.tsx`: Hộp thoại tìm kiếm và chọn địa chỉ nâng cao.
+  5. `TimeInput.tsx`: Ô chọn giờ/phút (dùng cho cài đặt giờ mở cửa của nhà hàng).
 
 #### Thư mục `feedback/shimmer/` (Thiếu 19 shimmer & 6 file alias)
 - **7 component có code vẽ thật**: `CartOverlayShimmer`, `OrderCardShimmer`, `OrderDetailDrawerShimmer`, `ProfileShimmer`, `RestaurantCardShimmer`, `TextShimmer`, `Skeleton`.
@@ -185,7 +193,7 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 | :---: | :--- | :--- | :---: | :--- |
 | 28 | **@rnmapbox/maps** | `@rnmapbox/maps: 10.2.10` | **ĐÃ CÓ** | Đã cài bản 10.2.10, cấu hình config plugin `RNMapboxMapsDownloadToken` cho `customer` và `driver`, bộ component bản đồ dùng chung `@repo/ui/src/map` (`EatzyMapView`, `RestaurantMarker`, `CustomerMarker`, `DriverMarker` nội suy mượt, `UserMarker`, `RouteLine`, `MapFallback` cho Expo Go/mock mode), dịch vụ Directions API `@repo/api/directions` + hook TanStack Query `@repo/hooks/useDirectionsRoute` (làm tròn 4 số thập phân, hành lang 50m tránh gọi trùng). Thay thế `DriverMapSimulation` bằng `DriverMap` thật trên app driver. |
 | 29 | **expo-location** | Cần thư viện vị trí | **ĐÃ CÓ** | Đã cài `~18.0.10`, cấu hình plugin cho 3 app, viết lại `useUserLocation` lấy GPS thật kèm cơ chế chống gọi trùng & fallback. |
-| 30 | **Background Location** | `expo-task-manager` | **CHƯA CÓ** | Chưa cấu hình service chạy ngầm cho tài xế. |
+| 30 | **Background Location** | `expo-task-manager: ~13.0.0` | **ĐÃ CÓ** | Đã cấu hình task chạy ngầm `EATZY_DRIVER_BACKGROUND_LOCATION_TASK` tại `apps/driver/src/features/online/background/driverLocationTask.ts`, hàng đợi FIFO circular buffer 50 điểm `driverLocationQueue.ts`, lọc GPS threshold 65m, 2 chế độ (`online_idle` 15s/25m vs `on_delivery` 5s/10m), tự động dừng và chuyển offline khi background auth thất bại, lưu trữ kiên cố MMKV `eatzy-driver-location-queue`. |
 | 31 | **expo-keep-awake** | Cần giữ màn hình sáng | **ĐÃ CÓ** | Đã khai báo trực tiếp `~14.0.3` trong `@repo/hooks`, `driver`, `restaurant`; hook `useScreenAwake` với tag độc lập và toggle tiết kiệm pin trong cài đặt. |
 
 ---
@@ -198,7 +206,7 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 | 33 | **expo-local-authentication** | Sinh trắc học rút tiền (FaceID/Vân tay) | **CHƯA CÓ** | Chưa cài đặt gói này. |
 | 34 | **expo-haptics** | Rung phản hồi thao tác quẹt SwipeToConfirm, điểm chạm chính | **ĐÃ CÓ** | Đã cài `expo-haptics: ~14.0.1` cho `@repo/ui` và 3 app (`customer`, `driver`, `restaurant`). Xây dựng lớp tiện ích dùng chung `@repo/ui/src/utils/haptics.ts` với API ngữ nghĩa (`selection`, `light`, `medium`, `heavy`, `success`, `warning`, `error`), cơ chế chống spam rung (throttle 60ms), áp dụng mẫu Dependency Injection (`configureHaptics`) tách rời hoàn toàn `@repo/ui` khỏi `@repo/store`, tiêm getter cài đặt người dùng từ MMKV (`useAppSettingsStore.hapticsEnabled`) tại `_layout.tsx` của từng app, hook `useHapticsSetting()`. Tích hợp vào `SwipeToConfirm` (vượt ngưỡng 85% & hoàn tất quẹt), `Button` (prop `haptic`), tab navigation, bật/tắt online tài xế, nhận/từ chối offer, nhận đơn/xong món quán ăn kèm switch bật/tắt trong màn cài đặt. |
 | 35 | **expo-audio / expo-av** | Chuông báo đơn hàng mới / offer tài xế | **ĐÃ CÓ** | Đã cài đặt `expo-audio: ~0.3.5` (thay thế hoàn toàn `expo-av` lỗi thời) cho `@repo/lib` và 3 app (`restaurant`, `driver`, `customer`). Xây dựng engine âm thanh độc lập `@repo/lib/audio` (`AlertSound`) với API `play`, `startLoop`, `stopLoop`, `stopAll`, `preload`, trần thời lượng an toàn (60s cho KDS, 15s cho Offer tài xế trong `@repo/config`), cấu hình audio mode phát xuyên chế độ im lặng iPhone (`playsInSilentMode: true`) và hạ nhỏ nhạc nền Android (`shouldDuckAndroid: true`). Quản lý vòng đời `AppState` (tạm dừng khi app xuống nền, khôi phục khi lên foreground). Tách rời store qua Dependency Injection (`configureAlertSound`). Hook khử trùng `@repo/hooks` (`useNewOrderAlert`, `useOfferAlert`, `useMessageSound`, `useSoundSetting`) không báo động giả khi mở app/tải danh sách lần đầu, dừng ngay khi xác nhận đơn. Tích hợp cài đặt âm lượng và bật/tắt âm báo lưu MMKV `eatzy-app-settings`. Tài liệu chi tiết `docs/AUDIO_ASSETS.md` và cơ chế fallback an toàn trong dev. |
-| 36 | **expo-notifications** | Push notifications native (FCM/APNs) | **CHƯA CÓ** | Chưa cài đặt gói này. |
+| 36 | **expo-notifications** | Push notifications native (FCM/APNs) | **CHƯA CÓ** | Chưa cài đặt gói này (phục vụ push từ xa qua server). |
 | 37 | **expo-image-picker / manipulator** | Chụp/chọn và nén ảnh giấy tờ tài xế | **CHƯA CÓ** | Chưa cài đặt gói này. |
 | 38 | **expo-file-system / expo-sharing** | Xuất báo cáo Excel/CSV và chia sẻ | **MỚI CÓ 1/2** | `expo-file-system` đã có sẵn, nhưng `expo-sharing` chưa cài. |
 | 39 | **expo-web-browser** | Mở cổng thanh toán (AuthSession) | **CHƯA CÓ** | Chưa cài đặt gói này. |
@@ -210,10 +218,10 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 | STT | Từ khóa Kế hoạch | Hiện trạng `eatzy_mobile` | Trạng thái | Đánh giá chi tiết |
 | :---: | :--- | :--- | :---: | :--- |
 | 40 | **@shopify/flash-list** | Danh sách dài hiệu năng cao | **ĐÃ CÓ** | Đã cài đặt `@shopify/flash-list: 1.7.3` (bản tương thích chính thức của Expo SDK 52) cho `@repo/ui` và cả 4 ứng dụng (`customer`, `driver`, `restaurant`, `super-admin`). Xây dựng bộ wrapper danh sách cao cấp tại `@repo/ui/src/lists`: component `<List />` (bắt buộc `keyExtractor`, tích hợp empty state tùy biến, placeholder Shimmer loading, tự động padding safe area), component `<InfiniteList />` (kết nối trực tiếp TanStack Query `useInfiniteQuery`, bảo vệ debounce chống gọi trùng `onEndReached`, footer loading & nút thử lại khi lỗi mạng, pull-to-refresh độc lập với state `isRefreshingByUser`), hook `useFlatPages` (làm phẳng và khử trùng dữ liệu theo ID), và bộ tiện ích `flattenSections` / `useFlattenSections` (hỗ trợ danh sách có nhóm/tiêu đề dính sticky headers và `getItemType`). Di chuyển triệt để màn hình KDS nhà hàng (`OrderCard` bọc `React.memo`), thanh trượt ngang `RestaurantSlider`, và màn hình Home khách hàng (loại bỏ lỗi lồng ScrollView cùng chiều bằng cách cấu trúc header vào `ListHeaderComponent`). |
-| 41 | **@gorhom/bottom-sheet** | Kéo vuốt chọn món, voucher, địa chỉ | **CHƯA CÓ** | Các modal hiện đang dùng native `<Modal>`. |
-| 42 | **sonner-native** | Toast thông báo đẹp chuẩn native | **CHƯA CÓ** | Đang dùng NotificationProvider tự code đơn giản. |
+| 41 | **@gorhom/bottom-sheet** | Kéo vuốt chọn món, voucher, địa chỉ | **ĐÃ CÓ** | Đã cài `@gorhom/bottom-sheet: 5.2.14` tương thích Reanimated 4 & Gesture Handler 3. Xây dựng bộ component `@repo/ui/src/sheets` (`Sheet`, `SheetList`, `SheetScrollView`, `SheetHeader`, `SheetFooter`, `SheetTextInput`, `VoucherPickerSheet`, `DishOptionPickerSheet`). Bọc `BottomSheetModalProvider` tại Root Layout phủ lên trên Tab Bar, xử lý chặn nút Back Android và responsive tablet maxWidth 600px. Đã chuyển đổi `CustomSelect`, `OrderDetailModal`, `OfferAlertModal` và tách component `Dialog`. |
+| 42 | **sonner-native** | Toast thông báo đẹp chuẩn native | **ĐÃ CÓ** | Đã cài `sonner-native: 0.24.0`, thay thế NotificationProvider tự viết cũ, cung cấp facade `notify` (`success`, `error`, `warning`, `info`, `promise`, `dismiss`), rung haptics, cơ chế khử trùng spam toast (2000ms), tự động che giấu dữ liệu nhạy cảm (tokens/thẻ/mật khẩu), giữ nguyên 100% backward compatibility cho `useNotification` / `showNotification`, và kết nối xử lý lỗi tập trung `getErrorMessage` với `MutationCache` / `QueryCache` của TanStack Query v5. |
 | 43 | **Biểu đồ (victory-native / gifted-charts)** | Biểu đồ doanh thu nhà hàng | **CHƯA CÓ** | Chưa cài thư viện vẽ biểu đồ. |
-| 44 | **react-native-keyboard-controller** | Xử lý bàn phím màn chat mượt mà | **CHƯA CÓ** | Chưa cài đặt. |
+| 44 | **react-native-keyboard-controller** | Xử lý bàn phím màn chat mượt mà | **ĐÃ CÓ** | Đã cài `react-native-keyboard-controller: 1.22.9`, bọc `KeyboardProvider` với `statusBarTranslucent` & `navigationBarTranslucent` tại Root Layout cả 4 app, bộ component bàn phím `@repo/ui/src/keyboard` (`KeyboardAwareScreen`, `StickyComposer`, `useKeyboardInset`), tích hợp edge-to-edge Android và màn chat tài xế (`DriverChatScreen`), khách hàng (`CustomerChatScreen`). |
 | 45 | **DatePickers Native** | `@react-native-community/datetimepicker` | **CHƯA CÓ** | Thư mục `filters/` và các date picker trong `forms/` chưa được cài native. |
 
 ---
@@ -225,10 +233,10 @@ Bên `eatzy_frontend`, thư mục này có 10 component hoàn chỉnh, nhưng b�
 | 46 | **`eas.json` (EAS Build / Update / Submit)** | Cấu hình cloud build của Expo | **CHƯA CÓ** | Chưa tạo file `eas.json`. |
 | 47 | **`app.config.ts` (Dynamic Config)** | Đổi bundle ID theo môi trường (`APP_VARIANT`) | **CHƯA CÓ** | Đang dùng file tĩnh `app.json`. |
 | 48 | **CI/CD (`.github/workflows/`)** | Tự động lint, check-types, build | **CHƯA CÓ** | Chưa có thư mục `.github/`. |
-| 49 | **Jest + RNTL (@testing-library/react-native)** | Unit & Component Test | **CHƯA CÓ** | Chưa cài đặt runner test. |
+| 49 | **Test Runner (Node Test Runner / Jest)** | Unit & Logic Tests | **ĐÃ CÓ** | Đã cấu hình test runner tích hợp (`tsx --test`) với 137 unit tests trên toàn bộ monorepo (78 tests trong `@repo/ui`, 44 tests trong `@repo/lib`, 15 tests trong `driver`), kiểm thử toàn diện haptics, audio, location queue, cache persistence, sheets, custom select, error formatter, notification facade. |
 | 50 | **Maestro** | Kiểm thử E2E tự động | **CHƯA CÓ** | Chưa cấu hình. |
 | 51 | **Sentry (@sentry/react-native)** | Báo cáo crash ứng dụng | **CHƯA CÓ** | Chưa cài đặt. |
-| 52 | **Tài liệu (`docs/`)** | `PROJECT_ARCHITECTURE_SPECIFICATION.md`, `SYNC.md`, `README.md`, `.env.example` | **ĐÃ CÓ ĐỦ** | Đầy đủ tài liệu kiến trúc, hướng dẫn dev, mapping commit. |
+| 52 | **Tài liệu (`docs/`)** | `PROJECT_ARCHITECTURE_SPECIFICATION.md`, `SYNC.md`, `README.md`, `.env.example`, `ROOT_PROVIDERS.md`, `SHEETS.md`, `NOTIFICATIONS_IN_APP.md` | **ĐÃ CÓ ĐỦ** | Đầy đủ tài liệu kiến trúc, hướng dẫn dev, mapping commit, kiến trúc providers và bottom sheets/toasts. |
 
 ---
 

@@ -9,6 +9,10 @@ node_modules
 web-build/
 dist/
 build/
+android/
+ios/
+apps/*/android/
+apps/*/ios/
 
 # Local env files
 .env

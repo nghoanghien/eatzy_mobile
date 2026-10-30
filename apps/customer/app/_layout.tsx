@@ -16,6 +16,8 @@ import {
   GlassTarget,
   OfflineBanner,
   configureHaptics,
+  KeyboardProvider,
+  BottomSheetModalProvider,
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
@@ -34,16 +36,13 @@ configureAlertSound({
 // Register AppState listener to silence loops when app enters background
 registerAudioAppStateListener();
 
-import { KeyboardProvider } from "react-native-keyboard-controller";
-
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BottomSheetModalProvider } from "@repo/ui";
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
 
-  if (!fontsLoaded && !fontError) {
-    return null;
+  if (__DEV__) {
+    console.log("[RootLayout] Customer app loaded. Fonts ready:", fontsLoaded, "Font error:", fontError);
   }
 
   return (

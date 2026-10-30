@@ -7,12 +7,11 @@ import React, {
   type ComponentRef,
 } from "react";
 import { View, type ViewProps } from "react-native";
-import { BlurView, BlurTargetView, type BlurTint, type BlurMethod } from "expo-blur";
+import { BlurView, type BlurTint, type ExperimentalBlurMethod } from "expo-blur";
 import { cssInterop, useColorScheme } from "nativewind";
 
 // Enable NativeWind className support on expo-blur native components
 cssInterop(BlurView, { className: "style" });
-cssInterop(BlurTargetView, { className: "style" });
 
 export type GlassTargetRef = RefObject<ComponentRef<typeof View> | null>;
 
@@ -32,16 +31,15 @@ export interface GlassTargetProps {
 
 /**
  * Bọc nội dung nằm PHÍA SAU các lớp kính (đặt 1 lần ở layout chính).
- * Trên Android, BlurView cần ref của BlurTargetView để biết nội dung cần làm mờ.
  */
 export function GlassTarget({ children, className = "flex-1" }: GlassTargetProps) {
   const ref = useRef<ComponentRef<typeof View> | null>(null);
 
   return (
     <TargetCtx.Provider value={ref}>
-      <BlurTargetView ref={ref} className={className}>
+      <View ref={ref} className={className}>
         {children}
-      </BlurTargetView>
+      </View>
     </TargetCtx.Provider>
   );
 }
@@ -76,7 +74,8 @@ export type GlassProps = ViewProps & {
   className?: string;
   tint?: BlurTint;
   intensity?: number;
-  blurMethod?: BlurMethod;
+  blurMethod?: ExperimentalBlurMethod;
+  blurReductionFactor?: number;
   blurTarget?: GlassTargetRef;
   children?: ReactNode;
 };
@@ -85,26 +84,18 @@ export type GlassProps = ViewProps & {
  * Glass: Component hiệu ứng kính làm mờ (Glassmorphism) chuẩn đa nền tảng (iOS & Android).
  *
  * Tự động đọc class Tailwind `backdrop-blur-*` để quy đổi ra độ mờ (intensity),
- * tự động lấy ref từ GlassTarget bọc ở layout, và tự động đổi tint theo theme (dark/light).
- *
- * @example
- * ```tsx
- * <Glass className="backdrop-blur-xl bg-white/10 dark:bg-black/60 border border-white/20 rounded-3xl p-4">
- *   <Text className="text-white">Nội dung trên kính</Text>
- * </Glass>
- * ```
+ * và tự động đổi tint theo theme (dark/light).
  */
 export function Glass({
   className = "",
   tint,
   intensity: explicitIntensity,
   blurMethod = "dimezisBlurView",
-  blurTarget: explicitTarget,
+  blurReductionFactor,
+  blurTarget: _explicitTarget,
   children,
   ...props
 }: GlassProps) {
-  const contextTarget = useContext(TargetCtx);
-  const target = explicitTarget ?? contextTarget;
   const { colorScheme } = useColorScheme();
 
   const { intensity: parsedIntensity, rest } = parseBackdropBlur(className);
@@ -118,8 +109,8 @@ export function Glass({
 
   return (
     <BlurView
-      blurTarget={target ?? undefined}
-      blurMethod={blurMethod}
+      experimentalBlurMethod={blurMethod}
+      blurReductionFactor={blurReductionFactor}
       intensity={finalIntensity}
       tint={finalTint}
       className={combinedClass}

@@ -1,8 +1,8 @@
 import React from "react";
 import { View, StyleProp, ViewStyle } from "react-native";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../tailwind";
+import { isExpoGo } from "./KeyboardProvider";
 
 export interface StickyComposerProps {
   children: React.ReactNode;
@@ -37,6 +37,7 @@ export interface StickyComposerProps {
  * - When keyboard is closed: pads bottom with safeAreaInsets.bottom (avoids iOS home bar).
  * - When keyboard is opened: offset={ opened: safeBottom } cancels out the inner padding,
  *   resting flush against the top edge of the keyboard with ZERO unsightly gaps.
+ * Falls back to static docked View in Expo Go.
  */
 export const StickyComposer: React.FC<StickyComposerProps> = ({
   children,
@@ -53,10 +54,6 @@ export const StickyComposer: React.FC<StickyComposerProps> = ({
   const insets = useSafeAreaInsets();
   const safeBottom = includeSafeBottom ? insets.bottom : 0;
 
-  // When keyboard is closed, translation is 0 (closed: 0), view sits at the bottom with safeBottom padding.
-  // When keyboard opens, translateY = -keyboardHeight + opened.
-  // Setting opened to safeBottom + additionalOpenedOffset moves the view DOWN by safeBottom relative to keyboard top,
-  // perfectly canceling out the safeBottom padding inside the view so the input rests flush on the keyboard!
   const offset = React.useMemo(
     () => ({
       closed: 0,
@@ -65,6 +62,33 @@ export const StickyComposer: React.FC<StickyComposerProps> = ({
     [safeBottom, additionalOpenedOffset]
   );
 
+  const innerContent = (
+    <View
+      className={cn(
+        "w-full bg-dark-card border-t border-dark-border/80 shadow-2xl",
+        className
+      )}
+      style={{ paddingBottom: safeBottom }}
+    >
+      {headerAction ? (
+        <View className="border-b border-dark-border/40">{headerAction}</View>
+      ) : null}
+      <View className={cn("px-4 py-2.5", contentClassName)} style={contentStyle}>
+        {children}
+      </View>
+    </View>
+  );
+
+  if (isExpoGo) {
+    return (
+      <View style={style} testID={testID}>
+        {innerContent}
+      </View>
+    );
+  }
+
+  const { KeyboardStickyView } = require("react-native-keyboard-controller");
+
   return (
     <KeyboardStickyView
       offset={offset}
@@ -72,20 +96,7 @@ export const StickyComposer: React.FC<StickyComposerProps> = ({
       testID={testID}
       style={style}
     >
-      <View
-        className={cn(
-          "w-full bg-dark-card border-t border-dark-border/80 shadow-2xl",
-          className
-        )}
-        style={{ paddingBottom: safeBottom }}
-      >
-        {headerAction ? (
-          <View className="border-b border-dark-border/40">{headerAction}</View>
-        ) : null}
-        <View className={cn("px-4 py-2.5", contentClassName)} style={contentStyle}>
-          {children}
-        </View>
-      </View>
+      {innerContent}
     </KeyboardStickyView>
   );
 };

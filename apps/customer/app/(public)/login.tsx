@@ -4,6 +4,9 @@ import { KeyboardAwareScreen } from "@repo/ui";
 import { CustomerLoginForm } from "../../src/features/auth";
 
 export default function CustomerLoginRoute() {
+  if (__DEV__) {
+    console.log("[CustomerLoginRoute] Rendering login screen");
+  }
   return (
     <SafeAreaView className="flex-1 bg-dark">
       <KeyboardAwareScreen

@@ -61,7 +61,51 @@ export const decodeRestaurant: Decoder<RestaurantDto> = (value) => {
     typeof value.status !== "string"
   )
     invalidResponse();
+  const extra: Partial<RestaurantDto> = {};
+  for (const key of [
+    "description",
+    "contactPhone",
+    "avatarUrl",
+    "coverImageUrl",
+    "schedule",
+  ] as const) {
+    if (value[key] !== undefined) {
+      if (value[key] !== null && typeof value[key] !== "string")
+        invalidResponse();
+      extra[key] = value[key] as string | null;
+    }
+  }
+  for (const key of [
+    "latitude",
+    "longitude",
+    "commissionRate",
+    "averageRating",
+    "reviewCount",
+  ] as const) {
+    const field = value[key];
+    if (field !== undefined) {
+      if (
+        field !== null &&
+        (!number(field) ||
+          (key === "latitude" && Math.abs(field) > 90) ||
+          (key === "longitude" && Math.abs(field) > 180) ||
+          (key === "reviewCount" &&
+            (!Number.isSafeInteger(field) || field < 0)))
+      )
+        invalidResponse();
+      extra[key] = field as number | null;
+    }
+  }
+  if (value.owner !== undefined) {
+    const owner = value.owner;
+    if (owner === null) extra.owner = null;
+    else {
+      if (!isRecord(owner) || !positiveId(owner.id) || typeof owner.name !== "string") invalidResponse();
+      extra.owner = { id: owner.id, name: owner.name };
+    }
+  }
   return {
+    ...extra,
     id: value.id,
     name: value.name,
     slug: value.slug,

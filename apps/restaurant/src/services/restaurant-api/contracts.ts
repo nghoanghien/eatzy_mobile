@@ -24,6 +24,17 @@ export type RestaurantDto = {
   slug: string;
   address: string;
   status: string;
+  description?: string | null;
+  contactPhone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  avatarUrl?: string | null;
+  coverImageUrl?: string | null;
+  schedule?: string | null;
+  commissionRate?: number | null;
+  averageRating?: number | null;
+  reviewCount?: number | null;
+  owner?: { id: number; name: string } | null;
 };
 
 export type RestaurantOrderDto = Omit<

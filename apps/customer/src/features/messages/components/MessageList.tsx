@@ -30,7 +30,7 @@ export default function MessageList({ chats, activeChatId, onSelectChat }: Messa
               <View className="flex-1 min-w-0 py-4">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1 flex-1 min-w-0">
-                    <Text numberOfLines={1} className="font-bold text-[#1A1A1A] tracking-tight flex-shrink">{chat.partnerName}</Text>
+                    <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A] tracking-tight flex-shrink">{chat.partnerName}</Text>
                     {chat.isVerified && <BadgeCheck size={20} color="#3B82F6" />}
                   </View>
                   <Text className="text-xs text-gray-400 ml-2">{chat.lastMessageTime}</Text>

@@ -81,7 +81,7 @@ export default function RecentOrdersList({ onSelectChat }: { onSelectChat?: (cha
   return (
     <View className="gap-3 py-1.5 pl-4">
       <View className="flex-row items-center justify-between pr-4">
-        <Text className="font-bold text-[#1A1A1A] tracking-tight pl-1">Recent Orders</Text>
+        <Text className="text-base font-bold text-[#1A1A1A] tracking-tight pl-1">Recent Orders</Text>
         {orders.length > 0 && (
           <View className="px-2 py-0.5 bg-lime-100 rounded-full">
             <Text className="text-[9px] font-bold text-lime-600 uppercase tracking-tighter">{orders.length} Active</Text>

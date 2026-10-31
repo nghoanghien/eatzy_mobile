@@ -49,7 +49,7 @@ export function AppModal({
         <View className="flex-1 justify-end">
           <Pressable style={StyleSheet.absoluteFill} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
           <OverlayPanel
-            stiffness={120}
+            damping={18}
             className={`bg-[#F8F9FA] rounded-t-[40px] overflow-hidden ${className}`}
             style={{ height, paddingBottom: insets.bottom }}
           >

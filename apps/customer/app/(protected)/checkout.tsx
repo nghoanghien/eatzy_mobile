@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
@@ -36,6 +37,9 @@ import SavedAddressesModal from "@/features/profile/components/modals/SavedAddre
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 
 type SectionId = "address" | "notes" | "summary" | "method" | "promo" | "payment";
+
+/** Height of the sticky tab bar. */
+const TAB_BAR_HEIGHT = 58;
 
 const TABS: { id: SectionId; name: string }[] = [
   { id: "address", name: "Address" },
@@ -106,18 +110,34 @@ export default function CheckoutPage() {
   const scrollRef = useRef<ScrollView>(null);
   const sectionY = useRef<Partial<Record<SectionId, number>>>({});
   const [activeSection, setActiveSection] = useState<SectionId>("address");
-  const TAB_BAR_OFFSET = 70;
+  const listY = useRef(0);
+  // Set by tapping a tab: that tab stays selected until the scroll it started is over
+  const isJumping = useRef(false);
 
-  const registerSection = (id: SectionId) => (y: number) => {
-    sectionY.current[id] = y;
+  const registerSection = (id: SectionId) => (e: LayoutChangeEvent) => {
+    sectionY.current[id] = e.nativeEvent.layout.y;
   };
 
+  // Keep the selected tab on screen
+  const tabsRef = useRef<ScrollView>(null);
+  const tabX = useRef<Partial<Record<SectionId, number>>>({});
+  useEffect(() => {
+    tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[activeSection] ?? 0) - 120), animated: true });
+  }, [activeSection]);
+
   const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const probe = e.nativeEvent.contentOffset.y + TAB_BAR_OFFSET + 40;
-    let current: SectionId = "address";
+    if (isJumping.current) return;
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    const isAtEnd = contentOffset.y > 0 && contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
+    const probe = contentOffset.y + TAB_BAR_HEIGHT + 60 - listY.current;
+    let current: SectionId = isAtEnd ? "payment" : "address";
+    let currentY = isAtEnd ? Infinity : -1;
     for (const t of TABS) {
       const y = sectionY.current[t.id];
-      if (y !== undefined && y <= probe) current = t.id;
+      if (y !== undefined && y <= probe && y > currentY) {
+        current = t.id;
+        currentY = y;
+      }
     }
     setActiveSection((prev) => (prev !== current ? current : prev));
   }, []);
@@ -125,7 +145,12 @@ export default function CheckoutPage() {
   const scrollToSection = (id: SectionId) => {
     const y = sectionY.current[id];
     if (y === undefined) return;
-    scrollRef.current?.scrollTo({ y: y - TAB_BAR_OFFSET, animated: true });
+    isJumping.current = true;
+    setActiveSection(id);
+    scrollRef.current?.scrollTo({ y: listY.current + y - TAB_BAR_HEIGHT - 16, animated: true });
+  };
+  const endJump = () => {
+    isJumping.current = false;
   };
 
   // ----- Place order -----
@@ -195,10 +220,12 @@ export default function CheckoutPage() {
   const disabledCta = isCreating || isOverDistance;
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]">
+    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <ScrollView
         ref={scrollRef}
         onScroll={handleScroll}
+        onScrollBeginDrag={endJump}
+        onMomentumScrollEnd={endJump}
         scrollEventThrottle={16}
         stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
@@ -212,27 +239,28 @@ export default function CheckoutPage() {
               setRefreshing(false);
             }}
             tintColor="#78C841"
-            progressViewOffset={insets.top}
           />
         }
       >
         {/* 0: header */}
-        <View className="px-3 mb-2" style={{ paddingTop: insets.top + 16 }}>
+        <View className="px-3 pt-4 pb-10">
           <Pressable
             onPress={() => router.back()}
             className="absolute right-2 w-11 h-11 rounded-full bg-white/80 items-center justify-center border border-white/50 z-50 active:scale-90"
-            style={{ top: insets.top + 12 }}
+            style={{ top: 12, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >
             <X size={22} color="#9CA3AF" strokeWidth={2.5} />
           </Pressable>
 
-          <View className="gap-2">
+          <View className="gap-3">
             <View className="flex-row items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-lime-100 self-start">
               <ShoppingBag size={12} color="#4D7C0F" />
               <Text className="text-lime-700 text-[10px] font-bold uppercase tracking-wider">Checkout Process</Text>
             </View>
-            <View className="flex-row items-center gap-3 pr-12">
-              <Text className="text-3xl font-anton text-[#1A1A1A] uppercase" style={{ lineHeight: 32 }}>Final Step</Text>
+            <View className="flex-row items-center gap-3">
+              <Text className="text-3xl font-anton text-[#1A1A1A] uppercase" style={{ lineHeight: 32 }}>
+                Final Step
+              </Text>
               <View className="w-px h-6 bg-gray-200 rounded-full" />
               <View className="flex-1 min-w-0">
                 <RestaurantPill name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
@@ -242,30 +270,52 @@ export default function CheckoutPage() {
         </View>
 
         {/* 1: sticky section tabs */}
-        <View className="bg-[#F7F7F7] border-b-2 border-gray-300" style={{ marginTop: 8 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingVertical: 12 }}>
-            {TABS.map((t) => (
-              <Pressable key={t.id} onPress={() => scrollToSection(t.id)}>
-                <Text className={`text-lg font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`} style={{ letterSpacing: -0.2 }}>
-                  {t.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+        <View className="px-3 bg-[#F7F7F7]">
+          <View className="border-b-2 border-gray-300">
+            <ScrollView
+              ref={tabsRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingVertical: 12 }}
+            >
+              {TABS.map((t) => (
+                <Pressable
+                  key={t.id}
+                  onPress={() => scrollToSection(t.id)}
+                  onLayout={(e) => {
+                    tabX.current[t.id] = e.nativeEvent.layout.x;
+                  }}
+                  className="pb-1"
+                >
+                  <Text
+                    className={`text-lg font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
+                    style={{ letterSpacing: -0.18, paddingRight: 1 }}
+                  >
+                    {t.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
         </View>
 
         {/* 2: sections */}
-        <View className="px-3 mt-4 gap-3">
-          <View onLayout={(e) => registerSection("address")(e.nativeEvent.layout.y + 130)}>
+        <View
+          className="px-3 mt-4 gap-3"
+          onLayout={(e) => {
+            listY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <View onLayout={registerSection("address")}>
             <AddressCard value={address} onPress={() => setIsLocationModalOpen(true)} />
           </View>
-          <View onLayout={(e) => registerSection("notes")(e.nativeEvent.layout.y + 130)}>
+          <View onLayout={registerSection("notes")}>
             <NotesInput value={notes} onChange={setNotes} />
           </View>
-          <View onLayout={(e) => registerSection("summary")(e.nativeEvent.layout.y + 130)}>
+          <View onLayout={registerSection("summary")}>
             <OrderSummaryList />
           </View>
-          <View onLayout={(e) => registerSection("promo")(e.nativeEvent.layout.y + 130)}>
+          <View onLayout={registerSection("promo")}>
             <PromoSummary
               selectedDiscountValue={discount}
               selectedShippingValue={shippingDiscount}
@@ -273,10 +323,10 @@ export default function CheckoutPage() {
               onPress={() => setIsPromoModalOpen(true)}
             />
           </View>
-          <View onLayout={(e) => registerSection("method")(e.nativeEvent.layout.y + 130)}>
+          <View className="mt-1" onLayout={registerSection("method")}>
             <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
           </View>
-          <View onLayout={(e) => registerSection("payment")(e.nativeEvent.layout.y + 130)}>
+          <View className="mt-1" onLayout={registerSection("payment")}>
             <CheckoutSummary
               subtotal={subtotal}
               baseFee={baseFee}
@@ -292,11 +342,16 @@ export default function CheckoutPage() {
       {/* Fixed CTA */}
       <View
         className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
-        style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}
+        style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" }}
       >
         <Pressable
           onPress={handleCompleteOrder}
           className={`h-14 rounded-[20px] flex-row items-center justify-center gap-2 active:scale-[0.98] ${disabledCta ? "bg-gray-400" : "bg-primary"}`}
+          style={
+            disabledCta
+              ? undefined
+              : { boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)" }
+          }
         >
           {isCreating || isLoadingFee ? (
             <>
@@ -305,14 +360,16 @@ export default function CheckoutPage() {
             </>
           ) : isOverDistance ? (
             <>
-              <Text className="text-white text-xl font-semibold uppercase font-anton">Please choose another location</Text>
+              <Text className="text-white text-xl font-semibold uppercase font-anton">
+                Please choose another location
+              </Text>
               <ChevronRight size={20} color="#fff" strokeWidth={3.3} />
             </>
           ) : (
             <>
               <Text className="text-white text-xl font-semibold uppercase font-anton">Complete Order</Text>
               <View className="bg-white/20 px-2 py-0.5 rounded-lg ml-2">
-                <Text className="text-white text-sm font-bold">{formatVnd(totalPayable)}</Text>
+                <Text className="text-white text-sm font-bold uppercase">{formatVnd(totalPayable)}</Text>
               </View>
             </>
           )}

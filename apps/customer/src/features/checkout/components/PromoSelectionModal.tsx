@@ -106,20 +106,20 @@ export default function PromoSelectionModal({
   const [refreshing, setRefreshing] = useState(false);
 
   return (
-    <AppModal visible={isOpen} onClose={onClose} height="88%">
+    <AppModal visible={isOpen} onClose={onClose} height="90%" className="bg-white">
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
-          <Text className="text-2xl font-bold font-anton text-[#1A1A1A] uppercase">VOUCHER SYSTEM</Text>
-          <Text className="text-gray-500 text-[10px] font-bold uppercase mt-2">Select your best offers</Text>
+          <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">VOUCHER SYSTEM</Text>
+          <Text className="text-gray-500 text-[10px] font-bold uppercase mt-2">Select Offers</Text>
         </View>
-        <Pressable onPress={onClose} className="p-2 bg-gray-100 rounded-full">
+        <Pressable onPress={onClose} className="p-4 bg-gray-100 rounded-full active:bg-gray-200">
           <X size={20} color="#374151" />
         </Pressable>
       </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingTop: 24, gap: 40, paddingBottom: 24 }}
+        contentContainerStyle={{ padding: 16, gap: 40, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           onRefresh ? (
@@ -142,7 +142,7 @@ export default function PromoSelectionModal({
             {shippingVouchers.length > 0 && (
               <Section
                 icon={
-                  <View className="w-10 h-10 rounded-[18px] bg-blue-50 items-center justify-center border border-blue-100">
+                  <View className="w-10 h-10 rounded-[18px] bg-blue-50 items-center justify-center border border-lime-100">
                     <Truck size={20} color="#2563EB" strokeWidth={2.5} />
                   </View>
                 }
@@ -179,7 +179,7 @@ export default function PromoSelectionModal({
       </ScrollView>
 
       <View className="p-3 bg-gray-50/30">
-        <Pressable onPress={onClose} className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]">
+        <Pressable onPress={onClose} className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]" style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}>
           <CheckCircle2 size={20} color="#fff" />
           <Text className="text-white font-bold text-lg">Done</Text>
         </Pressable>

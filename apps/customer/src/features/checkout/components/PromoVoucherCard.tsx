@@ -1,9 +1,11 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
+import { Easing } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import type { Voucher } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { Check, ChevronRight, Star, Store, Tag, Truck } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
+import { Check, ChevronRight, MotiView, Star, Store, Tag, Truck } from "@repo/ui";
 
 interface PromoVoucherCardProps {
   voucher: Voucher;
@@ -16,6 +18,21 @@ interface PromoVoucherCardProps {
   restaurantSlug?: string | null;
   /** Called before navigating to the restaurant from the "buy more" panel. */
   onNavigateAway?: () => void;
+}
+
+/** Light band sweeping over the "best match" ribbon. */
+function Shine() {
+  return (
+    <MotiView
+      from={{ translateX: -110 }}
+      animate={{ translateX: 110 }}
+      transition={{ type: "timing", duration: 2000, easing: Easing.linear, loop: true, repeatReverse: false }}
+      className="absolute inset-0"
+      style={{ opacity: 0.4 }}
+    >
+      <Scrim to="r" from="rgba(255,255,255,0)" via="rgba(255,255,255,0.8)" end="rgba(255,255,255,0)" />
+    </MotiView>
+  );
 }
 
 /** Selectable voucher ticket with "best match" ribbon and an "add X to unlock" panel when ineligible. */
@@ -80,7 +97,12 @@ export default function PromoVoucherCard({
   return (
     <View className="w-full mb-4 relative">
       {isBest && !disabled && (
-        <View className="absolute -top-3 left-6 z-20 flex-row items-center gap-1.5 h-[22px] px-3 rounded-full bg-amber-400">
+        <View
+          className="absolute -top-3 left-6 z-20 flex-row items-center gap-1.5 h-[22px] px-3 rounded-full overflow-hidden"
+          style={{ boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" }}
+        >
+          <Scrim to="br" from="#FFD700" end="#FFA500" />
+          <Shine />
           <Star size={11} color="#fff" fill="#fff" />
           <Text className="text-[10px] font-bold text-white uppercase tracking-tight">Best Match</Text>
         </View>
@@ -98,7 +120,7 @@ export default function PromoVoucherCard({
                   : "bg-lime-50 border-primary"
                 : "bg-white border-gray-100"
           }`}
-          style={{ boxShadow: "0 3px 15px rgba(0,0,0,0.06)" }}
+          style={{ boxShadow: "0 0 15px rgba(0,0,0,0.06)" }}
         >
           {typeof voucher.remainingUsage === "number" && (
             <View className="absolute -top-2 -right-1 z-10 bg-black px-2.5 py-0.5 rounded-xl border-2 border-black" style={{ opacity: disabled ? 0.5 : 1 }}>
@@ -119,13 +141,13 @@ export default function PromoVoucherCard({
                   <Tag size={16} color={selected ? "#3F6212" : "#9CA3AF"} strokeWidth={3} />
                 )}
               </View>
-              <Text numberOfLines={1} className="flex-1 text-[10px] font-extrabold uppercase text-gray-400" style={{ opacity: disabled ? 0.6 : 1 }}>
+              <Text className="flex-1 text-[10px] leading-[15px] font-extrabold uppercase tracking-wider text-gray-400" style={{ opacity: disabled ? 0.6 : 1 }}>
                 {title}
               </Text>
             </View>
 
             <View className="flex-row items-baseline gap-2">
-              <Text className={`font-anton font-bold text-2xl ${accent}`} style={{ opacity: disabled ? 0.4 : 1 }}>
+              <Text className={`font-anton font-bold text-2xl leading-6 tracking-tight ${accent}`} style={{ opacity: disabled ? 0.4 : 1 }}>
                 {primaryValue}
               </Text>
               {subValue ? (
@@ -138,7 +160,7 @@ export default function PromoVoucherCard({
             <View className="mt-1.5 flex-row flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <Text className={`text-[11px] font-bold ${selected ? "text-gray-600" : "text-gray-400"}`}>{minOrderText}</Text>
               <View className="w-1 h-1 rounded-full bg-gray-200" />
-              <Text className={`text-[11px] font-bold ${selected ? "text-gray-600" : "text-gray-400"}`}>
+              <Text className={`text-[11px] font-bold ${selected ? "text-gray-600" : "text-gray-400 opacity-60"}`}>
                 {voucher.endDate ? `Valid until ${new Date(voucher.endDate).toLocaleDateString("en-GB")}` : "No Expiry"}
               </Text>
             </View>
@@ -148,7 +170,7 @@ export default function PromoVoucherCard({
             <View className="absolute top-1/2 right-4 -mt-3.5" pointerEvents="none">
               <View
                 className={`w-7 h-7 rounded-full items-center justify-center ${
-                  selected ? (isFreeship ? "bg-blue-500" : "bg-lime-500") : "bg-gray-100"
+                  selected ? (isFreeship ? "bg-blue-500" : "bg-lime-500") : "bg-gray-100 scale-90"
                 }`}
               >
                 {selected ? <Check size={16} color="#fff" strokeWidth={6} /> : null}

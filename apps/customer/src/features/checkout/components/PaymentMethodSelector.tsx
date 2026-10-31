@@ -50,7 +50,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 12, padding: 20, paddingTop: 16, paddingBottom: 16 }}
+          contentContainerStyle={{ gap: 12, padding: 20, paddingTop: 16 }}
         >
           {METHODS.map((m) => {
             const isSelected = value === m.key;
@@ -63,6 +63,11 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
                 className={`flex-row items-center gap-3 pl-2 pr-4 py-2 rounded-[22px] border-2 min-w-[160px] active:scale-[0.98] ${
                   isSelected ? "bg-lime-50 border-lime-200" : "bg-white border-gray-200"
                 }`}
+                style={{
+                  boxShadow: isSelected
+                    ? "0 0 0 1px #ECFCCB, 0 1px 2px rgba(236,252,203,0.5)"
+                    : "0 2px 10px rgba(0,0,0,0.02)",
+                }}
               >
                 <View
                   className={`w-10 h-10 rounded-[14px] items-center justify-center ${
@@ -72,14 +77,14 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
                   <Icon size={20} color={isSelected ? "#fff" : "#9CA3AF"} />
                 </View>
                 <View className="min-w-0">
-                  <Text className={`text-[9px] font-black uppercase tracking-[1px] ${isSelected ? "text-lime-600/70" : "text-gray-400"}`}>
+                  <Text className={`text-[9px] font-black uppercase tracking-[0.9px] leading-[13px] ${isSelected ? "text-lime-600/70" : "text-gray-400"}`}>
                     {isEatzyPay ? "E-Wallet" : m.sub}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
                     {isEatzyPay && isWalletLoading ? (
                       <TextShimmer height={16} className="w-[70px]" />
                     ) : (
-                      <Text numberOfLines={1} className={`text-[13px] font-bold ${isSelected ? "text-[#1A1A1A]" : "text-gray-700"}`}>
+                      <Text numberOfLines={1} className={`text-[13px] font-bold tracking-tight ${isSelected ? "text-[#1A1A1A]" : "text-gray-700"}`}>
                         {isEatzyPay ? formatVnd(balance || 0).replace("₫", "đ") : m.label}
                       </Text>
                     )}
@@ -127,7 +132,7 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
     <AppModal visible={isOpen} onClose={onClose} height="auto" className="bg-white">
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
-          <Text className="text-2xl font-bold font-anton text-[#1A1A1A] uppercase">PAYMENT GATEWAY</Text>
+          <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">PAYMENT GATEWAY</Text>
           <Text className="text-gray-500 text-[10px] font-bold uppercase mt-2">Secure Checkout • Select Method</Text>
         </View>
         <Pressable onPress={onClose} className="p-2 bg-gray-100 rounded-full">
@@ -135,7 +140,7 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
         </Pressable>
       </View>
 
-      <View className="p-4 gap-3">
+      <View className="px-4 py-6 gap-3">
         {METHODS.map((m) => {
           const isSelected = temp === m.key;
           const isEatzyPay = m.key === "EATZYPAY";
@@ -145,18 +150,19 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
               key={m.key}
               onPress={() => setTemp(m.key)}
               className={`p-5 rounded-[28px] border-2 flex-row items-center justify-between ${
-                isSelected ? "bg-lime-50/30 border-lime-500" : "bg-white border-gray-200"
+                isSelected ? "bg-lime-50 border-lime-500" : "bg-white border-gray-200"
               }`}
+              style={isSelected ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" } : undefined}
             >
               <View className="flex-row items-center gap-4">
                 <View className={`w-12 h-12 rounded-2xl items-center justify-center ${isSelected ? "bg-white" : "bg-gray-50"}`}>
-                  <Icon size={22} color={isSelected ? "#65A30D" : "#6B7280"} />
+                  <Icon size={20} color={isSelected ? "#65A30D" : "#6B7280"} />
                 </View>
                 <View>
                   <Text className={`text-[9px] font-bold uppercase mb-1 ${isSelected ? "text-lime-600/60" : "text-gray-500"}`}>
                     {isEatzyPay ? "Digital Wallet" : m.sub}
                   </Text>
-                  <Text className={`text-lg font-anton font-bold uppercase ${isSelected ? "text-[#1A1A1A]" : "text-gray-500"}`}>
+                  <Text className={`text-lg leading-[18px] font-anton font-bold uppercase ${isSelected ? "text-[#1A1A1A]" : "text-gray-500"}`}>
                     {m.label}
                   </Text>
                   {isEatzyPay && balance !== null && (
@@ -166,24 +172,27 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
                   )}
                 </View>
               </View>
-              <View className={`w-6 h-6 rounded-full border-2 items-center justify-center ${isSelected ? "bg-lime-500 border-lime-500" : "border-gray-200"}`}>
-                {isSelected ? <Check size={14} color="#fff" strokeWidth={4} /> : null}
+              <View
+                className={`w-10 h-10 rounded-full items-center justify-center ${isSelected ? "bg-lime-500" : "bg-gray-100"}`}
+                style={isSelected ? { boxShadow: "0 10px 15px -3px #D9F99D, 0 4px 6px -4px #D9F99D" } : undefined}
+              >
+                {isSelected ? <CheckCircle2 size={24} color="#fff" /> : <View className="w-4 h-4 rounded-full border-2 border-gray-300" />}
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      <View className="p-4 pt-0">
+      <View className="p-4 border-t border-gray-100">
         <Pressable
           onPress={() => {
             onChange(temp);
             onClose();
           }}
-          className="h-14 rounded-[20px] bg-[#1A1A1A] flex-row items-center justify-center gap-2 active:scale-[0.98]"
+          className="h-[60px] rounded-[24px] bg-[#1A1A1A] items-center justify-center active:scale-[0.98]"
+          style={{ boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" }}
         >
-          <CheckCircle2 size={20} color="#fff" />
-          <Text className="text-white font-bold text-lg">Confirm</Text>
+          <Text className="text-white font-bold text-xl font-anton uppercase tracking-wider">Confirm</Text>
         </Pressable>
       </View>
     </AppModal>

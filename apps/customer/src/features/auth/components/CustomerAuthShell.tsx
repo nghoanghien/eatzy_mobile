@@ -16,19 +16,21 @@ import Animated, {
   runOnJS,
 } from "react-native-reanimated";
 import { usePathname } from "expo-router";
-import { ImageWithFallback, isExpoGo } from "@repo/ui";
+import { ImageWithFallback, isExpoGo, placeholderImages } from "@repo/ui";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;
 
 export interface CustomerAuthShellProps {
-  heroImageUri: string;
+  heroImageUri?: string;
+  heroImageSource?: any;
   children: React.ReactNode;
 }
 
 export const CustomerAuthShell: React.FC<CustomerAuthShellProps> = ({
   heroImageUri,
+  heroImageSource,
   children,
 }) => {
   const insets = useSafeAreaInsets();
@@ -152,7 +154,10 @@ export const CustomerAuthShell: React.FC<CustomerAuthShellProps> = ({
         {/* 1. Immersive Full-Screen Hero Image */}
         <View className="absolute inset-0 w-full h-full" pointerEvents="none">
           <ImageWithFallback
-            source={{ uri: heroImageUri }}
+            source={
+              heroImageSource ??
+              (heroImageUri ? { uri: heroImageUri } : placeholderImages.vertical)
+            }
             containerClassName="w-full h-full absolute inset-0"
             className="w-full h-full"
             contentFit="cover"

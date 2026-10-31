@@ -4,7 +4,12 @@
     "slug": "eatzy-customer",
     "scheme": "eatzy-customer",
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "root": "./app"
+        }
+      ],
       [
         "expo-location",
         {

@@ -41,8 +41,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
 
-  if (!fontsLoaded && !fontError) {
-    return null;
+  if (__DEV__) {
+    console.log("[RootLayout] Restaurant app loaded. Fonts ready:", fontsLoaded, "Font error:", fontError);
   }
 
   return (

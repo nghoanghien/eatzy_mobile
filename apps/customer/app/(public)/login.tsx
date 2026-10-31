@@ -1,20 +1,17 @@
 import React from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { KeyboardAwareScreen } from "@repo/ui";
+import { View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { CustomerLoginForm } from "../../src/features/auth";
 
 export default function CustomerLoginRoute() {
   if (__DEV__) {
-    console.log("[CustomerLoginRoute] Rendering login screen");
+    console.log("[CustomerLoginRoute] Rendering login screen matching eatzy_frontend");
   }
   return (
-    <SafeAreaView className="flex-1 bg-dark">
-      <KeyboardAwareScreen
-        contentContainerClassName="flex-grow justify-center px-6 py-8"
-        bottomOffset={24}
-      >
-        <CustomerLoginForm />
-      </KeyboardAwareScreen>
-    </SafeAreaView>
+    <View className="flex-1 bg-black">
+      <StatusBar style="light" translucent />
+      <CustomerLoginForm />
+    </View>
   );
 }
+

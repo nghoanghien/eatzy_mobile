@@ -1,6 +1,4 @@
 export * from "./constants/authConstants";
-export * from "./components/AuthInputCapsule";
-export * from "./components/OTPInput";
 export * from "./components/CustomerAuthShell";
 export * from "./components/CustomerLoginForm";
 export * from "./components/MobileLoginDrawer";

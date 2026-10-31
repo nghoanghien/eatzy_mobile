@@ -20,9 +20,9 @@ import {
   EyeOff,
   toast,
   cn,
+  AuthInputCapsule,
+  OTPInput,
 } from "@repo/ui";
-import { AuthInputCapsule } from "./AuthInputCapsule";
-import { OTPInput } from "./OTPInput";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
 

@@ -6,7 +6,7 @@ import {
   type KeyboardTypeOptions,
   type ReturnKeyTypeOptions,
 } from "react-native";
-import { cn } from "@repo/ui";
+import { cn } from "../tailwind";
 
 export interface AuthInputCapsuleProps {
   icon: React.ReactNode;
@@ -45,9 +45,10 @@ export const AuthInputCapsule: React.FC<AuthInputCapsuleProps> = ({
   const localRef = useRef<TextInput>(null);
 
   // Guarantee valid ref regardless of whether parent passed inputRef
-  const resolvedRef = (inputRef && typeof inputRef === "object" && "current" in inputRef)
-    ? (inputRef as React.RefObject<TextInput>)
-    : localRef;
+  const resolvedRef =
+    inputRef && typeof inputRef === "object" && "current" in inputRef
+      ? (inputRef as React.RefObject<TextInput>)
+      : localRef;
 
   const handleTouchFocus = () => {
     resolvedRef.current?.focus();

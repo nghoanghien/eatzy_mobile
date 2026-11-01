@@ -16,6 +16,8 @@ interface AppModalProps {
   height?: DimensionValue;
   /** Tailwind classes for the surface. */
   className?: string;
+  /** System back button; defaults to `onClose`. */
+  onRequestClose?: () => void;
   /** Close on backdrop press. Defaults to true. */
   dismissible?: boolean;
 }
@@ -32,6 +34,7 @@ export function AppModal({
   height = "85%",
   className = "",
   dismissible = true,
+  onRequestClose = onClose,
 }: AppModalProps) {
   const insets = useSafeAreaInsets();
 
@@ -39,7 +42,7 @@ export function AppModal({
     <Overlay
       visible={visible}
       animationType={variant === "fullscreen" ? "slide" : "fade"}
-      onRequestClose={onClose}
+      onRequestClose={onRequestClose}
     >
       {variant === "fullscreen" ? (
         <View className={`flex-1 bg-white ${className}`} style={{ paddingTop: insets.top }}>

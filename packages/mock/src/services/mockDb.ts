@@ -715,7 +715,8 @@ class MockDatabase {
         avatar: MOCK_CUSTOMER_PROFILE.profilePhoto,
         address: MOCK_CUSTOMER_PROFILE.address,
       },
-      date_of_birth: MOCK_CUSTOMER_PROFILE.dateOfBirth,
+      // The display profile holds DD/MM/YYYY, the API sends YYYY-MM-DD
+      date_of_birth: MOCK_CUSTOMER_PROFILE.dateOfBirth?.split("/").reverse().join("-"),
       hometown: MOCK_CUSTOMER_PROFILE.hometown,
     };
   }

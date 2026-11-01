@@ -6,3 +6,4 @@ export * from "./ExportNotification";
 export * from "./OfflineBanner";
 export * from "./shimmer";
 export * from "./ToastShowcase";
+export { LoadingSpinner, type LoadingSpinnerProps } from "./LoadingSpinner";

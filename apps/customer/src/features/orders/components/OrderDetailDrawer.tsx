@@ -123,7 +123,7 @@ export default function OrderDetailDrawer({
           <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} className="gap-3">
             {isCancelled && <CancellationAlert reason={order.cancellationReason} />}
             <MobileCarousel>
-              <RestaurantCard restaurant={restaurant} />
+              <RestaurantCard restaurant={restaurant} onLeave={onClose} />
               <DriverCard driver={driver} />
             </MobileCarousel>
             <OrderItemsList order={order} />

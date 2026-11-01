@@ -45,12 +45,21 @@ export function CancellationAlert({ reason }: { reason?: string }) {
   );
 }
 
-export function RestaurantCard({ restaurant }: { restaurant?: OrderResponse["restaurant"] | null }) {
+interface RestaurantCardProps {
+  restaurant?: OrderResponse["restaurant"] | null;
+  /** Called before leaving for the restaurant page, so the sheet around the card can close. */
+  onLeave?: () => void;
+}
+
+export function RestaurantCard({ restaurant, onLeave }: RestaurantCardProps) {
   const router = useRouter();
   if (!restaurant) return null;
   return (
     <Pressable
-      onPress={() => router.push(`/restaurants/${restaurant.slug || restaurant.id}`)}
+      onPress={() => {
+        onLeave?.();
+        router.push(`/restaurants/${restaurant.slug || restaurant.id}`);
+      }}
       className="relative bg-white rounded-[36px] overflow-hidden border border-gray-100/50 active:scale-[0.98]"
       style={[{ minHeight: 160 }, SHADOW]}
     >

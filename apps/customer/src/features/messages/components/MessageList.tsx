@@ -24,14 +24,21 @@ export default function MessageList({ chats, activeChatId, onSelectChat }: Messa
               className={`flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] ${isActive ? "bg-gray-200/80" : ""}`}
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
-                <ImageWithFallback src={chat.partnerAvatar || ""} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
+                <ImageWithFallback
+                  src={chat.partnerAvatar || ""}
+                  placeholderMode="avatar"
+                  className="w-full h-full"
+                  contentFit="cover"
+                />
               </View>
 
               <View className="flex-1 min-w-0 py-4">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1 flex-1 min-w-0">
-                    <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A] tracking-tight flex-shrink">{chat.partnerName}</Text>
-                    {chat.isVerified && <BadgeCheck size={20} color="#3B82F6" />}
+                    <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A] tracking-tight flex-shrink">
+                      {chat.partnerName}
+                    </Text>
+                    {chat.isVerified && <BadgeCheck size={20} color="#fff" fill="#3B82F6" />}
                   </View>
                   <Text className="text-xs text-gray-400 ml-2">{chat.lastMessageTime}</Text>
                 </View>
@@ -50,7 +57,7 @@ export default function MessageList({ chats, activeChatId, onSelectChat }: Messa
                 </View>
               </View>
             </Pressable>
-            {!isLast && <View className="mx-4 border-b border-gray-200/80" />}
+            {!isLast && <View className="mx-4 h-[1.5px] bg-gray-200/80" />}
           </View>
         );
       })}
@@ -67,7 +74,12 @@ export default function MessageList({ chats, activeChatId, onSelectChat }: Messa
       )}
 
       {chats.length === 0 && (
-        <EmptyState icon={MessageSquare} title="No messages found" description="Try searching with different keywords" className="py-12" />
+        <EmptyState
+          icon={MessageSquare}
+          title="No messages found"
+          description="Try searching with different keywords"
+          className="py-12"
+        />
       )}
     </View>
   );

@@ -1,5 +1,5 @@
 import React from "react";
-import Mapbox from "@rnmapbox/maps";
+import Mapbox from "./mapboxModule";
 
 export interface RouteLineProps {
   /**
@@ -36,7 +36,7 @@ export const RouteLine: React.FC<RouteLineProps> = ({
   opacity = 0.95,
   withCasing = true,
 }) => {
-  if (!coordinates || coordinates.length < 2) {
+  if (!Mapbox || !coordinates || coordinates.length < 2) {
     return null;
   }
 

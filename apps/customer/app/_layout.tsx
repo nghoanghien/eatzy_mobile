@@ -45,6 +45,10 @@ export default function RootLayout() {
     console.log("[RootLayout] Customer app loaded. Fonts ready:", fontsLoaded, "Font error:", fontError);
   }
 
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

@@ -83,6 +83,9 @@ export interface SheetProps {
   accessibilityLabel?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  backgroundStyle?: StyleProp<ViewStyle>;
+  handleStyle?: StyleProp<ViewStyle>;
+  handleIndicatorStyle?: StyleProp<ViewStyle>;
 }
 
 export const Sheet: React.FC<SheetProps> = ({
@@ -105,6 +108,9 @@ export const Sheet: React.FC<SheetProps> = ({
   accessibilityLabel,
   testID,
   style,
+  backgroundStyle,
+  handleStyle,
+  handleIndicatorStyle,
 }) => {
   const sheetModalRef = useRef<BottomSheetModal>(null);
   const isPresentedRef = useRef<boolean>(false);
@@ -214,26 +220,32 @@ export const Sheet: React.FC<SheetProps> = ({
       android_keyboardInputMode={android_keyboardInputMode}
       accessibilityViewIsModal={true}
       accessibilityLabel={accessibilityLabel || title || "Bảng trượt"}
-      handleIndicatorStyle={{
-        backgroundColor: "#4B5563",
-        width: 44,
-        height: 5,
-        borderRadius: 9999,
-      }}
-      handleStyle={{
-        backgroundColor: "#1A1D24",
-        borderTopLeftRadius: 32,
-        borderTopRightRadius: 32,
-        paddingTop: 10,
-        paddingBottom: 6,
-      }}
-      backgroundStyle={{
-        backgroundColor: "#1A1D24",
-        borderTopLeftRadius: 32,
-        borderTopRightRadius: 32,
-        borderWidth: 1,
-        borderColor: "#2A2E39",
-      }}
+      handleIndicatorStyle={
+        handleIndicatorStyle || {
+          backgroundColor: "#4B5563",
+          width: 44,
+          height: 5,
+          borderRadius: 9999,
+        }
+      }
+      handleStyle={
+        handleStyle || {
+          backgroundColor: "#1A1D24",
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
+          paddingTop: 10,
+          paddingBottom: 6,
+        }
+      }
+      backgroundStyle={
+        backgroundStyle || {
+          backgroundColor: "#1A1D24",
+          borderTopLeftRadius: 32,
+          borderTopRightRadius: 32,
+          borderWidth: 1,
+          borderColor: "#2A2E39",
+        }
+      }
       style={containerStyle}
     >
       {(title || subtitle || headerRight) && (

@@ -12,12 +12,10 @@ import {
   Key,
   Eye,
   EyeOff,
-  Store,
   toast,
   cn,
   AuthInputCapsule,
 } from "@repo/ui";
-import { DEMO_CREDENTIALS } from "../constants/authConstants";
 
 export interface RestaurantLoginFormProps {
   onSubmit: (email: string, password: string) => Promise<boolean | void>;
@@ -34,8 +32,8 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
   apiError,
   onClearApiError,
 }) => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(__DEV__ ? "restaurant@gmail.com" : "");
+  const [password, setPassword] = useState(__DEV__ ? "eatzy123" : "");
   const [showPassword, setShowPassword] = useState(false);
 
   const [emailTouched, setEmailTouched] = useState(false);
@@ -46,14 +44,14 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
   // Validation
   const emailError = useMemo(() => {
     if (!emailTouched && !email) return null;
-    if (!email.trim()) return "MÃ NHÀ HÀNG HOẶC EMAIL LÀ BẮT BUỘC";
+    if (!email.trim()) return "PARTNER E-MAIL IS REQUIRED";
     return null;
   }, [email, emailTouched]);
 
   const passwordError = useMemo(() => {
     if (!passwordTouched && !password) return null;
-    if (!password) return "MẬT KHẨU LÀ BẮT BUỘC";
-    if (password.length < 6) return "MẬT KHẨU PHẢI CÓ ÍT NHẤT 6 KÝ TỰ";
+    if (!password) return "PASSWORD IS REQUIRED";
+    if (password.length < 6) return "PASSWORD MUST BE AT LEAST 6 CHARACTERS";
     return null;
   }, [password, passwordTouched]);
 
@@ -71,17 +69,17 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
   };
 
   const prefillSampleCredentials = () => {
-    setEmail(DEMO_CREDENTIALS.restaurant.email);
-    setPassword(DEMO_CREDENTIALS.restaurant.password);
+    setEmail("restaurant@gmail.com");
+    setPassword("eatzy123");
     setEmailTouched(true);
     setPasswordTouched(true);
     onClearApiError?.();
-    toast.info("Đã điền tài khoản quán ăn: restaurant@eatzy.vn / eatzy123");
+    toast.info("Đã điền tài khoản: restaurant@gmail.com / eatzy123");
   };
 
   return (
     <View className="gap-1">
-      {/* API Error Message Display */}
+      {/* API Error Message Display - matching eatzy_frontend MobileLoginDrawer */}
       {apiError && (
         <View className="mb-4 p-3.5 bg-red-50 border border-red-100 rounded-2xl flex-row items-center gap-2.5">
           <View className="w-6 h-6 rounded-full bg-red-100 items-center justify-center">
@@ -95,16 +93,16 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
         </View>
       )}
 
-      {/* Restaurant Identifier / Email Capsule Input */}
+      {/* Partner Email Capsule Input */}
       <AuthInputCapsule
-        icon={<Store size={18} color="#9CA3AF" strokeWidth={2.5} />}
+        icon={<Text className="font-extrabold text-sm text-gray-400">@</Text>}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
           setEmailTouched(true);
           onClearApiError?.();
         }}
-        placeholder="merchant id / email"
+        placeholder="partner e-mail address"
         keyboardType="email-address"
         autoCapitalize="none"
         error={emailError}
@@ -122,7 +120,7 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
           setPasswordTouched(true);
           onClearApiError?.();
         }}
-        placeholder="password"
+        placeholder="security password"
         secureTextEntry={!showPassword}
         autoCapitalize="none"
         error={passwordError}
@@ -144,7 +142,7 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
         }
       />
 
-      {/* Forgot Password Link */}
+      {/* Forgot Password Link matching ForgotPasswordDrawer style */}
       <View className="flex-row justify-end px-1 mt-0.5 mb-1">
         <TouchableOpacity
           focusable={false}
@@ -162,13 +160,13 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Privacy Note */}
-      <View className="pt-1">
-        <Text className="text-[11px] text-gray-400 font-medium leading-4 mb-3 px-1.5">
-          Eatzy Merchant bảo mật dữ liệu kinh doanh và doanh thu quán ăn với hệ thống mã hóa độc quyền.
+      {/* Privacy Note matching MobileLoginDrawer */}
+      <View className="pt-6 flex-col">
+        <Text className="text-[10px] text-gray-300 font-semibold leading-relaxed max-w-xs ml-2 mb-8">
+          Eatzy ensures your partner details and operational data are fully protected by advanced encryption systems.
         </Text>
 
-        {/* Submit CTA Button with active scale animation */}
+        {/* Submit CTA Button matching ForgotPasswordDrawer & MobileLoginDrawer */}
         <Pressable
           focusable={false}
           onPress={handleFormSubmit}
@@ -197,7 +195,7 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
                   isButtonDisabled ? "text-gray-300" : "text-white"
                 )}
               >
-                Vào trung tâm quản trị bếp
+                Sign In to Dashboard
               </Text>
               <ChevronRight
                 size={20}
@@ -208,19 +206,21 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
           )}
         </Pressable>
 
-        {/* Prefill sample credentials */}
-        <TouchableOpacity
-          focusable={false}
-          activeOpacity={0.6}
-          onPress={prefillSampleCredentials}
-          hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-          pressRetentionOffset={{ top: 40, bottom: 40, left: 40, right: 40 }}
-          className="self-center min-h-[44px] justify-center px-2 py-1"
-        >
-          <Text className="text-[11px] font-bold text-gray-400 underline">
-            Click here for more info.
-          </Text>
-        </TouchableOpacity>
+        {/* Quick Prefill helper in DEV */}
+        {__DEV__ && (
+          <TouchableOpacity
+            focusable={false}
+            activeOpacity={0.6}
+            onPress={prefillSampleCredentials}
+            hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+            pressRetentionOffset={{ top: 40, bottom: 40, left: 40, right: 40 }}
+            className="self-center min-h-[44px] justify-center px-2 py-1"
+          >
+            <Text className="text-[11px] font-bold text-gray-400 underline">
+              Click here for more info.
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );

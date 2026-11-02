@@ -88,16 +88,19 @@ function getHapticsModule(): HapticsType | null {
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const req = module.require ?? require;
     const pkg = "expo-haptics";
-    nativeHaptics = req(pkg) as HapticsType;
+    nativeHaptics = require(pkg) as HapticsType;
     return nativeHaptics;
-  } catch (error) {
-    if (isDev) {
-      console.warn("[Haptics] Native module unavailable:", error);
-    }
-    return null;
+  } catch {
+    // Graceful no-op fallback when native module is not present in client build
+    mockHaptics = {
+      selectionAsync: async () => {},
+      impactAsync: async () => {},
+      notificationAsync: async () => {},
+      ImpactFeedbackStyle: {} as any,
+      NotificationFeedbackType: {} as any,
+    } as any;
+    return mockHaptics;
   }
 }
 

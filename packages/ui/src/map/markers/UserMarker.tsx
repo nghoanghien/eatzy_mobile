@@ -1,13 +1,13 @@
 import React from "react";
 import { View } from "react-native";
-import Mapbox from "@rnmapbox/maps";
+import Mapbox from "../mapboxModule";
 import { useUserLocation } from "@repo/hooks";
 
 export const UserMarker: React.FC = () => {
   const { location, status } = useUserLocation();
 
   // Strictly only display when location permission has been granted
-  if (status !== "granted") {
+  if (!Mapbox || status !== "granted") {
     return null;
   }
 

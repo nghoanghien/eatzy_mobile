@@ -1,7 +1,8 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Bike, MapPin, MotiView, Store, type LucideIcon } from "@repo/ui";
+import { Bike, MapPin, Store, type LucideIcon } from "@repo/ui";
+import { LoopView } from "@/components/ui/LoopView";
 
 const PIN_SHADOW = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)";
 
@@ -40,10 +41,10 @@ const styles = StyleSheet.create({
 export function DriverPin() {
   return (
     <View className="w-[72px] h-[72px] items-center justify-center">
-      <MotiView
+      <LoopView
         from={{ scale: 1, opacity: 0.7 }}
-        animate={{ scale: 2, opacity: 0 }}
-        transition={{ type: "timing", duration: 2000, loop: true, repeatReverse: false }}
+        to={{ scale: 2, opacity: 0 }}
+        duration={2000}
         style={styles.ring}
       />
       <View className="w-9 h-9 rounded-full border-2 border-white items-center justify-center" style={styles.driver}>

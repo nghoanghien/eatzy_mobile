@@ -3,9 +3,10 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ChevronRight, Clock, ImageWithFallback, MessageCircle, MotiView, Store } from "@repo/ui";
+import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store } from "@repo/ui";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
+import { LoopView } from "@/components/ui/LoopView";
 
 const SMALL_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const TERMINAL = ["DELIVERED", "CANCELLED", "REJECTED"];
@@ -14,21 +15,16 @@ function AnimatedDots() {
   return (
     <View className="flex-row ml-0.5">
       {[0, 1, 2].map((i) => (
-        <MotiView
-          key={i}
-          from={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ type: "timing", duration: 700, delay: i * 200, loop: true, repeatReverse: true }}
-        >
+        <LoopView key={i} from={{ opacity: 0 }} to={{ opacity: 1 }} duration={700} delay={i * 200} reverse>
           <Text className="text-[14px] font-black text-gray-500 leading-[12px]">.</Text>
-        </MotiView>
+        </LoopView>
       ))}
     </View>
   );
 }
 
 /** Order summary card with a coloured status "shell" peeking out underneath. */
-export default function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
+function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (orderId: number) => void }) {
   const router = useRouter();
   const config = getOrderStatusStyle(order.orderStatus);
   const StatusIcon = config.icon;
@@ -45,7 +41,7 @@ export default function CurrentOrderCard({ order, onPress }: { order: OrderRespo
       <View className={`absolute inset-0 ${config.bg} rounded-[40px] rounded-b-[32px]`} style={{ boxShadow: SMALL_SHADOW }} />
 
       <Pressable
-        onPress={onPress}
+        onPress={() => onPress(order.id)}
         className="z-10 w-full flex-row overflow-hidden rounded-[40px] bg-white active:scale-[0.98]"
         style={{ height: 140, boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
       >
@@ -118,3 +114,5 @@ export default function CurrentOrderCard({ order, onPress }: { order: OrderRespo
     </View>
   );
 }
+
+export default React.memo(CurrentOrderCard);

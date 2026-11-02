@@ -26,6 +26,7 @@ import { useEatzyFonts } from "@repo/fonts";
 import { configureApiRuntime } from "@/shared/config/runtime";
 import { Toaster } from "@/components/toast";
 import SplashScreen from "@/components/SplashScreen";
+import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
 import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
@@ -82,6 +83,7 @@ export default function RootLayout() {
                         </Stack>
                       </GlassTarget>
                       <OverlayHost root />
+                      <PullToRefreshHost />
                       <FlyToCartLayer />
                       <Toaster />
                       <SplashScreen />

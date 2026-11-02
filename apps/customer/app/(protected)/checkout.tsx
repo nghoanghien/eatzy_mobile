@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
@@ -60,7 +60,6 @@ export default function CheckoutPage() {
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isSavedAddressesModalOpen, setIsSavedAddressesModalOpen] = useState(false);
   const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     hide();
@@ -231,15 +230,7 @@ export default function CheckoutPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await refresh();
-              setRefreshing(false);
-            }}
-            tintColor="#78C841"
-          />
+          <PullToRefresh onRefresh={refresh} pullText="Kéo để cập nhật thông tin thanh toán" releaseText="Thả tay để cập nhật" refreshingText="Đang cập nhật..." />
         }
       >
         {/* 0: header */}

@@ -55,7 +55,7 @@ export default function LocationPickerModal({
         <PlacePickerView
           search={search}
           title="WHERE DO YOU WANT TO DELIVER?"
-          subtitle="Drag the map or search for your address"
+          subtitle="Drag and drop the pin or search for your address"
           confirmText="Confirm location"
           onClose={onClose}
           onConfirm={handleConfirm}

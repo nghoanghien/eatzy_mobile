@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCartStore } from "@repo/store";
@@ -18,6 +18,7 @@ import {
   Overlay,
   OverlayPanel,
 } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCart } from "../hooks/useCart";
@@ -34,7 +35,6 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [refreshing, setRefreshing] = useState(false);
 
   // Open baskets first, closed restaurants sink to the bottom
   const sortedCarts = useMemo(
@@ -126,15 +126,7 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
             contentContainerStyle={{ padding: 12, paddingBottom: 140, gap: 8 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={async () => {
-                  setRefreshing(true);
-                  await refresh();
-                  setRefreshing(false);
-                }}
-                tintColor="#78C841"
-              />
+              <PullToRefresh onRefresh={refresh} pullText="Pull to refresh cart" releaseText="Release to refresh" refreshingText="Updating..." inSheet />
             }
           >
             {isLoading ? (
@@ -152,7 +144,7 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                 buttonIcon={Compass}
                 onButtonPress={() => {
                   onClose();
-                  setTimeout(() => router.push({ pathname: "/home", params: { recommend: "true" } }), 300);
+                  setTimeout(() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } }), 300);
                 }}
                 className="py-12"
               />

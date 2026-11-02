@@ -1,11 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Flame, MapPin, Sparkles, Star, Tag, X, type LucideIcon } from "@repo/ui";
-import { formatVnd } from "@repo/lib";
-import { AppModal } from "@/components/ui/AppModal";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Check,
+  Flame,
+  MapPin,
+  Overlay,
+  OverlayPanel,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Tag,
+  X,
+  type LucideIcon,
+} from "@repo/ui";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useRestaurantTypes } from "@/features/restaurant/hooks/useRestaurantTypes";
-import PriceRangeSlider from "./PriceRangeSlider";
+import PriceRangeFilter from "./PriceRangeFilter";
 
 export interface SearchFilterValues {
   minPrice: number;
@@ -23,7 +34,7 @@ interface FilterModalProps {
 
 const MIN_PRICE = 0;
 const MAX_PRICE = 500000; // 500k for a food app
-const DEFAULTS: SearchFilterValues = { minPrice: MIN_PRICE, maxPrice: MAX_PRICE, sort: "recommended", category: null };
+const FULL_RANGE: [number, number] = [MIN_PRICE, MAX_PRICE];
 
 const SORT_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "recommended", label: "Recommended", icon: Sparkles },
@@ -33,11 +44,12 @@ const SORT_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "rating", label: "Top Rated", icon: Star },
 ];
 
-const HISTOGRAM_DATA = [10, 25, 15, 30, 45, 60, 80, 50, 40, 70, 65, 55, 45, 35, 25, 15, 10, 20, 30, 40, 50, 45, 35, 25, 15];
+const rangeOf = (f: SearchFilterValues): [number, number] => [f.minPrice || MIN_PRICE, f.maxPrice || MAX_PRICE];
 
 /** Search filters sheet: price range, sort order and category. */
 export default function FilterModal({ open, onClose, filters, onApply }: FilterModalProps) {
-  const [priceRange, setPriceRange] = useState<[number, number]>([filters.minPrice || MIN_PRICE, filters.maxPrice || MAX_PRICE]);
+  const insets = useSafeAreaInsets();
+  const [priceRange, setPriceRange] = useState(() => rangeOf(filters));
   const [sort, setSort] = useState(filters.sort || "recommended");
   const [category, setCategory] = useState<string | null>(filters.category);
   const { data: categories = [] } = useRestaurantTypes();
@@ -45,135 +57,174 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
   // Re-seed from the applied filters every time the sheet opens
   useEffect(() => {
     if (!open) return;
-    setPriceRange([filters.minPrice || MIN_PRICE, filters.maxPrice || MAX_PRICE]);
+    setPriceRange(rangeOf(filters));
     setSort(filters.sort || "recommended");
     setCategory(filters.category);
   }, [open, filters]);
 
-  const setBound = (index: 0 | 1, text: string) => {
-    const n = parseInt(text.replace(/\D/g, ""), 10);
-    if (Number.isNaN(n)) return;
-    setPriceRange((prev) => {
-      const next: [number, number] = [prev[0], prev[1]];
-      next[index] = Math.min(Math.max(n, MIN_PRICE), MAX_PRICE);
-      if (index === 0 && next[0] > next[1]) next[1] = next[0];
-      if (index === 1 && next[1] < next[0]) next[0] = next[1];
-      return next;
-    });
-  };
-
-  const isDefault =
-    priceRange[0] === MIN_PRICE && priceRange[1] === MAX_PRICE && sort === "recommended" && category === null;
-  const isUnchanged =
-    priceRange[0] === (filters.minPrice || MIN_PRICE) &&
-    priceRange[1] === (filters.maxPrice || MAX_PRICE) &&
-    sort === filters.sort &&
-    category === filters.category;
-
-  const handleReset = () => {
-    setPriceRange([MIN_PRICE, MAX_PRICE]);
+  const handleClear = () => {
+    const isDefault =
+      priceRange[0] === MIN_PRICE && priceRange[1] === MAX_PRICE && sort === "recommended" && category === null;
+    if (isDefault) {
+      sileo.info({ title: "Default Filters", description: "Filters have been reset to default." });
+      return;
+    }
+    setPriceRange(FULL_RANGE);
     setSort("recommended");
     setCategory(null);
-    sileo.info({ title: "Default Filters", description: "Filters have been reset to default." });
   };
 
   const handleApply = () => {
+    const [appliedMin, appliedMax] = rangeOf(filters);
+    const isUnchanged =
+      priceRange[0] === appliedMin &&
+      priceRange[1] === appliedMax &&
+      sort === (filters.sort || "recommended") &&
+      category === filters.category;
     if (isUnchanged) {
       sileo.info({ title: "No changes", description: "Filter criteria remain unchanged." });
+      onClose();
       return;
     }
     onApply({ minPrice: priceRange[0], maxPrice: priceRange[1], sort, category });
   };
 
   return (
-    <AppModal visible={open} onClose={onClose} height="88%">
-      <View className="bg-white px-6 py-5 border-b border-gray-100 flex-row items-center justify-between">
-        <Text className="text-2xl font-anton font-bold uppercase text-[#1A1A1A]">Filters</Text>
-        <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center">
-          <X size={20} color="#4B5563" />
-        </Pressable>
-      </View>
-
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 20, gap: 28 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {/* Price range */}
-        <View>
-          <Text className="text-xl font-bold mb-1">Price Range</Text>
-          <Text className="text-gray-500 text-sm mb-5">Food/Drink Price (VND)</Text>
-          <PriceRangeSlider min={MIN_PRICE} max={MAX_PRICE} value={priceRange} onChange={setPriceRange} histogram={HISTOGRAM_DATA} />
-          <View className="flex-row items-center gap-3 mt-5">
-            {[0, 1].map((i) => (
-              <View key={i} className="flex-1 bg-white rounded-2xl border border-gray-200 px-4 py-2">
-                <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{i === 0 ? "Minimum" : "Maximum"}</Text>
-                <TextInput
-                  value={String(priceRange[i])}
-                  onChangeText={(t) => setBound(i as 0 | 1, t)}
-                  keyboardType="number-pad"
-                  className="text-base font-bold text-[#1A1A1A] py-1"
-                />
-                <Text className="text-[10px] text-gray-400">{formatVnd(priceRange[i])}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Sort */}
-        <View>
-          <Text className="text-xl font-bold mb-4">Sort By</Text>
-          <View className="flex-row flex-wrap gap-2.5">
-            {SORT_OPTIONS.map((opt) => {
-              const active = sort === opt.id;
-              const Icon = opt.icon;
-              return (
-                <Pressable
-                  key={opt.id}
-                  onPress={() => setSort(opt.id)}
-                  className={`flex-row items-center gap-2 px-4 py-2.5 rounded-2xl border-2 ${
-                    active ? "bg-[#1A1A1A] border-[#1A1A1A]" : "bg-white border-gray-100"
-                  }`}
-                >
-                  <Icon size={16} color={active ? "#fff" : "#6B7280"} />
-                  <Text className={`text-sm font-bold ${active ? "text-white" : "text-gray-600"}`}>{opt.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Categories */}
-        {categories.length > 0 && (
-          <View>
-            <Text className="text-xl font-bold mb-4">Categories</Text>
-            <View className="flex-row flex-wrap gap-2.5">
-              {categories.map((cat) => {
-                const active = category === String(cat.id);
-                return (
-                  <Pressable
-                    key={cat.id}
-                    onPress={() => setCategory(active ? null : String(cat.id))}
-                    className={`px-4 py-2.5 rounded-2xl border-2 ${active ? "bg-primary border-primary" : "bg-white border-gray-100"}`}
-                  >
-                    <Text className={`text-sm font-bold ${active ? "text-[#154D1B]" : "text-gray-600"}`}>{cat.name}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-      </ScrollView>
-
-      <View className="bg-white p-4 border-t border-gray-100 flex-row gap-3">
-        <Pressable
-          onPress={handleReset}
-          disabled={isDefault}
-          className="h-14 px-6 rounded-[20px] bg-gray-100 items-center justify-center active:scale-95"
-          style={{ opacity: isDefault ? 0.5 : 1 }}
+    <Overlay visible={open} onRequestClose={onClose}>
+      <View className="flex-1 justify-end bg-black/60">
+        <Pressable className="absolute inset-0" onPress={onClose} />
+        <OverlayPanel
+          damping={18}
+          className="bg-white rounded-t-[32px] overflow-hidden"
+          style={{ maxHeight: "92%", paddingBottom: insets.bottom }}
         >
-          <Text className="text-base font-bold text-gray-600">Reset</Text>
-        </Pressable>
-        <Pressable onPress={handleApply} className="flex-1 h-14 rounded-[20px] bg-[#1A1A1A] items-center justify-center active:scale-[0.98]">
-          <Text className="text-white font-bold text-base">Apply filters</Text>
-        </Pressable>
+          <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
+            <View className="flex-row items-center gap-2">
+              <SlidersHorizontal size={20} color="#1A1A1A" />
+              <Text className="text-xl font-bold font-anton uppercase tracking-wide text-[#1A1A1A]">Filters</Text>
+            </View>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close filters"
+              className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:bg-gray-200"
+            >
+              <X size={20} color="#6B7280" />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            className="flex-shrink"
+            contentContainerStyle={{ padding: 16, gap: 24 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View>
+              <Text className="text-xl font-bold text-[#1A1A1A] mb-2">Price Range</Text>
+              <Text className="text-gray-500 text-sm mb-6">Food/Drink Price (VND)</Text>
+              <PriceRangeFilter
+                min={MIN_PRICE}
+                max={MAX_PRICE}
+                step={10000}
+                value={priceRange}
+                onChange={setPriceRange}
+              />
+            </View>
+
+            <View>
+              <Text className="text-xl font-bold text-[#1A1A1A] mb-6">Sort By</Text>
+              <View className="flex-row flex-wrap justify-between gap-y-1">
+                {SORT_OPTIONS.map((opt) => (
+                  <SortOption key={opt.id} {...opt} isOn={sort === opt.id} onPress={() => setSort(opt.id)} />
+                ))}
+              </View>
+            </View>
+
+            {categories.length > 0 && (
+              <View>
+                <Text className="text-xl font-bold text-[#1A1A1A] mb-4">Categories</Text>
+                <View className="flex-row flex-wrap gap-2.5">
+                  {categories.map((cat) => {
+                    const isOn = category === String(cat.id);
+                    return (
+                      <Pressable
+                        key={cat.id}
+                        onPress={() => setCategory(isOn ? null : String(cat.id))}
+                        className={`px-5 py-2.5 rounded-2xl border ${
+                          isOn ? "bg-primary border-primary" : "bg-white border-gray-200 active:bg-gray-50"
+                        }`}
+                        style={
+                          isOn
+                            ? { boxShadow: "0 8px 20px rgba(120,200,65,0.2)", transform: [{ translateY: -2 }] }
+                            : undefined
+                        }
+                      >
+                        <Text
+                          className={`text-[14px] leading-[21px] font-bold ${isOn ? "text-white" : "text-gray-500"}`}
+                        >
+                          {cat.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </ScrollView>
+
+          <View className="p-4 border-t border-gray-100 bg-white flex-row items-center justify-between">
+            <Pressable onPress={handleClear} className="px-4 py-2 rounded-xl active:scale-95 active:bg-gray-100">
+              <Text className="text-base font-medium text-gray-600">Clear Filters</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleApply}
+              className="px-8 py-3 bg-primary rounded-2xl active:scale-95"
+              style={{ boxShadow: "0 10px 15px -3px rgba(120,200,65,0.3), 0 4px 6px -4px rgba(120,200,65,0.3)" }}
+            >
+              <Text className="text-base text-white font-bold">Apply</Text>
+            </Pressable>
+          </View>
+        </OverlayPanel>
       </View>
-    </AppModal>
+    </Overlay>
+  );
+}
+
+function SortOption({
+  label,
+  icon: Icon,
+  isOn,
+  onPress,
+}: {
+  label: string;
+  icon: LucideIcon;
+  isOn: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isOn }}
+      className={`p-2 rounded-[20px] border-2 flex-row items-center gap-2 ${
+        isOn ? "bg-lime-50 border-lime-100" : "bg-white border-gray-50 active:bg-gray-50"
+      }`}
+      style={{ width: "49.4%" }}
+    >
+      <View className={`w-8 h-8 rounded-[12px] items-center justify-center ${isOn ? "bg-lime-200" : "bg-gray-50"}`}>
+        <Icon size={16} color={isOn ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.5} />
+      </View>
+      <Text
+        numberOfLines={1}
+        className={`flex-1 text-[14px] leading-[17.5px] font-bold tracking-tight ${isOn ? "text-[#1A1A1A]" : "text-gray-500"}`}
+      >
+        {label}
+      </Text>
+      <View
+        className={`w-5 h-5 rounded-full items-center justify-center ${isOn ? "bg-lime-500" : "bg-gray-100 scale-90"}`}
+      >
+        {isOn ? <Check size={12} color="#FFFFFF" strokeWidth={4} /> : null}
+      </View>
+    </Pressable>
   );
 }

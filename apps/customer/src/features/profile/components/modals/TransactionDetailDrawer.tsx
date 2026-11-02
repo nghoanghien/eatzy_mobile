@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
@@ -14,6 +14,7 @@ import {
   OrderDetailDrawerShimmer,
   X,
 } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { AppModal } from "@/components/ui/AppModal";
 import {
   CancellationAlert,
@@ -156,7 +157,7 @@ function DetailScroll({ onClose, children }: { onClose: () => void; children: Re
     <ScrollView
       className="flex-1"
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={onClose} tintColor="#78C841" />}
+      refreshControl={<PullToRefresh onRefresh={onClose} pullText="Pull to close" releaseText="Release to close" refreshingText="Closing..." inSheet />}
     >
       {children}
     </ScrollView>

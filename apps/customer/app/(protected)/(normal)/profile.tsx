@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AnimatePresence,
@@ -14,6 +14,7 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
@@ -54,7 +55,6 @@ export default function ProfilePage() {
 
   const [section, setSection] = useState<MobileSection | null>(null);
   const [walletView, setWalletView] = useState<WalletView>("main");
-  const [refreshing, setRefreshing] = useState(false);
 
   const isSubPageOpen = section !== null || walletView !== "main";
 
@@ -106,24 +106,14 @@ export default function ProfilePage() {
   };
 
   const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      if (section === "personal") await refreshProfile();
-      else if (section === "addresses") await refreshAddresses();
-      else if (section === "payment") await refreshWallet();
-      else await refreshUser();
-    } finally {
-      setRefreshing(false);
-    }
+    if (section === "personal") await refreshProfile();
+    else if (section === "addresses") await refreshAddresses();
+    else if (section === "payment") await refreshWallet();
+    else await refreshUser();
   }, [section, refreshProfile, refreshAddresses, refreshWallet, refreshUser]);
 
   const refreshControl = (
-    <RefreshControl
-      refreshing={refreshing}
-      onRefresh={handleRefresh}
-      tintColor="#78C841"
-      progressViewOffset={insets.top}
-    />
+    <PullToRefresh onRefresh={handleRefresh} />
   );
 
   const shell = {

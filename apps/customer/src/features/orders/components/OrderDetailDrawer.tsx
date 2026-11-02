@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Easing } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
 import { AnimatePresence, ChevronRight, MotiView, OrderDetailDrawerShimmer, X } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { AppModal } from "@/components/ui/AppModal";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useReview } from "../hooks/useReview";
@@ -115,7 +116,7 @@ export default function OrderDetailDrawer({
         className="flex-1"
         contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 80, gap: 12 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={onClose} tintColor="#78C841" title="Pull to close" />}
+        refreshControl={<PullToRefresh onRefresh={onClose} pullText="Pull to close" releaseText="Release to close" refreshingText="Closing..." inSheet />}
       >
         {isLoading ? (
           <OrderDetailDrawerShimmer />

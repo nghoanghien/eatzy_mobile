@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageWithFallback,
-  Loader2,
+  LoadingSpinner,
   MapPin,
   MotiView,
   Store,
@@ -116,7 +116,7 @@ export default function RestaurantSlider({
           <View className="max-w-md gap-2 mb-8 items-center">
             {isFetchingNextPage ? (
               <View className="items-center gap-3">
-                <Loader2 size={24} color="rgba(255,255,255,0.2)" />
+                <LoadingSpinner size={24} color="rgba(255,255,255,0.2)" />
                 <Text className="text-lg font-bold text-white tracking-tight">Searching...</Text>
               </View>
             ) : (

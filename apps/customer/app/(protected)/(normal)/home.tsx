@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { List as ListIcon } from "lucide-react-native";
-import { AnimatePresence, Glass, Loader2, MotiView, RefreshCcw, Store, useLoading, Overlay } from "@repo/ui";
+import { AnimatePresence, Glass, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Overlay } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { LoopView } from "@/components/ui/LoopView";
 import {
   BackgroundTransition,
   CategoryScroller,
@@ -63,7 +65,6 @@ export default function HomePage() {
 
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showRecommended, setShowRecommended] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   const params = useLocalSearchParams<{ recommend?: string }>();
 
@@ -105,7 +106,10 @@ export default function HomePage() {
   }, [hide]);
 
   useEffect(() => {
-    if (params.recommend === "true") setShowRecommended(true);
+    if (params.recommend !== "true") return;
+    setShowRecommended(true);
+    // Used up, so that asking again later still counts as a change
+    router.setParams({ recommend: undefined });
   }, [params.recommend]);
 
   const {
@@ -157,12 +161,7 @@ export default function HomePage() {
   }, [isSearchMode]);
 
   const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await onRefresh();
-    } finally {
-      setRefreshing(false);
-    }
+    await onRefresh();
   };
 
   const showHome = !isSearchMode && !showRecommended;
@@ -203,12 +202,7 @@ export default function HomePage() {
               overScrollMode="never"
               contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
               refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={handleRefresh}
-                  tintColor="#FFFFFF"
-                  progressViewOffset={insets.top + 70}
-                />
+                <PullToRefresh onRefresh={handleRefresh} pullText="Kéo để cập nhật món mới" releaseText="Thả để làm mới ngay" refreshingText="Đang tìm món ngon..." />
               }
             >
               {categoriesEmpty ? (
@@ -273,10 +267,12 @@ export default function HomePage() {
                   >
                     {isHomeRestaurantsLoading || isCategoriesLoading ? (
                       <View className="w-full items-center justify-center gap-4 py-20">
-                        <Loader2 size={48} color="rgba(255,255,255,0.4)" />
-                        <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">
-                          Finding best tastes...
-                        </Text>
+                        <LoadingSpinner size={48} color="rgba(255,255,255,0.4)" />
+                        <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
+                          <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">
+                            Finding best tastes...
+                          </Text>
+                        </LoopView>
                       </View>
                     ) : (
                       <MotiView
@@ -407,7 +403,7 @@ export default function HomePage() {
                   <ListIcon size={20} color="rgba(255,255,255,0.9)" />
                   <Text className="text-sm font-semibold text-white/90">Categories</Text>
                 </View>
-                <ScrollView style={{ maxHeight: screenHeight * 0.6 }} contentContainerStyle={{ padding: 8 }}>
+                <ScrollView style={{ maxHeight: screenHeight * 0.78 - insets.top - 60 }} contentContainerStyle={{ padding: 8 }}>
                   {categories.map((c, idx) => (
                     <Pressable
                       key={c.id}
@@ -415,7 +411,7 @@ export default function HomePage() {
                         handleCategoryChange(idx);
                         setShowAllCategories(false);
                       }}
-                      className="px-4 py-3 border-b border-white/10 flex-row items-center justify-between active:bg-white/10"
+                      className={`px-4 py-3 flex-row items-center justify-between active:bg-white/10 ${idx < categories.length - 1 ? "border-b border-white/10" : ""}`}
                     >
                       <Text className="text-base font-medium text-white">{c.name}</Text>
                       {idx === activeCategoryIndex && (

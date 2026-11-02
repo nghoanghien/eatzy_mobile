@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -18,13 +18,15 @@ import {
   OrderCardShimmer,
   Compass,
   FileText,
-  Loader2,
+  LoadingSpinner,
   MotiView,
   X,
   useLoading,
   useSwipeConfirmation,
   Overlay,
 } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { StickyBar } from "@/components/ui/StickyBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -57,7 +59,6 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
-  const [refreshing, setRefreshing] = useState(false);
   const [showCancelReasons, setShowCancelReasons] = useState(false);
   const [isMapVisible, setIsMapVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -221,7 +222,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
   const handleExplore = () => {
     onClose();
-    setTimeout(() => router.push({ pathname: "/home", params: { recommend: "true" } }), 300);
+    setTimeout(() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } }), 300);
   };
 
   return (
@@ -245,21 +246,14 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
             >
               <ScrollView
                 className="flex-1"
-                contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 24 }}
+                contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+                stickyHeaderIndices={[0]}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
-                  <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={async () => {
-                      setRefreshing(true);
-                      await refresh();
-                      setRefreshing(false);
-                    }}
-                    tintColor="#78C841"
-                  />
+                  <PullToRefresh onRefresh={refresh} disabled={isLoading} pullText="Pull to refresh" releaseText="Release to refresh" refreshingText="Updating..." />
                 }
               >
-                <View className="flex-row items-center gap-4 py-3 mb-1 px-1" style={{ paddingTop: insets.top + 12 }}>
+                <StickyBar className="flex-row items-center gap-4 py-3 mb-1 px-4" style={{ paddingTop: insets.top + 12 }}>
                   <Pressable
                     onPress={onClose}
                     className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
@@ -275,9 +269,9 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                     </Text>
                     <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
                   </View>
-                </View>
+                </StickyBar>
 
-                <View className="pt-2">
+                <View className="pt-2 px-3">
                   {isLoading ? (
                     <OrderCardShimmer />
                   ) : orders.length === 0 ? (
@@ -333,7 +327,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                   />
                 ) : (
                   <View className="flex-1 items-center justify-center gap-2 bg-gray-50/50">
-                    <Loader2 size={32} color="#9CA3AF" />
+                    <LoadingSpinner size={32} color="#9CA3AF" />
                     <Text className="text-sm font-medium text-gray-400">Loading map...</Text>
                   </View>
                 )}

@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import HomeHeader from "@/features/home/components/HomeHeader";
+import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
@@ -92,6 +92,7 @@ export default function NormalLayout() {
       <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
       <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }} />
 
+      {!hideHeaderEntirely && useLightHeader && <HeaderFade visible={isHeaderVisible} />}
       {!hideHeaderEntirely && (
         <HomeHeader
           visible={isHeaderVisible}

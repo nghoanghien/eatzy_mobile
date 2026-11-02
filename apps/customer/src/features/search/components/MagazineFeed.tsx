@@ -1,11 +1,11 @@
 import React, { useCallback } from "react";
 import {
-  RefreshControl,
   Text,
   View,
 } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { Reveal, RevealScrollContext } from "@/components/ui/Reveal";
 import { useUIStore } from "@/store/uiStore";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
@@ -29,6 +29,7 @@ interface MagazineFeedProps {
   onOverscrollTop?: () => void;
   /** Space between the status bar and the title (web `pt-*`). */
   topSpace?: number;
+  refreshTexts?: { pullText: string; releaseText: string; refreshingText: string };
 }
 
 const HIDE_THRESHOLD = 100;
@@ -48,6 +49,7 @@ export default function MagazineFeed({
   onRefresh,
   endMessage = "You've seen all results",
   onOverscrollTop,
+  refreshTexts,
   topSpace = 96,
 }: MagazineFeedProps) {
   const insets = useSafeAreaInsets();
@@ -56,7 +58,6 @@ export default function MagazineFeed({
   const scrollY = useSharedValue(0);
   const lastY = useSharedValue(0);
   const isBarVisible = useSharedValue(true);
-  const [refreshing, setRefreshing] = React.useState(false);
 
   const setBarsVisible = useCallback(
     (visible: boolean) => {
@@ -83,16 +84,6 @@ export default function MagazineFeed({
     },
   });
 
-  const handleRefresh = useCallback(async () => {
-    if (!onRefresh) return;
-    setRefreshing(true);
-    try {
-      await onRefresh();
-    } finally {
-      setRefreshing(false);
-    }
-  }, [onRefresh]);
-
   return (
     <RevealScrollContext.Provider value={scrollY}>
     <Animated.FlatList
@@ -106,9 +97,7 @@ export default function MagazineFeed({
         if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
       }}
       refreshControl={
-        onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#78C841" progressViewOffset={insets.top + 40} />
-        ) : undefined
+        onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isLoading} {...refreshTexts} /> : undefined
       }
       contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
       showsVerticalScrollIndicator={false}

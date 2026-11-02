@@ -50,6 +50,25 @@ export function createFixtures(orderCountPerRestaurant = 5) {
       slug: "bep-mau-a",
       address: "Địa chỉ quán mẫu A",
       status: "OPEN",
+      description: "Cơm nhà và món ăn theo mùa.",
+      latitude: 10.77,
+      longitude: 106.69,
+      contactPhone: "0900000001",
+      avatarUrl: "",
+      coverImageUrl: null,
+      schedule: JSON.stringify([
+        {
+          day: "Thứ 2",
+          isOpen: true,
+          shifts: [
+            { open: "08:00", close: "12:00" },
+            { open: "13:00", close: "22:00" },
+          ],
+        },
+        { day: "Chủ Nhật", isOpen: false, shifts: [] },
+      ]),
+      owner: { id: 101, name: "Chủ quán A" },
+      commissionRate: 0.2,
     },
     {
       id: 2,
@@ -57,6 +76,15 @@ export function createFixtures(orderCountPerRestaurant = 5) {
       slug: "bep-mau-b",
       address: "Địa chỉ quán mẫu B",
       status: "CLOSED",
+      description: null,
+      latitude: null,
+      longitude: null,
+      contactPhone: null,
+      avatarUrl: null,
+      coverImageUrl: null,
+      schedule: "invalid-schedule",
+      owner: { id: 102, name: "Chủ quán B" },
+      commissionRate: 0,
     },
   ];
   const orders: RestaurantOrderDto[] = restaurants.flatMap((restaurant) =>

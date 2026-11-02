@@ -8,7 +8,8 @@ import {
   serializeSchedule,
 } from "../../../features/store/schedule";
 test("store detail preserves missing/null/zero and server fields without fabricated coordinates", () => {
-  const base = createFixtures().restaurants[0]!;
+  const { id, name, slug, address, status } = createFixtures().restaurants[0]!;
+  const base = { id, name, slug, address, status };
   assert.equal("latitude" in decodeRestaurant(base), false);
   const dto = decodeRestaurant({
     ...base,

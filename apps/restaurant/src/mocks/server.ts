@@ -15,6 +15,7 @@ import { applyKitchenAction } from "./kitchen";
 import { MockInbox } from "./inbox";
 import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
+import { validateStorePatch } from "../services/restaurant-api/store";
 import type { InboxItem } from "../services/restaurant-api/notifications";
 import type {
   ConnectEvents,
@@ -455,6 +456,19 @@ export class RestaurantMockServer {
             parsed.query,
           ),
         );
+      }
+      if (
+        url.pathname === "/api/v1/restaurants/my-restaurant" &&
+        request.method === "PUT"
+      ) {
+        const restaurant = this.db.restaurants.find(
+          (item) => item.id === account.restaurantId,
+        );
+        if (!restaurant)
+          throw new RestaurantApiError("Không tìm thấy quán.", 404);
+        const patch = validateStorePatch(request.body);
+        Object.assign(restaurant, patch);
+        return this.reply(200, restaurant);
       }
       if (
         url.pathname === "/api/v1/restaurants/my-restaurant" &&

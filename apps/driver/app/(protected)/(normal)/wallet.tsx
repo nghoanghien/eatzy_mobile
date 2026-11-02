@@ -30,6 +30,7 @@ import { FadeMask } from "@/components/ui/FadeMask";
 import {
   TransactionCard,
   TransactionCardShimmer,
+  TransactionDetailDrawer,
   WalletOverview,
   useWallet,
   useWalletTransactions,
@@ -347,6 +348,13 @@ export default function DriverWalletPage() {
           </MotiView>
         )}
       </AnimatePresence>
+
+      {/* Transaction Detail & Linked Order Drawer */}
+      <TransactionDetailDrawer
+        open={isTransactionDrawerOpen}
+        transaction={selectedTransaction}
+        onClose={() => setIsTransactionDrawerOpen(false)}
+      />
     </View>
   );
 }

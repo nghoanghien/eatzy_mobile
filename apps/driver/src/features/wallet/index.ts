@@ -1,6 +1,9 @@
 export { default as WalletOverview } from "./components/WalletOverview";
 export { default as TransactionCard } from "./components/TransactionCard";
 export { default as TransactionCardShimmer } from "./components/TransactionCardShimmer";
+export { default as TransactionDetailDrawer } from "./components/TransactionDetailDrawer";
+export { default as TransactionInfoView } from "./components/TransactionInfoView";
+export { default as LinkedOrderView } from "./components/LinkedOrderView";
 
 export { useWallet, type UseWalletResult } from "./hooks/useWallet";
 export {

@@ -213,7 +213,7 @@ export default function SearchOverlay({
                 <View className="rounded-[32px]" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12)" }}>
                 <Glass
                   className="flex-row items-center gap-3 rounded-[32px] border border-white/40 backdrop-blur-xl px-3 py-3 overflow-hidden"
-                  androidClassName="bg-[#F7F7F7]/95 border-black/5"
+                  androidClassName="bg-[#F7F7F7]/[0.98] border-black/5"
                 >
                   <Pressable onPress={() => setFilterOpen(true)} className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-95">
                     <Filter size={22} color="#6B7280" strokeWidth={2.5} />

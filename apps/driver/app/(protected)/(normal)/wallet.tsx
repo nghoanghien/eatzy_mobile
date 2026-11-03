@@ -31,6 +31,7 @@ import {
   TransactionCard,
   TransactionCardShimmer,
   TransactionDetailDrawer,
+  WalletManageView,
   WalletOverview,
   useWallet,
   useWalletTransactions,
@@ -325,6 +326,17 @@ export default function DriverWalletPage() {
           )}
         </View>
       </ScrollView>
+
+      {/* Full-screen Top Up / Withdraw Manage View */}
+      <AnimatePresence>
+        {isManageViewOpen && (
+          <WalletManageView
+            balance={wallet?.balance || 0}
+            onBack={() => setIsManageViewOpen(false)}
+            onRefresh={handleRefresh}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Floating Scroll To Top Button */}
       <AnimatePresence>

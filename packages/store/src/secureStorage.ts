@@ -3,6 +3,10 @@ const REFRESH_TOKEN_KEY = "eatzy_driver_refresh_token";
 // Lazy-resolve native expo-secure-store to prevent Node.js test runner esbuild breakage
 let secureStoreModule: typeof import("expo-secure-store") | null = null;
 
+/** Whether this app was built with expo-secure-store (it has to be in the app's own package.json). */
+const hasNativeModule = () =>
+  Boolean((globalThis as { expo?: { modules?: Record<string, unknown> } }).expo?.modules?.ExpoSecureStore);
+
 function getSecureStore(): typeof import("expo-secure-store") | null {
   if (secureStoreModule) return secureStoreModule;
 
@@ -11,6 +15,8 @@ function getSecureStore(): typeof import("expo-secure-store") | null {
     (Boolean(process.env?.NODE_TEST_CONTEXT) || process.env?.NODE_ENV === "test");
 
   if (isNodeTest) return null;
+  // Outside development, loading the package without its native part ends the app, even inside `try`
+  if (!hasNativeModule()) return null;
 
   try {
     // Must stay a literal: Metro only bundles modules whose name it can read here

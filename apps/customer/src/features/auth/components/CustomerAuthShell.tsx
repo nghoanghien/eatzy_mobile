@@ -1,206 +1,152 @@
-import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import {
-  View,
-  Pressable,
-  Keyboard,
-  useWindowDimensions,
-  ScrollView,
-} from "react-native";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-  Easing,
-  runOnJS,
-} from "react-native-reanimated";
-import { usePathname } from "expo-router";
-import { ImageWithFallback, isExpoGo, placeholderImages } from "@repo/ui";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { usePathname } from "expo-router";
+import { ImageWithFallback, isExpoGo } from "@repo/ui";
+import { black, Scrim } from "@/components/ui/Scrim";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;
+/** Same spring as the web sheets */
+const SHEET_SPRING = { damping: 30, stiffness: 150, mass: 1 } as const;
+/** The sheet is off the screen by then, although the spring is still settling */
+const EXIT_MS = 320;
 
 export interface CustomerAuthShellProps {
-  heroImageUri?: string;
-  heroImageSource?: any;
+  heroImageUri: string;
   children: React.ReactNode;
 }
 
-export const CustomerAuthShell: React.FC<CustomerAuthShellProps> = ({
-  heroImageUri,
-  heroImageSource,
-  children,
-}) => {
+/** Full-screen photo with the login, register or recovery sheet sliding over it. */
+export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellProps) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
-  const drawerHeight = screenHeight || 900;
   const pathname = usePathname();
 
   const [isExiting, setIsExiting] = useState(false);
   const isExitingRef = useRef(false);
-  const exitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sheetRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const contentRef = useRef<View>(null);
+  const translateY = useSharedValue(screenHeight);
 
-  // Initial position: Off-screen below the bottom
-  const translateY = useSharedValue(drawerHeight);
+  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
-  // Drawer entrance/exit slide animation (GPU transform on middle view)
-  const drawerAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-
-  // Trigger organic physical spring animation whenever screen gains focus
-  useEffect(() => {
-    if (exitTimeoutRef.current) {
-      clearTimeout(exitTimeoutRef.current);
-      exitTimeoutRef.current = null;
-    }
+  // Every sheet rises from just below the screen
+  useLayoutEffect(() => {
+    if (exitTimer.current) clearTimeout(exitTimer.current);
     isExitingRef.current = false;
     setIsExiting(false);
-
-    // Silky smooth physical spring entrance
-    translateY.value = withSpring(0, {
-      damping: 28,
-      stiffness: 140,
-      mass: 0.8,
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    let sheetHeight = screenHeight;
+    sheetRef.current?.measure((_x, _y, _w, height) => {
+      if (height) sheetHeight = height;
     });
+    translateY.value = sheetHeight;
+    translateY.value = withSpring(0, SHEET_SPRING);
+  }, [pathname, screenHeight, translateY]);
 
-    return () => {
-      if (exitTimeoutRef.current) {
-        clearTimeout(exitTimeoutRef.current);
-        exitTimeoutRef.current = null;
-      }
-      isExitingRef.current = false;
-      setIsExiting(false);
-    };
-  }, [pathname, translateY]);
+  useEffect(
+    () => () => {
+      if (exitTimer.current) clearTimeout(exitTimer.current);
+    },
+    [],
+  );
 
-  // Trigger exit slide-down animation and execute callback on complete
   const animateExit = useCallback(
     (onComplete?: () => void) => {
-      if (isExitingRef.current) {
-        return;
-      }
+      if (isExitingRef.current) return;
       isExitingRef.current = true;
       setIsExiting(true);
       Keyboard.dismiss();
-
-      let callbackExecuted = false;
-      const safeCallback = () => {
-        if (callbackExecuted) return;
-        callbackExecuted = true;
-        if (exitTimeoutRef.current) {
-          clearTimeout(exitTimeoutRef.current);
-          exitTimeoutRef.current = null;
-        }
-        isExitingRef.current = false;
-        setIsExiting(false);
-        onComplete?.();
-      };
-
-      // Fallback timeout
-      exitTimeoutRef.current = setTimeout(safeCallback, 250);
-
-      // Snappy slide-down: 200ms with smooth cubic-bezier easing
-      translateY.value = withTiming(
-        drawerHeight,
-        {
-          duration: 200,
-          easing: Easing.bezier(0.25, 0.1, 0.25, 1),
-        },
-        () => {
-          "worklet";
-          runOnJS(safeCallback)();
-        }
-      );
+      translateY.value = withSpring(screenHeight, SHEET_SPRING);
+      exitTimer.current = setTimeout(() => onComplete?.(), EXIT_MS);
     },
-    [drawerHeight, translateY]
+    [screenHeight, translateY],
   );
 
-  // Memoize context value to avoid re-renders of the form tree
-  const contextValue = useMemo(
-    () => ({ animateExit, isExiting }),
-    [animateExit, isExiting]
-  );
+  const contextValue = useMemo(() => ({ animateExit, isExiting }), [animateExit, isExiting]);
 
-  // Track keyboard height once on completion events (not per animation frame)
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-
   useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
-      setKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      setKeyboardHeight(0);
-    });
+    const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
     return () => {
-      showSub.remove();
-      hideSub.remove();
+      show.remove();
+      hide.remove();
     };
   }, []);
 
-  // Clamped once when keyboard finishes opening: prevents drawer top from ever overflowing past screen
-  const resolvedMaxHeight = useMemo(() => {
-    if (keyboardHeight > 0) {
-      return screenHeight - keyboardHeight - insets.top - 16;
-    }
-    return screenHeight * 0.88;
-  }, [screenHeight, keyboardHeight, insets.top]);
+  // The sheet gets shorter above the keyboard: bring the field in use back into view
+  useEffect(() => {
+    if (!keyboardHeight) return;
+    const frame = requestAnimationFrame(() => {
+      const content = contentRef.current;
+      if (!content) return;
+      TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y) =>
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 120), animated: true }),
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [keyboardHeight]);
+
+  const maxHeight = keyboardHeight
+    ? screenHeight - keyboardHeight - insets.top - 16
+    : screenHeight * (pathname.includes("login") ? 0.85 : 0.9);
 
   return (
     <AuthDrawerContext.Provider value={contextValue}>
       <View className="flex-1 bg-black justify-end">
-        {/* 1. Immersive Full-Screen Hero Image */}
-        <View className="absolute inset-0 w-full h-full" pointerEvents="none">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <ImageWithFallback
-            source={
-              heroImageSource ??
-              (heroImageUri ? { uri: heroImageUri } : placeholderImages.vertical)
-            }
-            containerClassName="w-full h-full absolute inset-0"
-            className="w-full h-full"
-            contentFit="cover"
+            source={heroImageUri}
+            placeholderMode="horizontal"
+            containerClassName="w-full h-full"
+            transition={800}
             priority="high"
-            cachePolicy="memory-disk"
+            style={styles.hero}
           />
-          <View className="absolute inset-0 bg-black/25" />
+          <Scrim to="b" from={black(0.2)} via={black(0)} end={black(0.6)} />
         </View>
 
-        {/* 2. Top Area Spacer: tapping dismisses keyboard (outside sticky view, 0 layout overhead) */}
-        <Pressable
-          focusable={false}
-          onPress={Keyboard.dismiss}
-          className="flex-1"
-        />
+        <Pressable focusable={false} accessible={false} onPress={Keyboard.dismiss} className="flex-1" />
 
-        {/* 3. Outer View: KeyboardStickyView moves drawer with keyboard purely via GPU Transform on UI thread */}
         <StickyContainer enabled={!isExiting}>
-          {/* 4. Middle View: Animated.View handles route entrance (withSpring) and exit (withTiming) */}
           <Animated.View
+            ref={sheetRef}
             pointerEvents={isExiting ? "none" : "auto"}
-            style={[
-              drawerAnimatedStyle,
-              {
-                paddingBottom: Math.max(insets.bottom, 16),
-                maxHeight: resolvedMaxHeight,
-              },
-            ]}
-            className="w-full bg-white rounded-t-[48px] px-7 pt-7 shadow-2xl overflow-hidden"
+            style={[styles.sheet, { maxHeight }, sheetStyle]}
           >
             <ScrollView
+              ref={scrollRef}
               bounces={false}
+              overScrollMode="never"
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ flexGrow: 1 }}
+              style={styles.scroll}
+              contentContainerStyle={{ padding: 40, paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom }}
             >
-              {children}
+              <View ref={contentRef} collapsable={false}>
+                {children}
+              </View>
             </ScrollView>
           </Animated.View>
         </StickyContainer>
       </View>
     </AuthDrawerContext.Provider>
   );
-};
+}
 
-export default CustomerAuthShell;
+const styles = StyleSheet.create({
+  hero: { transform: [{ scale: 1.1 }] },
+  sheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 48,
+    borderTopRightRadius: 48,
+    boxShadow: "0 -20px 60px rgba(0,0,0,0.15)",
+  },
+  scroll: { flexGrow: 0, borderTopLeftRadius: 48, borderTopRightRadius: 48, overflow: "hidden" },
+});

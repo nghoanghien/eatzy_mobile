@@ -1,417 +1,128 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  TouchableOpacity,
-  ActivityIndicator,
-  BackHandler,
-} from "react-native";
-import { router } from "expo-router";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { ChevronRight, ArrowLeft, Key, CheckCircle2, Eye, EyeOff, cn, AuthInputCapsule, OTPInput } from "@repo/ui";
-import { toast } from "@/components/toast";
-import { DEMO_CREDENTIALS } from "../constants/authConstants";
-import { useAuthDrawer } from "../context/AuthDrawerContext";
+import React, { useRef } from "react";
+import { Text, TextInput, View } from "react-native";
+import { Key } from "@repo/ui";
+import { z } from "@repo/lib";
+import { useAuthForm } from "../hooks/useAuthForm";
+import { useEmailCodeSteps } from "../hooks/useEmailCodeSteps";
+import { AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "./AuthParts";
+import { AuthSuccess } from "./AuthSuccess";
 
-export interface MobileForgotPasswordDrawerProps {
-  onBackToLogin?: () => void;
-}
+const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Mật khẩu phải có ít nhất 8 ký tự"),
+    confirmPassword: z.string().min(8, "Vui lòng xác nhận mật khẩu"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Mật khẩu xác nhận không khớp",
+    path: ["confirmPassword"],
+  });
 
-type ForgotStep = "email" | "otp" | "password" | "success";
+const EMPTY = { password: "", confirmPassword: "" };
+const KEY_ICON = <Key size={16} color="#9CA3AF" strokeWidth={3} />;
+const getIssues = (values: typeof EMPTY) => resetPasswordSchema.safeParse(values).error?.issues;
 
-export const MobileForgotPasswordDrawer: React.FC<MobileForgotPasswordDrawerProps> = ({
-  onBackToLogin,
-}) => {
-  const { animateExit } = useAuthDrawer();
-  const [currentStep, setCurrentStep] = useState<ForgotStep>("email");
-  const [isLoading, setIsLoading] = useState(false);
+export function MobileForgotPasswordDrawer() {
+  const flow = useEmailCodeSteps();
+  const form = useAuthForm(EMPTY, getIssues);
+  const confirmRef = useRef<TextInput>(null);
 
-  // Form states
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Error states
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
-
-  // Animate exit slide-down before transitioning back to login
-  const handleBackToLogin = useCallback(() => {
-    animateExit(() => {
-      if (onBackToLogin) {
-        onBackToLogin();
-      } else {
-        router.replace("/(public)/login");
-      }
-    });
-  }, [animateExit, onBackToLogin]);
-
-  // Intercept Android hardware back button
-  useEffect(() => {
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        if (currentStep === "otp") {
-          setCurrentStep("email");
-          return true;
-        }
-        if (currentStep === "password") {
-          setCurrentStep("otp");
-          return true;
-        }
-        handleBackToLogin();
-        return true;
-      }
-    );
-    return () => backHandler.remove();
-  }, [currentStep, handleBackToLogin]);
-
-  // Step 1: Send recovery email
-  const handleSendRecoveryEmail = async () => {
-    if (!email.trim()) {
-      setEmailError("VUI LÒNG NHẬP EMAIL");
-      return;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setEmailError("EMAIL KHÔNG HỢP LỆ");
-      return;
-    }
-
-    setEmailError(null);
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 600));
-    setIsLoading(false);
-    toast.info(`Mã khôi phục đã gửi tới: ${email.trim()}`, {
-      description: "Gợi ý mã thử nghiệm: 123456",
-    });
-    setCurrentStep("otp");
+  const submitPassword = () => {
+    if (form.isValid) void flow.finish();
   };
 
-  // Step 2: Verify OTP
-  const handleVerifyOtp = async () => {
-    if (otp.length < 6) {
-      setOtpError("VUI LÒNG NHẬP ĐỦ 6 SỐ OTP");
-      return;
-    }
-
-    setIsLoading(true);
-    setOtpError(null);
-    await new Promise((res) => setTimeout(res, 500));
-    setIsLoading(false);
-
-    if (otp === DEMO_CREDENTIALS.demoOtp || otp === "123456") {
-      setCurrentStep("password");
-    } else {
-      setOtpError("MÃ XÁC THỰC KHÔNG ĐÚNG (THỬ: 123456)");
-    }
-  };
-
-  // Step 3: Update new password
-  const handleUpdatePassword = async () => {
-    let hasError = false;
-    if (!newPassword || newPassword.length < 6) {
-      setPasswordError("MẬT KHẨU TỐI THIỂU 6 KÝ TỰ");
-      hasError = true;
-    } else {
-      setPasswordError(null);
-    }
-
-    if (newPassword !== confirmPassword) {
-      setConfirmError("MẬT KHẨU XÁC NHẬN KHÔNG KHỚP");
-      hasError = true;
-    } else {
-      setConfirmError(null);
-    }
-
-    if (hasError) return;
-
-    setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 800));
-    setIsLoading(false);
-    toast.success("Đặt lại mật khẩu thành công!");
-    setCurrentStep("success");
-  };
-
-  // =========================================================================
-  // STEP 4: SUCCESS VIEW
-  // =========================================================================
-  if (currentStep === "success") {
-    return (
-      <Animated.View entering={FadeIn.duration(200)} className="items-center py-6">
-        <View className="w-20 h-20 rounded-full bg-lime-100 items-center justify-center mb-6">
-          <CheckCircle2 size={48} color="#78C841" strokeWidth={2.5} />
-        </View>
-
-        <Text className="text-4xl font-black text-gray-900 tracking-tighter text-center mb-2">
-          Password Updated!
-        </Text>
-        <Text className="text-gray-500 font-medium text-sm text-center leading-relaxed max-w-xs mb-8">
-          Mật khẩu của bạn đã được cập nhật an toàn. Bạn có thể đăng nhập ngay với mật khẩu mới.
-        </Text>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={handleBackToLogin}
-          className="w-full h-[60px] rounded-full bg-black items-center justify-center shadow-lg"
-        >
-          <Text className="text-white text-base font-black tracking-tight">
-            Back to Login
-          </Text>
-        </TouchableOpacity>
-      </Animated.View>
-    );
-  }
-
-  // =========================================================================
-  // STEPS 1 - 3
-  // =========================================================================
   return (
     <View>
-      {/* Drawer Header */}
-      <View className="flex-row items-center justify-between mb-4">
-        {currentStep === "email" ? (
-          <Text className="text-gray-400 font-bold text-xs tracking-tight opacity-70">
-            Eat Eatzy, eat easy!
-          </Text>
-        ) : (
-          <TouchableOpacity
-            focusable={false}
-            activeOpacity={0.6}
-            onPressIn={() => {
-              if (currentStep === "otp") setCurrentStep("email");
-              if (currentStep === "password") setCurrentStep("otp");
-            }}
-            onPress={() => {
-              if (currentStep === "otp") setCurrentStep("email");
-              if (currentStep === "password") setCurrentStep("otp");
-            }}
-            hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-            pressRetentionOffset={{ top: 40, bottom: 40, left: 40, right: 40 }}
-            className="flex-row items-center gap-1.5 min-h-[44px] px-1 justify-center"
-          >
-            <ArrowLeft size={18} color="#111827" strokeWidth={2.5} />
-            <Text className="text-gray-900 font-bold text-xs">Quay lại</Text>
-          </TouchableOpacity>
-        )}
+      <AuthSheetHeader action={flow.step === "success" ? undefined : "Log in"} onAction={flow.backToLogin} />
 
-        <TouchableOpacity
-          focusable={false}
-          activeOpacity={0.6}
-          onPressIn={handleBackToLogin}
-          onPress={handleBackToLogin}
-          hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
-          pressRetentionOffset={{ top: 40, bottom: 40, left: 40, right: 40 }}
-          className="flex-row items-center gap-0.5 min-h-[44px] px-1 justify-center"
-        >
-          <Text className="text-gray-900 font-black text-base tracking-tighter">
-            Sign in
-          </Text>
-          <ChevronRight size={18} color="#111827" strokeWidth={2.7} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Drawer Title & Subtitle */}
-      <View className="mb-6">
-        <Text className="text-5xl font-black text-gray-900 tracking-tighter mb-1.5">
-          {currentStep === "email"
-            ? "Lost Key?"
-            : currentStep === "otp"
-              ? "Verification"
-              : "New Key"}
-        </Text>
-        <Text className="text-gray-400 font-medium text-sm italic">
-          {currentStep === "email"
-            ? "Enter your email to receive a password recovery code."
-            : currentStep === "otp"
-              ? `Code sent to ${email || "your email"}`
-              : "Choose a new strong password for your account."}
-        </Text>
-      </View>
-
-      {/* STEP 1: EMAIL */}
-      {currentStep === "email" && (
-        <Animated.View entering={FadeIn.duration(200)} className="gap-2">
-          <AuthInputCapsule
-            icon={<Text className="font-extrabold text-sm text-gray-400">@</Text>}
-            value={email}
-            onChangeText={(text) => {
-              setEmail(text);
-              if (emailError) setEmailError(null);
-            }}
-            placeholder="e-mail address"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            error={emailError}
-            returnKeyType="done"
-            onSubmitEditing={handleSendRecoveryEmail}
-          />
-
-          <Pressable
-            onPress={handleSendRecoveryEmail}
-            disabled={isLoading || !email.trim()}
-            style={({ pressed }) => [
-              {
-                opacity: pressed && email.trim() ? 0.85 : 1,
-                transform: [{ scale: pressed && email.trim() ? 0.97 : 1 }],
-              },
-            ]}
-            className={cn(
-              "w-full h-[60px] rounded-full items-center justify-center mt-4",
-              isLoading || !email.trim() ? "bg-gray-100" : "bg-black"
-            )}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <View className="flex-row items-center gap-2">
-                <Text
-                  className={cn(
-                    "text-[17px] font-black tracking-tight",
-                    !email.trim() ? "text-gray-300" : "text-white"
-                  )}
-                >
-                  Send Recovery Code
-                </Text>
-                <ChevronRight
-                  size={20}
-                  color={!email.trim() ? "#D1D5DB" : "#FFFFFF"}
-                  strokeWidth={3}
-                />
-              </View>
-            )}
-          </Pressable>
-        </Animated.View>
-      )}
-
-      {/* STEP 2: OTP */}
-      {currentStep === "otp" && (
-        <Animated.View entering={FadeIn.duration(200)} className="gap-3">
-          <OTPInput
-            value={otp}
-            onChange={(val) => {
-              setOtp(val);
-              if (otpError) setOtpError(null);
-            }}
-            error={otpError}
-          />
-
-          <View className="flex-row items-center justify-center my-2">
-            <Text className="text-[11px] text-gray-400 font-medium">
-              Gợi ý mã thử nghiệm:{" "}
-            </Text>
-            <Pressable
-              onPress={() => setOtp("123456")}
-              hitSlop={8}
-              style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1 }]}
-            >
-              <Text className="text-[11px] font-bold text-black underline">
-                123456
-              </Text>
-            </Pressable>
+      {flow.step === "email" && (
+        <AuthStep key="email">
+          <StepHeading title="Lost Key?" subtitle="Enter your email to receive a code." />
+          <View className="pb-4 gap-8">
+            <AuthField
+              icon={<Text className="font-extrabold text-sm text-gray-400">@</Text>}
+              placeholder="e-mail address"
+              keyboardType="email-address"
+              autoComplete="email"
+              returnKeyType="done"
+              onSubmitEditing={flow.sendCode}
+              {...flow.emailForm.field("email")}
+            />
+            <AuthButton
+              label="Send Code"
+              loadingLabel="Sending Code..."
+              isLoading={flow.isLoading}
+              disabled={!flow.emailForm.isValid}
+              onPress={flow.sendCode}
+            />
           </View>
-
-          <Pressable
-            onPress={handleVerifyOtp}
-            disabled={isLoading || otp.length < 6}
-            style={({ pressed }) => [
-              {
-                opacity: pressed && otp.length >= 6 ? 0.85 : 1,
-                transform: [{ scale: pressed && otp.length >= 6 ? 0.97 : 1 }],
-              },
-            ]}
-            className={cn(
-              "w-full h-[60px] rounded-full items-center justify-center mt-2",
-              isLoading || otp.length < 6 ? "bg-gray-100" : "bg-black"
-            )}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text
-                className={cn(
-                  "text-[17px] font-black tracking-tight",
-                  otp.length < 6 ? "text-gray-300" : "text-white"
-                )}
-              >
-                Verify Code
-              </Text>
-            )}
-          </Pressable>
-        </Animated.View>
+        </AuthStep>
       )}
 
-      {/* STEP 3: NEW PASSWORD */}
-      {currentStep === "password" && (
-        <Animated.View entering={FadeIn.duration(200)} className="gap-1">
-          <AuthInputCapsule
-            icon={<Key size={16} color="#9CA3AF" strokeWidth={3.0} />}
-            value={newPassword}
-            onChangeText={(text) => {
-              setNewPassword(text);
-              if (passwordError) setPasswordError(null);
-            }}
-            placeholder="New Password (min 6 chars)"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            error={passwordError}
-            rightElement={
-              <Pressable
-                onPress={() => setShowPassword(!showPassword)}
-                hitSlop={10}
-                style={({ pressed }) => [{ opacity: pressed ? 0.5 : 1 }]}
-                className="w-9 h-9 items-center justify-center"
-              >
-                {showPassword ? (
-                  <EyeOff size={18} color="#9CA3AF" />
-                ) : (
-                  <Eye size={18} color="#9CA3AF" />
-                )}
-              </Pressable>
-            }
+      {flow.step === "otp" && (
+        <AuthStep key="otp">
+          <StepHeading
+            title="Verify Identity"
+            subtitle={`Validation code sent to ${flow.email}`}
+            onChangeEmail={flow.changeEmail}
           />
+          <View className="items-center gap-6">
+            <OtpField value={flow.otp} onChange={flow.setOtp} error={flow.otpError} />
+            <AuthButton
+              label="Verify & Continue"
+              loadingLabel="Verifying..."
+              isLoading={flow.isLoading}
+              disabled={flow.otp.length !== 6}
+              onPress={flow.verifyCode}
+            />
+          </View>
+        </AuthStep>
+      )}
 
-          <AuthInputCapsule
-            icon={<Key size={16} color="#9CA3AF" strokeWidth={3.0} />}
-            value={confirmPassword}
-            onChangeText={(text) => {
-              setConfirmPassword(text);
-              if (confirmError) setConfirmError(null);
-            }}
-            placeholder="Confirm New Password"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            error={confirmError}
-          />
+      {flow.step === "details" && (
+        <AuthStep key="details">
+          <StepHeading title="New Security" subtitle="Set a strong password for your account." />
+          <View className="pb-4 gap-8">
+            <View className="gap-3">
+              <AuthField
+                icon={KEY_ICON}
+                placeholder="new password"
+                secureTextEntry
+                autoComplete="new-password"
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => confirmRef.current?.focus()}
+                {...form.field("password")}
+              />
+              <AuthField
+                inputRef={confirmRef}
+                icon={KEY_ICON}
+                placeholder="confirm new password"
+                secureTextEntry
+                autoComplete="new-password"
+                returnKeyType="done"
+                onSubmitEditing={submitPassword}
+                {...form.field("confirmPassword")}
+              />
+            </View>
+            <AuthButton
+              label="Update Password"
+              loadingLabel="Updating Password..."
+              isLoading={flow.isLoading}
+              disabled={!form.isValid}
+              onPress={submitPassword}
+            />
+          </View>
+        </AuthStep>
+      )}
 
-          <Pressable
-            onPress={handleUpdatePassword}
-            disabled={isLoading}
-            style={({ pressed }) => [
-              {
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              },
-            ]}
-            className="w-full h-[60px] rounded-full bg-black items-center justify-center mt-4"
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text className="text-white text-[17px] font-black tracking-tight">
-                Update Password
-              </Text>
-            )}
-          </Pressable>
-        </Animated.View>
+      {flow.step === "success" && (
+        <AuthSuccess
+          title="Secure!"
+          subtitle="Your password has been successfully updated."
+          buttonLabel="Sign In Now"
+          onPress={flow.backToLogin}
+        />
       )}
     </View>
   );
-};
-
-export default MobileForgotPasswordDrawer;
+}

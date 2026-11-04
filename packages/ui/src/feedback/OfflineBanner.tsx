@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -38,6 +38,23 @@ export interface OfflineBannerProps {
   className?: string;
 }
 
+/** NetInfo reports "offline" for a moment while the app starts or the phone changes network. */
+const OFFLINE_DELAY_MS = 1500;
+
+function useOfflineFor(delay: number): boolean {
+  const isOnline = useIsOnline();
+  const [isOffline, setIsOffline] = useState(false);
+  useEffect(() => {
+    if (isOnline) {
+      setIsOffline(false);
+      return;
+    }
+    const timer = setTimeout(() => setIsOffline(true), delay);
+    return () => clearTimeout(timer);
+  }, [isOnline, delay]);
+  return isOffline;
+}
+
 /**
  * OfflineBanner component for Eatzy Mobile.
  *
@@ -55,8 +72,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   position = "top",
   className,
 }) => {
-  const isOnlineHook = useIsOnline();
-  const isOnline = isOnlineOverride !== undefined ? isOnlineOverride : isOnlineHook;
+  const hasBeenOffline = useOfflineFor(OFFLINE_DELAY_MS);
+  const isOnline = isOnlineOverride !== undefined ? isOnlineOverride : !hasBeenOffline;
   const insets = useSafeAreaInsets();
 
   // If online, do not render (Reanimated layout animation smoothly handles exit)

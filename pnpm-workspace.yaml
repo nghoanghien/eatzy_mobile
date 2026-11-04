@@ -4,3 +4,4 @@ packages:
 
 patchedDependencies:
   react-native-css-interop@0.2.7: patches/react-native-css-interop@0.2.7.patch
+  react-native-reanimated@3.16.7: patches/react-native-reanimated@3.16.7.patch

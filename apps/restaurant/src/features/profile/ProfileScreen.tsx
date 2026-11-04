@@ -134,7 +134,7 @@ export function ProfileScreen() {
                 variant={sound.soundVolume === volume ? "primary" : "secondary"}
                 onPress={() => sound.setSoundVolume(volume)}
               >
-                {Math.round(volume * 100)}%
+                {`${Math.round(volume * 100)}%`}
               </Button>
             ))}
           </View>

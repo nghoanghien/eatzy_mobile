@@ -1,14 +1,25 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { AndroidSoftInputModes, KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 import { usePathname } from "expo-router";
-import { ImageWithFallback, isExpoGo } from "@repo/ui";
+import { ImageWithFallback, isExpoGo, useLoading } from "@repo/ui";
 import { black, Scrim } from "@/components/ui/Scrim";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;
+/** Older versions report no keyboard at all in this mode */
+const CAN_STOP_PANNING = Platform.OS === "android" && Number(Platform.Version) >= 30 && !isExpoGo;
 /** Same spring as the web sheets */
 const SHEET_SPRING = { damping: 30, stiffness: 150, mass: 1 } as const;
 /** The sheet is off the screen by then, although the spring is still settling */
@@ -24,6 +35,13 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const pathname = usePathname();
+
+  // Logging out leaves the loading screen on until this page is ready
+  const { hide: hideLoading } = useLoading();
+  useEffect(() => {
+    const timer = setTimeout(hideLoading, 500);
+    return () => clearTimeout(timer);
+  }, [hideLoading]);
 
   const [isExiting, setIsExiting] = useState(false);
   const isExitingRef = useRef(false);
@@ -69,6 +87,13 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
   );
 
   const contextValue = useMemo(() => ({ animateExit, isExiting }), [animateExit, isExiting]);
+
+  // Android ignores that the sheet already moved up, and would push the whole window up as well
+  useEffect(() => {
+    if (!CAN_STOP_PANNING) return;
+    KeyboardController.setInputMode(AndroidSoftInputModes.SOFT_INPUT_ADJUST_NOTHING);
+    return () => KeyboardController.setDefaultMode();
+  }, []);
 
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   useEffect(() => {

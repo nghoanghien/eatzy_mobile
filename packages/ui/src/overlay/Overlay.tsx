@@ -1,4 +1,4 @@
-import React, { createContext, memo, useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import React, { createContext, memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Modal, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
@@ -22,6 +22,11 @@ const OverlayClosingContext = createContext(false);
 
 /** `true` khi lớp phủ chứa component này đang chạy animation đóng. */
 export const useOverlayClosing = () => useContext(OverlayClosingContext);
+
+const OverlayMovingContext = createContext(false);
+
+/** `true` khi lớp phủ kín màn hình đang trượt: mọi thứ bên trong nên đứng yên để không phải vẽ lại từng khung hình. */
+export const useOverlayMoving = () => useContext(OverlayMovingContext);
 
 interface OverlayProps {
   visible: boolean;
@@ -109,6 +114,8 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   const { height } = useWindowDimensions();
   const progress = useSharedValue(animation === "none" && visible ? 1 : 0);
   const wasOpened = useRef(false);
+  const [settledVisible, setSettledVisible] = useState(false);
+  const isMoving = opaque === true && animation !== "none" && visible !== settledVisible;
 
   const onRequestClose = useRef(entry.onRequestClose);
   onRequestClose.current = entry.onRequestClose;
@@ -119,7 +126,9 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
       if (animation === "none") progress.value = 1;
       else {
         progress.value = withTiming(1, ENTER, (finished) => {
-          if (finished && opaque) runOnJS(overlayStore.setCovered)(id, true);
+          if (!finished || !opaque) return;
+          runOnJS(overlayStore.setCovered)(id, true);
+          runOnJS(setSettledVisible)(true);
         });
       }
       return;
@@ -133,7 +142,9 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
       return;
     }
     progress.value = withTiming(0, EXIT, (finished) => {
-      if (finished) runOnJS(overlayStore.remove)(id);
+      if (!finished) return;
+      runOnJS(overlayStore.remove)(id);
+      runOnJS(setSettledVisible)(false);
     });
   }, [visible, animation, opaque, id, progress]);
   useEffect(() => () => overlayStore.setCovered(id, false), [id]);
@@ -155,8 +166,15 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   );
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents={visible ? "auto" : "none"}>
-      <OverlayClosingContext.Provider value={!visible}>{children}</OverlayClosingContext.Provider>
+    <Animated.View
+      style={[StyleSheet.absoluteFill, style]}
+      pointerEvents={visible ? "auto" : "none"}
+      // Bóng đổ rất tốn GPU: vẽ một lần thành ảnh rồi chỉ di chuyển ảnh đó
+      renderToHardwareTextureAndroid={isMoving}
+    >
+      <OverlayClosingContext.Provider value={!visible}>
+        <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+      </OverlayClosingContext.Provider>
     </Animated.View>
   );
 });

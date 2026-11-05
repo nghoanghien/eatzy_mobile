@@ -1,8 +1,5 @@
-import React, { useCallback } from "react";
-import {
-  Text,
-  View,
-} from "react-native";
+import React, { useCallback, useMemo, useRef } from "react";
+import { Text, View } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
@@ -56,6 +53,8 @@ export default function MagazineFeed({
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
   const scrollY = useSharedValue(0);
+  const frame = useRef<View>(null);
+  const revealContext = useMemo(() => ({ scrollY, frame }), [scrollY]);
   const lastY = useSharedValue(0);
   const isBarVisible = useSharedValue(true);
 
@@ -64,7 +63,7 @@ export default function MagazineFeed({
       setHeaderVisible(visible);
       setBottomNavVisible(visible);
     },
-    [setHeaderVisible, setBottomNavVisible]
+    [setHeaderVisible, setBottomNavVisible],
   );
 
   const handleScroll = useAnimatedScrollHandler({
@@ -85,48 +84,50 @@ export default function MagazineFeed({
   });
 
   return (
-    <RevealScrollContext.Provider value={scrollY}>
-    <Animated.FlatList
-      data={isLoading ? [] : results}
-      keyExtractor={(item) => String(item.restaurant.id)}
-      renderItem={({ item }) => <MagazineItem item={item} />}
-      onScroll={handleScroll}
-      scrollEventThrottle={16}
-      onEndReachedThreshold={0.6}
-      onEndReached={() => {
-        if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
-      }}
-      refreshControl={
-        onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isLoading} {...refreshTexts} /> : undefined
-      }
-      contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
-      showsVerticalScrollIndicator={false}
-      ListHeaderComponent={<View>{header}</View>}
-      ListEmptyComponent={
-        isLoading ? (
-          <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 300 }}>
-            <MagazineShimmer />
-            <MagazineShimmer />
-          </MotiView>
-        ) : (
-          <View className="py-2">{empty}</View>
-        )
-      }
-      ListFooterComponent={
-        isLoadingMore ? (
-          <Reveal y={10} duration={300} className="py-4">
-            <MagazineShimmer />
-          </Reveal>
-        ) : !hasMore && results.length > 0 ? (
-          <View className="items-center py-12">
-            <View className="px-6 py-3 bg-gray-100 rounded-full">
-              <Text className="text-sm text-gray-500">{endMessage}</Text>
-            </View>
-          </View>
-        ) : null
-      }
-      style={{ backgroundColor: "#F7F7F7" }}
-    />
+    <RevealScrollContext.Provider value={revealContext}>
+      <View ref={frame} collapsable={false} className="flex-1">
+        <Animated.FlatList
+          data={isLoading ? [] : results}
+          keyExtractor={(item) => String(item.restaurant.id)}
+          renderItem={({ item }) => <MagazineItem item={item} />}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          onEndReachedThreshold={0.6}
+          onEndReached={() => {
+            if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
+          }}
+          refreshControl={
+            onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isLoading} {...refreshTexts} /> : undefined
+          }
+          contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={<View>{header}</View>}
+          ListEmptyComponent={
+            isLoading ? (
+              <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 300 }}>
+                <MagazineShimmer />
+                <MagazineShimmer />
+              </MotiView>
+            ) : (
+              <View className="py-2">{empty}</View>
+            )
+          }
+          ListFooterComponent={
+            isLoadingMore ? (
+              <Reveal y={10} duration={300} className="py-4">
+                <MagazineShimmer />
+              </Reveal>
+            ) : !hasMore && results.length > 0 ? (
+              <View className="items-center py-12">
+                <View className="px-6 py-3 bg-gray-100 rounded-full">
+                  <Text className="text-sm text-gray-500">{endMessage}</Text>
+                </View>
+              </View>
+            ) : null
+          }
+          style={{ backgroundColor: "#F7F7F7" }}
+        />
+      </View>
     </RevealScrollContext.Provider>
   );
 }

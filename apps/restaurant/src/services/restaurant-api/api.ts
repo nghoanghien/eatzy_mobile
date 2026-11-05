@@ -6,10 +6,25 @@ import {
   positiveId,
 } from "./decoders";
 import { RestaurantApiError } from "./errors";
+import { invalidResponse } from "./errors";
 import { RestaurantSession } from "./session";
 import { decodeInboxPage } from "./notifications";
 import { decodeVoid } from "./decoders";
 import { validateStorePatch, type StorePatch } from "./store";
+import {
+  decodeFullReport,
+  decodeRevenueReport,
+  decodeOrderReport,
+  decodeMenuReport,
+  validateReportPeriod,
+  type ReportPeriod,
+} from "./reports";
+import {
+  decodeWallet,
+  decodeLedger,
+  ledgerParams,
+  type LedgerParams,
+} from "./wallet";
 import {
   decodeOwnerReviews,
   decodeReview,
@@ -35,6 +50,65 @@ export function createRestaurantApi(session: RestaurantSession) {
   };
   return {
     auth: session,
+    reports: {
+      full: (period: ReportPeriod, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/reports/full",
+          query: validateReportPeriod(period),
+          signal,
+          decode: decodeFullReport,
+        }),
+      revenue: (period: ReportPeriod, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/reports/revenue",
+          query: validateReportPeriod(period),
+          signal,
+          decode: decodeRevenueReport,
+        }),
+      orders: (period: ReportPeriod, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/reports/orders",
+          query: validateReportPeriod(period),
+          signal,
+          decode: decodeOrderReport,
+        }),
+      menu: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/reports/menu",
+          signal,
+          decode: decodeMenuReport,
+        }),
+    },
+    wallet: {
+      mine: async (signal?: AbortSignal) => {
+        const userId = session.getSnapshot().user?.id;
+        const wallet = await session.request({
+          method: "GET",
+          path: "/api/v1/wallets/my-wallet",
+          signal,
+          decode: decodeWallet,
+        });
+        if (wallet.userId !== userId) invalidResponse();
+        return wallet;
+      },
+      transactions: async (params: LedgerParams = {}, signal?: AbortSignal) => {
+        const userId = session.getSnapshot().user?.id;
+        const page = await session.request({
+          method: "GET",
+          path: "/api/v1/wallet-transactions/my-transactions",
+          query: { ...ledgerParams(params) },
+          signal,
+          decode: decodeLedger,
+        });
+        if (page.result.some((entry) => entry.wallet.user.id !== userId))
+          invalidResponse();
+        return page;
+      },
+    },
     reviews: {
       mine: (signal?: AbortSignal) =>
         session.request({

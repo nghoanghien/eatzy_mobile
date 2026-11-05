@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 import { View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -80,11 +80,13 @@ export default function NormalLayout() {
     if (isSearchMode) setSearchOpen(false);
   }, [isSearchMode, setSearchOpen]);
 
+  const openOrders = useCallback(() => setOrdersDrawerOpen(true), [setOrdersDrawerOpen]);
+
   const handleLogoPress = () => {
     if (isHome && !isSearchMode && !isRecommendedMode) return;
     clearSearch();
     setRecommendedMode(false);
-    if (!isHome) router.replace("/home");
+    if (!isHome) router.dismissTo("/home");
   };
 
   return (
@@ -105,9 +107,12 @@ export default function NormalLayout() {
         />
       )}
 
-      {!isRestaurantDetail && !effectiveSearchMode && !isReviewPage && !isMessages && (
-        <BottomNav onCurrentOrdersPress={() => setOrdersDrawerOpen(true)} isOrdersOpen={ordersOpen} />
-      )}
+      {/* Always mounted: building it again slowed down every way back to a tab */}
+      <BottomNav
+        onCurrentOrdersPress={openOrders}
+        isOrdersOpen={ordersOpen}
+        hidden={isRestaurantDetail || effectiveSearchMode || isReviewPage || isMessages}
+      />
 
       <CartOverlay open={cartOpen} onClose={() => setCartOpen(false)} />
       <CurrentOrdersDrawer open={ordersOpen} onClose={() => setOrdersDrawerOpen(false)} />

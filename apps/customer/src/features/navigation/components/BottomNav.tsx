@@ -10,6 +10,8 @@ import { useUIStore } from "@/store/uiStore";
 interface BottomNavProps {
   onCurrentOrdersPress: () => void;
   isOrdersOpen?: boolean;
+  /** The page has no bottom bar. */
+  hidden?: boolean;
 }
 
 interface Tab {
@@ -22,14 +24,22 @@ interface Tab {
 }
 
 /** Floating glass pill navigation (port of the web `BottomNav` mobile bar). */
-export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: BottomNavProps) {
+function BottomNav({ onCurrentOrdersPress, isOrdersOpen, hidden = false }: BottomNavProps) {
   const pathname = useCurrentPathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activeOrdersCount } = useCurrentOrders();
-  const isVisible = useUIStore((s) => s.isBottomNavVisible);
+  const isShown = useUIStore((s) => s.isBottomNavVisible);
+  const isVisible = isShown && !hidden;
   // The web bar has no fill of its own, only the blurred page behind it. Android gets the colour that blur gives.
   const isOverPhoto = pathname === "/home" || pathname === "/";
+
+  // Home stays underneath the other tabs, which replace each other: building it again takes over a second
+  const openTab = (path: string) => {
+    if (path === "/home") router.dismissTo("/home");
+    else if (isOverPhoto) router.push(path as never);
+    else if (path !== pathname) router.replace(path as never);
+  };
 
   const tabs: Tab[] = [
     { id: "orders", name: "Orders", icon: Truck, action: onCurrentOrdersPress, isActiveOverride: isOrdersOpen },
@@ -43,7 +53,7 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
     <View
       className="absolute left-2 right-2 z-40"
       style={{ bottom: Math.max(insets.bottom, 8) }}
-      pointerEvents="box-none"
+      pointerEvents={isVisible ? "box-none" : "none"}
     >
       <MotiView
         from={{ translateY: 100, opacity: 0 }}
@@ -66,7 +76,7 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
             return (
               <Pressable
                 key={tab.id}
-                onPress={() => (tab.path ? router.replace(tab.path as never) : tab.action?.())}
+                onPress={() => (tab.path ? openTab(tab.path) : tab.action?.())}
                 className="flex-1 h-[60px] items-center justify-center active:scale-[0.94]"
               >
                 <MotiView
@@ -79,11 +89,7 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
                   }`}
                 >
                   <View>
-                    <tab.icon
-                      size={isHome ? 28 : 24}
-                      strokeWidth={2.5}
-                      color={isActive ? "#FFFFFF" : "#9CA3AF"}
-                    />
+                    <tab.icon size={isHome ? 28 : 24} strokeWidth={2.5} color={isActive ? "#FFFFFF" : "#9CA3AF"} />
                     {tab.id === "orders" && activeOrdersCount > 0 && (
                       <MotiView
                         key={`orders-badge-${activeOrdersCount}`}
@@ -97,10 +103,7 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
                   </View>
                 </MotiView>
                 {!isHome && (
-                  <Text
-                    className="text-[10px] font-bold text-gray-400"
-                    style={{ marginTop: isActive ? 4 : -5 }}
-                  >
+                  <Text className="text-[10px] font-bold text-gray-400" style={{ marginTop: isActive ? 4 : -5 }}>
                     {tab.name}
                   </Text>
                 )}
@@ -112,3 +115,5 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
     </View>
   );
 }
+
+export default React.memo(BottomNav);

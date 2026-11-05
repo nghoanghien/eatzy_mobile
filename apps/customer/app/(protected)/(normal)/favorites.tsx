@@ -19,12 +19,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import FavoriteRestaurantCard from "@/features/favorites/components/FavoriteRestaurantCard";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useUIStore } from "@/store/uiStore";
+import { useGoBack } from "@/hooks/useGoBack";
 
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
 
 export default function FavoritesPage() {
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { hide, show } = useLoading();
@@ -87,7 +89,7 @@ export default function FavoritesPage() {
   const title = (
     <View className="flex-row items-center gap-4 pt-3 px-3">
       <Pressable
-        onPress={() => router.back()}
+        onPress={goBack}
         className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
       >
         <ArrowLeft size={20} color="#374151" />

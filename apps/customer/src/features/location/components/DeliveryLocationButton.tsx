@@ -19,7 +19,7 @@ interface DeliveryLocationButtonProps {
 /** Manual selections expire after 1.5 hours and fall back to GPS (same rule as web). */
 const MANUAL_SELECTION_TTL_MS = 1.5 * 60 * 60 * 1000;
 
-export default function DeliveryLocationButton({ variant = "compact", className = "" }: DeliveryLocationButtonProps) {
+function DeliveryLocationButton({ variant = "compact", className = "" }: DeliveryLocationButtonProps) {
   const isModalOpen = useUIStore((s) => s.isLocationPickerOpen);
   const setIsModalOpen = useUIStore((s) => s.setLocationPickerOpen);
   const isSavedOpen = useUIStore((s) => s.isSavedAddressesOpen);
@@ -127,3 +127,5 @@ export default function DeliveryLocationButton({ variant = "compact", className 
     </>
   );
 }
+
+export default React.memo(DeliveryLocationButton);

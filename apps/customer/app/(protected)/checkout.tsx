@@ -35,6 +35,7 @@ import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliv
 import LocationPickerModal from "@/features/location/components/LocationPickerModal";
 import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
+import { useGoBack } from "@/hooks/useGoBack";
 
 type SectionId = "address" | "notes" | "summary" | "method" | "promo" | "payment";
 
@@ -52,6 +53,7 @@ const TABS: { id: SectionId; name: string }[] = [
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { hide } = useLoading();
   const { confirm } = useSwipeConfirmation();
@@ -236,7 +238,7 @@ export default function CheckoutPage() {
         {/* 0: header */}
         <View className="px-3 pt-4 pb-10">
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             className="absolute right-2 w-11 h-11 rounded-full bg-white/80 items-center justify-center border border-white/50 z-50 active:scale-90"
             style={{ top: 12, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >

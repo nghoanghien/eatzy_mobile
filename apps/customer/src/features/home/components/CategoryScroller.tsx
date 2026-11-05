@@ -134,7 +134,7 @@ const Ruler = React.memo(function Ruler({ scrollX, width }: { scrollX: SharedVal
   );
 });
 
-export default function CategoryScroller({ categories, activeIndex, onCategoryChange }: CategoryScrollerProps) {
+function CategoryScroller({ categories, activeIndex, onCategoryChange }: CategoryScrollerProps) {
   const { width: screenWidth } = useWindowDimensions();
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollX = useSharedValue(0);
@@ -281,3 +281,5 @@ export default function CategoryScroller({ categories, activeIndex, onCategoryCh
     </View>
   );
 }
+
+export default React.memo(CategoryScroller);

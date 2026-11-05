@@ -21,6 +21,7 @@ test("store partial updates reject owner/status/counters and preserve explicit z
     { latitude: 0 },
     { latitude: null, longitude: null },
     { schedule: "broken" },
+    { contactPhone: "------" },
   ])
     assert.throws(() => validateStorePatch(patch));
   assert.doesNotThrow(() => validateStorePatch({ schedule: "[]" }));

@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { restaurantApi } from "../../../services/restaurant-api";
+import {
+  restaurantApi,
+  restaurantSession,
+} from "../../../services/restaurant-api";
+import { cancelled } from "../../../services/restaurant-api/errors";
 import { useRestaurantSession } from "./useRestaurantSession";
 
 export function useRestaurantIdentity() {
@@ -11,7 +15,15 @@ export function useRestaurantIdentity() {
       session.user?.id,
       "my-restaurant",
     ],
-    queryFn: ({ signal }) => restaurantApi.restaurant.getMine(signal),
+    meta: { persist: false, skipGlobalError: true },
+    queryFn: async ({ signal }) => {
+      if (restaurantSession.getSnapshot().epoch !== session.epoch)
+        throw cancelled();
+      const data = await restaurantApi.restaurant.getMine(signal);
+      if (restaurantSession.getSnapshot().epoch !== session.epoch)
+        throw cancelled();
+      return data;
+    },
     enabled: session.status === "authenticated",
     retry: false,
   });

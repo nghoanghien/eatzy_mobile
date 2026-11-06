@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X, Overlay } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
@@ -51,7 +50,6 @@ export default function SearchOverlay({
   const insets = useSafeAreaInsets();
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { totalItems } = useCart();
-  const router = useRouter();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
 
   const [query, setQuery] = useState(searchQuery);
@@ -83,10 +81,10 @@ export default function SearchOverlay({
     onSearch?.(query.trim(), next);
   };
 
+  // The results are shown on Home itself: going to "/home" would only build the whole page again
   const handleReturnHome = () => {
     onClose();
     onReturnHome?.();
-    router.replace("/home");
   };
 
   return (

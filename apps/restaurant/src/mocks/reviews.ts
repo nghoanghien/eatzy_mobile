@@ -12,6 +12,7 @@ import type { ParsedQuery } from "query-string";
 type StoredReview = { owner: number; dto: ReviewDto; repliedAt?: number };
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export class MockReviews {
+  snapshot(owner: number): ReviewDto[] { return clone(this.rows.filter(row => row.owner === owner).map(row => row.dto)); }
   private rows: StoredReview[];
   constructor(
     private readonly now: () => number,

@@ -16,6 +16,8 @@ import { MockInbox } from "./inbox";
 import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
 import { validateStorePatch } from "../services/restaurant-api/store";
+import { reportFull, reportMenu, reportOrders, reportRevenue, scopedReportOrders } from "./reports";
+import { walletSeed, pageLedger } from "./wallet";
 import type { InboxItem } from "../services/restaurant-api/notifications";
 import type {
   ConnectEvents,
@@ -429,6 +431,28 @@ export class RestaurantMockServer {
           "Không có quyền truy cập dữ liệu nhà hàng.",
           403,
         );
+
+      if (request.method === "GET" && ["/api/v1/wallets/my-wallet", "/api/v1/wallet-transactions/my-transactions"].includes(url.pathname)) {
+        const finance = walletSeed(account.user.id, account.restaurantId, this.db.orders);
+        if (url.pathname === "/api/v1/wallets/my-wallet") {
+          if (Object.keys(parsed.query).length) throw new RestaurantApiError("My-wallet không nhận query.", 400);
+          return this.reply(200, finance.wallet);
+        }
+        return this.reply(200, pageLedger(finance.entries, parsed.query));
+      }
+      const reportPath = /^\/api\/v1\/restaurants\/reports\/(full|revenue|orders|menu)$/.exec(url.pathname);
+      if (reportPath && request.method === "GET") {
+        const orders = this.db.orders.filter(order => order.restaurant.id === account.restaurantId);
+        if (reportPath[1] === "menu") {
+          if (Object.keys(parsed.query).length) throw new RestaurantApiError("Menu report không nhận ngày.", 400);
+          return this.reply(200, reportMenu(orders, this.menu.snapshot(account.restaurantId)));
+        }
+        const scoped = scopedReportOrders(orders, parsed.query);
+        if (reportPath[1] === "orders") return this.reply(200, reportOrders(scoped));
+        if (reportPath[1] === "revenue") return this.reply(200, reportRevenue(scoped));
+        const scopedIds = new Set(scoped.map(order => order.id));
+        return this.reply(200, reportFull(scoped, this.reviews.snapshot(account.restaurantId).filter(review => scopedIds.has(review.order.id))));
+      }
 
       const reviewResponse = this.reviews.handle(
         request,

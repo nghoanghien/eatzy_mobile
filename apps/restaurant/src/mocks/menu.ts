@@ -16,6 +16,7 @@ import {
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export class MockMenu {
+  snapshot(owner: number): DishDto[] { return clone(this.dishes.filter(dish => dish.restaurant?.id === owner)); }
   private categories: CategoryDto[] = [1, 2].flatMap((id) => [
     { id: id * 10 + 1, name: "Món chính", restaurant: { id }, displayOrder: 0 },
     { id: id * 10 + 2, name: "Đồ uống", restaurant: { id }, displayOrder: 1 },

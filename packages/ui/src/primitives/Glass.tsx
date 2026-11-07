@@ -6,7 +6,7 @@ import React, {
   type RefObject,
   type ComponentRef,
 } from "react";
-import { View, type ViewProps } from "react-native";
+import { Platform, View, type ViewProps } from "react-native";
 import { BlurView, type BlurTint, type ExperimentalBlurMethod } from "expo-blur";
 import { cssInterop, useColorScheme } from "nativewind";
 
@@ -75,6 +75,8 @@ export type GlassProps = ViewProps & {
   tint?: BlurTint;
   intensity?: number;
   blurMethod?: ExperimentalBlurMethod;
+  /** Class bổ sung khi Android không blur (thường là nền đục hơn để bù phần blur). */
+  androidClassName?: string;
   blurReductionFactor?: number;
   blurTarget?: GlassTargetRef;
   children?: ReactNode;
@@ -85,12 +87,18 @@ export type GlassProps = ViewProps & {
  *
  * Tự động đọc class Tailwind `backdrop-blur-*` để quy đổi ra độ mờ (intensity),
  * và tự động đổi tint theo theme (dark/light).
+ *
+ * Android: mặc định KHÔNG blur thật. `dimezisBlurView` chụp lại cả màn hình ở mỗi frame,
+ * làm kẹt chuyển cảnh "fade" (màn hình trắng) và tụt FPS trên máy tầm trung. Thay vào đó chỉ vẽ
+ * lớp nền trong suốt của class (`bg-white/10`...); chỗ nào cần đục hơn thì truyền `androidClassName`.
+ * Muốn blur thật trên Android thì truyền `blurMethod="dimezisBlurView"`.
  */
 export function Glass({
   className = "",
   tint,
   intensity: explicitIntensity,
-  blurMethod = "dimezisBlurView",
+  blurMethod = "none",
+  androidClassName = "",
   blurReductionFactor,
   blurTarget: _explicitTarget,
   children,
@@ -106,6 +114,14 @@ export function Glass({
   const combinedClass = rest.includes("overflow-hidden")
     ? rest
     : `overflow-hidden ${rest}`.trim();
+
+  if (Platform.OS === "android" && blurMethod === "none") {
+    return (
+      <View className={`${combinedClass} ${androidClassName}`.trim()} {...props}>
+        {children}
+      </View>
+    );
+  }
 
   return (
     <BlurView

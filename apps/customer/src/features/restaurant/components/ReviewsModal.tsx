@@ -1,0 +1,376 @@
+import React, { useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Restaurant, ReviewDisplayItem } from "@repo/types";
+import {
+  AlertCircle,
+  AnimatePresence,
+  ArrowLeft,
+  CheckCircle2,
+  ChefHat,
+  ChevronDown,
+  ImageWithFallback,
+  MessageSquare,
+  MotiView,
+  Overlay,
+  OverlayPanel,
+  Search,
+  Star,
+} from "@repo/ui";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { LoopView } from "@/components/ui/LoopView";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { SearchField } from "@/components/ui/SearchField";
+import { StickyBar } from "@/components/ui/StickyBar";
+import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
+
+interface ReviewsModalProps {
+  restaurant: Restaurant;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const SORT_OPTIONS = [
+  { value: "relevant", label: "Most Relevant" },
+  { value: "recent", label: "Most Recent" },
+  { value: "highest", label: "Highest Rated" },
+  { value: "lowest", label: "Lowest Rated" },
+];
+
+const RATINGS = [null, 5, 4, 3, 2, 1] as const;
+const STICKY_TITLE = [0];
+const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.15)" } as const;
+
+function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
+  return (
+    <MotiView
+      from={{ opacity: 0, translateY: 10 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: "timing", duration: 300 }}
+      className={`mx-6 mb-6 pb-4 gap-2 ${isLast ? "" : "border-b border-gray-200/90"}`}
+    >
+      <View className="flex-row items-start gap-3">
+        <View className="w-10 h-10 rounded-full overflow-hidden bg-gray-100">
+          <ImageWithFallback
+            src={review.authorAvatar}
+            placeholderMode="avatar"
+            containerClassName="w-full h-full"
+            className="w-full h-full"
+            contentFit="cover"
+          />
+        </View>
+        <View className="flex-1 min-w-0">
+          <Text className="font-bold text-gray-900 text-sm">{review.authorName}</Text>
+          <Text className="text-xs text-gray-500 font-medium">Eatzy Customer</Text>
+        </View>
+      </View>
+
+      <View className="flex-row items-center gap-2">
+        <View className="flex-row gap-0.5">
+          {[0, 1, 2, 3, 4].map((i) => {
+            const isOn = i < review.rating;
+            return (
+              <Star key={i} size={12} color={isOn ? "#FACC15" : "#E5E7EB"} fill={isOn ? "#FACC15" : "transparent"} />
+            );
+          })}
+        </View>
+        <Text className="text-xs text-gray-300">·</Text>
+        <Text className="text-xs text-gray-500 font-medium">{review.date}</Text>
+      </View>
+
+      <Text className="text-gray-700 text-[15px] leading-[24px] font-medium">{review.content}</Text>
+
+      {review.reply ? (
+        <View className="mt-2 p-4 bg-gray-50 rounded-2xl border-l-4 border-primary">
+          <View className="flex-row items-center gap-2">
+            <View className="w-5 h-5 rounded-full bg-primary items-center justify-center">
+              <ChefHat size={12} color="#fff" />
+            </View>
+            <Text className="text-xs font-bold text-gray-900">Response from host</Text>
+          </View>
+          <Text className="text-gray-600 text-sm leading-[23px] italic">&quot;{review.reply}&quot;</Text>
+        </View>
+      ) : null}
+    </MotiView>
+  );
+}
+
+function ReviewShimmer() {
+  return (
+    <LoopView
+      from={{ opacity: 1 }}
+      to={{ opacity: 0.5 }}
+      duration={900}
+      reverse
+      style={{ paddingHorizontal: 24, gap: 16 }}
+    >
+      {[0, 1, 2].map((i) => (
+        <View key={i} className={`gap-3 pb-6 ${i < 2 ? "border-b border-gray-100" : ""}`}>
+          <View className="flex-row items-start gap-3">
+            <View className="w-10 h-10 rounded-full bg-gray-200" />
+            <View className="flex-1 gap-1">
+              <View className="h-4 w-32 rounded bg-gray-200" />
+              <View className="h-3 w-40 rounded bg-gray-200/70" />
+            </View>
+          </View>
+          <View className="h-3 w-24 rounded bg-gray-200/70" />
+          <View className="gap-2">
+            <View className="h-3.5 w-full rounded bg-gray-200/70" />
+            <View className="h-3.5 w-5/6 rounded bg-gray-200/70" />
+            <View className="h-3.5 w-3/4 rounded bg-gray-200/70" />
+          </View>
+        </View>
+      ))}
+    </LoopView>
+  );
+}
+
+/** Full-screen reviews browser: star filter, sort menu, text search and the list. */
+export const ReviewsModal = (props: ReviewsModalProps) => (
+  <Overlay visible={props.isOpen} onRequestClose={props.onClose}>
+    <ReviewsSheet {...props} />
+  </Overlay>
+);
+
+function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
+  const insets = useSafeAreaInsets();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
+  const [sortBy, setSortBy] = useState("relevant");
+  const [selectedRating, setSelectedRating] = useState<number | null>(null);
+  const sortButton = useRef<View>(null);
+  /** Where the sort menu opens, `null` while it is closed. */
+  const [sortMenuTop, setSortMenuTop] = useState<number | null>(null);
+  const isSortOpen = sortMenuTop !== null;
+
+  // The menu is drawn over the list, so it has to be told where its button is
+  const openSort = () => {
+    sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 12));
+  };
+
+  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(
+    restaurant.name || null,
+    { search: activeSearch, rating: selectedRating, sort: sortBy },
+    { enabled: isOpen },
+  );
+
+  const rating = Number(restaurant.averageRating || restaurant.rating || 0);
+  const counts = useMemo<Record<number, number>>(
+    () => ({
+      5: restaurant.fiveStarCount || 0,
+      4: restaurant.fourStarCount || 0,
+      3: restaurant.threeStarCount || 0,
+      2: restaurant.twoStarCount || 0,
+      1: restaurant.oneStarCount || 0,
+    }),
+    [restaurant],
+  );
+  const total = restaurant.reviewCount ?? Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+  const title = (
+    <StickyBar className="flex-row items-center justify-between px-3 py-3 mb-2" style={{ paddingTop: insets.top + 12 }}>
+      <View className="flex-1 min-w-0 flex-row items-center gap-4 pl-1">
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Back"
+          className="w-10 h-10 rounded-full bg-white items-center justify-center border border-gray-100 active:scale-95"
+          style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+        >
+          <ArrowLeft size={20} color="#374151" />
+        </Pressable>
+        <View className="flex-1 min-w-0">
+          <Text className="text-[28px] leading-[35px] font-anton font-bold uppercase tracking-tight text-[#1A1A1A]">
+            Reviews
+          </Text>
+          <Text numberOfLines={1} className="text-[10px] leading-[15px] font-medium text-gray-500 mt-0.5">
+            {restaurant.name}
+          </Text>
+        </View>
+      </View>
+      <View
+        className="flex-row items-center gap-2 px-3.5 h-9 ml-3 bg-primary rounded-full"
+        style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+      >
+        <Text className="text-base font-anton font-bold text-[#1A1A1A]">{rating.toFixed(1).replace(".", ",")}</Text>
+        <Star size={16} color="#1A1A1A" fill="#1A1A1A" />
+      </View>
+    </StickyBar>
+  );
+
+  const filters = (
+    <View className="px-4 gap-4 pb-6">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        className="-mx-4 flex-grow-0"
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}
+      >
+        {RATINGS.map((stars) => {
+          const isActive = selectedRating === stars;
+          return (
+            <Pressable
+              key={String(stars)}
+              onPress={() => setSelectedRating(isActive ? null : stars)}
+              className={`items-center justify-center px-4 py-2.5 rounded-2xl border-2 ${
+                isActive ? "bg-primary border-primary" : "bg-white border-gray-100"
+              }`}
+              style={isActive ? { boxShadow: "0 4px 6px -1px rgba(120,200,65,0.1)" } : undefined}
+            >
+              <View className="flex-row items-center gap-1">
+                <Text
+                  className={`text-[10px] leading-[15px] font-anton tracking-wider uppercase ${stars ? "" : "font-semibold"} ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                >
+                  {stars ?? "All"}
+                </Text>
+                {stars ? (
+                  <Star
+                    size={10}
+                    color={isActive ? "#1A1A1A" : "#9CA3AF"}
+                    fill={isActive ? "#1A1A1A" : "transparent"}
+                  />
+                ) : null}
+              </View>
+              <Text
+                className={`text-[9px] leading-[11px] font-anton tracking-wider mt-0.5 opacity-40 ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
+              >
+                {stars ? counts[stars] : total} Reviews
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View className="flex-row items-center justify-between pl-2">
+        <Text className="text-sm font-bold text-gray-900">{reviews.length} reviews</Text>
+        <Pressable
+          ref={sortButton}
+          collapsable={false}
+          onPress={openSort}
+          className="min-w-[140px] flex-row items-center gap-2 px-4 py-2.5 bg-slate-50 border-2 border-white rounded-[20px]"
+          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
+        >
+          <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
+            <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
+          </MotiView>
+          <View className="w-px h-3 bg-gray-200" />
+          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">
+            {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
+          </Text>
+        </Pressable>
+      </View>
+
+      <SearchField
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        onSubmit={() => setActiveSearch(searchQuery)}
+        onClear={() => {
+          setSearchQuery("");
+          setActiveSearch("");
+        }}
+        placeholder="Search reviews by content..."
+        inset={0.05}
+      />
+    </View>
+  );
+
+  const empty = isFetching ? (
+    <ReviewShimmer />
+  ) : isError ? (
+    <EmptyState
+      icon={AlertCircle}
+      title="An error occurred"
+      description={error?.message || "Could not load reviews from server."}
+      className="py-12"
+    />
+  ) : (
+    <EmptyState
+      icon={activeSearch ? Search : MessageSquare}
+      title={activeSearch ? "No results found" : "No reviews yet"}
+      description={
+        activeSearch
+          ? `No reviews found matching keyword "${activeSearch}"`
+          : `Restaurant "${restaurant.name}" has no customer reviews yet.`
+      }
+      className="py-12"
+    />
+  );
+
+  const isListed = !isFetching && !isError;
+  const rows: ("filters" | "empty" | ReviewDisplayItem)[] =
+    isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
+
+  return (
+    <OverlayPanel distance={900} damping={18} className="flex-1 bg-[#F7F7F7]">
+      <FlatList
+        data={rows}
+        keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
+        renderItem={({ item, index }) => {
+          if (item === "filters") return filters;
+          if (item === "empty") return empty;
+          return <ReviewCard review={item} isLast={index === rows.length - 1} />;
+        }}
+        ListHeaderComponent={title}
+        stickyHeaderIndices={STICKY_TITLE}
+        ListFooterComponent={
+          isListed && reviews.length >= 3 ? (
+            <View className="py-8 flex-row items-center justify-center gap-4 opacity-30">
+              <View className="h-px bg-gray-400 w-16" />
+              <View className="items-center gap-2">
+                <CheckCircle2 size={16} color="#9CA3AF" />
+                <Text className="text-[11px] font-bold text-gray-400 uppercase font-anton tracking-widest">
+                  End of list
+                </Text>
+              </View>
+              <View className="h-px bg-gray-400 w-16" />
+            </View>
+          ) : null
+        }
+        refreshControl={
+          <PullToRefresh
+            onRefresh={refresh}
+            pullText="Pull to refresh reviews"
+            releaseText="Release to refresh"
+            refreshingText="Loading new reviews..."
+          />
+        }
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+      />
+
+      {isSortOpen && <Pressable className="absolute inset-0" onPress={() => setSortMenuTop(null)} />}
+      <AnimatePresence>
+        {isSortOpen && (
+          <MotiView
+            key="sort-menu"
+            from={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            animate={{ opacity: 1, translateY: 0, scale: 1 }}
+            exit={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            transition={{ type: "spring", damping: 20, stiffness: 300 }}
+            className="absolute right-4 w-64 p-3 bg-white rounded-[28px]"
+            style={[MENU_SHADOW, { top: sortMenuTop }]}
+          >
+            {SORT_OPTIONS.map((option) => {
+              const isActive = sortBy === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => {
+                    setSortBy(option.value);
+                    setSortMenuTop(null);
+                  }}
+                  className={`flex-row items-center justify-between px-5 py-4 mb-1 rounded-2xl active:bg-slate-50 ${isActive ? "bg-primary/10" : ""}`}
+                >
+                  <Text className={`text-sm ${isActive ? "font-bold px-1 text-primary" : "font-medium text-gray-700"}`}>
+                    {option.label}
+                  </Text>
+                  {isActive && <View className="w-2 h-2 rounded-full bg-primary" />}
+                </Pressable>
+              );
+            })}
+          </MotiView>
+        )}
+      </AnimatePresence>
+    </OverlayPanel>
+  );
+}

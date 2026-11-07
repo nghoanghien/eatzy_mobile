@@ -1,57 +1,285 @@
-import React from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
-import { cn } from "@repo/ui";
-import { CATEGORIES } from "../hooks/useHomePage";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  Pressable,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
+import Svg, { Path } from "react-native-svg";
+import Animated, {
+  interpolateColor,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import type { RestaurantCategory } from "@repo/types";
 
-export const LocationBanner: React.FC<{ address?: string }> = ({ address }) => {
+interface CategoryScrollerProps {
+  categories: RestaurantCategory[];
+  activeIndex: number;
+  onCategoryChange: (index: number) => void;
+}
+
+const ITEM_SPACING = 40;
+const CONTAINER_HEIGHT = 160;
+/** Baseline of the labels: web `bottom-2` + `pb-12`. */
+const LABEL_BOTTOM = 56;
+const INACTIVE_SIZE = 28;
+const ACTIVE_SIZE = 40;
+/** How much wider/taller the centred label is than the others. */
+const GROWTH = ACTIVE_SIZE / INACTIVE_SIZE - 1;
+const RULER_SEGMENT = 500;
+const RULER_HEIGHT = 48;
+
+interface ItemLayout {
+  x: number;
+  width: number;
+}
+
+/** Which two labels the screen centre lies between (`left`, `left + 1`) and how far along (0..1). */
+interface Focus {
+  left: number;
+  t: number;
+  leftWidth: number;
+  rightWidth: number;
+}
+
+interface CategoryItemProps {
+  name: string;
+  index: number;
+  focus: SharedValue<Focus>;
+  onPress: () => void;
+  onLayout: (e: LayoutChangeEvent) => void;
+}
+
+/** Single category label: grows from 28 to 40 and turns white as it reaches the screen centre. */
+const CategoryItem = React.memo(function CategoryItem({ name, index, focus, onPress, onLayout }: CategoryItemProps) {
+  const style = useAnimatedStyle(() => {
+    const { left, t, leftWidth, rightWidth } = focus.value;
+    const weight = index === left ? 1 - t : index === left + 1 ? t : 0;
+
+    // The web changes the real font size, so neighbours are pushed away and the 40px gap is kept.
+    // Scaling does not take part in layout: reproduce the push with a translation.
+    const leftGrowth = (leftWidth * GROWTH * (1 - t)) / 2;
+    const rightGrowth = (rightWidth * GROWTH * t) / 2;
+    const shift =
+      (index > left ? leftGrowth : index < left ? -leftGrowth : 0) +
+      (index > left + 1 ? rightGrowth : index < left + 1 ? -rightGrowth : 0);
+
+    return {
+      opacity: 0.7 + 0.3 * weight,
+      transform: [{ translateX: shift }, { scale: 1 + GROWTH * weight }],
+    };
+  });
+
+  const textStyle = useAnimatedStyle(() => {
+    const { left, t } = focus.value;
+    const weight = index === left ? 1 - t : index === left + 1 ? t : 0;
+    return { color: interpolateColor(weight, [0.3, 0.8], ["#8a8a8a", "#FFFFFF"]) };
+  });
+
   return (
-    <View className="mx-4 my-2 p-3 bg-dark-card border border-dark-border rounded-2xl flex-row items-center justify-between">
-      <View className="flex-row items-center gap-2 flex-1 mr-2">
-        <Text className="text-lime-400 text-sm">📍</Text>
-        <Text className="text-gray-300 text-xs font-medium" numberOfLines={1}>
-          {address || "Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh"}
-        </Text>
+    <Pressable onPress={onPress} onLayout={onLayout} style={{ flexShrink: 0 }}>
+      <Animated.View style={[{ transformOrigin: "bottom" }, style]}>
+        <Animated.Text
+          numberOfLines={1}
+          className="font-anton font-bold uppercase"
+          style={[
+            {
+              fontSize: INACTIVE_SIZE,
+              lineHeight: INACTIVE_SIZE,
+              letterSpacing: -0.28,
+              textShadowColor: "rgba(0,0,0,0.7)",
+              textShadowRadius: 14,
+              textShadowOffset: { width: 0, height: 2 },
+            },
+            textStyle,
+          ]}
+        >
+          {name}
+        </Animated.Text>
+      </Animated.View>
+    </Pressable>
+  );
+});
+
+/** Ruler ticks that slide with the scroll position (1.5x parallax like the web). */
+const Ruler = React.memo(function Ruler({ scrollX, width }: { scrollX: SharedValue<number>; width: number }) {
+  const segments = Math.ceil((width + RULER_SEGMENT) / RULER_SEGMENT) + 1;
+  const rulerWidth = segments * RULER_SEGMENT;
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: -((((scrollX.value * 1.5) % RULER_SEGMENT) + RULER_SEGMENT) % RULER_SEGMENT) }],
+  }));
+
+  // One path instead of 300 <Line> nodes: same picture, a single native view to move
+  const d = useMemo(() => {
+    let path = "";
+    for (let i = 0; i < segments * 100; i++) {
+      const h = i % 20 === 0 ? 38.2 : i % 10 === 0 ? 27 : 16;
+      path += `M${i * 5} ${RULER_HEIGHT}V${RULER_HEIGHT - h}`;
+    }
+    return path;
+  }, [segments]);
+
+  return (
+    <Animated.View style={[{ height: RULER_HEIGHT, width: rulerWidth, position: "absolute", bottom: 16, left: 0 }, style]}>
+      <Svg width={rulerWidth} height={RULER_HEIGHT}>
+        <Path d={d} stroke="rgba(255,255,255,0.4)" strokeWidth={1.4} />
+      </Svg>
+    </Animated.View>
+  );
+});
+
+function CategoryScroller({ categories, activeIndex, onCategoryChange }: CategoryScrollerProps) {
+  const { width: screenWidth } = useWindowDimensions();
+  const scrollRef = useRef<Animated.ScrollView>(null);
+  const scrollX = useSharedValue(0);
+  const itemLayouts = useSharedValue<ItemLayout[]>([]);
+  const layouts = useRef<Record<number, ItemLayout>>({});
+  const hasAligned = useRef(false);
+  const isUserScrolling = useRef(false);
+
+  const count = categories.length;
+  // Three copies make the list feel endless; the middle one holds the active label
+  const infinite = useMemo(() => [...categories, ...categories, ...categories], [categories]);
+
+  const focus = useDerivedValue<Focus>(() => {
+    const items = itemLayouts.value;
+    if (items.length === 0) return { left: -10, t: 0, leftWidth: 0, rightWidth: 0 };
+    const centre = scrollX.value + screenWidth / 2;
+    const middleOf = (i: number) => items[i].x + items[i].width / 2;
+
+    let left = 0;
+    while (left < items.length - 2 && middleOf(left + 1) <= centre) left++;
+    const next = Math.min(left + 1, items.length - 1);
+    const span = middleOf(next) - middleOf(left);
+    const t = span > 0 ? Math.min(1, Math.max(0, (centre - middleOf(left)) / span)) : 0;
+    return { left, t, leftWidth: items[left].width, rightWidth: items[next].width };
+  });
+
+  const scrollToDisplayIndex = useCallback(
+    (displayIndex: number, animated = true) => {
+      const l = layouts.current[displayIndex];
+      if (!l) return;
+      scrollRef.current?.scrollTo({ x: l.x + l.width / 2 - screenWidth / 2, animated });
+    },
+    [screenWidth]
+  );
+
+  // Align active category (middle set) to the screen centre
+  useEffect(() => {
+    if (isUserScrolling.current || !hasAligned.current) return;
+    scrollToDisplayIndex(count + activeIndex);
+  }, [activeIndex, count, scrollToDisplayIndex]);
+
+  const handleItemLayout = (displayIndex: number) => (e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    layouts.current[displayIndex] = { x, width };
+    if (Object.keys(layouts.current).length < infinite.length) return;
+
+    itemLayouts.value = infinite.map((_, i) => layouts.current[i]);
+    if (hasAligned.current) return;
+    const l = layouts.current[count + activeIndex];
+    scrollX.value = l.x + l.width / 2 - screenWidth / 2;
+    alignOnce();
+  };
+
+  // The first jump only works once both the labels and the scrollable width are known, in either order
+  const contentWidth = useRef(0);
+  const alignOnce = () => {
+    if (hasAligned.current || contentWidth.current <= screenWidth * 1.5) return;
+    if (Object.keys(layouts.current).length < infinite.length) return;
+    hasAligned.current = true;
+    requestAnimationFrame(() => scrollToDisplayIndex(count + activeIndex, false));
+  };
+
+  const settle = (offsetX: number) => {
+    isUserScrolling.current = false;
+    const centreX = offsetX + screenWidth / 2;
+    let closest = count + activeIndex;
+    let min = Infinity;
+    Object.entries(layouts.current).forEach(([key, l]) => {
+      const d = Math.abs(l.x + l.width / 2 - centreX);
+      if (d < min) {
+        min = d;
+        closest = Number(key);
+      }
+    });
+    const actual = closest % count;
+    // Re-centre onto the middle set so the loop feels infinite
+    scrollToDisplayIndex(count + actual, closest >= count && closest < count * 2);
+    if (actual !== activeIndex) onCategoryChange(actual);
+  };
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollX.value = e.contentOffset.x;
+    },
+  });
+
+  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (isUserScrolling.current) settle(e.nativeEvent.contentOffset.x);
+  };
+
+  return (
+    <View className="relative w-full overflow-hidden" style={{ height: CONTAINER_HEIGHT }}>
+      {/* Ruler + centre indicator */}
+      <View pointerEvents="none" className="absolute inset-0">
+        <Ruler scrollX={scrollX} width={screenWidth} />
+        <View className="absolute left-1/2 -ml-[1.4px] w-[2.8px] h-12 bg-white rounded-full" style={{ top: 128 }} />
       </View>
-      <View className="bg-lime-500/10 border border-lime-500/30 px-2 py-0.5 rounded-full">
-        <Text className="text-lime-400 text-[10px] font-bold">Giao tận nơi</Text>
-      </View>
+
+      {/* Category text layer (full height so the ruler can be dragged too) */}
+      <Animated.ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        overScrollMode="never"
+        onContentSizeChange={(w) => {
+          contentWidth.current = w;
+          alignOnce();
+        }}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => {
+          isUserScrolling.current = true;
+        }}
+        onMomentumScrollEnd={onMomentumEnd}
+        onScrollEndDrag={(e) => {
+          // Without momentum the momentum-end event never fires
+          const v = e.nativeEvent.velocity?.x ?? 0;
+          if (Math.abs(v) < 0.1) settle(e.nativeEvent.contentOffset.x);
+        }}
+        decelerationRate="fast"
+        style={{ height: CONTAINER_HEIGHT }}
+        contentContainerStyle={{
+          paddingHorizontal: screenWidth / 2,
+          paddingBottom: LABEL_BOTTOM,
+          alignItems: "flex-end",
+          gap: ITEM_SPACING,
+        }}
+      >
+        {infinite.map((category, displayIndex) => (
+          <CategoryItem
+            key={`${category.id}-${displayIndex}`}
+            name={category.name}
+            index={displayIndex}
+            focus={focus}
+            onLayout={handleItemLayout(displayIndex)}
+            onPress={() => {
+              const actual = displayIndex % count;
+              if (actual !== activeIndex) onCategoryChange(actual);
+              else scrollToDisplayIndex(count + actual);
+            }}
+          />
+        ))}
+      </Animated.ScrollView>
     </View>
   );
-};
+}
 
-export const CategoryScroller: React.FC<{
-  selectedCategory: string;
-  onSelectCategory: (id: string) => void;
-}> = ({ selectedCategory, onSelectCategory }) => {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerClassName="px-4 py-2 gap-2"
-    >
-      {CATEGORIES.map((cat) => {
-        const isSelected = selectedCategory === cat.id;
-        return (
-          <TouchableOpacity
-            key={cat.id}
-            onPress={() => onSelectCategory(cat.id)}
-            className={cn(
-              "flex-row items-center gap-1.5 px-4 py-2 rounded-full border border-dark-border bg-dark-card",
-              isSelected && "bg-lime-500 border-lime-500"
-            )}
-          >
-            <Text className="text-sm">{cat.icon}</Text>
-            <Text
-              className={cn(
-                "text-xs font-semibold",
-                isSelected ? "text-black font-bold" : "text-gray-300"
-              )}
-            >
-              {cat.name}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
-  );
-};
+export default React.memo(CategoryScroller);

@@ -1,0 +1,15 @@
+diff --git a/src/createAnimatedComponent/createAnimatedComponent.tsx b/src/createAnimatedComponent/createAnimatedComponent.tsx
+index e101e03897f792a8b5fb09a6b8aa2e46a7ce20e0..d44f6ea3dbdd37a98ac3166ddb163cc3813a2dbe 100644
+--- a/src/createAnimatedComponent/createAnimatedComponent.tsx
++++ b/src/createAnimatedComponent/createAnimatedComponent.tsx
+@@ -535,7 +535,9 @@ export function createAnimatedComponent(
+           }
+ 
+           const skipEntering = this.context?.current;
+-          if (entering && !skipEntering && !IS_WEB) {
++          // On Fabric entering animations are looked up by `reanimatedID` and were set in the
++          // constructor. Set by view tag, they would play on whichever component has that ID.
++          if (entering && !skipEntering && !IS_WEB && !isFabric()) {
+             updateLayoutAnimations(
+               tag,
+               LayoutAnimationType.ENTERING,

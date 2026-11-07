@@ -1,0 +1,1 @@
+export { installWebText } from "./installWebText";

@@ -29,17 +29,21 @@
     "newArchEnabled": true,
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#0B0C0E"
+      "backgroundColor": "#78C841"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.eatzy.customer"
     },
     "android": {
+      "backgroundColor": "#78C841",
       "adaptiveIcon": {
         "backgroundColor": "#84CC16"
       },
       "package": "com.eatzy.customer"
+    },
+    "experiments": {
+      "tsconfigPaths": true
     }
   }
 }

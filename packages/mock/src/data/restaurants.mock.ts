@@ -489,8 +489,9 @@ export function toBackendRestaurantMenuDTO(
         name: cat.name,
         dishes: activeDishes
           .filter((d) => d.menuCategoryId === cat.id || d.menuCategoryId === String(numericCatId))
-          .map((dish) => ({
-            id: Number(dish.id.replace(/\D/g, "")) || 100,
+          .map((dish) => ({ dish, dishId: Number(dish.id.replace(/\D/g, "")) || 100 }))
+          .map(({ dish, dishId }) => ({
+            id: dishId,
             name: dish.name,
             description: dish.description || "",
             price: dish.price,
@@ -498,12 +499,13 @@ export function toBackendRestaurantMenuDTO(
             imageUrl: dish.imageUrl || "",
             menuOptionGroupCount: dish.optionGroups?.length || 0,
             menuOptionGroups: (dish.optionGroups || []).map((og, ogIdx) => ({
-              id: Number(og.id.replace(/\D/g, "")) || ogIdx + 1,
+              // Id phải duy nhất trong món: "og-rice-1" và "og-addon-1" đều rút gọn thành 1 nếu chỉ lấy chữ số.
+              id: dishId * 100 + ogIdx + 1,
               name: og.title,
               minChoices: og.minSelect || 0,
               maxChoices: og.maxSelect || 1,
               menuOptions: (og.options || []).map((opt, optIdx) => ({
-                id: Number(opt.id.replace(/\D/g, "")) || optIdx + 1,
+                id: (dishId * 100 + ogIdx + 1) * 100 + optIdx + 1,
                 name: opt.name,
                 priceAdjustment: opt.price,
                 isAvailable: true,

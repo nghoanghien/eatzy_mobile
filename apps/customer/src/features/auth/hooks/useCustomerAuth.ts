@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAuthStore } from "@repo/store";
-import { authApi } from "@repo/api";
-import { toast } from "@repo/ui";
+import { authApi, setAccessToken } from "@repo/api";
+import { toast } from "@/components/toast";
 
 export function useCustomerAuth() {
   const { setLogin } = useAuthStore();
@@ -35,14 +35,15 @@ export function useCustomerAuth() {
     try {
       const response = await authApi.login({ username: targetEmail, password: targetPassword });
       if (response && response.data) {
-        setLogin(response.data.access_token, response.data.user);
+        setAccessToken(response.data.access_token);
+        setLogin(response.data.access_token, response.data.user, response.data.refresh_token);
         toast.success("Đăng nhập thành công!", {
           description: "Đang chuyển hướng về trang chủ...",
         });
         if (onSuccess) {
           onSuccess();
         } else {
-          router.replace("/(protected)/home");
+          router.replace("/home");
         }
         return true;
       } else {

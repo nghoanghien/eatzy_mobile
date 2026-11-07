@@ -18,9 +18,23 @@ import {
   configureHaptics,
   KeyboardProvider,
   BottomSheetModalProvider,
+  OverlayHost,
+  installWebText,
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+import { configureApiRuntime } from "@/shared/config/runtime";
+import { Toaster } from "@/components/toast";
+import SplashScreen from "@/components/SplashScreen";
+import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
+import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
+import { FlyToCartLayer } from "@/components/fly/flyToCart";
+
+// Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)
+installWebText();
+
+// Mock vs real backend + app role for the shared mock adapter
+configureApiRuntime();
 
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({
@@ -56,9 +70,9 @@ export default function RootLayout() {
           <QueryProvider>
             <ThemeProvider defaultTheme="dark">
               <BottomSheetModalProvider>
-                <NotificationProvider>
+                <NotificationProvider renderToaster={false}>
                   <LoadingProvider>
-                    <SwipeConfirmationProvider>
+                    <SwipeConfirmationProvider Sheet={SwipeConfirmSheet} minProcessingMs={2000}>
                       <StatusBar style="light" />
                       <OfflineBanner />
                       <GlassTarget>
@@ -68,6 +82,11 @@ export default function RootLayout() {
                           <Stack.Screen name="(protected)" />
                         </Stack>
                       </GlassTarget>
+                      <OverlayHost root />
+                      <PullToRefreshHost />
+                      <FlyToCartLayer />
+                      <Toaster />
+                      <SplashScreen />
                     </SwipeConfirmationProvider>
                   </LoadingProvider>
                 </NotificationProvider>

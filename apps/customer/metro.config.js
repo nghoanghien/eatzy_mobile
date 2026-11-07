@@ -15,4 +15,15 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, "node_modules"),
 ];
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+// Resolve the `@/*` -> `src/*` alias (mirrors tsconfig `paths`) so Metro and tsc agree.
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName.startsWith("@/")) {
+    const target = path.resolve(projectRoot, "src", moduleName.slice(2));
+    return (defaultResolveRequest ?? context.resolveRequest)(context, target, platform);
+  }
+  return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
+
+// 1rem = 16px like the browser (NativeWind defaults to 14 on native, which shrinks every size by 12.5%)
+module.exports = withNativeWind(config, { input: "./global.css", inlineRem: 16 });

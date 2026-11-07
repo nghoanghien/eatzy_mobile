@@ -1,0 +1,137 @@
+import React, { useCallback, useEffect } from "react";
+import { View } from "react-native";
+import { Stack, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
+import BottomNav from "@/features/navigation/components/BottomNav";
+import { DeliveryLocationButton } from "@/features/location";
+import CartOverlay from "@/features/cart/components/CartOverlay";
+import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawer";
+import SearchOverlay from "@/features/search/components/SearchOverlay";
+import { useSearch } from "@/features/search/hooks/useSearch";
+import { useMobileExitGuard } from "@repo/hooks";
+import { useCurrentPathname } from "@/hooks/useCurrentPathname";
+import { useUIStore } from "@/store/uiStore";
+import { sileo } from "@/components/DynamicIslandToast";
+
+/**
+ * Authenticated shell shared by every "normal" customer page (web: `(protected)/(normal)/layout.tsx`).
+ * Owns the floating header, bottom navigation and the global overlays (cart, orders, search, location).
+ */
+export default function NormalLayout() {
+  const pathname = useCurrentPathname();
+  const router = useRouter();
+
+  const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
+  const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
+  const isHeaderVisible = useUIStore((s) => s.isHeaderVisible);
+  const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
+  const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
+  const ordersOpen = useUIStore((s) => s.isOrdersDrawerOpen);
+  const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
+  const cartOpen = useUIStore((s) => s.isCartOpen);
+  const setCartOpen = useUIStore((s) => s.setCartOpen);
+  const searchOpen = useUIStore((s) => s.isSearchOpen);
+  const setSearchOpen = useUIStore((s) => s.setSearchOpen);
+  const setMenuOpen = useUIStore((s) => s.setMenuOpen);
+  const isLocationPickerOpen = useUIStore((s) => s.isLocationPickerOpen);
+  const isSavedAddressesOpen = useUIStore((s) => s.isSavedAddressesOpen);
+
+  const { isSearchMode, clearSearch, performSearch, isSearching, searchQuery, filters } = useSearch();
+
+  const isHome = pathname === "/home" || pathname === "/";
+  const isRestaurantDetail = pathname.startsWith("/restaurants/");
+  const isOrderHistory = pathname.startsWith("/order-history");
+  const isFavorites = pathname.startsWith("/favorites");
+  const isReviewPage = pathname.includes("/review");
+  const isProfile = pathname.startsWith("/profile");
+  const isMessages = pathname.startsWith("/messages");
+
+  // Both live on Home only (web: `/home?q=`). They are kept while a restaurant opened from the results is on
+  // top, so that going back shows the same list.
+  const effectiveSearchMode = isHome && (isSearchMode || isRecommendedMode);
+  // Pages with a white background use the light header variant
+  const useLightHeader = effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
+  const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
+
+  // Web `StatusBarHandler`: the bar is only dark over the Home photo
+  const isMainOverlayOpen = cartOpen || ordersOpen || isLocationPickerOpen || isSavedAddressesOpen;
+  const isDarkStatusBar = isHome && !effectiveSearchMode && !isMainOverlayOpen;
+
+  const isMainTab = isHome || isOrderHistory || isFavorites || pathname === "/profile";
+  useMobileExitGuard(isMainTab && !effectiveSearchMode, () =>
+    sileo.warning({ title: "Press back again to exit", duration: 2000 })
+  );
+
+  // Close every drawer/overlay and restore chrome when navigating to a new page
+  useEffect(() => {
+    const { reopenOrders, setReopenOrders } = useUIStore.getState();
+    setOrdersDrawerOpen(reopenOrders);
+    setReopenOrders(false);
+    setCartOpen(false);
+    setMenuOpen(false);
+    setSearchOpen(false);
+    setHeaderVisible(true);
+    setBottomNavVisible(true);
+  }, [pathname, setOrdersDrawerOpen, setCartOpen, setMenuOpen, setSearchOpen, setHeaderVisible, setBottomNavVisible]);
+
+  // Search mode closes the search overlay
+  useEffect(() => {
+    if (isSearchMode) setSearchOpen(false);
+  }, [isSearchMode, setSearchOpen]);
+
+  const openOrders = useCallback(() => setOrdersDrawerOpen(true), [setOrdersDrawerOpen]);
+
+  const handleLogoPress = () => {
+    if (isHome && !isSearchMode && !isRecommendedMode) return;
+    clearSearch();
+    setRecommendedMode(false);
+    if (!isHome) router.dismissTo("/home");
+  };
+
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
+      <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }} />
+
+      {!hideHeaderEntirely && useLightHeader && <HeaderFade visible={isHeaderVisible} />}
+      {!hideHeaderEntirely && (
+        <HomeHeader
+          visible={isHeaderVisible}
+          hideSearchIcon={useLightHeader}
+          hideCart={isRestaurantDetail}
+          onSearchPress={() => setSearchOpen(true)}
+          onCartPress={() => setCartOpen(true)}
+          onMessagesPress={() => router.push("/messages")}
+          onLogoPress={handleLogoPress}
+        />
+      )}
+
+      {/* Always mounted: building it again slowed down every way back to a tab */}
+      <BottomNav
+        onCurrentOrdersPress={openOrders}
+        isOrdersOpen={ordersOpen}
+        hidden={isRestaurantDetail || effectiveSearchMode || isReviewPage || isMessages}
+      />
+
+      <CartOverlay open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CurrentOrdersDrawer open={ordersOpen} onClose={() => setOrdersDrawerOpen(false)} />
+      <SearchOverlay
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSearch={performSearch}
+        isSearchMode={effectiveSearchMode}
+        isSearchBarCompact={!isHeaderVisible && effectiveSearchMode}
+        isSearching={isSearching}
+        searchQuery={searchQuery}
+        activeFilters={filters}
+        onReturnHome={() => {
+          clearSearch();
+          setRecommendedMode(false);
+        }}
+        onOpenCart={() => setCartOpen(true)}
+      />
+      <DeliveryLocationButton variant="listener" />
+    </View>
+  );
+}

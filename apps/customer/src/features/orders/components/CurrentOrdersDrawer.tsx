@@ -1,0 +1,424 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useRouter } from "expo-router";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  useAnimatedScrollHandler,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { orderApi } from "@repo/api";
+import {
+  AnimatePresence,
+  ArrowLeft,
+  OrderCardShimmer,
+  Compass,
+  FileText,
+  LoadingSpinner,
+  MotiView,
+  X,
+  useLoading,
+  useSwipeConfirmation,
+  Overlay,
+} from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { StickyBar } from "@/components/ui/StickyBar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { sileo } from "@/components/DynamicIslandToast";
+import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { useCurrentOrders } from "../hooks/useCurrentOrders";
+import { CANCELLATION_REASONS, statusLabel } from "../constants";
+import CurrentOrderCard from "./CurrentOrderCard";
+import OrderDetailsContent from "./OrderDetailsContent";
+import OrderMapView from "./OrderMapView";
+import OrderStatusSteps from "./OrderStatusSteps";
+
+/** Web: the 92% high panel rests 540px down and springs with these values. */
+const PANEL_REST_Y = 540;
+const PANEL_SPRING = { stiffness: 300, damping: 30 };
+/** List and detail push each other sideways. */
+const VIEW_SPRING = { type: "spring", stiffness: 100, damping: 18 } as const;
+const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
+const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
+const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
+const PANEL_HEIGHT_RATIO = 0.92;
+/** Smallest visible part of the panel on short screens. */
+const MIN_PEEK = 200;
+
+export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  const { confirm } = useSwipeConfirmation();
+  const { hide: hideLoading } = useLoading();
+  const { orders, isLoading, refetch, refresh } = useCurrentOrders({ isDrawerOpen: open });
+
+  const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
+  const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
+  const [showCancelReasons, setShowCancelReasons] = useState(false);
+  const [isMapVisible, setIsMapVisible] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [isPrepared, setIsPrepared] = useState(false);
+  const detailScroll = useRef<Animated.ScrollView>(null);
+
+  const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
+
+  // Android back: DETAIL → LIST, otherwise close
+  useMobileBackHandler(open, () => {
+    if (view === "DETAIL") setView("LIST");
+    else onClose();
+  });
+
+  // Drawing the cards takes over half a second on a slow phone, so do it once the page has settled
+  useEffect(() => {
+    const timer = setTimeout(() => setIsPrepared(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const openOrder = useCallback((id: number) => {
+    setActiveOrderId(id);
+    setView("DETAIL");
+  }, []);
+
+  // Keep the selection valid as orders come and go
+  useEffect(() => {
+    if (orders.length > 0 && (!activeOrderId || !orders.find((o) => o.id === activeOrderId))) {
+      setActiveOrderId(orders[0].id);
+    }
+  }, [orders, activeOrderId]);
+
+  // Opening: refresh, honour a pending deep-linked order, or jump straight to the only order
+  useEffect(() => {
+    if (open) {
+      void refetch();
+      const pending = pendingOpenOrder.id;
+      if (pending) {
+        setActiveOrderId(pending);
+        setView("DETAIL");
+        pendingOpenOrder.id = null;
+      } else if (orders.length === 1) {
+        setActiveOrderId(orders[0].id);
+        setView("DETAIL");
+      } else {
+        setView("LIST");
+      }
+    } else {
+      const timer = setTimeout(() => setView("LIST"), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [open, orders.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mount the native map only after the slide transition
+  useEffect(() => {
+    if (view === "DETAIL") {
+      const timer = setTimeout(() => setIsMapVisible(true), 600);
+      return () => clearTimeout(timer);
+    }
+    setIsMapVisible(false);
+  }, [view]);
+
+  // ----- Bottom panel (drag between peek and fully open) -----
+  const panelHeight = height * PANEL_HEIGHT_RATIO;
+  const minY = Math.min(PANEL_REST_Y, panelHeight - MIN_PEEK);
+  const ty = useSharedValue(panelHeight);
+  const startY = useSharedValue(0);
+  const isExpanded = useSharedValue(false);
+  const isDragging = useSharedValue(false);
+  const dragOrigin = useSharedValue(0);
+  const scrollY = useSharedValue(0);
+  const topHeight = useSharedValue(320);
+
+  useEffect(() => {
+    isExpanded.value = false;
+    setExpanded(false);
+    if (view === "DETAIL") {
+      scrollY.value = 0;
+      ty.value = withSpring(minY, PANEL_SPRING);
+    } else {
+      ty.value = panelHeight;
+    }
+  }, [view, minY, panelHeight, ty, isExpanded, scrollY]);
+
+  const onDetailScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+
+  // The handle always moves the panel. The content does so while the panel is down, and once it is
+  // open only when pulled down from the very top; any other movement scrolls.
+  const makePan = (fromHandle: boolean) =>
+    Gesture.Pan()
+      .activeOffsetY([-6, 6])
+      .onStart(() => {
+        startY.value = ty.value;
+        dragOrigin.value = 0;
+        isDragging.value = fromHandle || !isExpanded.value;
+      })
+      .onUpdate((e) => {
+        if (!isDragging.value) {
+          if (scrollY.value > 0 || e.translationY <= 0) return;
+          isDragging.value = true;
+          dragOrigin.value = e.translationY;
+        }
+        const next = startY.value + e.translationY - dragOrigin.value;
+        // Web `dragElastic={0.1}`
+        ty.value = next < 0 ? next * 0.1 : next > minY ? minY + (next - minY) * 0.1 : next;
+      })
+      .onEnd((e) => {
+        if (!isDragging.value) return;
+        isDragging.value = false;
+        const moved = e.translationY - dragOrigin.value;
+        if (moved < -50 || e.velocityY < -300) isExpanded.value = true;
+        else if (moved > 50 || e.velocityY > 300) isExpanded.value = false;
+        ty.value = withSpring(isExpanded.value ? 0 : minY, PANEL_SPRING);
+        runOnJS(setExpanded)(isExpanded.value);
+      });
+
+  const handlePan = makePan(true);
+  const contentScroll = Gesture.Native();
+  const contentPan = makePan(false).simultaneousWithExternalGesture(contentScroll);
+
+  const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
+  const topStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(Math.min(ty.value, minY), [0, minY / 2, minY], [-1.1, -0.5, 0]) * topHeight.value },
+    ],
+  }));
+
+  const handleCancelOrder = () => {
+    setShowCancelReasons(true);
+    setTimeout(() => detailScroll.current?.scrollToEnd({ animated: true }), 100);
+  };
+
+  const handleConfirmCancel = (reason: string) => {
+    confirm({
+      title: "Xác nhận hủy đơn",
+      description: `Lý do: ${reason}. Vuốt để xác nhận hủy đơn hàng #${activeOrder?.id}`,
+      confirmText: "Xác nhận hủy",
+      type: "danger",
+      onConfirm: async () => {
+        if (!activeOrder) return;
+        try {
+          await orderApi.cancelOrder(activeOrder.id, reason);
+          hideLoading();
+          sileo.success({
+            title: `Đơn hàng tại ${activeOrder.restaurant?.name} đã được hủy`,
+            description: `Hủy đơn hàng #${activeOrder.id}`,
+            actionType: "order_cancel",
+          });
+          setShowCancelReasons(false);
+          void refetch();
+          if (orders.length <= 1) setTimeout(onClose, 500);
+          else setView("LIST");
+        } catch {
+          sileo.error({ title: "Lỗi", description: "Không thể hủy đơn hàng" });
+        }
+      },
+    });
+  };
+
+  const handleExplore = () => {
+    onClose();
+    setTimeout(() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } }), 300);
+  };
+
+  return (
+    <Overlay
+      visible={open}
+      keepMounted={isPrepared}
+      opaque
+      animationType="slide"
+      onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
+    >
+      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">
+        <AnimatePresence initial={false}>
+          {view === "LIST" ? (
+            <MotiView
+              key="list"
+              from={{ translateX: -width }}
+              animate={{ translateX: 0 }}
+              exit={{ translateX: -width }}
+              transition={VIEW_SPRING}
+              className="absolute inset-0 bg-[#F7F7F7]"
+            >
+              <ScrollView
+                className="flex-1"
+                contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+                stickyHeaderIndices={[0]}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                  <PullToRefresh onRefresh={refresh} disabled={isLoading} pullText="Pull to refresh" releaseText="Release to refresh" refreshingText="Updating..." />
+                }
+              >
+                <StickyBar className="flex-row items-center gap-4 py-3 mb-1 px-4" style={{ paddingTop: insets.top + 12 }}>
+                  <Pressable
+                    onPress={onClose}
+                    className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+                  >
+                    <ArrowLeft size={20} color="#374151" />
+                  </Pressable>
+                  <View>
+                    <Text
+                      className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
+                      style={{ lineHeight: 40, letterSpacing: -0.32 }}
+                    >
+                      Current Orders
+                    </Text>
+                    <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
+                  </View>
+                </StickyBar>
+
+                <View className="pt-2 px-3">
+                  {isLoading ? (
+                    <OrderCardShimmer />
+                  ) : orders.length === 0 ? (
+                    <EmptyState
+                      icon={FileText}
+                      title="No orders yet"
+                      description="Explore the restaurants around you!"
+                      buttonText="Order now"
+                      buttonIcon={Compass}
+                      onButtonPress={handleExplore}
+                      className="py-12"
+                    />
+                  ) : (
+                    orders.map((o) => (
+                      <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />
+                    ))
+                  )}
+                </View>
+              </ScrollView>
+            </MotiView>
+          ) : (
+            <MotiView
+              key="detail"
+              from={{ translateX: width }}
+              animate={{ translateX: 0 }}
+              exit={{ translateX: width }}
+              transition={VIEW_SPRING}
+              className="absolute inset-0 bg-black overflow-hidden"
+            >
+              {/* Background map */}
+              <View className="absolute inset-0 bg-gray-100">
+                {isMapVisible && activeOrder ? (
+                  <OrderMapView
+                    restaurantLocation={
+                      activeOrder.restaurant?.latitude && activeOrder.restaurant?.longitude
+                        ? {
+                            lat: Number(activeOrder.restaurant.latitude),
+                            lng: Number(activeOrder.restaurant.longitude),
+                          }
+                        : undefined
+                    }
+                    deliveryLocation={
+                      activeOrder.deliveryLatitude && activeOrder.deliveryLongitude
+                        ? { lat: Number(activeOrder.deliveryLatitude), lng: Number(activeOrder.deliveryLongitude) }
+                        : undefined
+                    }
+                    driverLocation={
+                      activeOrder.driver?.latitude && activeOrder.driver?.longitude
+                        ? { lat: Number(activeOrder.driver.latitude), lng: Number(activeOrder.driver.longitude) }
+                        : undefined
+                    }
+                    orderStatus={activeOrder.orderStatus}
+                  />
+                ) : (
+                  <View className="flex-1 items-center justify-center gap-2 bg-gray-50/50">
+                    <LoadingSpinner size={32} color="#9CA3AF" />
+                    <Text className="text-sm font-medium text-gray-400">Loading map...</Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Top card: title + stepper (slides away while the panel is dragged up) */}
+              <Animated.View
+                onLayout={(e) => {
+                  topHeight.value = e.nativeEvent.layout.height;
+                }}
+                style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
+                className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
+              >
+                <View className="px-3 py-3 flex-row items-center justify-between">
+                  <View className="flex-row items-center gap-4">
+                    <Pressable
+                      onPress={() => setView("LIST")}
+                      className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+                    >
+                      <ArrowLeft size={20} color="#374151" />
+                    </Pressable>
+                    <View>
+                      <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
+                        Order #{activeOrder?.id}
+                      </Text>
+                      <Text className="text-xs font-medium text-gray-500 mt-0.5">
+                        {statusLabel(activeOrder?.orderStatus || "")}
+                      </Text>
+                    </View>
+                  </View>
+                  <Pressable
+                    onPress={onClose}
+                    className="w-10 h-10 rounded-full bg-white items-center justify-center"
+                    style={{ boxShadow: BUTTON_SHADOW }}
+                  >
+                    <X size={20} color="#4B5563" />
+                  </Pressable>
+                </View>
+                {activeOrder && (
+                  <View className="px-1">
+                    <View className="bg-gray-300 rounded-[40px] p-3 border-4 border-white/50 overflow-hidden">
+                      <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
+                    </View>
+                  </View>
+                )}
+              </Animated.View>
+
+              {/* Draggable bottom panel */}
+              <Animated.View
+                style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
+                className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
+              >
+                <GestureDetector gesture={handlePan}>
+                  <View className="w-full h-8 items-center justify-center pt-2">
+                    <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
+                  </View>
+                </GestureDetector>
+                <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
+                  <Animated.ScrollView
+                    ref={detailScroll}
+                    onScroll={onDetailScroll}
+                    scrollEventThrottle={16}
+                    overScrollMode="never"
+                    bounces={false}
+                    scrollEnabled={expanded}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
+                  >
+                    {activeOrder && (
+                      <OrderDetailsContent
+                        order={activeOrder}
+                        showCancelReasons={showCancelReasons}
+                        setShowCancelReasons={setShowCancelReasons}
+                        onCancel={handleCancelOrder}
+                        onConfirmCancel={handleConfirmCancel}
+                        cancellationReasons={CANCELLATION_REASONS}
+                      />
+                    )}
+                  </Animated.ScrollView>
+                </GestureDetector>
+              </Animated.View>
+            </MotiView>
+          )}
+        </AnimatePresence>
+      </View>
+    </Overlay>
+  );
+}
+
+/**
+ * Deep-link hand-off (web: `sessionStorage.pending_open_order_id`): a notification tap can set
+ * the order id before opening the drawer so it lands directly on that order's detail.
+ */
+export const pendingOpenOrder: { id: number | null } = { id: null };

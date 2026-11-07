@@ -11,6 +11,7 @@ import type {
   Voucher,
   SystemParameter,
   ReviewDTO,
+  CreateReviewRequest,
   FullReportDTO,
   RevenueReportItemDTO,
   OrderReportItemDTO,
@@ -714,7 +715,8 @@ class MockDatabase {
         avatar: MOCK_CUSTOMER_PROFILE.profilePhoto,
         address: MOCK_CUSTOMER_PROFILE.address,
       },
-      date_of_birth: MOCK_CUSTOMER_PROFILE.dateOfBirth,
+      // The display profile holds DD/MM/YYYY, the API sends YYYY-MM-DD
+      date_of_birth: MOCK_CUSTOMER_PROFILE.dateOfBirth?.split("/").reverse().join("-"),
       hometown: MOCK_CUSTOMER_PROFILE.hometown,
     };
   }
@@ -945,6 +947,23 @@ class MockDatabase {
   // =================== REVIEWS ===================
   getReviews(): ReviewDTO[] {
     return this.reviews;
+  }
+
+  addReview(request: CreateReviewRequest): ReviewDTO {
+    const order = this.getOrderById(request.order.id);
+    const review: ReviewDTO = {
+      id: Math.max(0, ...this.reviews.map((r) => r.id)) + 1,
+      order: { id: request.order.id },
+      customer: { id: order?.customer?.id ?? 1, name: order?.customer?.name ?? "" },
+      reviewTarget: request.reviewTarget,
+      targetName: (request.reviewTarget === "driver" ? order?.driver?.name : order?.restaurant?.name) ?? "",
+      rating: request.rating,
+      comment: request.comment,
+      reply: null,
+      createdAt: new Date().toISOString(),
+    };
+    this.reviews = [review, ...this.reviews];
+    return review;
   }
 
   replyReview(reviewId: number, replyText: string): boolean {

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useFlyTarget } from "@/components/fly/flyToCart";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BellRing, Glass, MotiView, Search, ShoppingCart } from "@repo/ui";
+import { BellRing, Glass, MotiView, Search, ShoppingCart, Pressable } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useUnreadMessageCount } from "@/features/messages/hooks/useUnreadMessageCount";
 
@@ -25,7 +25,7 @@ const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items
  * Floating top bar: messages bell · my.Eatzy logo · search · cart.
  * Mobile branch of the web `HomeHeader` (the menu button is replaced by the bell on phones).
  */
-export default function HomeHeader({
+function HomeHeader({
   onSearchPress,
   onCartPress,
   onMessagesPress,
@@ -176,3 +176,6 @@ function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor
     </Glass>
   );
 }
+
+/** The shell renders on every page change; without `memo` this would be built again each time. */
+export default React.memo(HomeHeader);

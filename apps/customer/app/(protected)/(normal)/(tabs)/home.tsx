@@ -1,9 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { List as ListIcon } from "lucide-react-native";
-import { AnimatePresence, Glass, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Overlay } from "@repo/ui";
+import { Glass, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Overlay, Pressable } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { LoopView } from "@/components/ui/LoopView";
 import {
@@ -15,6 +22,7 @@ import {
   RecommendedSection,
   RestaurantSlider,
 } from "@/features/home/components";
+import { FeedLayer } from "@/features/home/components/FeedLayer";
 import { useHomePage } from "@/features/home/hooks/useHomePage";
 import { useDistanceWarning } from "@/features/home/hooks/useDistanceWarning";
 import { DeliveryLocationButton, useDeliveryLocation } from "@/features/location";
@@ -25,13 +33,53 @@ import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
-import { webTiming } from "@/shared/motion";
+import { EASE_WEB } from "@/shared/motion";
 
-const NO_ANIMATION = { type: "timing", duration: 0 } as const;
+const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */
 const HOME_EXIT_MS = 1000;
 
-export default function HomePage() {
+/** What Home does with the address. Apart from the page, which would render again on every change of tab. */
+function HomeRoute({ onRecommend, onBack }: { onRecommend: () => void; onBack: (() => void) | null }) {
+  const { recommend } = useLocalSearchParams<{ recommend?: string }>();
+  // A restaurant can be open on top of the results: Back must close that first
+  const pathname = useCurrentPathname();
+  const isOnTop = pathname === "/home";
+  useMobileBackHandler(isOnTop && onBack !== null, () => onBack?.());
+
+  // Coming back from another tab shows the plain page, not an old list
+  const isOnOtherTab = OTHER_TABS.includes(pathname);
+  useEffect(() => {
+    if (isOnOtherTab) onBack?.();
+  }, [isOnOtherTab, onBack]);
+
+  useEffect(() => {
+    if (recommend !== "true") return;
+    onRecommend();
+    // Used up, so that asking again later still counts as a change
+    router.setParams({ recommend: undefined });
+  }, [recommend, onRecommend]);
+  return null;
+}
+
+/**
+ * Home slides off the screen but is never removed (`display: "none"` would do that too): building it again froze the
+ * way back for over a second. Only its endless animation stops there.
+ */
+function HomeTrigger({ isHomeShown, onPress }: { isHomeShown: boolean; onPress: () => void }) {
+  const [hasLeft, setHasLeft] = useState(false);
+  useEffect(() => {
+    if (isHomeShown) {
+      setHasLeft(false);
+      return;
+    }
+    const timer = setTimeout(() => setHasLeft(true), HOME_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [isHomeShown]);
+  return hasLeft && !isHomeShown ? null : <FloatingScrollTrigger onPress={onPress} />;
+}
+
+function HomePage() {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   // The web page starts below the status bar: its `vh` is the height that is left
@@ -65,17 +113,18 @@ export default function HomePage() {
   const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
-  const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
 
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showRecommended, setShowRecommended] = useState(false);
-  const openRecommended = useCallback(() => setShowRecommended(true), []);
+  // The slides start at the tap itself: this page takes a while to render
+  const isAway = useSharedValue(false);
+  const isFeedOn = useSharedValue(false);
+  const openRecommended = useCallback(() => {
+    isAway.value = true;
+    isFeedOn.value = true;
+    setShowRecommended(true);
+  }, [isAway, isFeedOn]);
 
-  const params = useLocalSearchParams<{ recommend?: string }>();
-
-  // A restaurant can be open on top of the results: Back must close that first
-  const isOnTop = useCurrentPathname() === "/home";
-  useMobileBackHandler(isOnTop && showRecommended, () => setShowRecommended(false));
   useMobileBackHandler(showAllCategories, () => setShowAllCategories(false));
 
   const { location: deliveryLocation, isLoading: isLocationLoading } = useDeliveryLocation();
@@ -90,17 +139,15 @@ export default function HomePage() {
     totalCount: recommendedTotalCount,
     refresh: recommendedRefresh,
   } = useSearchRestaurants(
-    showRecommended
-      ? { latitude: deliveryLocation.latitude, longitude: deliveryLocation.longitude }
-      : null,
-    { enabled: showRecommended && !isLocationLoading }
+    { latitude: deliveryLocation.latitude, longitude: deliveryLocation.longitude },
+    { enabled: showRecommended && !isLocationLoading },
   );
 
   // Stable random seed for this mount so layouts do not reshuffle on every render
   const sessionSeed = useMemo(() => Math.floor(Math.random() * 1000000), []);
   const recommendedResults = useMemo(
     () => apiRestaurants.map((magazine, index) => mapMagazineToRestaurantWithMenu(magazine, index, sessionSeed)),
-    [apiRestaurants, sessionSeed]
+    [apiRestaurants, sessionSeed],
   );
 
   // Hide the global loading overlay shown while transitioning from login
@@ -109,13 +156,6 @@ export default function HomePage() {
     const timer = setTimeout(hide, 1500);
     return () => clearTimeout(timer);
   }, [hide]);
-
-  useEffect(() => {
-    if (params.recommend !== "true") return;
-    setShowRecommended(true);
-    // Used up, so that asking again later still counts as a change
-    router.setParams({ recommend: undefined });
-  }, [params.recommend]);
 
   const {
     searchResults,
@@ -131,7 +171,7 @@ export default function HomePage() {
     refresh: refreshSearch,
   } = useSearch();
 
-  useMobileBackHandler(isOnTop && isSearchMode, clearSearch);
+  const closeRecommended = useCallback(() => setShowRecommended(false), []);
 
   const { showDistanceWarning, setShowDistanceWarning, distance } = useDistanceWarning({
     isSearchMode,
@@ -146,19 +186,23 @@ export default function HomePage() {
     setRecommendedMode(showRecommended);
   }, [showRecommended, isSearchMode, setHeaderVisible, setBottomNavVisible, setRecommendedMode]);
 
-  // Another tab replaces Home: come back to the plain page, not to an old list
+  // Signing out removes Home: the next user starts with the plain page
   useEffect(
     () => () => {
       setRecommendedMode(false);
       clearSearch();
     },
-    [setRecommendedMode, clearSearch]
+    [setRecommendedMode, clearSearch],
   );
 
-  // External reset (logo press in the layout)
-  useEffect(() => {
-    if (!isRecommendedMode && showRecommended) setShowRecommended(false);
-  }, [isRecommendedMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // External reset (logo press in the layout). Not a value of the page, which would render once more for it
+  useEffect(
+    () =>
+      useUIStore.subscribe((ui, before) => {
+        if (before.isRecommendedMode && !ui.isRecommendedMode) setShowRecommended(false);
+      }),
+    [],
+  );
 
   // Entering search mode leaves the recommended view
   useEffect(() => {
@@ -171,37 +215,42 @@ export default function HomePage() {
 
   const showHome = !isSearchMode && !showRecommended;
 
-  // Home slides off the screen but is never removed (`display: "none"` would do that too): building it again
-  // froze the way back for over a second. Only its endless animation stops there.
-  const [hasLeftHome, setHasLeftHome] = useState(false);
-  const isHomeParked = hasLeftHome && !showHome;
   useEffect(() => {
-    if (showHome) {
-      setHasLeftHome(false);
-      return;
-    }
-    const timer = setTimeout(() => setHasLeftHome(true), HOME_EXIT_MS);
-    return () => clearTimeout(timer);
-  }, [showHome]);
+    isAway.value = !showHome;
+    isFeedOn.value = showRecommended && !isSearchMode;
+  }, [showHome, showRecommended, isSearchMode, isAway, isFeedOn]);
+  const feedProgress = useDerivedValue<number>(() =>
+    withTiming(isFeedOn.value ? 1 : 0, { duration: 600, easing: EASE_WEB }),
+  );
+  const photoSlide = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: isAway.value ? withDelay(100, withTiming(-screenHeight, { duration: 600, easing: EASE_WEB })) : 0 },
+    ],
+  }));
+  const contentSlide = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: isAway.value ? withDelay(150, withTiming(screenHeight, { duration: 800, easing: EASE_WEB })) : 0 },
+    ],
+  }));
+
   const categoriesEmpty = !isCategoriesLoading && (isCategoriesError || categories.length === 0);
 
   return (
     <View className="flex-1 bg-[#1A1A1A]">
+      <HomeRoute
+        onRecommend={openRecommended}
+        onBack={showRecommended ? closeRecommended : isSearchMode ? clearSearch : null}
+      />
+
       {/* Animated food background */}
-      <MotiView
-        animate={{ translateY: showHome ? 0 : -screenHeight }}
-        transition={showHome ? NO_ANIMATION : webTiming(600, 100)}
-        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-      >
+      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }, photoSlide]}>
         <BackgroundTransition imageUrl={backgroundImage} categoryName={activeCategory?.name} />
-      </MotiView>
+      </Animated.View>
 
       {/* Main content */}
-      <MotiView
-        animate={{ translateY: showHome ? 0 : screenHeight }}
-        transition={showHome ? NO_ANIMATION : webTiming(800, 150)}
+      <Animated.View
         pointerEvents={showHome ? "auto" : "none"}
-        style={{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }}
+        style={[{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }, contentSlide]}
       >
         <ScrollView
           className="flex-1"
@@ -209,7 +258,12 @@ export default function HomePage() {
           overScrollMode="never"
           contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
           refreshControl={
-            <PullToRefresh onRefresh={handleRefresh} pullText="Kéo để cập nhật món mới" releaseText="Thả để làm mới ngay" refreshingText="Đang tìm món ngon..." />
+            <PullToRefresh
+              onRefresh={handleRefresh}
+              pullText="Kéo để cập nhật món mới"
+              releaseText="Thả để làm mới ngay"
+              refreshingText="Đang tìm món ngon..."
+            />
           }
         >
           {categoriesEmpty ? (
@@ -332,8 +386,8 @@ export default function HomePage() {
           </Pressable>
         </MotiView>
 
-        {!categoriesEmpty && !isHomeParked && <FloatingScrollTrigger onPress={openRecommended} />}
-      </MotiView>
+        {!categoriesEmpty && <HomeTrigger isHomeShown={showHome} onPress={openRecommended} />}
+      </Animated.View>
 
       <DistanceWarningHome
         isOpen={showDistanceWarning}
@@ -343,34 +397,26 @@ export default function HomePage() {
       />
 
       {/* Recommended feed (slides up over Home) */}
-      <AnimatePresence>
-        {showRecommended && !isSearchMode && (
-          <MotiView
-            key="recommended"
-            from={{ opacity: 0, translateY: screenHeight }}
-            animate={{ opacity: 1, translateY: 0 }}
-            exit={{ opacity: 0, translateY: screenHeight }}
-            transition={webTiming(600)}
-            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }}
-            className="bg-[#F7F7F7]"
-          >
-            <RecommendedSection
-              results={recommendedResults}
-              onBackToHome={() => setShowRecommended(false)}
-              isLoading={isRestaurantsLoading}
-              hasNextPage={recommendedHasNextPage}
-              onLoadMore={recommendedFetchNextPage}
-              isLoadingMore={recommendedIsFetchingNextPage}
-              totalResults={recommendedTotalCount}
-              onRefresh={recommendedRefresh}
-            />
-          </MotiView>
-        )}
-      </AnimatePresence>
+      <FeedLayer isShown={showRecommended && !isSearchMode} progress={feedProgress}>
+        <RecommendedSection
+          isShown={showRecommended && !isSearchMode}
+          results={recommendedResults}
+          onBackToHome={closeRecommended}
+          isLoading={isRestaurantsLoading}
+          hasNextPage={recommendedHasNextPage}
+          onLoadMore={recommendedFetchNextPage}
+          isLoadingMore={recommendedIsFetchingNextPage}
+          totalResults={recommendedTotalCount}
+          onRefresh={recommendedRefresh}
+        />
+      </FeedLayer>
 
       {/* Search results */}
       {isSearchMode && (
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} className="bg-[#F7F7F7]">
+        <View
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }}
+          className="bg-[#F7F7F7]"
+        >
           <SearchResults
             results={searchResults}
             searchQuery={searchQuery}
@@ -382,7 +428,7 @@ export default function HomePage() {
             totalResults={totalResults}
             onShowRecommendations={() => {
               clearSearch();
-              setShowRecommended(true);
+              openRecommended();
             }}
             onRefresh={async () => {
               await refreshSearch();
@@ -408,7 +454,10 @@ export default function HomePage() {
                   <ListIcon size={20} color="rgba(255,255,255,0.9)" />
                   <Text className="text-sm font-semibold text-white/90">Categories</Text>
                 </View>
-                <ScrollView style={{ maxHeight: screenHeight * 0.78 - insets.top - 60 }} contentContainerStyle={{ padding: 8 }}>
+                <ScrollView
+                  style={{ maxHeight: screenHeight * 0.78 - insets.top - 60 }}
+                  contentContainerStyle={{ padding: 8 }}
+                >
                   {categories.map((c, idx) => (
                     <Pressable
                       key={c.id}
@@ -435,3 +484,5 @@ export default function HomePage() {
     </View>
   );
 }
+
+export default React.memo(HomePage);

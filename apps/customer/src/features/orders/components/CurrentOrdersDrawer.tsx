@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
@@ -15,7 +14,6 @@ import { orderApi } from "@repo/api";
 import {
   AnimatePresence,
   ArrowLeft,
-  OrderCardShimmer,
   Compass,
   FileText,
   LoadingSpinner,
@@ -24,9 +22,12 @@ import {
   useLoading,
   useSwipeConfirmation,
   Overlay,
+  Pressable,
 } from "@repo/ui";
+import { useGoHome } from "@/hooks/useGoHome";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { StickyBar } from "@/components/ui/StickyBar";
+import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -49,9 +50,9 @@ const PANEL_HEIGHT_RATIO = 0.92;
 /** Smallest visible part of the panel on short screens. */
 const MIN_PEEK = 200;
 
-export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const goHome = useGoHome();
   const { width, height } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
   const { hide: hideLoading } = useLoading();
@@ -222,7 +223,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
   const handleExplore = () => {
     onClose();
-    setTimeout(() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } }), 300);
+    setTimeout(() => goHome({ recommend: "true" }), 300);
   };
 
   return (
@@ -250,10 +251,20 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                 stickyHeaderIndices={[0]}
                 showsVerticalScrollIndicator={false}
                 refreshControl={
-                  <PullToRefresh onRefresh={refresh} disabled={isLoading} pullText="Pull to refresh" releaseText="Release to refresh" refreshingText="Updating..." />
+                  <PullToRefresh
+                    onRefresh={refresh}
+                    disabled={isLoading}
+                    pullText="Pull to refresh"
+                    releaseText="Release to refresh"
+                    refreshingText="Updating..."
+                  />
                 }
               >
-                <StickyBar className="flex-row items-center gap-4 py-3 mb-1 px-4" style={{ paddingTop: insets.top + 12 }}>
+                {/* Same place and size as the titles of History and Favorites */}
+                <StickyBar
+                  className="flex-row items-center gap-4 mb-1 px-3"
+                  style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+                >
                   <Pressable
                     onPress={onClose}
                     className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
@@ -263,7 +274,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                   <View>
                     <Text
                       className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
-                      style={{ lineHeight: 40, letterSpacing: -0.32 }}
+                      style={{ lineHeight: 36, letterSpacing: -0.3 }}
                     >
                       Current Orders
                     </Text>
@@ -273,7 +284,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
                 <View className="pt-2 px-3">
                   {isLoading ? (
-                    <OrderCardShimmer />
+                    <CurrentOrderCardShimmer />
                   ) : orders.length === 0 ? (
                     <EmptyState
                       icon={FileText}
@@ -285,9 +296,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                       className="py-12"
                     />
                   ) : (
-                    orders.map((o) => (
-                      <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />
-                    ))
+                    orders.map((o) => <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />)
                   )}
                 </View>
               </ScrollView>
@@ -422,3 +431,6 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
  * the order id before opening the drawer so it lands directly on that order's detail.
  */
 export const pendingOpenOrder: { id: number | null } = { id: null };
+
+/** The shell renders on every page change; without `memo` this would be built again each time. */
+export default React.memo(CurrentOrdersDrawer);

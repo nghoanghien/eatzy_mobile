@@ -1,6 +1,6 @@
 import React from "react";
-import { Easing, Pressable, Text, View } from "react-native";
-import { MotiView, ChevronDown } from "@repo/ui";
+import { Easing, Text, View } from "react-native";
+import { MotiView, ChevronDown, Pressable } from "@repo/ui";
 import { LoopView } from "@/components/ui/LoopView";
 
 const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1);

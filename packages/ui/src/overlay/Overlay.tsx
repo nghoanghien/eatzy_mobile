@@ -1,10 +1,11 @@
 import React, { createContext, memo, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { BackHandler, Modal, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { BackHandler, Modal, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
@@ -27,6 +28,9 @@ const OverlayMovingContext = createContext(false);
 
 /** `true` khi lớp phủ kín màn hình đang trượt: mọi thứ bên trong nên đứng yên để không phải vẽ lại từng khung hình. */
 export const useOverlayMoving = () => useContext(OverlayMovingContext);
+
+/** Lớp phủ `panel`: panel tự trượt ra bằng đúng spring lúc vào. */
+const OverlayPanelContext = createContext(false);
 
 interface OverlayProps {
   visible: boolean;
@@ -72,7 +76,7 @@ export function Overlay({
   // App chưa gắn `OverlayHost` (driver, restaurant) vẫn dùng Modal như cũ.
   if (!hasHost) {
     return (
-      <Modal visible={visible} transparent animationType={animationType} onRequestClose={onRequestClose} statusBarTranslucent>
+      <Modal visible={visible} transparent animationType={animationType === "panel" ? "fade" : animationType} onRequestClose={onRequestClose} statusBarTranslucent>
         {children}
       </Modal>
     );
@@ -107,6 +111,8 @@ export function OverlayBackground({ children }: { children: ReactNode }) {
 }
 
 const ENTER = { duration: 260, easing: Easing.out(Easing.cubic) };
+/** `panel`: the content moves by itself, this only waits for its spring to come to rest. */
+const PANEL_EXIT_MS = 650;
 const EXIT = { duration: 240, easing: Easing.inOut(Easing.cubic) };
 
 const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }) {
@@ -123,7 +129,7 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   useEffect(() => {
     if (visible) {
       wasOpened.current = true;
-      if (animation === "none") progress.value = 1;
+      if (animation === "none" || animation === "panel") progress.value = 1;
       else {
         progress.value = withTiming(1, ENTER, (finished) => {
           if (!finished || !opaque) return;
@@ -141,11 +147,14 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
       overlayStore.remove(id);
       return;
     }
-    progress.value = withTiming(0, EXIT, (finished) => {
+    const onExit = (finished?: boolean) => {
+      "worklet";
       if (!finished) return;
       runOnJS(overlayStore.remove)(id);
       runOnJS(setSettledVisible)(false);
-    });
+    };
+    progress.value =
+      animation === "panel" ? withDelay(PANEL_EXIT_MS, withTiming(0, { duration: 0 }, onExit)) : withTiming(0, EXIT, onExit);
   }, [visible, animation, opaque, id, progress]);
   useEffect(() => () => overlayStore.setCovered(id, false), [id]);
 
@@ -173,11 +182,28 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
       renderToHardwareTextureAndroid={isMoving}
     >
       <OverlayClosingContext.Provider value={!visible}>
-        <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+        <OverlayPanelContext.Provider value={animation === "panel"}>
+          <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+        </OverlayPanelContext.Provider>
       </OverlayClosingContext.Provider>
     </Animated.View>
   );
 });
+
+/** Nền tối của lớp phủ `panel`: mờ dần riêng, không phụ thuộc quãng trượt của panel. */
+export function OverlayBackdrop({ className, onPress }: { className?: string; onPress?: () => void }) {
+  const closing = useOverlayClosing();
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    opacity.value = withTiming(closing ? 0 : 1, { duration: 250, easing: Easing.out(Easing.ease) });
+  }, [closing, opacity]);
+  const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, animated]}>
+      <Pressable className={`flex-1 ${className ?? ""}`} onPress={onPress} />
+    </Animated.View>
+  );
+}
 
 interface OverlayPanelProps {
   /** Hướng trượt: `bottom` cho sheet, `right` cho drawer. */
@@ -186,6 +212,8 @@ interface OverlayPanelProps {
   distance?: number;
   damping?: number;
   stiffness?: number;
+  /** Độ mờ khi ở ngoài màn hình. */
+  fadeFrom?: number;
   className?: string;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -197,18 +225,23 @@ export function OverlayPanel({
   distance = 700,
   damping = 20,
   stiffness = 100,
+  fadeFrom = 1,
   className,
   style,
   children,
 }: OverlayPanelProps) {
   const closing = useOverlayClosing();
+  const isPanel = useContext(OverlayPanelContext);
   const offset = useSharedValue(distance);
 
   useEffect(() => {
-    offset.value = closing ? withTiming(distance, EXIT) : withSpring(0, { damping, stiffness, overshootClamping: true });
-  }, [closing, distance, damping, stiffness, offset]);
+    const spring = { damping, stiffness, overshootClamping: true };
+    if (!closing) offset.value = withSpring(0, spring);
+    else offset.value = isPanel ? withSpring(distance, spring) : withTiming(distance, EXIT);
+  }, [closing, distance, damping, stiffness, isPanel, offset]);
 
   const animated = useAnimatedStyle(() => ({
+    opacity: 1 - (1 - fadeFrom) * Math.min(1, offset.value / distance),
     transform: from === "right" ? [{ translateX: offset.value }] : [{ translateY: offset.value }],
   }));
 

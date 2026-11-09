@@ -1,9 +1,9 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store } from "@repo/ui";
+import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store, Pressable } from "@repo/ui";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
 import { LoopView } from "@/components/ui/LoopView";
@@ -38,7 +38,10 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
 
   return (
     <View className="relative w-full mb-4">
-      <View className={`absolute inset-0 ${config.bg} rounded-[40px] rounded-b-[32px]`} style={{ boxShadow: SMALL_SHADOW }} />
+      <View
+        className={`absolute inset-0 ${config.bg} rounded-[40px] rounded-b-[32px]`}
+        style={{ boxShadow: SMALL_SHADOW }}
+      />
 
       <Pressable
         onPress={() => onPress(order.id)}
@@ -46,10 +49,20 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
         style={{ height: 140, boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
       >
         <View className="relative w-36 h-full overflow-hidden">
-          <ImageWithFallback src={order.restaurant.imageUrl || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
+          <ImageWithFallback
+            src={order.restaurant.imageUrl || ""}
+            placeholderMode="horizontal"
+            className="w-full h-full"
+            contentFit="cover"
+          />
           <View className="absolute inset-0 bg-black/15" />
-          <View className="absolute top-4 left-4 bg-white/95 px-2.5 py-1 rounded-3xl border border-lime-500/10" style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}>
-            <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-lime-600">{totalItems} MÓN</Text>
+          <View
+            className="absolute top-4 left-4 bg-white/95 px-2.5 py-1 rounded-3xl border border-lime-500/10"
+            style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}
+          >
+            <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-lime-600">
+              {totalItems} MÓN
+            </Text>
           </View>
           <View className="absolute bottom-3 right-3 flex-row items-center gap-1 bg-black/30 px-2 py-1 rounded-xl border border-white/5">
             <Clock size={12} color="rgba(255,255,255,0.8)" strokeWidth={2.2} />
@@ -61,14 +74,24 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
           <View className="gap-0.5">
             <View className="flex-row items-center gap-1.5 mb-1">
               <Store size={12} color="#78C841" />
-              <Text className="text-[8px] font-black uppercase tracking-widest leading-[10px] text-gray-400">Cửa hàng</Text>
+              <Text className="text-[8px] font-black uppercase tracking-widest leading-[10px] text-gray-400">
+                Cửa hàng
+              </Text>
             </View>
-            <Text numberOfLines={1} className="font-bold text-gray-700 text-base leading-5 tracking-tight">{order.restaurant.name}</Text>
-            <Text numberOfLines={1} className="text-[10px] text-gray-500 font-medium italic opacity-60">{dishNames}</Text>
+            <Text numberOfLines={1} className="font-bold text-gray-700 text-base leading-5 tracking-tight">
+              {order.restaurant.name}
+            </Text>
+            <Text numberOfLines={1} className="text-[10px] text-gray-500 font-medium italic opacity-60">
+              {dishNames}
+            </Text>
           </View>
           <View className="border-t border-gray-50 pt-2.5">
-            <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[1.2px] leading-[10px] mb-1 opacity-50">Tổng thanh toán</Text>
-            <Text className="text-xl leading-6 tracking-tight font-anton font-semibold text-gray-700">{formatVnd(order.totalAmount)}</Text>
+            <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[1.2px] leading-[10px] mb-1 opacity-50">
+              Tổng thanh toán
+            </Text>
+            <Text className="text-xl leading-6 tracking-tight font-anton font-semibold text-gray-700">
+              {formatVnd(order.totalAmount)}
+            </Text>
           </View>
           <View className="absolute bottom-3 right-3 w-9 h-9 rounded-full items-center justify-center bg-gray-50">
             <ChevronRight size={16} color="#1A1A1A" strokeWidth={3} />
@@ -79,13 +102,19 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
       {/* Status panel */}
       <View className="z-10 px-4 py-2 flex-row items-center justify-between">
         <View className="flex-row items-center gap-2 flex-1 min-w-0">
-          <View className={`w-8 h-8 rounded-full ${config.iconBg} items-center justify-center`} style={{ boxShadow: SMALL_SHADOW }}>
+          <View
+            className={`w-8 h-8 rounded-full ${config.iconBg} items-center justify-center`}
+            style={{ boxShadow: SMALL_SHADOW }}
+          >
             <StatusIcon size={14} color={config.iconColor} strokeWidth={3} />
           </View>
           <View className="flex-row items-center flex-1 min-w-0">
             <Text className={`text-[12px] font-extrabold uppercase ${config.color}`}>{config.label}</Text>
             <View className="w-1 h-1 rounded-full bg-gray-300 mx-1.5" />
-            <Text numberOfLines={1} className="flex-shrink text-[11px] font-bold tracking-tight text-gray-500 italic opacity-80">
+            <Text
+              numberOfLines={1}
+              className="flex-shrink text-[11px] font-bold tracking-tight text-gray-500 italic opacity-80"
+            >
               {getStatusDescription(order.orderStatus)}
             </Text>
             {isActive && <AnimatedDots />}

@@ -1,7 +1,19 @@
 import React, { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { ImageWithFallback, MotiView, Quote, Send, ShieldCheck, Star, Store, User, placeholderImages } from "@repo/ui";
+import {
+  ImageWithFallback,
+  MotiView,
+  Quote,
+  Send,
+  ShieldCheck,
+  Star,
+  Store,
+  User,
+  placeholderImages,
+  Pressable,
+} from "@repo/ui";
+import { FocusRing } from "@/components/ui/FocusRing";
 import { Scrim } from "@/components/ui/Scrim";
 
 const CARD_SHADOW = "0 40px 100px rgba(0,0,0,0.05)";
@@ -218,23 +230,28 @@ function ReviewForm({ variant, rating, setRating, comment, setComment, onSubmit,
         })}
       </View>
 
-      <View
-        className={`mb-3 bg-white border-2 ${isFocused ? "border-primary/20" : "border-white"} rounded-[28px] min-h-[100px] overflow-hidden`}
-        style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
-      >
-        <TextInput
-          value={comment}
-          onChangeText={setComment}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          multiline
-          placeholder={copy.placeholder}
-          placeholderTextColor="#D1D5DB"
-          textAlignVertical="top"
-          className="p-5 text-sm text-black min-h-[96px]"
-        />
-        {/* At the bottom: on a phone the web's top corner runs into the placeholder */}
-        <Text className="absolute bottom-3 right-6 text-[10px] font-anton text-gray-200 uppercase">{copy.corner}</Text>
+      <View className="mb-3">
+        <FocusRing isFocused={isFocused} radius={28} />
+        <View
+          className="bg-white border-2 border-white rounded-[28px] min-h-[100px] overflow-hidden"
+          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
+        >
+          <TextInput
+            value={comment}
+            onChangeText={setComment}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            multiline
+            placeholder={copy.placeholder}
+            placeholderTextColor="#D1D5DB"
+            textAlignVertical="top"
+            className="p-5 text-sm text-black min-h-[96px]"
+          />
+          {/* At the bottom: on a phone the web's top corner runs into the placeholder */}
+          <Text className="absolute bottom-3 right-6 text-[10px] font-anton text-gray-200 uppercase">
+            {copy.corner}
+          </Text>
+        </View>
       </View>
 
       <Pressable

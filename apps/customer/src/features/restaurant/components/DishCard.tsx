@@ -1,8 +1,8 @@
 import React from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ImageWithFallback, Info, Minus, Plus } from "@repo/ui";
+import { ImageWithFallback, Info, Minus, Plus, Pressable } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 
 interface DishCardProps {
@@ -17,7 +17,11 @@ interface DishCardProps {
 /** Portrait dish tile: photo, gradient, price chip and add / stepper controls. */
 export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoading }: DishCardProps) {
   const variantGroup =
-    (dish.optionGroups ?? []).find((g) => String(g.title || "").toLowerCase().startsWith("variant")) || null;
+    (dish.optionGroups ?? []).find((g) =>
+      String(g.title || "")
+        .toLowerCase()
+        .startsWith("variant"),
+    ) || null;
   const minPrice =
     variantGroup && Array.isArray(variantGroup.options) && variantGroup.options.length > 0
       ? Number(dish.price || 0) + Math.min(...variantGroup.options.map((v) => Number(v.price || 0)))
@@ -30,8 +34,19 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
       style={{ aspectRatio: 4 / 5, boxShadow: "0 0 20px rgba(0,0,0,0.08)" }}
     >
       <View className="absolute inset-0">
-        <ImageWithFallback src={dish.imageUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
-        <Scrim to="t" from="rgba(0,0,0,1)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0)" style={{ top: undefined, height: "70%" }} />
+        <ImageWithFallback
+          src={dish.imageUrl || ""}
+          placeholderMode="vertical"
+          className="w-full h-full"
+          contentFit="cover"
+        />
+        <Scrim
+          to="t"
+          from="rgba(0,0,0,1)"
+          via="rgba(0,0,0,0.4)"
+          end="rgba(0,0,0,0)"
+          style={{ top: undefined, height: "70%" }}
+        />
         <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" style={{ bottom: undefined, height: 96 }} />
       </View>
 
@@ -55,8 +70,15 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
 
         <View className="gap-2">
           <View className="gap-0.5">
-            <Text numberOfLines={2} className="text-base font-anton font-semibold text-white uppercase tracking-wide leading-5"
-              style={{ textShadowColor: "rgba(0,0,0,0.8)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }}>
+            <Text
+              numberOfLines={2}
+              className="text-base font-anton font-semibold text-white uppercase tracking-wide leading-5"
+              style={{
+                textShadowColor: "rgba(0,0,0,0.8)",
+                textShadowOffset: { width: 0, height: 2 },
+                textShadowRadius: 8,
+              }}
+            >
               {dish.name}
             </Text>
             <Text numberOfLines={1} className="text-[9px] text-white/50 font-medium">

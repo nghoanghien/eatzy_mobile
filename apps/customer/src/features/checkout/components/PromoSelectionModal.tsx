@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
-import { CheckCircle2, Tag, Truck, X } from "@repo/ui";
+import { CheckCircle2, Tag, Truck, X, Pressable } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { PromoVoucherCardShimmer } from "@/components/shimmer";
 import { AppModal } from "@/components/ui/AppModal";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import PromoVoucherCard from "./PromoVoucherCard";
@@ -57,7 +58,7 @@ function Section({
         {icon}
         <Text className="text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
       </View>
-      <View className="gap-1">
+      <View>
         {sorted.length === 0 && emptyText ? (
           <View className="py-12 items-center bg-gray-50/50 rounded-[32px] border border-dashed border-gray-200">
             <Text className="text-[10px] font-bold uppercase tracking-widest text-gray-300">{emptyText}</Text>
@@ -123,12 +124,18 @@ export default function PromoSelectionModal({
         showsVerticalScrollIndicator={false}
         refreshControl={
           onRefresh ? (
-            <PullToRefresh onRefresh={onRefresh} pullText="Pull to update vouchers" releaseText="Release to refresh" refreshingText="Finding offers..." inSheet />
+            <PullToRefresh
+              onRefresh={onRefresh}
+              pullText="Pull to update vouchers"
+              releaseText="Release to refresh"
+              refreshingText="Finding offers..."
+              inSheet
+            />
           ) : undefined
         }
       >
         {isLoadingVouchers ? (
-          [0, 1, 2].map((i) => <View key={i} className="h-28 rounded-[28px] bg-gray-200/60" />)
+          <PromoVoucherCardShimmer />
         ) : (
           <>
             {shippingVouchers.length > 0 && (
@@ -171,7 +178,11 @@ export default function PromoSelectionModal({
       </ScrollView>
 
       <View className="p-3 bg-gray-50/30">
-        <Pressable onPress={onClose} className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]" style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}>
+        <Pressable
+          onPress={onClose}
+          className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]"
+          style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}
+        >
           <CheckCircle2 size={20} color="#fff" />
           <Text className="text-white font-bold text-lg">Done</Text>
         </Pressable>

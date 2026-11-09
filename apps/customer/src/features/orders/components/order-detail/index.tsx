@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
@@ -20,6 +20,7 @@ import {
   Store,
   Ticket,
   User,
+  Pressable,
 } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 

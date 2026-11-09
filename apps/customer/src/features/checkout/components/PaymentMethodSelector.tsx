@@ -1,8 +1,19 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { PaymentMethod } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { Banknote, Check, CheckCircle2, ChevronRight, CreditCard, TextShimmer, Wallet, X, type LucideIcon } from "@repo/ui";
+import {
+  Banknote,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  CreditCard,
+  Wallet,
+  X,
+  type LucideIcon,
+  Pressable,
+} from "@repo/ui";
+import { TextShimmer } from "@/components/shimmer";
 import { AppModal } from "@/components/ui/AppModal";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
@@ -77,14 +88,19 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
                   <Icon size={20} color={isSelected ? "#fff" : "#9CA3AF"} />
                 </View>
                 <View className="min-w-0">
-                  <Text className={`text-[9px] font-black uppercase tracking-[0.9px] leading-[13px] ${isSelected ? "text-lime-600/70" : "text-gray-400"}`}>
+                  <Text
+                    className={`text-[9px] font-black uppercase tracking-[0.9px] leading-[13px] ${isSelected ? "text-lime-600/70" : "text-gray-400"}`}
+                  >
                     {isEatzyPay ? "E-Wallet" : m.sub}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
                     {isEatzyPay && isWalletLoading ? (
-                      <TextShimmer height={16} className="w-[70px]" />
+                      <TextShimmer width={70} height={16} />
                     ) : (
-                      <Text numberOfLines={1} className={`text-[13px] font-bold tracking-tight ${isSelected ? "text-[#1A1A1A]" : "text-gray-700"}`}>
+                      <Text
+                        numberOfLines={1}
+                        className={`text-[13px] font-bold tracking-tight ${isSelected ? "text-[#1A1A1A]" : "text-gray-700"}`}
+                      >
                         {isEatzyPay ? formatVnd(balance || 0).replace("₫", "đ") : m.label}
                       </Text>
                     )}
@@ -152,17 +168,25 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
               className={`p-5 rounded-[28px] border-2 flex-row items-center justify-between ${
                 isSelected ? "bg-lime-50 border-lime-500" : "bg-white border-gray-200"
               }`}
-              style={isSelected ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" } : undefined}
+              style={
+                isSelected ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" } : undefined
+              }
             >
               <View className="flex-row items-center gap-4">
-                <View className={`w-12 h-12 rounded-2xl items-center justify-center ${isSelected ? "bg-white" : "bg-gray-50"}`}>
+                <View
+                  className={`w-12 h-12 rounded-2xl items-center justify-center ${isSelected ? "bg-white" : "bg-gray-50"}`}
+                >
                   <Icon size={20} color={isSelected ? "#65A30D" : "#6B7280"} />
                 </View>
                 <View>
-                  <Text className={`text-[9px] font-bold uppercase mb-1 ${isSelected ? "text-lime-600/60" : "text-gray-500"}`}>
+                  <Text
+                    className={`text-[9px] font-bold uppercase mb-1 ${isSelected ? "text-lime-600/60" : "text-gray-500"}`}
+                  >
                     {isEatzyPay ? "Digital Wallet" : m.sub}
                   </Text>
-                  <Text className={`text-lg leading-[18px] font-anton font-bold uppercase ${isSelected ? "text-[#1A1A1A]" : "text-gray-500"}`}>
+                  <Text
+                    className={`text-lg leading-[18px] font-anton font-bold uppercase ${isSelected ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                  >
                     {m.label}
                   </Text>
                   {isEatzyPay && balance !== null && (
@@ -176,7 +200,11 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
                 className={`w-10 h-10 rounded-full items-center justify-center ${isSelected ? "bg-lime-500" : "bg-gray-100"}`}
                 style={isSelected ? { boxShadow: "0 10px 15px -3px #D9F99D, 0 4px 6px -4px #D9F99D" } : undefined}
               >
-                {isSelected ? <CheckCircle2 size={24} color="#fff" /> : <View className="w-4 h-4 rounded-full border-2 border-gray-300" />}
+                {isSelected ? (
+                  <CheckCircle2 size={24} color="#fff" />
+                ) : (
+                  <View className="w-4 h-4 rounded-full border-2 border-gray-300" />
+                )}
               </View>
             </Pressable>
           );

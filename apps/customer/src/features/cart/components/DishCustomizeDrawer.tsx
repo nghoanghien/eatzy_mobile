@@ -1,11 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { measureView, type Rect } from "@/components/fly/flyToCart";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { webTiming } from "@/shared/motion";
-import { AlertCircle, AnimatePresence, Check, ChefHat, MotiView, Plus, Users, Utensils, X, Overlay, OverlayPanel } from "@repo/ui";
+import {
+  AlertCircle,
+  AnimatePresence,
+  Check,
+  ChefHat,
+  MotiView,
+  Plus,
+  Users,
+  Utensils,
+  X,
+  Overlay,
+  OverlayPanel,
+  Pressable,
+} from "@repo/ui";
 
 export interface DishCustomizePayload {
   variant?: DishVariant;
@@ -58,17 +71,26 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
 
   const variantGroup = useMemo<OptionGroup | null>(
     () =>
-      optionGroups.find((g) => g.type === "variant" || String(g.title || "").toLowerCase().startsWith(VARIANT_PREFIX)) ??
-      null,
-    [optionGroups]
+      optionGroups.find(
+        (g) =>
+          g.type === "variant" ||
+          String(g.title || "")
+            .toLowerCase()
+            .startsWith(VARIANT_PREFIX),
+      ) ?? null,
+    [optionGroups],
   );
 
   const nonVariantGroups = useMemo<OptionGroup[]>(
     () =>
       optionGroups.filter(
-        (g) => g.type !== "variant" && !String(g.title || "").toLowerCase().startsWith(VARIANT_PREFIX)
+        (g) =>
+          g.type !== "variant" &&
+          !String(g.title || "")
+            .toLowerCase()
+            .startsWith(VARIANT_PREFIX),
       ),
-    [optionGroups]
+    [optionGroups],
   );
 
   useEffect(() => {
@@ -97,7 +119,8 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   }, [selectedAddonIds, nonVariantGroups]);
 
   const totalPrice =
-    (Number(dish?.price ?? 0) + Number(variant?.price ?? 0) + addons.reduce((s, a) => s + Number(a.price || 0), 0)) * qty;
+    (Number(dish?.price ?? 0) + Number(variant?.price ?? 0) + addons.reduce((s, a) => s + Number(a.price || 0), 0)) *
+    qty;
 
   const canConfirm = useMemo(() => {
     if (!dish) return false;
@@ -129,35 +152,38 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
     setIsAdding(true);
     try {
       const startRect = (await measureView(confirmRef)) ?? undefined;
-      await onConfirm({
-        variant,
-        addons,
-        groups: [
-          ...(variantGroup && variant
-            ? [
-                {
-                  id: String(variantGroup.id),
-                  title: String(variantGroup.title || ""),
-                  options: [{ id: String(variant.id), name: String(variant.name), price: Number(variant.price) }],
-                },
-              ]
-            : []),
-          ...nonVariantGroups
-            .map((g) => {
-              const set = selectedAddonIds[g.id] ?? new Set<string>();
-              return {
-                id: String(g.id),
-                title: String(g.title || ""),
-                options: (g.options ?? [])
-                  .filter((o) => set.has(o.id))
-                  .map((o) => ({ id: String(o.id), name: String(o.name || ""), price: Number(o.price || 0) })),
-              };
-            })
-            .filter((g) => g.options.length > 0),
-        ],
-        quantity: qty,
-        totalPrice,
-      }, startRect);
+      await onConfirm(
+        {
+          variant,
+          addons,
+          groups: [
+            ...(variantGroup && variant
+              ? [
+                  {
+                    id: String(variantGroup.id),
+                    title: String(variantGroup.title || ""),
+                    options: [{ id: String(variant.id), name: String(variant.name), price: Number(variant.price) }],
+                  },
+                ]
+              : []),
+            ...nonVariantGroups
+              .map((g) => {
+                const set = selectedAddonIds[g.id] ?? new Set<string>();
+                return {
+                  id: String(g.id),
+                  title: String(g.title || ""),
+                  options: (g.options ?? [])
+                    .filter((o) => set.has(o.id))
+                    .map((o) => ({ id: String(o.id), name: String(o.name || ""), price: Number(o.price || 0) })),
+                };
+              })
+              .filter((g) => g.options.length > 0),
+          ],
+          quantity: qty,
+          totalPrice,
+        },
+        startRect,
+      );
     } finally {
       setIsAdding(false);
     }
@@ -198,8 +224,14 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             showsVerticalScrollIndicator={false}
           >
             {/* Quantity */}
-            <View className="flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 mx-[52px] mt-5 mb-10" style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}>
-              <Pressable onPress={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 items-center justify-center active:scale-90">
+            <View
+              className="flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 mx-[52px] mt-5 mb-10"
+              style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+            >
+              <Pressable
+                onPress={() => setQty(Math.max(1, qty - 1))}
+                className="w-8 h-8 items-center justify-center active:scale-90"
+              >
                 <Text className="text-4xl font-semibold text-gray-600 leading-9">−</Text>
               </Pressable>
               <View className="items-center gap-1">
@@ -225,7 +257,10 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                   {qty} {qty === 1 ? "person" : "persons"}
                 </Text>
               </View>
-              <Pressable onPress={() => setQty(qty + 1)} className="w-8 h-8 items-center justify-center active:scale-90">
+              <Pressable
+                onPress={() => setQty(qty + 1)}
+                className="w-8 h-8 items-center justify-center active:scale-90"
+              >
                 <Text className="text-3xl font-bold text-gray-600 leading-9">+</Text>
               </Pressable>
             </View>
@@ -243,7 +278,9 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                         active ? "bg-lime-500 border-lime-400" : "bg-white border-gray-100"
                       }`}
                     >
-                      <Text className={`text-[12px] uppercase tracking-wider mb-0.5 ${active ? "text-white/90 font-bold" : "text-gray-500 font-medium"}`}>
+                      <Text
+                        className={`text-[12px] uppercase tracking-wider mb-0.5 ${active ? "text-white/90 font-bold" : "text-gray-500 font-medium"}`}
+                      >
                         {v.name}
                       </Text>
                       <Text className={`text-sm font-anton ${active ? "text-white" : "text-gray-500"}`}>
@@ -261,149 +298,170 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
                 optionsY.current = e.nativeEvent.layout.y;
               }}
             >
-            {/* Group tabs */}
-            {nonVariantGroups.length > 0 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                className="mt-4 border-b-2 border-gray-200 mx-5 flex-grow-0"
-                contentContainerStyle={{ gap: 16, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}
+              {/* Group tabs */}
+              {nonVariantGroups.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  className="mt-4 border-b-2 border-gray-200 mx-5 flex-grow-0"
+                  contentContainerStyle={{ gap: 16, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}
+                >
+                  {nonVariantGroups.map((g) => {
+                    const count = (selectedAddonIds[g.id] ?? new Set<string>()).size;
+                    const unmet = (g.required || typeof g.minSelect === "number") && count < (g.minSelect ?? 1);
+                    return (
+                      <Pressable
+                        key={g.id}
+                        onPress={() => {
+                          setActiveGroupId(g.id);
+                          scrollRef.current?.scrollTo({
+                            y: optionsY.current + groupsY.current + (groupY.current[g.id] ?? 0) - 12,
+                            animated: true,
+                          });
+                        }}
+                        className="relative px-3 py-2"
+                      >
+                        <Text
+                          className={`text-lg font-semibold font-anton ${activeGroupId === g.id ? "text-[#1A1A1A]" : "text-[#555]"}`}
+                        >
+                          {String(g.title || "").toUpperCase()}
+                        </Text>
+                        {unmet && (
+                          <View className="absolute top-0.5 right-0 w-3 h-3 rounded-full bg-red-500 border border-white" />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
+              {/* Option groups */}
+              <View
+                className="px-4 py-5 gap-5"
+                onLayout={(e) => {
+                  groupsY.current = e.nativeEvent.layout.y;
+                }}
               >
-                {nonVariantGroups.map((g) => {
-                  const count = (selectedAddonIds[g.id] ?? new Set<string>()).size;
-                  const unmet = (g.required || typeof g.minSelect === "number") && count < (g.minSelect ?? 1);
-                  return (
-                    <Pressable
-                      key={g.id}
-                      onPress={() => {
-                        setActiveGroupId(g.id);
-                        scrollRef.current?.scrollTo({
-                          y: optionsY.current + groupsY.current + (groupY.current[g.id] ?? 0) - 12,
-                          animated: true,
-                        });
-                      }}
-                      className="relative px-3 py-2"
-                    >
-                      <Text className={`text-lg font-semibold font-anton ${activeGroupId === g.id ? "text-[#1A1A1A]" : "text-[#555]"}`}>
-                        {String(g.title || "").toUpperCase()}
-                      </Text>
-                      {unmet && <View className="absolute top-0.5 right-0 w-3 h-3 rounded-full bg-red-500 border border-white" />}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
+                {nonVariantGroups.length > 0 ? (
+                  nonVariantGroups.map((g) => {
+                    const set = selectedAddonIds[g.id] ?? new Set<string>();
+                    const count = set.size;
+                    const isSatisfied =
+                      (!g.required || count >= (g.minSelect ?? 1)) && (!g.maxSelect || count <= g.maxSelect);
+                    const isRequired = g.required || (g.minSelect ?? 0) > 0;
 
-            {/* Option groups */}
-            <View
-              className="px-4 py-5 gap-5"
-              onLayout={(e) => {
-                groupsY.current = e.nativeEvent.layout.y;
-              }}
-            >
-              {nonVariantGroups.length > 0 ? (
-                nonVariantGroups.map((g) => {
-                  const set = selectedAddonIds[g.id] ?? new Set<string>();
-                  const count = set.size;
-                  const isSatisfied = (!g.required || count >= (g.minSelect ?? 1)) && (!g.maxSelect || count <= g.maxSelect);
-                  const isRequired = g.required || (g.minSelect ?? 0) > 0;
-
-                  return (
-                    <View
-                      key={g.id}
-                      onLayout={(e) => {
-                        groupY.current[g.id] = e.nativeEvent.layout.y;
-                      }}
-                      className="bg-white rounded-[32px] border border-gray-100/50"
-                      style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
-                    >
-                      <View className="px-6 py-4 flex-row items-center justify-between">
-                        <View className="flex-row items-center gap-3 flex-1 min-w-0">
-                          <View className="w-10 h-10 rounded-full bg-lime-100 items-center justify-center">
-                            <ChefHat size={20} color="#65A30D" />
-                          </View>
-                          <View className="flex-1 min-w-0">
-                            <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-base">{String(g.title || "")}</Text>
-                            {(typeof g.minSelect === "number" || typeof g.maxSelect === "number") && (
-                              <Text numberOfLines={1} className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-1">
-                                {typeof g.minSelect === "number" ? `Min ${g.minSelect}` : "Optional"}
-                                {typeof g.maxSelect === "number" ? ` • Max ${g.maxSelect}` : ""}
+                    return (
+                      <View
+                        key={g.id}
+                        onLayout={(e) => {
+                          groupY.current[g.id] = e.nativeEvent.layout.y;
+                        }}
+                        className="bg-white rounded-[32px] border border-gray-100/50"
+                        style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
+                      >
+                        <View className="px-6 py-4 flex-row items-center justify-between">
+                          <View className="flex-row items-center gap-3 flex-1 min-w-0">
+                            <View className="w-10 h-10 rounded-full bg-lime-100 items-center justify-center">
+                              <ChefHat size={20} color="#65A30D" />
+                            </View>
+                            <View className="flex-1 min-w-0">
+                              <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-base">
+                                {String(g.title || "")}
                               </Text>
-                            )}
-                          </View>
-                        </View>
-
-                        {(isSatisfied || isRequired) && (
-                          <View
-                            className={`flex-row items-center border-2 rounded-full ${
-                              isSatisfied ? "p-1 bg-lime-50 border-lime-100" : "pl-1.5 pr-3 py-1.5 bg-red-50 border-red-100"
-                            }`}
-                          >
-                            <View className={`w-5 h-5 rounded-full items-center justify-center ${isSatisfied ? "bg-lime-200" : "bg-red-100"}`}>
-                              {isSatisfied ? (
-                                <Check size={13} color="#4D7C0F" strokeWidth={5} />
-                              ) : (
-                                <AlertCircle size={10} color="#DC2626" strokeWidth={3} />
+                              {(typeof g.minSelect === "number" || typeof g.maxSelect === "number") && (
+                                <Text
+                                  numberOfLines={1}
+                                  className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-1"
+                                >
+                                  {typeof g.minSelect === "number" ? `Min ${g.minSelect}` : "Optional"}
+                                  {typeof g.maxSelect === "number" ? ` • Max ${g.maxSelect}` : ""}
+                                </Text>
                               )}
                             </View>
-                            {!isSatisfied && (
-                              <Text className="ml-1.5 text-[9px] font-bold tracking-tight text-red-500 uppercase">Required</Text>
-                            )}
                           </View>
-                        )}
-                      </View>
 
-                      <View className="p-4 pt-0 gap-1.5">
-                        {(g.options ?? []).map((opt) => {
-                          const active = set.has(opt.id);
-                          const disable = !active && typeof g.maxSelect === "number" && g.maxSelect > 1 && set.size >= g.maxSelect;
-                          return (
-                            <Pressable
-                              key={opt.id}
-                              onPress={() => toggleAddon(g.id, opt.id)}
-                              disabled={disable}
-                              className={`flex-row items-center gap-3 p-2 rounded-[24px] border-2 ${
-                                active ? "bg-lime-50 border-lime-100" : "bg-white border-gray-50"
+                          {(isSatisfied || isRequired) && (
+                            <View
+                              className={`flex-row items-center border-2 rounded-full ${
+                                isSatisfied
+                                  ? "p-1 bg-lime-50 border-lime-100"
+                                  : "pl-1.5 pr-3 py-1.5 bg-red-50 border-red-100"
                               }`}
-                              style={{ opacity: disable ? 0.4 : 1 }}
                             >
-                              <View className={`w-9 h-9 rounded-[14px] items-center justify-center ${active ? "bg-lime-200" : "bg-gray-50"}`}>
-                                <Utensils size={18} color={active ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.2} />
-                              </View>
-                              <View className="flex-1 min-w-0">
-                                <Text className={`text-sm font-bold tracking-tight ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}>
-                                  {String(opt.name || "")}
-                                </Text>
-                                <Text
-                                  className={`font-semibold ${Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
-                                >
-                                  {Number(opt.price || 0) === 0 ? "Free" : `+ ${formatVnd(Number(opt.price || 0))}`}
-                                </Text>
-                              </View>
-                              <MotiView
-                                animate={{ scale: active ? 1 : 0.9, backgroundColor: active ? "#84CC16" : "#F3F4F6" }}
-                                transition={webTiming(500)}
-                                className="w-7 h-7 rounded-full items-center justify-center"
+                              <View
+                                className={`w-5 h-5 rounded-full items-center justify-center ${isSatisfied ? "bg-lime-200" : "bg-red-100"}`}
                               >
-                                {active ? <Check size={14} color="#fff" strokeWidth={4} /> : null}
-                              </MotiView>
-                            </Pressable>
-                          );
-                        })}
+                                {isSatisfied ? (
+                                  <Check size={13} color="#4D7C0F" strokeWidth={5} />
+                                ) : (
+                                  <AlertCircle size={10} color="#DC2626" strokeWidth={3} />
+                                )}
+                              </View>
+                              {!isSatisfied && (
+                                <Text className="ml-1.5 text-[9px] font-bold tracking-tight text-red-500 uppercase">
+                                  Required
+                                </Text>
+                              )}
+                            </View>
+                          )}
+                        </View>
+
+                        <View className="p-4 pt-0 gap-1.5">
+                          {(g.options ?? []).map((opt) => {
+                            const active = set.has(opt.id);
+                            const disable =
+                              !active && typeof g.maxSelect === "number" && g.maxSelect > 1 && set.size >= g.maxSelect;
+                            return (
+                              <Pressable
+                                key={opt.id}
+                                onPress={() => toggleAddon(g.id, opt.id)}
+                                disabled={disable}
+                                className={`flex-row items-center gap-3 p-2 rounded-[24px] border-2 ${
+                                  active ? "bg-lime-50 border-lime-100" : "bg-white border-gray-50"
+                                }`}
+                                style={{ opacity: disable ? 0.4 : 1 }}
+                              >
+                                <View
+                                  className={`w-9 h-9 rounded-[14px] items-center justify-center ${active ? "bg-lime-200" : "bg-gray-50"}`}
+                                >
+                                  <Utensils size={18} color={active ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.2} />
+                                </View>
+                                <View className="flex-1 min-w-0">
+                                  <Text
+                                    className={`text-sm font-bold tracking-tight ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                                  >
+                                    {String(opt.name || "")}
+                                  </Text>
+                                  <Text
+                                    className={`font-semibold ${Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
+                                  >
+                                    {Number(opt.price || 0) === 0 ? "Free" : `+ ${formatVnd(Number(opt.price || 0))}`}
+                                  </Text>
+                                </View>
+                                <MotiView
+                                  animate={{ scale: active ? 1 : 0.9, backgroundColor: active ? "#84CC16" : "#F3F4F6" }}
+                                  transition={webTiming(500)}
+                                  className="w-7 h-7 rounded-full items-center justify-center"
+                                >
+                                  {active ? <Check size={14} color="#fff" strokeWidth={4} /> : null}
+                                </MotiView>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
                       </View>
+                    );
+                  })
+                ) : (
+                  <View className="items-center justify-center py-10">
+                    <View className="w-16 h-16 rounded-2xl bg-gray-100 items-center justify-center">
+                      <ChefHat size={32} color="#78C841" />
                     </View>
-                  );
-                })
-              ) : (
-                <View className="items-center justify-center py-10">
-                  <View className="w-16 h-16 rounded-2xl bg-gray-100 items-center justify-center">
-                    <ChefHat size={32} color="#78C841" />
+                    <Text className="mt-3 text-base font-semibold text-[#1A1A1A]">No extra options</Text>
+                    <Text className="text-sm text-gray-500">Select a category or continue</Text>
                   </View>
-                  <Text className="mt-3 text-base font-semibold text-[#1A1A1A]">No extra options</Text>
-                  <Text className="text-sm text-gray-500">Select a category or continue</Text>
-                </View>
-              )}
-            </View>
+                )}
+              </View>
             </View>
           </ScrollView>
 
@@ -413,37 +471,41 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
             style={{ paddingBottom: insets.bottom + 12 }}
           >
             <View ref={confirmRef} collapsable={false} className="w-full max-w-[420px]">
-            <Pressable
-              disabled={!canConfirm || isAdding}
-              onPress={handleConfirm}
-              className={`w-full h-[72px] rounded-[32px] flex-row items-center justify-between px-4 active:scale-[0.98] ${
-                canConfirm && !isAdding ? "bg-lime-500" : "bg-gray-200"
-              }`}
-            >
-              <View className="flex-row items-center gap-3">
-                {isAdding ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <View className={`w-10 h-10 rounded-2xl items-center justify-center ${canConfirm ? "bg-white/20" : "bg-black/5"}`}>
-                    <Plus size={20} color="#fff" strokeWidth={3} />
-                  </View>
-                )}
-                <Text className={`text-base font-bold tracking-tight ${canConfirm ? "text-white" : "text-gray-400"}`}>
-                  {isAdding ? "Adding..." : "Add to cart"}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-3">
-                <View className="h-8 w-px bg-white/20 mx-1" />
-                <View className="items-end">
-                  <Text className={`text-[10px] uppercase font-black tracking-[2px] opacity-70 mb-1 ${canConfirm ? "text-white" : "text-gray-400"}`}>
-                    Total
-                  </Text>
-                  <Text className={`text-[20px] font-anton ${canConfirm ? "text-white" : "text-gray-400"}`}>
-                    {formatVnd(totalPrice)}
+              <Pressable
+                disabled={!canConfirm || isAdding}
+                onPress={handleConfirm}
+                className={`w-full h-[72px] rounded-[32px] flex-row items-center justify-between px-4 active:scale-[0.98] ${
+                  canConfirm && !isAdding ? "bg-lime-500" : "bg-gray-200"
+                }`}
+              >
+                <View className="flex-row items-center gap-3">
+                  {isAdding ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <View
+                      className={`w-10 h-10 rounded-2xl items-center justify-center ${canConfirm ? "bg-white/20" : "bg-black/5"}`}
+                    >
+                      <Plus size={20} color="#fff" strokeWidth={3} />
+                    </View>
+                  )}
+                  <Text className={`text-base font-bold tracking-tight ${canConfirm ? "text-white" : "text-gray-400"}`}>
+                    {isAdding ? "Adding..." : "Add to cart"}
                   </Text>
                 </View>
-              </View>
-            </Pressable>
+                <View className="flex-row items-center gap-3">
+                  <View className="h-8 w-px bg-white/20 mx-1" />
+                  <View className="items-end">
+                    <Text
+                      className={`text-[10px] uppercase font-black tracking-[2px] opacity-70 mb-1 ${canConfirm ? "text-white" : "text-gray-400"}`}
+                    >
+                      Total
+                    </Text>
+                    <Text className={`text-[20px] font-anton ${canConfirm ? "text-white" : "text-gray-400"}`}>
+                      {formatVnd(totalPrice)}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
             </View>
           </View>
         </OverlayPanel>

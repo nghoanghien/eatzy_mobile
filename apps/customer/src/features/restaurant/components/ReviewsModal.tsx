@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { FlatList, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
 import {
@@ -16,9 +16,10 @@ import {
   OverlayPanel,
   Search,
   Star,
+  Pressable,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoopView } from "@/components/ui/LoopView";
+import { ReviewItemShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SearchField } from "@/components/ui/SearchField";
 import { StickyBar } from "@/components/ui/StickyBar";
@@ -60,8 +61,8 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           />
         </View>
         <View className="flex-1 min-w-0">
-          <Text className="font-bold text-gray-900 text-sm">{review.authorName}</Text>
-          <Text className="text-xs text-gray-500 font-medium">Eatzy Customer</Text>
+          <Text className="font-bold text-[#1A1A1A] text-sm leading-[18px] tracking-tight">{review.authorName}</Text>
+          <Text className="text-xs text-gray-500 font-medium mt-0.5">Eatzy Customer</Text>
         </View>
       </View>
 
@@ -70,58 +71,35 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           {[0, 1, 2, 3, 4].map((i) => {
             const isOn = i < review.rating;
             return (
-              <Star key={i} size={12} color={isOn ? "#FACC15" : "#E5E7EB"} fill={isOn ? "#FACC15" : "transparent"} />
+              <Star key={i} size={12} color={isOn ? "#78C841" : "#E5E7EB"} fill={isOn ? "#78C841" : "transparent"} />
             );
           })}
         </View>
         <Text className="text-xs text-gray-300">·</Text>
-        <Text className="text-xs text-gray-500 font-medium">{review.date}</Text>
+        <Text className="text-xs text-gray-400 font-medium tracking-tight">{review.date}</Text>
       </View>
 
-      <Text className="text-gray-700 text-[15px] leading-[24px] font-medium">{review.content}</Text>
+      <Text className="text-[#1A1A1A] text-[15px] leading-[24px] font-medium tracking-tight">{review.content}</Text>
 
       {review.reply ? (
-        <View className="mt-2 p-4 bg-gray-50 rounded-2xl border-l-4 border-primary">
-          <View className="flex-row items-center gap-2">
-            <View className="w-5 h-5 rounded-full bg-primary items-center justify-center">
-              <ChefHat size={12} color="#fff" />
+        <View className="mt-2 pl-2 gap-2">
+          <View className="flex-row items-center gap-2.5">
+            <View className="w-8 h-8 rounded-full bg-gray-50 border border-gray-200/60 items-center justify-center">
+              <ChefHat size={16} color="#6B7280" />
             </View>
-            <Text className="text-xs font-bold text-gray-900">Response from host</Text>
+            <View className="flex-1 min-w-0">
+              <Text className="text-xs leading-[15px] font-bold text-[#1A1A1A] tracking-tight">Response from host</Text>
+              <Text className="text-[10px] leading-[15px] text-gray-400 font-medium tracking-tight mt-0.5">
+                {review.date}
+              </Text>
+            </View>
           </View>
-          <Text className="text-gray-600 text-sm leading-[23px] italic">&quot;{review.reply}&quot;</Text>
+          <Text className="font-medium text-[#1A1A1A] text-[14px] leading-[23px] pl-[42px] tracking-tight">
+            {review.reply}
+          </Text>
         </View>
       ) : null}
     </MotiView>
-  );
-}
-
-function ReviewShimmer() {
-  return (
-    <LoopView
-      from={{ opacity: 1 }}
-      to={{ opacity: 0.5 }}
-      duration={900}
-      reverse
-      style={{ paddingHorizontal: 24, gap: 16 }}
-    >
-      {[0, 1, 2].map((i) => (
-        <View key={i} className={`gap-3 pb-6 ${i < 2 ? "border-b border-gray-100" : ""}`}>
-          <View className="flex-row items-start gap-3">
-            <View className="w-10 h-10 rounded-full bg-gray-200" />
-            <View className="flex-1 gap-1">
-              <View className="h-4 w-32 rounded bg-gray-200" />
-              <View className="h-3 w-40 rounded bg-gray-200/70" />
-            </View>
-          </View>
-          <View className="h-3 w-24 rounded bg-gray-200/70" />
-          <View className="gap-2">
-            <View className="h-3.5 w-full rounded bg-gray-200/70" />
-            <View className="h-3.5 w-5/6 rounded bg-gray-200/70" />
-            <View className="h-3.5 w-3/4 rounded bg-gray-200/70" />
-          </View>
-        </View>
-      ))}
-    </LoopView>
   );
 }
 
@@ -274,7 +252,9 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
   );
 
   const empty = isFetching ? (
-    <ReviewShimmer />
+    <View className="px-6">
+      <ReviewItemShimmer />
+    </View>
   ) : isError ? (
     <EmptyState
       icon={AlertCircle}
@@ -313,7 +293,7 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
         stickyHeaderIndices={STICKY_TITLE}
         ListFooterComponent={
           isListed && reviews.length >= 3 ? (
-            <View className="py-8 flex-row items-center justify-center gap-4 opacity-30">
+            <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
               <View className="h-px bg-gray-400 w-16" />
               <View className="items-center gap-2">
                 <CheckCircle2 size={16} color="#9CA3AF" />

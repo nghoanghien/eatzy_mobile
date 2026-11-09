@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import { useCartStore } from "@repo/store";
-import { ChevronRight, MotiView, AnimatePresence, ShoppingBag, useLoading } from "@repo/ui";
+import { ChevronRight, MotiView, AnimatePresence, ShoppingBag, useLoading, Pressable } from "@repo/ui";
 import { GreenSheet } from "@/components/ui/GreenSheet";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useFlyTarget } from "@/components/fly/flyToCart";
@@ -47,7 +47,13 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
   return (
     <>
       {/* Always-mounted landing spot for the fly-to-cart ghost (the bar itself mounts after the first item) */}
-      <View ref={fabRef} collapsable={false} pointerEvents="none" className="absolute left-4 w-10 h-10 opacity-0" style={{ bottom: 14 + Math.max(insets.bottom - 8, 0) }} />
+      <View
+        ref={fabRef}
+        collapsable={false}
+        pointerEvents="none"
+        className="absolute left-4 w-10 h-10 opacity-0"
+        style={{ bottom: 14 + Math.max(insets.bottom - 8, 0) }}
+      />
       <AnimatePresence>
         {!isOpen && cartItems.length > 0 && (
           <MotiView
@@ -95,7 +101,11 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
         badge={`${cartItems.length} ITEMS`}
         subtitle="CHECKOUT NOW"
       >
-        <ScrollView className="flex-grow-0 px-3" contentContainerStyle={{ paddingVertical: 16 }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-grow-0 px-3"
+          contentContainerStyle={{ paddingVertical: 16 }}
+          showsVerticalScrollIndicator={false}
+        >
           {cartItems.map((item, idx) => (
             <View key={item.id} className={idx > 0 ? "border-t border-gray-100" : ""}>
               <CartItemRow
@@ -126,7 +136,10 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
               onPress={handleCheckout}
               disabled={cartItems.length === 0 || isUpdating}
               className="h-[56px] bg-primary rounded-full flex-row items-center justify-center gap-2.5 active:scale-[0.98]"
-              style={{ boxShadow: "0 12px 30px rgba(0,0,0,0.15)", opacity: cartItems.length === 0 || isUpdating ? 0.6 : 1 }}
+              style={{
+                boxShadow: "0 12px 30px rgba(0,0,0,0.15)",
+                opacity: cartItems.length === 0 || isUpdating ? 0.6 : 1,
+              }}
             >
               {isUpdating && <ActivityIndicator color="#154D1B" />}
               <Text className="text-lg font-anton font-black uppercase text-[#154D1B]">

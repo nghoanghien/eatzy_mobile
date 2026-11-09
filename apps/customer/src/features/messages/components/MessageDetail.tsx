@@ -3,7 +3,6 @@ import {
   FlatList,
   Image,
   Keyboard,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -27,6 +26,7 @@ import {
   Send,
   placeholderImages,
   useKeyboardInset,
+  Pressable,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
@@ -439,18 +439,13 @@ function Pattern() {
   );
 }
 
+/** Plain grey line of text between two dashed lines. */
 function UnreadDivider() {
   return (
-    <View className="items-center my-6">
-      <View
-        className="bg-amber-100 px-4 py-1.5 rounded-full border border-amber-200 flex-row items-center gap-1.5"
-        style={{ boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}
-      >
-        <View className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        <Text className="text-[12px] leading-[18px] font-bold text-amber-800 tracking-tight uppercase">
-          Tin nhắn chưa đọc
-        </Text>
-      </View>
+    <View className="flex-row items-center gap-3 my-6">
+      <View className="flex-1 h-px border-t border-dashed border-gray-400/70" />
+      <Text className="text-[12px] leading-[18px] font-medium text-gray-400">Tin nhắn chưa đọc</Text>
+      <View className="flex-1 h-px border-t border-dashed border-gray-400/70" />
     </View>
   );
 }

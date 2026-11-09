@@ -1,10 +1,11 @@
 import React from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { Easing, LinearTransition } from "react-native-reanimated";
 import type { Cart } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { CLOSED_PHOTO } from "@/shared/closedPhoto";
-import { Check, ChefHat, ChevronRight, ImageWithFallback, MotiView, Store, Trash } from "@repo/ui";
+import { ClosedRibbon } from "@/components/ui/ClosedRibbon";
+import { CLOSED_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
+import { Check, ChefHat, ChevronRight, ImageWithFallback, MotiView, Store, Trash, Pressable } from "@repo/ui";
 import { sileo } from "@/components/DynamicIslandToast";
 
 interface CartItemCardProps {
@@ -66,12 +67,18 @@ export default function CartItemCard({
               contentFit="cover"
               style={isClosed ? CLOSED_PHOTO : undefined}
             />
+            <View
+              className={`absolute inset-0 ${isClosed ? "bg-primary/10" : "bg-black/5"}`}
+              style={isClosed ? COLOR_BLEND : undefined}
+            />
             {!isClosed && (
               <View className="absolute top-3 left-3 flex-row items-center gap-1.5 bg-white/95 pl-1 pr-2.5 py-1 rounded-3xl border border-primary/10">
                 <View className="w-5 h-5 rounded-full bg-primary/10 items-center justify-center">
                   <ChefHat size={12} color="#78C841" strokeWidth={3} />
                 </View>
-                <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-primary">{itemCount} ITEMS</Text>
+                <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-primary">
+                  {itemCount} ITEMS
+                </Text>
               </View>
             )}
           </View>
@@ -79,7 +86,7 @@ export default function CartItemCard({
           <View className="flex-1 p-4 justify-between min-w-0 pr-12">
             <View className="gap-0.5">
               <View className="flex-row items-center gap-1.5 mb-1">
-                <Store size={12} color="#78C841" />
+                <Store size={12} color={isClosed ? "#ABABAB" : "#78C841"} />
                 <Text className="text-[8px] font-black uppercase tracking-widest text-gray-400">Store</Text>
               </View>
               <Text
@@ -95,20 +102,20 @@ export default function CartItemCard({
             </View>
 
             <View className="border-t border-gray-50 pt-2.5">
-              <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[2px] mb-1 opacity-50">Subtotal</Text>
-              <Text className="text-xl leading-6 font-anton font-semibold tracking-tight text-gray-700" style={{ opacity: isClosed ? 0.6 : 1 }}>
+              <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[2px] mb-1 opacity-50">
+                Subtotal
+              </Text>
+              <Text
+                className="text-xl leading-6 font-anton font-semibold tracking-tight text-gray-700"
+                style={{ opacity: isClosed ? 0.6 : 1 }}
+              >
                 {formatVnd(subtotal)}
               </Text>
             </View>
           </View>
         </View>
 
-        {isClosed && (
-          <View className="absolute top-6 -left-2 z-20 flex-row items-center gap-2 bg-red-600 pl-4 pr-5 py-2 rounded-r-2xl border-y border-r border-white/20" pointerEvents="none">
-            <Store size={14} color="#fff" strokeWidth={3} />
-            <Text className="text-[12px] font-black font-anton uppercase tracking-widest text-white">CLOSED</Text>
-          </View>
-        )}
+        {isClosed && <ClosedRibbon side="left" top={24} />}
 
         {isEditMode && (
           <Pressable

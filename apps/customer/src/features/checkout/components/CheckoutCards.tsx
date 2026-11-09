@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useCartStore } from "@repo/store";
 import { formatVnd } from "@repo/lib";
-import { Banknote, ChevronRight, FileText, MapPin, MotiView, Package, Store, Tag } from "@repo/ui";
+import { Banknote, ChevronRight, FileText, MapPin, MotiView, Package, Store, Tag, Pressable } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 

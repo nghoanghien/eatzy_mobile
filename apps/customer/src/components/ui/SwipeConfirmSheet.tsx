@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Easing as RNEasing, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -11,15 +11,17 @@ import Animated, {
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LoopView } from "./LoopView";
+import { ProcessingRing } from "./ProcessingRing";
 import {
   ChevronsRight,
-  LoadingSpinner,
   MotiView,
   Overlay,
   OverlayPanel,
   X,
   haptic,
   type SwipeConfirmationSheetProps,
+  Pressable,
 } from "@repo/ui";
 
 const TRACK_HEIGHT = 56;
@@ -85,14 +87,29 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
                 className="p-10 items-center justify-center"
               >
                 <View
-                  className="p-4 rounded-2xl mb-6 bg-white/10 border border-white/10"
-                  style={{ boxShadow: `0 0 26px ${theme.accent}30` }}
+                  className="p-4 rounded-2xl mb-6 bg-white/5 border border-white/10"
+                  style={{ boxShadow: `0 0 20px ${theme.accent}20` }}
                 >
-                  <LoadingSpinner size={56} color={theme.accent} />
+                  {/* The glow breathes: a wider shadow comes and goes over the still one */}
+                  <LoopView
+                    from={{ opacity: 0 }}
+                    to={{ opacity: 1 }}
+                    duration={1000}
+                    easing={RNEasing.inOut(RNEasing.ease)}
+                    reverse
+                    style={[styles.glow, { boxShadow: `0 0 30px ${theme.accent}30` }]}
+                  />
+                  <ProcessingRing color={theme.accent} />
                 </View>
-                <Text className="text-base text-gray-700 text-center font-medium tracking-wide">
-                  Eatzy đang xử lý, sẽ xong ngay thôi...
-                </Text>
+                <MotiView
+                  from={{ opacity: 0, translateY: 10 }}
+                  animate={{ opacity: 1, translateY: 0 }}
+                  transition={{ type: "timing", duration: 400, delay: 300, easing: Easing.out(Easing.ease) }}
+                >
+                  <Text className="text-base text-gray-700 text-center font-medium tracking-wide">
+                    Eatzy đang xử lý, sẽ xong ngay thôi...
+                  </Text>
+                </MotiView>
               </MotiView>
             ) : (
               <Enter y={20} delay={200}>
@@ -112,9 +129,19 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
                         }}
                       />
                     </View>
-                    <Text className="text-sm text-gray-600 text-center">
-                      {isCompleted ? "Đang chuẩn bị xử lý..." : "Vuốt nút sang phải để xác nhận"}
-                    </Text>
+                    {isCompleted ? (
+                      <LoopView
+                        from={{ opacity: 0.6 }}
+                        to={{ opacity: 1 }}
+                        duration={750}
+                        easing={RNEasing.inOut(RNEasing.ease)}
+                        reverse
+                      >
+                        <Text className="text-sm text-gray-700 text-center">Đang chuẩn bị xử lý...</Text>
+                      </LoopView>
+                    ) : (
+                      <Text className="text-sm text-gray-600 text-center">Vuốt nút sang phải để xác nhận</Text>
+                    )}
                   </Enter>
                 </View>
               </Enter>
@@ -228,6 +255,7 @@ function Shimmer({ width, duration, alpha }: { width: number; duration: number; 
 }
 
 const styles = StyleSheet.create({
+  glow: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0 },
   shimmer: { position: "absolute", left: 0, top: 0, bottom: 0 },
   knobBox: { position: "absolute", left: 0, top: 0, padding: 6 },

@@ -270,6 +270,7 @@ export class RestaurantMockServer {
       if (event === "deliver") {
         order.orderStatus = "DELIVERED";
         order.paymentStatus = "PAID";
+        order.deliveredAt = new Date(this.now()).toISOString();
       }
     }
     this.orderEvent(id);

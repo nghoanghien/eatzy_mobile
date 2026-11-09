@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { MotiView, Skeleton } from "@repo/ui";
+import { MotiView } from "@repo/ui";
+import { ShimmerBox } from "@/components/shimmer";
 
 /** Grey conversation rows shown while the chat list loads. */
 export function MessageItemShimmer({ itemCount = 6 }: { itemCount?: number }) {
@@ -14,13 +15,13 @@ export function MessageItemShimmer({ itemCount = 6 }: { itemCount?: number }) {
           transition={{ type: "spring", damping: 18, stiffness: 120, delay: i * 50 }}
         >
           <View className="flex-row items-center gap-3 px-3 py-1">
-            <Skeleton className="w-12 h-12 rounded-full my-3" />
+            <ShimmerBox className="w-12 h-12 rounded-full my-3" />
             <View className="flex-1 py-4 gap-2.5">
               <View className="flex-row items-center justify-between">
-                <Skeleton className="h-4 w-32 rounded" />
-                <Skeleton className="h-3 w-12 rounded" />
+                <ShimmerBox className="h-4 w-32 rounded" />
+                <ShimmerBox tone="gray100" className="h-3 w-12 rounded" />
               </View>
-              <Skeleton className="h-3 w-3/4 rounded" />
+              <ShimmerBox tone="gray100" className="h-3.5 w-3/4 rounded" />
             </View>
           </View>
           {i < itemCount - 1 && <View className="mx-4 h-px bg-gray-200/80" />}

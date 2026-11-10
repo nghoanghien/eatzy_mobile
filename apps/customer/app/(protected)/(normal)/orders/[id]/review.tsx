@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedScrollHandler,
@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Glass, MotiView, Store, Truck, useKeyboardInset, useLoading } from "@repo/ui";
+import { ArrowLeft, MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
+import { GlassBar } from "@/components/ui/GlassBar";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard";
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
@@ -143,9 +144,13 @@ export default function OrderReviewPage() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: PAGE_PADDING, paddingTop: insets.top, paddingBottom: 100 }}
         refreshControl={
-          <PullToRefresh onRefresh={async () => {
-  if (orderId) await fetchOrder(orderId);
-}} pullText="Kéo để làm mới" releaseText="Thả tay để làm mới" />
+          <PullToRefresh
+            onRefresh={async () => {
+              if (orderId) await fetchOrder(orderId);
+            }}
+            pullText="Kéo để làm mới"
+            releaseText="Thả tay để làm mới"
+          />
         }
       >
         <Animated.View className="flex-row items-center gap-4 pt-3 pb-2" style={headerStyle}>
@@ -216,7 +221,11 @@ export default function OrderReviewPage() {
         pointerEvents="box-none"
       >
         <MotiView from={{ translateY: 50, opacity: 0 }} animate={{ translateY: 0, opacity: 1 }}>
-          <Glass className="flex-row items-center justify-center gap-1.5 rounded-[32px] border border-white/40 bg-white/60 backdrop-blur-xl px-3 py-3 overflow-hidden">
+          <GlassBar
+            className="flex-row items-center justify-center gap-1.5 px-3 py-3"
+            tint="rgba(255,255,255,0.4)"
+            fallbackColor="rgba(247,247,247,0.6)"
+          >
             {tabs.map((t) => {
               const active = activeTab === t.id;
               const Icon = t.icon;
@@ -238,7 +247,7 @@ export default function OrderReviewPage() {
                 </Pressable>
               );
             })}
-          </Glass>
+          </GlassBar>
         </MotiView>
       </View>
     </View>

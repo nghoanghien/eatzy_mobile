@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View, ScrollView } from "react-native";
+import { ActivityIndicator, Text, TextInput, View, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AnimatePresence,
@@ -12,7 +12,9 @@ import {
   Navigation,
   Search,
   X,
+  Pressable,
 } from "@repo/ui";
+import { FocusRing } from "@/components/ui/FocusRing";
 import MapViewForPicker from "./MapViewForPicker";
 import type { usePlaceSearch } from "../hooks/usePlaceSearch";
 
@@ -51,6 +53,7 @@ export default function PlacePickerView({
   addressCaption,
 }: PlacePickerViewProps) {
   const insets = useSafeAreaInsets();
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isMapVisible, setIsMapVisible] = useState(false);
 
   // Mount the (heavy) native map after the slide-in animation settles
@@ -106,7 +109,10 @@ export default function PlacePickerView({
               <Text className="text-xl font-anton font-bold text-[#1A1A1A] uppercase">{title}</Text>
               <Text className="text-[12px] font-medium text-gray-400 mt-0.5">{subtitle}</Text>
             </View>
-            <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-90">
+            <Pressable
+              onPress={onClose}
+              className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-90"
+            >
               <X size={20} color="#6B7280" />
             </Pressable>
           </View>
@@ -116,9 +122,16 @@ export default function PlacePickerView({
           <View className="p-3 px-2 pb-2 relative">
             <View className="relative justify-center">
               <View className="absolute left-5 z-10">
-                {search.isSearching ? <ActivityIndicator size="small" color="#9CA3AF" /> : <Search size={20} color="#9CA3AF" />}
+                {search.isSearching ? (
+                  <ActivityIndicator size="small" color="#9CA3AF" />
+                ) : (
+                  <Search size={20} color="#9CA3AF" />
+                )}
               </View>
+              <FocusRing isFocused={isSearchFocused} radius={22} />
               <TextInput
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setIsSearchFocused(false)}
                 value={search.searchQuery}
                 onChangeText={search.handleSearchChange}
                 onSubmitEditing={() => {
@@ -159,8 +172,12 @@ export default function PlacePickerView({
                           <MapPin size={16} color="#6B7280" />
                         </View>
                         <View className="flex-1 min-w-0">
-                          <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">{place.text}</Text>
-                          <Text numberOfLines={1} className="text-xs text-gray-500">{place.place_name}</Text>
+                          <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">
+                            {place.text}
+                          </Text>
+                          <Text numberOfLines={1} className="text-xs text-gray-500">
+                            {place.place_name}
+                          </Text>
                         </View>
                       </Pressable>
                     ))}
@@ -183,7 +200,10 @@ export default function PlacePickerView({
           style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 -10px 40px rgba(0,0,0,0.05)" }}
         >
           {onOpenSaved ? (
-            <Pressable onPress={onOpenSaved} className="flex-row items-center justify-center gap-1.5 px-2 pb-1 active:opacity-60">
+            <Pressable
+              onPress={onOpenSaved}
+              className="flex-row items-center justify-center gap-1.5 px-2 pb-1 active:opacity-60"
+            >
               <Text
                 className="text-[13px] leading-5 font-bold text-lime-600 tracking-tight underline"
                 style={{ textDecorationStyle: "dotted" }}
@@ -195,7 +215,9 @@ export default function PlacePickerView({
           ) : null}
 
           {addressCaption ? (
-            <Text className="text-[13px] text-center font-bold text-gray-500 tracking-tight uppercase">{addressCaption}</Text>
+            <Text className="text-[13px] text-center font-bold text-gray-500 tracking-tight uppercase">
+              {addressCaption}
+            </Text>
           ) : null}
 
           <View className="flex-row items-center gap-3">

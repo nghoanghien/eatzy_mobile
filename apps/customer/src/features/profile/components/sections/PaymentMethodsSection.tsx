@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
-import { CheckCircle2, Eye, EyeOff, History, MotiView, Plus, Receipt, TextShimmer, Wallet } from "@repo/ui";
+import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
+import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
 import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 import { formatTxDate, getTransactionIcon, isCredit } from "../transactions";
@@ -55,7 +56,9 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
 
           <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2">Current Balance</Text>
           {isLoading ? (
-            <TextShimmer height={40} className="w-[150px]" />
+            <View className="w-[150px] h-10 rounded-xl bg-white/10 overflow-hidden">
+              <SweepLight width={150} />
+            </View>
           ) : (
             <View className="flex-row items-center gap-3">
               <View className="flex-row items-baseline gap-3">
@@ -202,24 +205,10 @@ function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
 
 function RowShimmer({ index, hasLine }: { index: number; hasLine: boolean }) {
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 10 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: "timing", duration: 400, delay: index * 50 }}
-    >
-      <View className="flex-row items-center gap-3 py-4 px-1">
-        <View className="w-10 h-10 rounded-2xl bg-gray-200" />
-        <View className="flex-1 gap-2">
-          <TextShimmer height={18} className="w-40" />
-          <TextShimmer height={12} className="w-24" />
-        </View>
-        <View className="items-end gap-2">
-          <TextShimmer height={18} className="w-20" />
-          <TextShimmer height={12} className="w-14" />
-        </View>
-      </View>
+    <View>
+      <TransactionRowShimmer index={index} />
       {hasLine && <View className="h-px bg-slate-100 mx-4" />}
-    </MotiView>
+    </View>
   );
 }
 

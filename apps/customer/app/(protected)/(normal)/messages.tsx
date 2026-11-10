@@ -1,8 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AnimatePresence, ArrowLeft, BellRing, LayoutGrid, MotiView, Truck, type LucideIcon } from "@repo/ui";
+import {
+  AnimatePresence,
+  ArrowLeft,
+  BellRing,
+  LayoutGrid,
+  MotiView,
+  Truck,
+  type LucideIcon,
+  Pressable,
+} from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { ChatListSheet } from "@/features/messages/components/ChatListSheet";
 import MessageDetail from "@/features/messages/components/MessageDetail";
@@ -93,9 +102,7 @@ export default function MessagesPage() {
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <PullToRefresh onRefresh={refresh} />
-        }
+        refreshControl={<PullToRefresh onRefresh={refresh} />}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 420 }}
       >
         <View className="px-3 py-3 flex-row items-center gap-3">

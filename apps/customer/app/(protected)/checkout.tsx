@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -13,7 +12,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
-import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation } from "@repo/ui";
+import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -232,7 +231,12 @@ export default function CheckoutPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         refreshControl={
-          <PullToRefresh onRefresh={refresh} pullText="Kéo để cập nhật thông tin thanh toán" releaseText="Thả tay để cập nhật" refreshingText="Đang cập nhật..." />
+          <PullToRefresh
+            onRefresh={refresh}
+            pullText="Kéo để cập nhật thông tin thanh toán"
+            releaseText="Thả tay để cập nhật"
+            refreshingText="Đang cập nhật..."
+          />
         }
       >
         {/* 0: header */}

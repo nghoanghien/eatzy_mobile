@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated as NativeAnimated, StyleSheet, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -9,6 +9,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFade } from "@/components/ui/FocusRing";
 
 type Range = [number, number];
 
@@ -136,13 +137,10 @@ function PriceInput({
   onBlur: () => void;
 }) {
   const [isFocused, setIsFocused] = useState(false);
+  const focus = useFade(isFocused);
   return (
-    <View
-      className={`h-11 rounded-xl border-2 justify-center ${
-        isFocused ? "bg-white border-lime-500" : "bg-gray-50 border-transparent"
-      }`}
-      style={isFocused ? { boxShadow: "0 0 0 4px rgba(132,204,22,0.1)" } : undefined}
-    >
+    <View className="h-11 rounded-xl border-2 border-transparent bg-gray-50 justify-center">
+      <NativeAnimated.View pointerEvents="none" style={[styles.focus, { opacity: focus }]} />
       <Text className="absolute left-3 text-gray-300 font-bold text-sm">₫</Text>
       <TextInput
         value={value}
@@ -227,6 +225,18 @@ function Thumb({ index, low, high, width, min, max, step, label, onShow, onCommi
 }
 
 const styles = StyleSheet.create({
+  focus: {
+    position: "absolute",
+    top: -2,
+    left: -2,
+    right: -2,
+    bottom: -2,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: "#84CC16",
+    backgroundColor: "#fff",
+    boxShadow: "0 0 0 4px rgba(132,204,22,0.1)",
+  },
   bar: {
     position: "absolute",
     top: 0,

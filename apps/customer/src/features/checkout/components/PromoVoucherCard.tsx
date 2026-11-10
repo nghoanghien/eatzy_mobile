@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Voucher } from "@repo/types";
@@ -6,12 +6,13 @@ import { formatVnd } from "@repo/lib";
 import { Scrim } from "@/components/ui/Scrim";
 import { Check, ChevronRight, Pressable, Star, Store, Tag, Truck } from "@repo/ui";
 import { LoopView } from "@/components/ui/LoopView";
-import { useFade } from "@/components/ui/FocusRing";
 
 interface PromoVoucherCardProps {
   voucher: Voucher;
   selected: boolean;
-  onSelect: () => void;
+  /** 0 → 1 while it is chosen, from `useVoucherChoice`. */
+  chosen: Animated.Value;
+  onSelect: (id: number) => void;
   disabled?: boolean;
   reason?: string;
   isBest?: boolean;
@@ -36,9 +37,10 @@ function Shine() {
 }
 
 /** Selectable voucher ticket with "best match" ribbon and an "add X to unlock" panel when ineligible. */
-export default function PromoVoucherCard({
+export default memo(function PromoVoucherCard({
   voucher,
   selected,
+  chosen,
   onSelect,
   disabled = false,
   reason,
@@ -48,7 +50,6 @@ export default function PromoVoucherCard({
   onNavigateAway,
 }: PromoVoucherCardProps) {
   const router = useRouter();
-  const chosen = useFade(selected && !disabled, 500);
   const isFreeship = voucher.discountType === "FREESHIP";
 
   const benefitText = isFreeship
@@ -113,7 +114,7 @@ export default function PromoVoucherCard({
 
       <View className={showReasonPanel ? "rounded-[28px] bg-gray-100" : ""}>
         <Pressable
-          onPress={() => !disabled && onSelect()}
+          onPress={() => !disabled && onSelect(voucher.id)}
           className={`relative p-3.5 pr-12 rounded-[28px] border-[3px] flex-row items-stretch gap-4 z-10 ${
             disabled ? "bg-gray-50 border-gray-100" : "bg-white border-gray-100"
           }`}
@@ -215,7 +216,7 @@ export default function PromoVoucherCard({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   // Over the border of the card, not inside it

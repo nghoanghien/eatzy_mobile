@@ -27,7 +27,7 @@ import {
 } from "@/features/checkout/components/CheckoutCards";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import PaymentMethodSelector from "@/features/checkout/components/PaymentMethodSelector";
-import PromoSelectionModal from "@/features/checkout/components/PromoSelectionModal";
+import PromoSelectionModal, { type PromoSelectionHandle } from "@/features/checkout/components/PromoSelectionModal";
 import { useCheckout } from "@/features/checkout/hooks/useCheckout";
 import { useCreateOrder } from "@/features/checkout/hooks/useCreateOrder";
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
@@ -60,7 +60,7 @@ export default function CheckoutPage() {
 
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [isSavedAddressesModalOpen, setIsSavedAddressesModalOpen] = useState(false);
-  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
+  const promoSheet = useRef<PromoSelectionHandle>(null);
 
   useEffect(() => {
     hide();
@@ -317,7 +317,7 @@ export default function CheckoutPage() {
               selectedDiscountValue={discount}
               selectedShippingValue={shippingDiscount}
               hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-              onPress={() => setIsPromoModalOpen(true)}
+              onPress={() => promoSheet.current?.open()}
             />
           </View>
           <View className="mt-1" onLayout={registerSection("method")}>
@@ -405,8 +405,7 @@ export default function CheckoutPage() {
       />
 
       <PromoSelectionModal
-        isOpen={isPromoModalOpen}
-        onClose={() => setIsPromoModalOpen(false)}
+        ref={promoSheet}
         shippingVouchers={shippingVouchers}
         discountVouchers={discountVouchers}
         isVoucherEligible={isVoucherEligible}

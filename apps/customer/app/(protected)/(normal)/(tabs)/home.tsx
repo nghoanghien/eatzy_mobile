@@ -9,11 +9,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { List as ListIcon } from "lucide-react-native";
-import { Glass, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Overlay, Pressable } from "@repo/ui";
+import { LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { LoopView } from "@/components/ui/LoopView";
 import {
+  AllCategories,
   BackgroundTransition,
   CategoryScroller,
   CategoryScrollerShimmer,
@@ -114,7 +114,6 @@ function HomePage() {
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
 
-  const [showAllCategories, setShowAllCategories] = useState(false);
   const [showRecommended, setShowRecommended] = useState(false);
   // The slides start at the tap itself: this page takes a while to render
   const isAway = useSharedValue(false);
@@ -124,8 +123,6 @@ function HomePage() {
     isFeedOn.value = true;
     setShowRecommended(true);
   }, [isAway, isFeedOn]);
-
-  useMobileBackHandler(showAllCategories, () => setShowAllCategories(false));
 
   const { location: deliveryLocation, isLoading: isLocationLoading } = useDeliveryLocation();
 
@@ -371,20 +368,13 @@ function HomePage() {
           <DeliveryLocationButton variant="compact" />
         </MotiView>
 
-        <MotiView
-          from={{ opacity: 0, translateY: 80 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 600 }}
-          className="absolute right-3 z-30"
-          style={{ top: insets.top + 15.2 * vh }}
-        >
-          <Pressable onPress={() => setShowAllCategories(true)} className="active:scale-[0.97]">
-            <Glass className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden">
-              <ListIcon size={16} color="#fff" />
-              <Text className="text-white text-xs font-medium">All categories</Text>
-            </Glass>
-          </Pressable>
-        </MotiView>
+        <AllCategories
+          categories={categories}
+          activeIndex={activeCategoryIndex}
+          onSelect={handleCategoryChange}
+          chipTop={insets.top + 15.2 * vh}
+          panelTop={insets.top + 18 * vh}
+        />
 
         {!categoriesEmpty && <HomeTrigger isHomeShown={showHome} onPress={openRecommended} />}
       </Animated.View>
@@ -436,51 +426,6 @@ function HomePage() {
           />
         </View>
       )}
-
-      {/* All categories picker */}
-      <Overlay visible={showAllCategories} onRequestClose={() => setShowAllCategories(false)}>
-        <Pressable className="flex-1 bg-black/60" onPress={() => setShowAllCategories(false)}>
-          {/* Unfolds from the "All categories" chip (web: shared `layoutId="all-categories"`) */}
-          <MotiView
-            from={{ opacity: 0, scale: 0.4, translateX: 70, translateY: -30 }}
-            animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
-            transition={{ type: "spring", damping: 18, stiffness: 150 }}
-            className="absolute right-6 w-[280px] max-w-[92%]"
-            style={{ top: insets.top + 18 * vh }}
-          >
-            <Pressable>
-              <Glass className="rounded-2xl bg-black/50 backdrop-blur-xl border border-white/20 overflow-hidden">
-                <View className="p-4 border-b border-white/10 flex-row items-center gap-2">
-                  <ListIcon size={20} color="rgba(255,255,255,0.9)" />
-                  <Text className="text-sm font-semibold text-white/90">Categories</Text>
-                </View>
-                <ScrollView
-                  style={{ maxHeight: screenHeight * 0.78 - insets.top - 60 }}
-                  contentContainerStyle={{ padding: 8 }}
-                >
-                  {categories.map((c, idx) => (
-                    <Pressable
-                      key={c.id}
-                      onPress={() => {
-                        handleCategoryChange(idx);
-                        setShowAllCategories(false);
-                      }}
-                      className={`px-4 py-3 flex-row items-center justify-between active:bg-white/10 ${idx < categories.length - 1 ? "border-b border-white/10" : ""}`}
-                    >
-                      <Text className="text-base font-medium text-white">{c.name}</Text>
-                      {idx === activeCategoryIndex && (
-                        <View className="px-2 py-0.5 rounded-full bg-white/10 border border-white/20">
-                          <Text className="text-xs text-white">Active</Text>
-                        </View>
-                      )}
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </Glass>
-            </Pressable>
-          </MotiView>
-        </Pressable>
-      </Overlay>
     </View>
   );
 }

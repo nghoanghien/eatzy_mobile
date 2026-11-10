@@ -35,6 +35,29 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
       invalidate()
     }
 
+  /**
+   * Which page lies behind. A new picture of it takes a few frames, in which the colors of the page before would still
+   * be there, so the last picture of every page is kept for the moment it comes back.
+   */
+  var page = 0
+    set(value) {
+      if (field == value) return
+      field = value
+      handler.removeCallbacks(keepPicture)
+      isKeeping = false
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) pictures[value]?.let { blur?.record(it) }
+      lastVersion = -1
+      invalidate()
+    }
+  private val pictures = HashMap<Int, Bitmap>()
+  private var latest: Bitmap? = null
+  private var isKeeping = false
+  private val keepPicture = Runnable {
+    isKeeping = false
+    // A copy, as the picture itself goes back to the renderer
+    latest?.copy(Bitmap.Config.ARGB_8888, false)?.let { pictures[page] = it }
+  }
+
   private val handler = Handler(Looper.getMainLooper())
   private val blur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) LayeredBlur() else null
   private var snapshot: BackdropSnapshot? = null
@@ -58,6 +81,8 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     handler.removeCallbacksAndMessages(null)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) snapshot?.release()
     snapshot = null
+    latest = null
+    isKeeping = false
     lastVersion = -1
     super.onDetachedFromWindow()
   }
@@ -101,9 +126,15 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     var target = snapshot
     if (target == null || target.columns != columns || target.rows != rows) {
       target?.release()
+      pictures.clear()
       target = BackdropSnapshot(columns, rows, handler) { picture ->
         blur.record(picture)
         invalidate()
+        latest = picture
+        if (!isKeeping) {
+          isKeeping = true
+          handler.postDelayed(keepPicture, KEEP_EVERY_MS)
+        }
       }
       snapshot = target
     }
@@ -118,6 +149,11 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     super.onDraw(canvas)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !canvas.isHardwareAccelerated) return
     blur?.draw(canvas, width, height)
+  }
+
+  private companion object {
+    /** Not every picture: copying one back from the GPU takes a moment. */
+    const val KEEP_EVERY_MS = 600L
   }
 }
 

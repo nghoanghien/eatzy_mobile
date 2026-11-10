@@ -1,1 +1,1 @@
-export { Overlay, OverlayBackdrop, OverlayBackground, OverlayHost, OverlayPanel, useOverlayClosing, useOverlayMoving } from "./Overlay";
+export { Overlay, OverlayBackdrop, OverlayBackground, OverlayHost, OverlayPanel, useOverlayClosing, useOverlayMoving, useOverlaySettled, useOverlayRest, OverlayStill, configureOverlayTransition, type OverlayTransitionProps } from "./Overlay";

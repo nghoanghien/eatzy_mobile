@@ -17,6 +17,7 @@ import {
   ChevronsRight,
   MotiView,
   Overlay,
+  OverlayBackdrop,
   OverlayPanel,
   X,
   haptic,
@@ -46,10 +47,10 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
   }, [isOpen]);
 
   return (
-    <Overlay visible={isOpen} onRequestClose={close}>
+    <Overlay visible={isOpen} animationType="panel" onRequestClose={close}>
       <View className="flex-1 justify-end">
-        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.55)" }]} onPress={close} />
-        <OverlayPanel distance={420} stiffness={200} damping={25} className="mx-2">
+        <OverlayBackdrop className="bg-black/[0.55]" onPress={close} />
+        <OverlayPanel stiffness={200} damping={25} className="mx-2">
           <MotiView
             from={{ scale: 0.9 }}
             animate={{ scale: 1 }}

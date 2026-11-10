@@ -20,7 +20,7 @@ import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SearchField } from "@/components/ui/SearchField";
 import { StickyBar } from "@/components/ui/StickyBar";
 import { EmptyState } from "@/components/ui/EmptyState";
-import OrderDetailDrawer from "@/features/orders/components/OrderDetailDrawer";
+import OrderDetailDrawer, { type OrderDetailHandle } from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
@@ -53,8 +53,7 @@ function OrderHistoryPage() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [selectedOrder, setSelectedOrder] = useState<OrderResponse | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const detail = useRef<OrderDetailHandle>(null);
   const listRef = useRef<FlatList<"toolbar" | "empty" | OrderResponse>>(null);
   const lastY = useRef(0);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
@@ -174,13 +173,7 @@ function OrderHistoryPage() {
           if (item === "empty") return <View className="px-3">{empty}</View>;
           return (
             <View className="px-3 pb-2.5">
-              <OrderHistoryCard
-                order={item}
-                onPress={() => {
-                  setSelectedOrder(item);
-                  setDrawerOpen(true);
-                }}
-              />
+              <OrderHistoryCard order={item} onPress={() => detail.current?.open(item)} />
             </View>
           );
         }}
@@ -214,7 +207,7 @@ function OrderHistoryPage() {
         keyboardShouldPersistTaps="handled"
       />
 
-      <OrderDetailDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} order={selectedOrder} />
+      <OrderDetailDrawer ref={detail} />
     </View>
   );
 }

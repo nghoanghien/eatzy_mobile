@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Overlay, OverlayPanel, X, Pressable } from "@repo/ui";
+import { Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface GreenSheetProps {
   visible: boolean;
@@ -24,9 +24,9 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
   const insets = useSafeAreaInsets();
 
   return (
-    <Overlay visible={visible} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/40">
-        <Pressable className="flex-1" onPress={onClose} />
+    <Overlay visible={visible} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/40" onPress={onClose} />
         <OverlayPanel
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ maxHeight, paddingBottom: insets.bottom }}

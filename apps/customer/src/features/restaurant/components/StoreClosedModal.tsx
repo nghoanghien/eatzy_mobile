@@ -2,7 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Overlay, OverlayPanel, X, Pressable } from "@repo/ui";
+import { ArrowLeft, Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface StoreClosedModalProps {
   isOpen: boolean;
@@ -15,9 +15,9 @@ export default function StoreClosedModal({ isOpen, onClose, restaurantName }: St
   const insets = useSafeAreaInsets();
 
   return (
-    <Overlay visible={isOpen} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/50">
-        <Pressable className="flex-1" onPress={onClose} />
+    <Overlay visible={isOpen} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/50" onPress={onClose} />
         <OverlayPanel
           stiffness={120}
           className="bg-white rounded-t-[40px] overflow-hidden"

@@ -16,6 +16,7 @@ import {
   Utensils,
   X,
   Overlay,
+  OverlayBackdrop,
   OverlayPanel,
   Pressable,
 } from "@repo/ui";
@@ -192,11 +193,10 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   if (!dish) return null;
 
   return (
-    <Overlay visible={open} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/40">
-        <Pressable className="flex-1" onPress={onClose} />
+    <Overlay visible={open} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/40" onPress={onClose} />
         <OverlayPanel
-          distance={760}
           className="bg-[#F7F7F7] rounded-t-[32px] overflow-hidden border-t border-gray-200"
           style={{ maxHeight: "90%" }}
         >

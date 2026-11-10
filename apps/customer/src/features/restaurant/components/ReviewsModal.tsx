@@ -61,8 +61,8 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           />
         </View>
         <View className="flex-1 min-w-0">
-          <Text className="font-bold text-[#1A1A1A] text-sm leading-[18px] tracking-tight">{review.authorName}</Text>
-          <Text className="text-xs text-gray-500 font-medium mt-0.5">Eatzy Customer</Text>
+          <Text className="font-semibold text-[#1A1A1A] text-[15px] leading-5">{review.authorName}</Text>
+          <Text className="text-xs leading-4 text-gray-500 mt-0.5">Eatzy Customer</Text>
         </View>
       </View>
 
@@ -76,27 +76,23 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           })}
         </View>
         <Text className="text-xs text-gray-300">·</Text>
-        <Text className="text-xs text-gray-400 font-medium tracking-tight">{review.date}</Text>
+        <Text className="text-xs text-gray-500">{review.date}</Text>
       </View>
 
-      <Text className="text-[#1A1A1A] text-[15px] leading-[24px] font-medium tracking-tight">{review.content}</Text>
+      <Text className="text-[15px] leading-[23px] text-[#333333]">{review.content}</Text>
 
       {review.reply ? (
-        <View className="mt-2 pl-2 gap-2">
+        <View className="mt-2 p-3.5 gap-2.5 rounded-2xl bg-white">
           <View className="flex-row items-center gap-2.5">
-            <View className="w-8 h-8 rounded-full bg-gray-50 border border-gray-200/60 items-center justify-center">
-              <ChefHat size={16} color="#6B7280" />
+            <View className="w-8 h-8 rounded-full bg-[#F0F9EA] items-center justify-center">
+              <ChefHat size={16} color="#4D8F27" />
             </View>
             <View className="flex-1 min-w-0">
-              <Text className="text-xs leading-[15px] font-bold text-[#1A1A1A] tracking-tight">Response from host</Text>
-              <Text className="text-[10px] leading-[15px] text-gray-400 font-medium tracking-tight mt-0.5">
-                {review.date}
-              </Text>
+              <Text className="text-[13px] leading-[18px] font-semibold text-[#1A1A1A]">Response from host</Text>
+              <Text className="text-[11px] leading-[15px] text-gray-500">{review.date}</Text>
             </View>
           </View>
-          <Text className="font-medium text-[#1A1A1A] text-[14px] leading-[23px] pl-[42px] tracking-tight">
-            {review.reply}
-          </Text>
+          <Text className="text-[14px] leading-[21px] text-[#525252]">{review.reply}</Text>
         </View>
       ) : null}
     </MotiView>
@@ -105,7 +101,7 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
 
 /** Full-screen reviews browser: star filter, sort menu, text search and the list. */
 export const ReviewsModal = (props: ReviewsModalProps) => (
-  <Overlay visible={props.isOpen} onRequestClose={props.onClose}>
+  <Overlay visible={props.isOpen} animationType="panel" onRequestClose={props.onClose}>
     <ReviewsSheet {...props} />
   </Overlay>
 );
@@ -280,7 +276,7 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <OverlayPanel distance={900} damping={18} className="flex-1 bg-[#F7F7F7]">
+    <OverlayPanel damping={18} className="flex-1 bg-[#F7F7F7]">
       <FlatList
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : row.id)}

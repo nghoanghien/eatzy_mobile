@@ -20,9 +20,11 @@ interface OverlayState {
   entries: OverlayEntry[];
   /** Lớp phủ đang che kín màn hình (đã chạy xong animation mở). */
   coveredBy: string | null;
+  /** Các lớp phủ đang trượt vào hoặc ra. */
+  moving: string[];
 }
 
-let state: OverlayState = { hosts: [], entries: [], coveredBy: null };
+let state: OverlayState = { hosts: [], entries: [], coveredBy: null, moving: [] };
 const listeners = new Set<() => void>();
 
 const setState = (patch: Partial<OverlayState>) => {
@@ -39,6 +41,7 @@ const subscribe = (listener: () => void) => {
 
 export const useOverlayEntries = () => useSyncExternalStore(subscribe, () => state.entries);
 export const useIsCovered = () => useSyncExternalStore(subscribe, () => state.coveredBy !== null);
+export const useIsOverlayMoving = () => useSyncExternalStore(subscribe, () => state.moving.length > 0);
 export const useHasOverlayHost = () => useSyncExternalStore(subscribe, () => state.hosts.length > 0);
 export const useIsActiveOverlayHost = (id: string) =>
   useSyncExternalStore(subscribe, () => state.hosts[state.hosts.length - 1] === id);
@@ -84,6 +87,11 @@ export const overlayStore = {
         ? state.entries.filter((e) => e.id !== id)
         : state.entries.map((e) => (e.id === id ? { ...e, visible: false, keepMounted: false } : e)),
     });
+  },
+
+  setMoving(id: string, isMoving: boolean) {
+    if (state.moving.includes(id) === isMoving) return;
+    setState({ moving: isMoving ? [...state.moving, id] : state.moving.filter((m) => m !== id) });
   },
 
   setCovered(id: string, isCovered: boolean) {

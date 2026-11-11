@@ -79,7 +79,7 @@ export function useRestaurantOrders(selectedId?: string) {
         throw new RestaurantApiError(
           "Đang ngoại tuyến. Thao tác chưa được gửi.",
           0,
-          "ERR_NETWORK",
+          "OFFLINE",
         );
       if (
         !/^[1-9]\d*$/.test(action.id) ||

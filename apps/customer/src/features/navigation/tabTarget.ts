@@ -1,7 +1,23 @@
-import { makeMutable } from "react-native-reanimated";
+type Listener = (tab: string) => void;
+
+let target = "home";
+const listeners = new Set<Listener>();
 
 /**
- * The page of the bottom bar that should be on screen. It is set on the tap itself, so that the bar and the pages
- * (all of them built already) change at once, before the router has rendered anything.
+ * The tab that was asked for last. Set on the tap itself, before the page change has been rendered: the bar and the
+ * pages follow it on the native driver.
  */
-export const tabTarget = makeMutable("home");
+export const tabTarget = {
+  get: () => target,
+  set(tab: string) {
+    if (tab === target) return;
+    target = tab;
+    listeners.forEach((listener) => listener(tab));
+  },
+  subscribe(listener: Listener) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+};

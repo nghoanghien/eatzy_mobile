@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Bell,
@@ -19,7 +18,7 @@ import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
-import { SlidePage } from "@/features/profile/components/SlidePage";
+import { SlidePage, useSlidePages } from "@/features/profile/components/SlidePage";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
@@ -34,6 +33,8 @@ import { useUIStore } from "@/store/uiStore";
 
 type MobileSection = "personal" | "addresses" | "payment";
 type WalletView = "main" | "topup" | "withdraw";
+
+const SUB_PAGES = ["personal", "addresses", "payment", "topup", "withdraw"] as const;
 
 const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> = {
   personal: { title: "PERSONAL INFO", subtitle: "Manage your biography and profile" },
@@ -58,13 +59,24 @@ function ProfilePage() {
 
   // Built while the menu is on screen, so that a tap only has to slide them in
   const isPrepared = useIdleReady(1200);
-  const openPages = useSharedValue<string[]>([]);
+  const { open: slideTo, awayOf } = useSlidePages(SUB_PAGES);
+  // The header and the bottom bar leave together with the page that comes in, so all of it starts here
+  const setChromeVisible = useCallback(
+    (isVisible: boolean) => {
+      setBottomNavVisible(isVisible);
+      setHeaderVisible(isVisible);
+    },
+    [setBottomNavVisible, setHeaderVisible],
+  );
   const openSection = (next: MobileSection | null) => {
-    openPages.value = next ? [next] : [];
-    requestAnimationFrame(() => setSection(next));
+    slideTo(next ? [next] : []);
+    requestAnimationFrame(() => {
+      setChromeVisible(next === null);
+      setSection(next);
+    });
   };
   const openWallet = (next: WalletView) => {
-    openPages.value = next === "main" ? ["payment"] : ["payment", next];
+    slideTo(next === "main" ? ["payment"] : ["payment", next]);
     requestAnimationFrame(() => setWalletView(next));
   };
 
@@ -82,15 +94,7 @@ function ProfilePage() {
     }, [hide]),
   );
 
-  // Sub pages are full screen: hide the global header and the floating nav
-  useEffect(() => {
-    setBottomNavVisible(!isSubPageOpen);
-    setHeaderVisible(!isSubPageOpen);
-    return () => {
-      setBottomNavVisible(true);
-      setHeaderVisible(true);
-    };
-  }, [isSubPageOpen, setBottomNavVisible, setHeaderVisible]);
+  useEffect(() => () => setChromeVisible(true), [setChromeVisible]);
 
   const handleLogout = () => {
     confirm({
@@ -192,13 +196,13 @@ function ProfilePage() {
       </ScrollView>
 
       {/* Sub page */}
-      <SlidePage id="personal" openPages={openPages} isOpen={section === "personal"} isPrepared={isPrepared}>
+      <SlidePage away={awayOf("personal")} isOpen={section === "personal"} isPrepared={isPrepared}>
         <PersonalInfoSection profile={displayProfile} shell={shellOf("personal")} />
       </SlidePage>
-      <SlidePage id="addresses" openPages={openPages} isOpen={section === "addresses"} isPrepared={isPrepared}>
+      <SlidePage away={awayOf("addresses")} isOpen={section === "addresses"} isPrepared={isPrepared}>
         <SavedAddressesSection shell={shellOf("addresses")} />
       </SlidePage>
-      <SlidePage id="payment" openPages={openPages} isOpen={section === "payment"} isPrepared={isPrepared}>
+      <SlidePage away={awayOf("payment")} isOpen={section === "payment"} isPrepared={isPrepared}>
         <PaymentMethodsSection
           shell={shellOf("payment")}
           onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
@@ -207,8 +211,7 @@ function ProfilePage() {
       {(["topup", "withdraw"] as const).map((view) => (
         <SlidePage
           key={view}
-          id={view}
-          openPages={openPages}
+          away={awayOf(view)}
           isOpen={walletView === view}
           isPrepared={isPrepared && section === "payment"}
         >

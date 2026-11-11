@@ -1,21 +1,16 @@
-import React, { useEffect, useRef, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, StyleSheet, View } from "react-native";
 import { createNavigatorFactory, TabRouter, useNavigationBuilder } from "@react-navigation/native";
 import { withLayoutContext } from "expo-router";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
 import { PageVisibleContext } from "@/components/ui/pageVisibility";
 import { tabTarget } from "../tabTarget";
 
-/** A new page is first drawn underneath the one on screen: the very first drawing takes a quarter of a second. */
+/**
+ * A new page is first drawn while it is as good as invisible: the very first drawing takes a quarter of a second, which
+ * would otherwise come at the tap and leave the old page on screen for that long.
+ */
 const WARM_UP_MS = 1000;
-const FADE = { duration: 150, easing: Easing.inOut(Easing.ease) };
+const BARELY = 0.01;
 
 interface TabNavigatorProps {
   initialRouteName?: string;
@@ -41,7 +36,7 @@ function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorPr
 
   // Reached in another way than through the bar: Back, a link, the logo
   useEffect(() => {
-    tabTarget.value = focused;
+    tabTarget.set(focused);
   }, [focused]);
 
   return (
@@ -60,25 +55,31 @@ function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorPr
 }
 
 function TabPage({ name, isFocused, children }: { name: string; isFocused: boolean; children: ReactNode }) {
-  // The new page fades in over the old one, which goes once it is covered
-  const isWarm = useSharedValue(0);
+  // One page takes the place of the other within a single frame, as on the web. No `zIndex`: changing it makes the
+  // renderer take the page out of the view tree and put it back.
+  const [opacity] = useState(() => new Animated.Value(tabTarget.get() === name ? 1 : BARELY));
   useEffect(() => {
-    isWarm.value = withDelay(WARM_UP_MS, withTiming(1, { duration: 0 }));
-  }, [isWarm]);
-  const opacity = useDerivedValue(() =>
-    tabTarget.value === name
-      ? withTiming(1, FADE)
-      : withDelay(FADE.duration, withTiming(isWarm.value ? 0 : 1, { duration: 0 })),
-  );
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value, zIndex: tabTarget.value === name ? 1 : 0 }));
+    const show = (target: string) =>
+      Animated.timing(opacity, { toValue: target === name ? 1 : 0, duration: 0, useNativeDriver: true }).start();
+    if (tabTarget.get() === name) show(name);
+    const warmUp = setTimeout(() => show(tabTarget.get()), WARM_UP_MS);
+    const unsubscribe = tabTarget.subscribe(show);
+    return () => {
+      clearTimeout(warmUp);
+      unsubscribe();
+    };
+  }, [name, opacity]);
   return (
-    <Animated.View
-      style={[styles.page, fade]}
-      pointerEvents={isFocused ? "auto" : "none"}
-      accessibilityElementsHidden={!isFocused}
-      importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
-    >
-      <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+    // Nothing but the opacity on this view: any other change would also send the opacity it had before
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="box-none">
+      <View
+        style={styles.page}
+        pointerEvents={isFocused ? "auto" : "none"}
+        accessibilityElementsHidden={!isFocused}
+        importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
+      >
+        <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+      </View>
     </Animated.View>
   );
 }

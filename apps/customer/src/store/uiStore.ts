@@ -1,4 +1,9 @@
 import { create } from "zustand";
+import { tellOverlay } from "@repo/ui";
+
+/** The drawers move at once; the pages that follow this store take their time to render. */
+export const CART_OVERLAY = "cart";
+export const ORDERS_OVERLAY = "orders";
 
 interface UIState {
   isCartOpen: boolean;
@@ -49,8 +54,14 @@ export const useUIStore = create<UIState>((set) => ({
 
   setReopenOrders: (reopen) => set({ reopenOrders: reopen }),
   setHomePhoto: (url) => set({ homePhoto: url }),
-  setCartOpen: (open) => set({ isCartOpen: open }),
-  setOrdersDrawerOpen: (open) => set({ isOrdersDrawerOpen: open }),
+  setCartOpen: (open) => {
+    tellOverlay(CART_OVERLAY, open);
+    set({ isCartOpen: open });
+  },
+  setOrdersDrawerOpen: (open) => {
+    tellOverlay(ORDERS_OVERLAY, open);
+    set({ isOrdersDrawerOpen: open });
+  },
   setLocationPickerOpen: (open) => set({ isLocationPickerOpen: open }),
   setSavedAddressesOpen: (open) => set({ isSavedAddressesOpen: open }),
   setMenuOpen: (open) => set({ isMenuOpen: open }),

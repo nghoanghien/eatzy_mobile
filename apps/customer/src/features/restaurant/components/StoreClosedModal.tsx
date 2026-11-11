@@ -6,16 +6,18 @@ import { ArrowLeft, Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from 
 
 interface StoreClosedModalProps {
   isOpen: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   restaurantName: string;
 }
 
-export default function StoreClosedModal({ isOpen, onClose, restaurantName }: StoreClosedModalProps) {
+export default function StoreClosedModal({ isOpen, name, onClose, restaurantName }: StoreClosedModalProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   return (
-    <Overlay visible={isOpen} animationType="panel" onRequestClose={onClose}>
+    <Overlay visible={isOpen} name={name} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/50" onPress={onClose} />
         <OverlayPanel

@@ -13,6 +13,7 @@ import {
   useOverlayClosing,
   useOverlayMoving,
   OverlayStill,
+  useOverlayState,
 } from "@repo/ui";
 import { OrderDetailShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
@@ -44,8 +45,8 @@ export interface OrderDetailHandle {
 const OrderDetailDrawer = memo(
   forwardRef<OrderDetailHandle>(function OrderDetailDrawer(_, ref) {
     const [order, setOrder] = useState<OrderResponse | null>(null);
-    const [isOpen, setIsOpen] = useState(false);
-    const close = useCallback(() => setIsOpen(false), []);
+    const { name, isOpen, setIsOpen } = useOverlayState();
+    const close = useCallback(() => setIsOpen(false), [setIsOpen]);
     useImperativeHandle(ref, () => ({
       open: (next) => {
         setOrder(next);
@@ -56,8 +57,8 @@ const OrderDetailDrawer = memo(
     // The sheet with its skeleton waits off the screen, so that a tap only has to slide it in
     const isPrepared = useIdleReady(1500);
     return (
-      <AppModal visible={isOpen} keepMounted={isPrepared} onClose={close} height="93%">
-        <OrderDetail order={order} onClose={close} />
+      <AppModal visible={isOpen} name={name} keepMounted={isPrepared} onClose={close} height="93%">
+        <StagedOrderDetail order={order} onClose={close} />
       </AppModal>
     );
   }),
@@ -95,16 +96,25 @@ function useStages() {
   return { isLoading: stage < 1, hasRest: stage > 1, showReviewPrompt: stage > 2 };
 }
 
+interface OrderDetailProps {
+  order: OrderResponse | null;
+  onClose: () => void;
+}
+
+/** Follows the sheet, so that the order itself only renders when there is more of it to show. */
+const StagedOrderDetail = memo(function StagedOrderDetail(props: OrderDetailProps) {
+  return <OrderDetail {...props} {...useStages()} />;
+});
+
 const OrderDetail = memo(function OrderDetail({
   order,
   onClose,
-}: {
-  order: OrderResponse | null;
-  onClose: () => void;
-}) {
+  isLoading,
+  hasRest,
+  showReviewPrompt,
+}: OrderDetailProps & ReturnType<typeof useStages>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isLoading, hasRest, showReviewPrompt } = useStages();
   // Stays until the order has been drawn under it, or the sheet would be blank for a moment
   const skeleton = useFade(isLoading, 200);
 

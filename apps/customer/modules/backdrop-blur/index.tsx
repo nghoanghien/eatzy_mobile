@@ -1,8 +1,8 @@
-import React, { type ReactNode } from "react";
+import React, { type ComponentType, type ReactNode } from "react";
 import { Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { requireNativeView } from "expo";
+import { requireNativeModule, requireNativeView } from "expo";
 import { BlurView } from "expo-blur";
-import type { OverlayTransitionProps } from "@repo/ui";
+import type { OverlayCoverableProps, OverlayTransitionProps } from "@repo/ui";
 
 /** The native blur needs Android 10. */
 export const HAS_BACKDROP_BLUR = Platform.OS === "ios" || (Platform.OS === "android" && Number(Platform.Version) >= 29);
@@ -45,6 +45,8 @@ export function BackdropBlur({ radius = 24, fallbackColor, page }: BackdropBlurP
 export type MorphBox = [x: number, y: number, width: number, height: number, radius: number];
 
 interface MorphProps {
+  /** Moves with the overlay of this name, see `tellOverlay` of `@repo/ui`. */
+  name: string;
   isOpen: boolean;
   closedBox: MorphBox;
   openBox: MorphBox;
@@ -97,6 +99,14 @@ export const OverlayTransition = NativeTransition
       <NativeTransition {...props} style={styles.transition} onRest={(e) => onRest?.(e.nativeEvent.isOpen)} />
     )
   : null;
+
+/** Holds the pages below the overlays of `@repo/ui`, see `configureOverlayTransition`. */
+export const OverlayCoverable: ComponentType<OverlayCoverableProps> | null =
+  Platform.OS === "android" ? requireNativeView<OverlayCoverableProps>("EatzyCoverable") : null;
+
+/** Opens or closes the views above by their name, without waiting for React to render. */
+export const tellTransition: ((name: string, isOpen: boolean) => void) | null =
+  Platform.OS === "android" ? requireNativeModule("EatzyTransition").tell : null;
 
 const styles = StyleSheet.create({
   source: { flex: 1 },

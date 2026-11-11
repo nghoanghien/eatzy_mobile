@@ -67,7 +67,7 @@ export function SlidePage({ away, isOpen, isPrepared, children }: SlidePageProps
   return (
     // Nothing but the slide on the view that moves: any other change would also send the place it had before
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, slide]}>
-      <View pointerEvents={isOpen ? "auto" : "none"} style={styles.page}>
+      <View collapsable={false} pointerEvents={isOpen ? "auto" : "none"} style={styles.page}>
         <PageVisibleContext.Provider value={isPageVisible && isOpen}>
           <React.Fragment key={visit}>{children}</React.Fragment>
         </PageVisibleContext.Provider>

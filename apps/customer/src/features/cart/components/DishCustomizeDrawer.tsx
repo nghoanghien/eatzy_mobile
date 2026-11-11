@@ -31,6 +31,8 @@ export interface DishCustomizePayload {
 
 interface DishCustomizeDrawerProps {
   open: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   dish: Dish | null;
   /** `startRect` = window rect of the confirm button, used as the origin of the fly-to-cart animation. */
@@ -40,7 +42,7 @@ interface DishCustomizeDrawerProps {
 const VARIANT_PREFIX = "variant";
 
 /** Bottom drawer to pick quantity, variant and option groups before adding a dish to the cart. */
-export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: DishCustomizeDrawerProps) {
+export default function DishCustomizeDrawer({ open, name, onClose, dish, onConfirm }: DishCustomizeDrawerProps) {
   const insets = useSafeAreaInsets();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [selectedAddonIds, setSelectedAddonIds] = useState<Record<string, Set<string>>>({});
@@ -193,7 +195,7 @@ export default function DishCustomizeDrawer({ open, onClose, dish, onConfirm }: 
   if (!dish) return null;
 
   return (
-    <Overlay visible={open} animationType="panel" onRequestClose={onClose}>
+    <Overlay visible={open} name={name} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/40" onPress={onClose} />
         <OverlayPanel

@@ -33,6 +33,7 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
   /** Left, top, width, height and corner radius, in dp. */
   private var closedBox = FloatArray(5)
   private var openBox = FloatArray(5)
+  val state = OpenState(this) { setIsOpen(it) }
   private var isOpen = false
   private var stiffness = 150f
   private var damping = 18f
@@ -73,7 +74,7 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     run()
   }
 
-  fun setIsOpen(value: Boolean) {
+  private fun setIsOpen(value: Boolean) {
     if (isOpen == value) return
     isOpen = value
     run()
@@ -150,11 +151,13 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    state.onAttached()
     apply()
     run()
   }
 
   override fun onDetachedFromWindow() {
+    state.onDetached()
     Choreographer.getInstance().removeFrameCallback(onFrame)
     isRunning = false
     super.onDetachedFromWindow()

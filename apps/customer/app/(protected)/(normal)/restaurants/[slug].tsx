@@ -12,7 +12,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
-import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable } from "@repo/ui";
+import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable, useOverlayState } from "@repo/ui";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import DishCustomizeDrawer, { type DishCustomizePayload } from "@/features/cart/components/DishCustomizeDrawer";
 import FloatingRestaurantCart from "@/features/cart/components/FloatingRestaurantCart";
@@ -87,10 +87,10 @@ export default function RestaurantDetailPage() {
   const { showWarning, setShowWarning, handleRestrictedAction, maxDistance, isOverDistance } =
     useDeliveryDistanceValidator(distance);
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { name: drawerName, isOpen: drawerOpen, setIsOpen: setDrawerOpen } = useOverlayState();
   const [drawerDish, setDrawerDish] = useState<Dish | null>(null);
-  const [isReviewsOpen, setIsReviewsOpen] = useState(false);
-  const [showClosedModal, setShowClosedModal] = useState(false);
+  const { name: reviewsName, isOpen: isReviewsOpen, setIsOpen: setIsReviewsOpen } = useOverlayState();
+  const { name: closedName, isOpen: showClosedModal, setIsOpen: setShowClosedModal } = useOverlayState();
 
   // Closed store takes priority over the distance warning
   useEffect(() => {
@@ -362,11 +362,17 @@ export default function RestaurantDetailPage() {
 
       <DishCustomizeDrawer
         open={drawerOpen}
+        name={drawerName}
         onClose={() => setDrawerOpen(false)}
         dish={drawerDish}
         onConfirm={handleConfirmDish}
       />
-      <ReviewsModal restaurant={restaurant} isOpen={isReviewsOpen} onClose={() => setIsReviewsOpen(false)} />
+      <ReviewsModal
+        restaurant={restaurant}
+        isOpen={isReviewsOpen}
+        name={reviewsName}
+        onClose={() => setIsReviewsOpen(false)}
+      />
 
       {!isClosed && <FloatingRestaurantCart restaurantId={restaurant.id} restaurantName={restaurant.name} />}
 
@@ -383,6 +389,7 @@ export default function RestaurantDetailPage() {
       />
       <StoreClosedModal
         isOpen={showClosedModal}
+        name={closedName}
         onClose={() => setShowClosedModal(false)}
         restaurantName={restaurant.name || ""}
       />

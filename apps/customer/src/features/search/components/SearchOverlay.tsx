@@ -13,6 +13,7 @@ import {
   X,
   Overlay,
   Pressable,
+  useOverlayState,
 } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -75,7 +76,7 @@ function SearchOverlay({
 
   const [query, setQuery] = useState(searchQuery);
   const [isBarFocused, setIsBarFocused] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { name: filterName, isOpen: filterOpen, setIsOpen: setFilterOpen } = useOverlayState();
   const [filters, setFilters] = useState<SearchFilterValues>(activeFilters || DEFAULT_FILTERS);
 
   // Leaving search entirely resets the draft state
@@ -309,6 +310,7 @@ function SearchOverlay({
 
       <FilterModal
         open={filterOpen}
+        name={filterName}
         onClose={() => setFilterOpen(false)}
         filters={filters}
         onApply={handleApplyFilter}

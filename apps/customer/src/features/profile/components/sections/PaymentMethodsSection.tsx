@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
-import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
+import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable, useOverlayState } from "@repo/ui";
 import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
 import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
@@ -28,7 +28,7 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
     useCustomerWalletTransactions();
   const [showBalance, setShowBalance] = useState(false);
   const [selected, setSelected] = useState<WalletTransactionResponse | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const { name: detailName, isOpen: isDetailOpen, setIsOpen: setIsDetailOpen } = useOverlayState();
 
   return (
     <ProfileSubPage
@@ -131,7 +131,12 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
         </View>
       </View>
 
-      <TransactionDetailDrawer transaction={selected} isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} />
+      <TransactionDetailDrawer
+        transaction={selected}
+        isOpen={isDetailOpen}
+        name={detailName}
+        onClose={() => setIsDetailOpen(false)}
+      />
     </ProfileSubPage>
   );
 }

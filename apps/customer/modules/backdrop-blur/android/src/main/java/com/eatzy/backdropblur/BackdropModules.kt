@@ -1,5 +1,7 @@
 package com.eatzy.backdropblur
 
+import android.os.Handler
+import android.os.Looper
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.roundToInt
@@ -28,14 +30,33 @@ class MorphModule : Module() {
       Events("onRest")
       Prop("closedBox") { view: MorphView, box: List<Float> -> view.setClosedBox(box) }
       Prop("openBox") { view: MorphView, box: List<Float> -> view.setOpenBox(box) }
-      Prop("isOpen") { view: MorphView, isOpen: Boolean -> view.setIsOpen(isOpen) }
+      Prop("name") { view: MorphView, name: String -> view.state.name = name }
+      Prop("isOpen") { view: MorphView, isOpen: Boolean -> view.state.ask(isOpen) }
+    }
+  }
+}
+
+class CoverableModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyCoverable")
+    View(CoverableView::class) {
+      Prop("coveredBy") { view: CoverableView, name: String -> view.coveredBy = name }
     }
   }
 }
 
 class TransitionModule : Module() {
+  private val uiThread = Handler(Looper.getMainLooper())
+
   override fun definition() = ModuleDefinition {
     Name("EatzyTransition")
+    Function("tell") { name: String, isOpen: Boolean ->
+      uiThread.post {
+        if (!isOpen) CoverableView.uncover(name)
+        OpenState.tell(name, isOpen)
+      }
+      Unit
+    }
     View(TransitionView::class) {
       Events("onRest")
       Prop("kind") { view: TransitionView, kind: String -> view.kind = kind }
@@ -43,7 +64,9 @@ class TransitionModule : Module() {
       Prop("stiffness") { view: TransitionView, stiffness: Float -> view.stiffness = stiffness }
       Prop("damping") { view: TransitionView, damping: Float -> view.damping = damping }
       Prop("duration") { view: TransitionView, duration: Float -> view.duration = duration }
-      Prop("isOpen") { view: TransitionView, isOpen: Boolean -> view.setIsOpen(isOpen) }
+      Prop("isEager") { view: TransitionView, isEager: Boolean -> view.isEager = isEager }
+      Prop("name") { view: TransitionView, name: String -> view.state.name = name }
+      Prop("isOpen") { view: TransitionView, isOpen: Boolean -> view.state.ask(isOpen) }
     }
   }
 }

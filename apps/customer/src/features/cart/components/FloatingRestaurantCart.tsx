@@ -66,10 +66,11 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
           >
             <Pressable
               onPress={() => setIsOpen(true)}
-              className="bg-primary rounded-t-[32px] px-4 py-2.5 flex-row items-center justify-between h-[68px] active:opacity-90"
+              className="bg-primary rounded-t-[32px] px-4 flex-row items-center justify-between active:opacity-90"
               style={{
-                paddingBottom: Math.max(insets.bottom - 8, 0),
+                // Only the strip above the system bar counts as the bar, with everything in the middle of it
                 height: 68 + Math.max(insets.bottom - 8, 0),
+                paddingBottom: Math.max(insets.bottom - 8, 0),
                 boxShadow: "0 -10px 20px rgba(0,0,0,0.06)",
               }}
             >

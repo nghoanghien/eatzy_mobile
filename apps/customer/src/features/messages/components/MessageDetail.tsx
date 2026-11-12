@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -38,17 +38,14 @@ import { MessageDetailShimmer } from "./MessageShimmers";
 import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
 import { LoopView } from "@/components/ui/LoopView";
 
-interface MessageDetailProps {
-  chat: ChatSession;
-  onBack: () => void;
-}
-
 const HEADER = 68;
 const COMPOSER = 72;
 const PATTERN_WIDTH = 360;
 const PATTERN_HEIGHT = Math.round((PATTERN_WIDTH * 1024) / 572);
 const MINUTE = 60000;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+
+const orderIdOf = (chatId: string) => Number(chatId.replace("order_", "")) || null;
 
 function dayLabel(date: Date) {
   const today = new Date();
@@ -85,130 +82,154 @@ function toRows(messages: LocalMessage[]): Row[] {
   });
 }
 
-/** One conversation: order card in the header, bubbles over the food pattern, and the composer. */
-export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
-  const insets = useSafeAreaInsets();
-  const { height: keyboard } = useKeyboardInset();
-  const setActiveChatOrderId = useUIStore((s) => s.setActiveChatOrderId);
-  const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
-  const listRef = useRef<FlatList<Row>>(null);
-  const [isFar, setIsFar] = useState(false);
-  const [lastVisible, setLastVisible] = useState(Infinity);
+interface ConversationHandle {
+  send: (text: string) => void;
+  noteTyping: () => void;
+  scrollToEnd: () => void;
+}
 
-  // How many were unread on opening; the hook marks them as read right away
-  const unread = useRef(chat.unreadCount || 0).current;
+type StickyOrder = React.ComponentProps<typeof StickyOrderHeaderCard>["order"];
 
-  const {
-    localMessages,
-    isLoading,
-    isError,
-    stickyOrder,
-    sendMessage,
-    refetch,
-    orderId,
-    handleUserTyping,
-    partnerIsTyping,
-  } = useChatSession({ chatId: chat.id, initialMessages: chat.messages, isDriverApp: false });
+interface ConversationProps {
+  chat: ChatSession;
+  /** The page has come in: drawing the bubbles before that would hold it up. */
+  isSettled: boolean;
+  keyboard: ReturnType<typeof useKeyboardInset>["height"];
+  hasOrderCard: boolean;
+  onOrder: (order: StickyOrder | null) => void;
+  /** Whether the way back to the newest message is needed, and how many unread ones are down there. */
+  onAwayFromEnd: (isFar: boolean, unreadBelow: number) => void;
+}
 
-  const rows = useMemo(() => toRows(localMessages as LocalMessage[]), [localMessages]);
-  const [historySize, setHistorySize] = useState<number | null>(null);
-  if (historySize === null && !isLoading && rows.length > 0) setHistorySize(rows.length);
-  const firstUnread = unread > 0 && historySize !== null ? historySize - unread : -1;
-  const unreadBelow = firstUnread < 0 ? 0 : Math.max(0, (historySize ?? 0) - Math.max(firstUnread, lastVisible + 1));
+/** The messages of one chat. From here on the chat is open: they are marked as read. */
+const Conversation = memo(
+  forwardRef<ConversationHandle, ConversationProps>(function Conversation(
+    { chat, isSettled, keyboard, hasOrderCard, onOrder, onAwayFromEnd },
+    ref,
+  ) {
+    const insets = useSafeAreaInsets();
+    const setActiveChatOrderId = useUIStore((s) => s.setActiveChatOrderId);
+    const listRef = useRef<FlatList<Row>>(null);
+    const [isFar, setIsFar] = useState(false);
+    const [lastVisible, setLastVisible] = useState(Infinity);
 
-  // Bubbles pop in once; the ones that scroll back into view must not do it again
-  const shown = useRef(new Set<string>()).current;
+    // How many were unread on opening; the hook marks them as read right away
+    const unread = useRef(chat.unreadCount || 0).current;
 
-  // Tell the unread-count hooks which conversation is on screen
-  useEffect(() => {
-    if (orderId) setActiveChatOrderId(String(orderId));
-    return () => setActiveChatOrderId(null);
-  }, [orderId, setActiveChatOrderId]);
+    const {
+      localMessages,
+      isLoading,
+      isError,
+      stickyOrder,
+      sendMessage,
+      refetch,
+      orderId,
+      handleUserTyping,
+      partnerIsTyping,
+    } = useChatSession({ chatId: chat.id, initialMessages: chat.messages, isDriverApp: false });
 
-  const scrollToEnd = useCallback((animated = true) => listRef.current?.scrollToEnd({ animated }), []);
+    const rows = useMemo(() => toRows(localMessages as LocalMessage[]), [localMessages]);
+    const [historySize, setHistorySize] = useState<number | null>(null);
+    if (historySize === null && !isLoading && rows.length > 0) setHistorySize(rows.length);
+    const firstUnread = unread > 0 && historySize !== null ? historySize - unread : -1;
+    const unreadBelow = firstUnread < 0 ? 0 : Math.max(0, (historySize ?? 0) - Math.max(firstUnread, lastVisible + 1));
 
-  // Open on the first unread message, otherwise on the newest one
-  useEffect(() => {
-    if (historySize === null) return;
-    const timer = setTimeout(() => {
-      if (firstUnread > 0) listRef.current?.scrollToIndex({ index: firstUnread, viewPosition: 0.66, animated: false });
-      else scrollToEnd(false);
-    }, 60);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the history arrives
-  }, [historySize]);
+    // Bubbles pop in once; the ones that scroll back into view must not do it again
+    const shown = useRef(new Set<string>()).current;
 
-  // Follow new messages, and keep the newest one above the keyboard
-  const lengthRef = useRef(0);
-  const onContentSizeChange = () => {
-    const grew = historySize !== null && rows.length > Math.max(historySize, lengthRef.current);
-    lengthRef.current = rows.length;
-    if (grew || (partnerIsTyping && !isFar)) scrollToEnd();
-  };
-  useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidShow", () => {
-      if (!isFar) scrollToEnd();
-    });
-    return () => sub.remove();
-  }, [isFar, scrollToEnd]);
+    // Tell the unread-count hooks which conversation is on screen
+    useEffect(() => {
+      if (orderId) setActiveChatOrderId(String(orderId));
+      return () => setActiveChatOrderId(null);
+    }, [orderId, setActiveChatOrderId]);
 
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    const last = viewableItems[viewableItems.length - 1]?.index;
-    if (last != null) setLastVisible(last);
-  }).current;
+    const scrollToEnd = useCallback((animated = true) => listRef.current?.scrollToEnd({ animated }), []);
 
-  const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setIsFar(e.contentSize.height - e.contentOffset.y - e.layoutMeasurement.height > 300);
+    // Open on the first unread message, otherwise on the newest one
+    const isListed = isSettled && historySize !== null;
+    useEffect(() => {
+      if (!isListed) return;
+      const timer = setTimeout(() => {
+        if (firstUnread > 0)
+          listRef.current?.scrollToIndex({ index: firstUnread, viewPosition: 0.66, animated: false });
+        else scrollToEnd(false);
+      }, 60);
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the history is there
+    }, [isListed]);
 
-  const openOrder = () => {
-    if (!orderId) return;
-    pendingOpenOrder.id = orderId;
-    setOrdersDrawerOpen(true);
-  };
+    // Follow new messages, and keep the newest one above the keyboard
+    const lengthRef = useRef(0);
+    const onContentSizeChange = () => {
+      const grew = historySize !== null && rows.length > Math.max(historySize, lengthRef.current);
+      lengthRef.current = rows.length;
+      if (grew || (partnerIsTyping && !isFar)) scrollToEnd();
+    };
+    useEffect(() => {
+      const sub = Keyboard.addListener("keyboardDidShow", () => {
+        if (!isFar) scrollToEnd();
+      });
+      return () => sub.remove();
+    }, [isFar, scrollToEnd]);
 
-  const renderRow = useCallback(
-    ({ item, index }: { item: Row; index: number }) => {
-      const { id } = item.message;
-      const isNew = !shown.has(id);
-      shown.add(id);
-      return (
-        <View style={{ marginBottom: item.joinsNext ? 8 : 24 }}>
-          {item.day && (
-            <View className="items-center my-6">
-              <View
-                className="bg-gray-100 px-4 py-1.5 rounded-full border-2 border-white/40"
-                style={{ boxShadow: "0 0 12px rgba(0,0,0,0.1)" }}
-              >
-                <Text className="text-[13px] leading-[19px] font-bold text-gray-500 tracking-tight">{item.day}</Text>
+    const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const last = viewableItems[viewableItems.length - 1]?.index;
+      if (last != null) setLastVisible(last);
+    }).current;
+
+    const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) =>
+      setIsFar(e.contentSize.height - e.contentOffset.y - e.layoutMeasurement.height > 300);
+
+    useEffect(() => onOrder(stickyOrder), [onOrder, stickyOrder]);
+    useEffect(() => onAwayFromEnd(isFar, unreadBelow), [onAwayFromEnd, isFar, unreadBelow]);
+    useImperativeHandle(
+      ref,
+      () => ({
+        send: sendMessage,
+        noteTyping: handleUserTyping,
+        scrollToEnd: () => scrollToEnd(),
+      }),
+      [sendMessage, handleUserTyping, scrollToEnd],
+    );
+
+    const renderRow = useCallback(
+      ({ item, index }: { item: Row; index: number }) => {
+        const { id } = item.message;
+        const isNew = !shown.has(id);
+        shown.add(id);
+        return (
+          <View style={{ marginBottom: item.joinsNext ? 8 : 24 }}>
+            {item.day && (
+              <View className="items-center my-6">
+                <View
+                  className="bg-gray-100 px-4 py-1.5 rounded-full border-2 border-white/40"
+                  style={{ boxShadow: "0 0 12px rgba(0,0,0,0.1)" }}
+                >
+                  <Text className="text-[13px] leading-[19px] font-bold text-gray-500 tracking-tight">{item.day}</Text>
+                </View>
               </View>
-            </View>
-          )}
-          {index === firstUnread && <UnreadDivider />}
-          <ChatBubble
-            message={item.message}
-            joinsPrev={item.joinsPrev}
-            joinsNext={item.joinsNext}
-            delay={isNew ? Math.min(Math.max((historySize ?? 0) - 1 - index, 0), 10) * 0.08 : null}
-          />
-        </View>
-      );
-    },
-    [firstUnread, historySize, shown],
-  );
+            )}
+            {index === firstUnread && <UnreadDivider />}
+            <ChatBubble
+              message={item.message}
+              joinsPrev={item.joinsPrev}
+              joinsNext={item.joinsNext}
+              delay={isNew ? Math.min(Math.max((historySize ?? 0) - 1 - index, 0), 10) * 0.08 : null}
+            />
+          </View>
+        );
+      },
+      [firstUnread, historySize, shown],
+    );
 
-  // The keyboard height is negative while it is open
-  const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(0, keyboard.value + insets.bottom) }],
-  }));
-  const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - insets.bottom) }));
+    // The keyboard height is negative while it is open
+    const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - insets.bottom) }));
 
-  const top = insets.top + HEADER + (stickyOrder ? ORDER_CARD_SPACE : 0);
-  const state = isError ? "error" : isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
+    const top = insets.top + HEADER + (hasOrderCard ? ORDER_CARD_SPACE : 0);
+    const state = isError ? "error" : isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
+    if (!isSettled) return null;
 
-  return (
-    <View className="flex-1 bg-[#F9FAFB] overflow-hidden">
-      <Pattern />
-
+    return (
       <Animated.View style={[styles.fill, listStyle]}>
         {state === "list" ? (
           <FlatList
@@ -255,6 +276,74 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
           </View>
         )}
       </Animated.View>
+    );
+  }),
+);
+
+interface MessageDetailProps {
+  chat: ChatSession;
+  /** Another number: a new visit, which loads the messages again. */
+  session: number;
+  /** `false` while it only waits to be opened, and must not mark anything as read. */
+  isInUse: boolean;
+  isSettled: boolean;
+  onBack: () => void;
+}
+
+/**
+ * One conversation: order card in the header, bubbles over the food pattern, and the composer. All but the messages can
+ * be built before it is opened.
+ */
+const MessageDetail = memo(function MessageDetail({ chat, session, isInUse, isSettled, onBack }: MessageDetailProps) {
+  const insets = useSafeAreaInsets();
+  const { height: keyboard } = useKeyboardInset();
+  const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
+  const conversation = useRef<ConversationHandle>(null);
+  const [stickyOrder, setStickyOrder] = useState<StickyOrder | null>(null);
+  const [{ isFar, unreadBelow }, setAway] = useState({
+    isFar: false,
+    unreadBelow: 0,
+  });
+  const onAwayFromEnd = useCallback(
+    (nextIsFar: boolean, nextUnread: number) => setAway({ isFar: nextIsFar, unreadBelow: nextUnread }),
+    [],
+  );
+  useEffect(() => {
+    if (isInUse) return;
+    setStickyOrder(null);
+    setAway({ isFar: false, unreadBelow: 0 });
+  }, [isInUse]);
+
+  const openOrder = () => {
+    const orderId = orderIdOf(chat.id);
+    if (!orderId) return;
+    pendingOpenOrder.id = orderId;
+    setOrdersDrawerOpen(true);
+  };
+
+  // The keyboard height is negative while it is open
+  const liftStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.min(0, keyboard.value + insets.bottom) }],
+  }));
+
+  return (
+    <View className="flex-1 bg-[#F9FAFB] overflow-hidden">
+      <Pattern />
+
+      <View style={styles.fill}>
+        {isInUse && (
+          <Conversation
+            key={`${chat.id}-${session}`}
+            ref={conversation}
+            chat={chat}
+            isSettled={isSettled}
+            keyboard={keyboard}
+            hasOrderCard={!!stickyOrder}
+            onOrder={setStickyOrder}
+            onAwayFromEnd={onAwayFromEnd}
+          />
+        )}
+      </View>
 
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top }]}>
@@ -318,7 +407,7 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
               className="mb-4"
             >
               <Pressable
-                onPress={() => scrollToEnd()}
+                onPress={() => conversation.current?.scrollToEnd()}
                 accessibilityLabel="Scroll to newest message"
                 className={`bg-white rounded-full flex-row items-center justify-center gap-1.5 border border-gray-100 active:scale-95 ${
                   unreadBelow > 0 ? "px-4 py-2" : "w-12 h-12"
@@ -340,15 +429,18 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
           )}
         </AnimatePresence>
         <Composer
+          key={session}
           isSystem={chat.type === "system"}
           bottom={insets.bottom}
-          onTyping={handleUserTyping}
-          onSend={sendMessage}
+          onTyping={() => conversation.current?.noteTyping()}
+          onSend={(text) => conversation.current?.send(text)}
         />
       </Animated.View>
     </View>
   );
-}
+});
+
+export default MessageDetail;
 
 interface ComposerProps {
   isSystem: boolean;
@@ -415,7 +507,7 @@ function RoundButton({ label, onPress, children }: { label: string; onPress: () 
 }
 
 /** Food drawings behind the messages, tiled at the web's 360px. */
-function Pattern() {
+const Pattern = memo(function Pattern() {
   const { width, height } = useWindowDimensions();
   const columns = Math.ceil(width / PATTERN_WIDTH);
   const lines = Math.ceil(height / PATTERN_HEIGHT);
@@ -437,7 +529,7 @@ function Pattern() {
       ))}
     </View>
   );
-}
+});
 
 /** Plain grey line of text between two dashed lines. */
 function UnreadDivider() {

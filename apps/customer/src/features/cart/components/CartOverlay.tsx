@@ -13,7 +13,6 @@ import {
   ShoppingBag,
   Trash,
   X,
-  useLoading,
   Overlay,
   OverlayBackdrop,
   OverlayPanel,
@@ -51,7 +50,6 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const goHome = useGoHome();
-  const { show } = useLoading();
   const { carts, isLoading, totalItems, deleteCart, deleteCarts, isDeleting, deletingCartIds, refresh } = useCart();
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
 
@@ -86,10 +84,9 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
   };
 
   const handleCardPress = (restaurantId: number) => {
-    show("Navigating to Checkout...");
     onClose();
     setActiveRestaurant(String(restaurantId));
-    setTimeout(() => router.push("/checkout"), 300);
+    router.push("/checkout");
   };
 
   const toggleEdit = () => {

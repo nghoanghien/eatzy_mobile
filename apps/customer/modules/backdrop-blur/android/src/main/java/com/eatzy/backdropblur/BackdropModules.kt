@@ -61,6 +61,7 @@ class TransitionModule : Module() {
       Events("onRest")
       Prop("kind") { view: TransitionView, kind: String -> view.kind = kind }
       Prop("closedOpacity") { view: TransitionView, opacity: Float -> view.closedOpacity = opacity }
+      Prop("shift") { view: TransitionView, shift: Float -> view.shift = shift }
       Prop("stiffness") { view: TransitionView, stiffness: Float -> view.stiffness = stiffness }
       Prop("damping") { view: TransitionView, damping: Float -> view.damping = damping }
       Prop("duration") { view: TransitionView, duration: Float -> view.duration = duration }

@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
 import {
@@ -17,20 +18,19 @@ import {
   Search,
   Star,
   Pressable,
+  useOverlayState,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReviewItemShimmer } from "@/components/shimmer";
+import { OnSheetAway } from "@/components/ui/SheetAway";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SearchField } from "@/components/ui/SearchField";
 import { StickyBar } from "@/components/ui/StickyBar";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 
-interface ReviewsModalProps {
-  restaurant: Restaurant;
-  isOpen: boolean;
-  /** From `useOverlayState`, so that the sheet moves at the tap. */
-  name?: string;
-  onClose: () => void;
+export interface ReviewsHandle {
+  open: () => void;
 }
 
 const SORT_OPTIONS = [
@@ -105,19 +105,42 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
   );
 }
 
-/** Full-screen reviews browser: star filter, sort menu, text search and the list. */
-export const ReviewsModal = (props: ReviewsModalProps) => (
-  <Overlay visible={props.isOpen} name={props.name} animationType="panel" onRequestClose={props.onClose}>
-    <ReviewsSheet {...props} />
-  </Overlay>
+/**
+ * Full-screen reviews browser: star filter, sort menu, text search and the list. Keeps to itself whether it is open:
+ * the restaurant page takes long to render, and does not change by it.
+ */
+export const ReviewsModal = memo(
+  forwardRef<ReviewsHandle, { restaurant: Restaurant }>(function ReviewsModal({ restaurant }, ref) {
+    const { name, isOpen, setIsOpen } = useOverlayState();
+    const close = useCallback(() => setIsOpen(false), [setIsOpen]);
+    useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
+    // The reviews are fetched and drawn before they are asked for
+    const isPrepared = useIdleReady(2200);
+    return (
+      <>
+        {isOpen && <StatusBar style="dark" animated />}
+        <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
+          <ReviewsSheet restaurant={restaurant} onClose={close} />
+        </Overlay>
+      </>
+    );
+  }),
 );
 
-function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
+/** Does not know whether it is open, so that opening and closing leave the list alone. */
+const ReviewsSheet = memo(function ReviewsSheet({
+  restaurant,
+  onClose,
+}: {
+  restaurant: Restaurant;
+  onClose: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [sortBy, setSortBy] = useState("relevant");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
+  const list = useRef<FlatList>(null);
   const sortButton = useRef<View>(null);
   /** Where the sort menu opens, `null` while it is closed. */
   const [sortMenuTop, setSortMenuTop] = useState<number | null>(null);
@@ -128,11 +151,11 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
     sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 12));
   };
 
-  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(
-    restaurant.name || null,
-    { search: activeSearch, rating: selectedRating, sort: sortBy },
-    { enabled: isOpen },
-  );
+  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(restaurant.name || null, {
+    search: activeSearch,
+    rating: selectedRating,
+    sort: sortBy,
+  });
 
   const rating = Number(restaurant.averageRating || restaurant.rating || 0);
   const counts = useMemo<Record<number, number>>(
@@ -283,7 +306,14 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
 
   return (
     <OverlayPanel damping={18} className="flex-1 bg-[#F7F7F7]">
+      <OnSheetAway
+        onAway={() => {
+          setSortMenuTop(null);
+          list.current?.scrollToOffset({ offset: 0, animated: false });
+        }}
+      />
       <FlatList
+        ref={list}
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
         renderItem={({ item, index }) => {
@@ -355,4 +385,4 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
       </AnimatePresence>
     </OverlayPanel>
   );
-}
+});

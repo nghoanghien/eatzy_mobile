@@ -11,11 +11,21 @@ import SavedAddressCard from "../SavedAddressCard";
 
 interface SavedAddressesModalProps {
   isOpen: boolean;
+  /** For `tellOverlay`, so that the sheet moves at the tap. */
+  name?: string;
+  /** Build it before it is opened. */
+  keepMounted?: boolean;
   onClose: () => void;
   onSelect?: (address: IAddress) => void;
 }
 
-export default function SavedAddressesModal({ isOpen, onClose, onSelect }: SavedAddressesModalProps) {
+export default function SavedAddressesModal({
+  isOpen,
+  name,
+  keepMounted,
+  onClose,
+  onSelect,
+}: SavedAddressesModalProps) {
   const { addresses, isLoading, createAddress, updateAddress, deleteAddress, isCreating, isUpdating, isDeleting } =
     useCustomerAddresses();
   const { confirm } = useSwipeConfirmation();
@@ -53,7 +63,7 @@ export default function SavedAddressesModal({ isOpen, onClose, onSelect }: Saved
 
   return (
     <>
-      <AppModal visible={isOpen} onClose={onClose} height="85%">
+      <AppModal visible={isOpen} name={name} keepMounted={keepMounted} onClose={onClose} height="85%">
         {/* Header */}
         <View className="bg-white px-6 py-6 border-b border-gray-100 flex-row items-center justify-between">
           <View className="flex-1 pr-3">

@@ -9,10 +9,12 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
+import { CheckoutShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -31,10 +33,11 @@ import PromoSelectionModal, { type PromoSelectionHandle } from "@/features/check
 import { useCheckout } from "@/features/checkout/hooks/useCheckout";
 import { useCreateOrder } from "@/features/checkout/hooks/useCreateOrder";
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
-import LocationPickerModal from "@/features/location/components/LocationPickerModal";
-import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
+import { PageDeliveryPicker, type DeliveryPickerHandle } from "@/features/location/components/DeliveryPicker";
+import type { PickedLocation } from "@/features/location/components/LocationPickerModal";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useScreenStages } from "@/hooks/useScreenStages";
 
 type SectionId = "address" | "notes" | "summary" | "method" | "promo" | "payment";
 
@@ -58,8 +61,9 @@ export default function CheckoutPage() {
   const { confirm } = useSwipeConfirmation();
   const { user } = useAuth();
 
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [isSavedAddressesModalOpen, setIsSavedAddressesModalOpen] = useState(false);
+  // What is on the screen first, then the rest of the cards and the sheets that open from them
+  const stage = useScreenStages(2);
+  const locationSheet = useRef<DeliveryPickerHandle>(null);
   const promoSheet = useRef<PromoSelectionHandle>(null);
 
   useEffect(() => {
@@ -105,6 +109,14 @@ export default function CheckoutPage() {
   });
   const { clearCart } = useRestaurantCart(restaurantId);
   const setSelectedLocation = useDeliveryLocationStore((s) => s.setSelectedLocation);
+
+  const selectLocation = useCallback(
+    (location: PickedLocation) => {
+      setSelectedLocation(location);
+      setAddress(location.address);
+    },
+    [setSelectedLocation, setAddress],
+  );
 
   // ----- Section tabs: scroll spy + jump -----
   const scrollRef = useRef<ScrollView>(null);
@@ -221,6 +233,7 @@ export default function CheckoutPage() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+      <StatusBar style="dark" animated />
       <ScrollView
         ref={scrollRef}
         onScroll={handleScroll}
@@ -303,36 +316,46 @@ export default function CheckoutPage() {
             listY.current = e.nativeEvent.layout.y;
           }}
         >
-          <View onLayout={registerSection("address")}>
-            <AddressCard value={address} onPress={() => setIsLocationModalOpen(true)} />
-          </View>
-          <View onLayout={registerSection("notes")}>
-            <NotesInput value={notes} onChange={setNotes} />
-          </View>
-          <View onLayout={registerSection("summary")}>
-            <OrderSummaryList />
-          </View>
-          <View onLayout={registerSection("promo")}>
-            <PromoSummary
-              selectedDiscountValue={discount}
-              selectedShippingValue={shippingDiscount}
-              hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-              onPress={() => promoSheet.current?.open()}
-            />
-          </View>
-          <View className="mt-1" onLayout={registerSection("method")}>
-            <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
-          </View>
-          <View className="mt-1" onLayout={registerSection("payment")}>
-            <CheckoutSummary
-              subtotal={subtotal}
-              baseFee={baseFee}
-              discount={discount}
-              shippingDiscount={shippingDiscount}
-              isLoadingFee={isLoadingFee}
-              isOverDistance={isOverDistance}
-            />
-          </View>
+          {stage < 1 ? (
+            <CheckoutShimmer />
+          ) : (
+            <>
+              <View onLayout={registerSection("address")}>
+                <AddressCard value={address} onPress={() => locationSheet.current?.open()} />
+              </View>
+              <View onLayout={registerSection("notes")}>
+                <NotesInput value={notes} onChange={setNotes} />
+              </View>
+              <View onLayout={registerSection("summary")}>
+                <OrderSummaryList />
+              </View>
+            </>
+          )}
+          {stage > 1 && (
+            <>
+              <View onLayout={registerSection("promo")}>
+                <PromoSummary
+                  selectedDiscountValue={discount}
+                  selectedShippingValue={shippingDiscount}
+                  hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
+                  onPress={() => promoSheet.current?.open()}
+                />
+              </View>
+              <View className="mt-1" onLayout={registerSection("method")}>
+                <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+              </View>
+              <View className="mt-1" onLayout={registerSection("payment")}>
+                <CheckoutSummary
+                  subtotal={subtotal}
+                  baseFee={baseFee}
+                  discount={discount}
+                  shippingDiscount={shippingDiscount}
+                  isLoadingFee={isLoadingFee}
+                  isOverDistance={isOverDistance}
+                />
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
 
@@ -347,7 +370,9 @@ export default function CheckoutPage() {
           style={
             disabledCta
               ? undefined
-              : { boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)" }
+              : {
+                  boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)",
+                }
           }
         >
           {isCreating || isLoadingFee ? (
@@ -373,64 +398,44 @@ export default function CheckoutPage() {
         </Pressable>
       </View>
 
-      <LocationPickerModal
-        isOpen={isLocationModalOpen}
-        onClose={() => setIsLocationModalOpen(false)}
-        onSelectLocation={(loc) => {
-          setSelectedLocation(loc);
-          setAddress(loc.address);
-        }}
-        initialLocation={
-          selectedLocation ? { latitude: selectedLocation.latitude, longitude: selectedLocation.longitude } : undefined
-        }
-        initialAddress={address}
-        onOpenSaved={() => setIsSavedAddressesModalOpen(true)}
-      />
+      {stage > 1 && (
+        <>
+          <PageDeliveryPicker
+            ref={locationSheet}
+            location={selectedLocation}
+            address={address}
+            onSelect={selectLocation}
+          />
 
-      <SavedAddressesModal
-        isOpen={isSavedAddressesModalOpen}
-        onClose={() => setIsSavedAddressesModalOpen(false)}
-        onSelect={(addr) => {
-          const line = addr.address_line || addr.addressLine || "";
-          setAddress(line);
-          setSelectedLocation({
-            latitude: addr.latitude ?? 0,
-            longitude: addr.longitude ?? 0,
-            address: line,
-            placeName: addr.label,
-          });
-          setIsSavedAddressesModalOpen(false);
-          setIsLocationModalOpen(false);
-        }}
-      />
+          <PromoSelectionModal
+            ref={promoSheet}
+            shippingVouchers={shippingVouchers}
+            discountVouchers={discountVouchers}
+            isVoucherEligible={isVoucherEligible}
+            selectedShippingVoucherId={selectedShippingVoucherId}
+            setSelectedShippingVoucherId={setSelectedShippingVoucherId}
+            selectedDiscountVoucherId={selectedDiscountVoucherId}
+            setSelectedDiscountVoucherId={setSelectedDiscountVoucherId}
+            bestVoucherIds={bestVoucherIds}
+            isLoadingVouchers={isLoadingVouchers}
+            currentOrderValue={subtotal}
+            restaurant={restaurant}
+            onRefresh={refresh}
+          />
 
-      <PromoSelectionModal
-        ref={promoSheet}
-        shippingVouchers={shippingVouchers}
-        discountVouchers={discountVouchers}
-        isVoucherEligible={isVoucherEligible}
-        selectedShippingVoucherId={selectedShippingVoucherId}
-        setSelectedShippingVoucherId={setSelectedShippingVoucherId}
-        selectedDiscountVoucherId={selectedDiscountVoucherId}
-        setSelectedDiscountVoucherId={setSelectedDiscountVoucherId}
-        bestVoucherIds={bestVoucherIds}
-        isLoadingVouchers={isLoadingVouchers}
-        currentOrderValue={subtotal}
-        restaurant={restaurant}
-        onRefresh={refresh}
-      />
-
-      <DistanceWarningModal
-        isOpen={showWarning}
-        onClose={() => setShowWarning(false)}
-        maxDistance={maxDistance}
-        currentDistance={distance}
-        currentAddress={address}
-        onSelectLocation={() => {
-          setShowWarning(false);
-          setIsLocationModalOpen(true);
-        }}
-      />
+          <DistanceWarningModal
+            isOpen={showWarning}
+            onClose={() => setShowWarning(false)}
+            maxDistance={maxDistance}
+            currentDistance={distance}
+            currentAddress={address}
+            onSelectLocation={() => {
+              setShowWarning(false);
+              locationSheet.current?.open();
+            }}
+          />
+        </>
+      )}
     </View>
   );
 }

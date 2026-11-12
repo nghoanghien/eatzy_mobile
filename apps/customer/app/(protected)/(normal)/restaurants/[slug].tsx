@@ -14,7 +14,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
 import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable, useOverlayState } from "@repo/ui";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
-import DishCustomizeDrawer, { type DishCustomizePayload } from "@/features/cart/components/DishCustomizeDrawer";
+import DishCustomizeDrawer, {
+  type DishCustomizeHandle,
+  type DishCustomizePayload,
+} from "@/features/cart/components/DishCustomizeDrawer";
 import FloatingRestaurantCart from "@/features/cart/components/FloatingRestaurantCart";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
@@ -28,7 +31,7 @@ import {
 } from "@/features/restaurant/components/RestaurantInfo";
 import { RestaurantCategoryTabs, RestaurantMenu } from "@/features/restaurant/components/RestaurantMenu";
 import { RestaurantVouchers } from "@/features/restaurant/components/RestaurantVouchers";
-import { ReviewsModal } from "@/features/restaurant/components/ReviewsModal";
+import { ReviewsModal, type ReviewsHandle } from "@/features/restaurant/components/ReviewsModal";
 import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal";
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { RestaurantDetailShimmer } from "@/components/shimmer";
@@ -42,6 +45,19 @@ const TOP_BAR_HEIGHT = 56;
 const TABS_HEIGHT = 60;
 /** Space kept above a section after tapping its tab (web: 125px). */
 const TABS_SCROLL_OFFSET = 125;
+
+/** By itself: the page need not render when another one comes over it or leaves again. */
+function PageStatusBar({ isDark }: { isDark: boolean }) {
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, []),
+  );
+  const isPageCovered = useUIStore((s) => s.isCartOpen || s.isOrdersDrawerOpen);
+  return isFocused && !isPageCovered ? <StatusBar style={isDark ? "dark" : "light"} animated /> : null;
+}
 
 export default function RestaurantDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -58,6 +74,11 @@ export default function RestaurantDetailPage() {
     const sorted = [...(apiCategories || [])].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
     return sorted.filter((cat) => apiDishes?.some((dish) => dish.menuCategoryId === cat.id));
   }, [apiCategories, apiDishes]);
+
+  const firstDish = useMemo(
+    () => apiDishes?.find((dish) => dish.menuCategoryId === categories[0]?.id),
+    [apiDishes, categories],
+  );
 
   // Dismiss the global "opening restaurant" loader once data is in
   useEffect(() => {
@@ -87,9 +108,9 @@ export default function RestaurantDetailPage() {
   const { showWarning, setShowWarning, handleRestrictedAction, maxDistance, isOverDistance } =
     useDeliveryDistanceValidator(distance);
 
-  const { name: drawerName, isOpen: drawerOpen, setIsOpen: setDrawerOpen } = useOverlayState();
-  const [drawerDish, setDrawerDish] = useState<Dish | null>(null);
-  const { name: reviewsName, isOpen: isReviewsOpen, setIsOpen: setIsReviewsOpen } = useOverlayState();
+  // Each keeps to itself whether it is open: this page takes long to render, and does not change by it
+  const dishDrawer = useRef<DishCustomizeHandle>(null);
+  const reviews = useRef<ReviewsHandle>(null);
   const { name: closedName, isOpen: showClosedModal, setIsOpen: setShowClosedModal } = useOverlayState();
 
   // Closed store takes priority over the distance warning
@@ -138,14 +159,6 @@ export default function RestaurantDetailPage() {
       if (isSolid !== wasSolid) runOnJS(setIsBarSolid)(isSolid);
     },
   );
-  const [isFocused, setIsFocused] = useState(true);
-  useFocusEffect(
-    useCallback(() => {
-      setIsFocused(true);
-      return () => setIsFocused(false);
-    }, []),
-  );
-  const isPageCovered = useUIStore((s) => s.isCartOpen || s.isOrdersDrawerOpen);
 
   const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
   const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
@@ -167,12 +180,10 @@ export default function RestaurantDetailPage() {
       sileo.error({ actionType: "store_closed", description: restaurant?.name });
       return;
     }
-    setDrawerDish(dish);
-    setDrawerOpen(true);
+    dishDrawer.current?.open(dish);
   };
 
-  const handleConfirmDish = async (payload: DishCustomizePayload, startRect?: Rect) => {
-    if (!drawerDish || !restaurant) return;
+  const handleConfirmDish = async (dish: Dish, payload: DishCustomizePayload, startRect?: Rect) => {
     if (handleRestrictedAction()) return;
 
     const selectedOptionIds: { id: number }[] = [];
@@ -181,7 +192,7 @@ export default function RestaurantDetailPage() {
     payload.groups?.forEach((group) => group.options.forEach((opt) => selectedOptionIds.push({ id: Number(opt.id) })));
 
     const success = await addToCart(
-      Number(drawerDish.id),
+      Number(dish.id),
       payload.quantity,
       selectedOptionIds.length > 0 ? selectedOptionIds : undefined,
     );
@@ -189,13 +200,13 @@ export default function RestaurantDetailPage() {
     if (success) {
       sileo.success({
         actionType: "cart_add",
-        avatarUrl: drawerDish.imageUrl,
-        description: drawerDish.name,
+        avatarUrl: dish.imageUrl,
+        description: dish.name,
         dishOptions: [...(payload.variant ? [payload.variant.name] : []), ...payload.addons.map((a) => a.name)],
       });
-      setDrawerOpen(false);
+      dishDrawer.current?.close();
       // Let the drawer start closing, then fly the dish photo into the cart
-      if (startRect) setTimeout(() => void flyToCart({ start: startRect, imageUrl: drawerDish.imageUrl }), 150);
+      if (startRect) setTimeout(() => void flyToCart({ start: startRect, imageUrl: dish.imageUrl }), 150);
     }
   };
 
@@ -213,9 +224,7 @@ export default function RestaurantDetailPage() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
-      {isFocused && !isPageCovered && (
-        <StatusBar style={isReviewsOpen || (isBarSolid && !isClosed) ? "dark" : "light"} animated />
-      )}
+      <PageStatusBar isDark={isBarSolid && !isClosed} />
 
       {/* Closed banner */}
       {isClosed && (
@@ -303,7 +312,7 @@ export default function RestaurantDetailPage() {
               <RestaurantAvatar avatarUrl={detail?.avatarUrl} />
               <RestaurantHeader restaurant={restaurant}>
                 <View className="flex-row items-center gap-2 mt-1">
-                  <RestaurantRating rating={restaurant.rating} onPress={() => setIsReviewsOpen(true)} />
+                  <RestaurantRating rating={restaurant.rating} onPress={() => reviews.current?.open()} />
                   <RestaurantShipping
                     isLoading={isLoadingShipping}
                     distance={distance}
@@ -361,18 +370,11 @@ export default function RestaurantDetailPage() {
       </Animated.ScrollView>
 
       <DishCustomizeDrawer
-        open={drawerOpen}
-        name={drawerName}
-        onClose={() => setDrawerOpen(false)}
-        dish={drawerDish}
+        ref={dishDrawer}
+        firstDish={isClosed ? undefined : firstDish}
         onConfirm={handleConfirmDish}
       />
-      <ReviewsModal
-        restaurant={restaurant}
-        isOpen={isReviewsOpen}
-        name={reviewsName}
-        onClose={() => setIsReviewsOpen(false)}
-      />
+      <ReviewsModal ref={reviews} restaurant={restaurant} />
 
       {!isClosed && <FloatingRestaurantCart restaurantId={restaurant.id} restaurantName={restaurant.name} />}
 

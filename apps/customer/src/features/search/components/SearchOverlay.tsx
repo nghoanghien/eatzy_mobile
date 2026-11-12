@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,11 +13,14 @@ import {
   X,
   Overlay,
   Pressable,
+  useOverlayClosing,
+  useOverlaySettled,
   useOverlayState,
 } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { useUIStore } from "@/store/uiStore";
+import { SEARCH_OVERLAY, useUIStore } from "@/store/uiStore";
 import { FadeMask } from "@/components/ui/FadeMask";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
@@ -25,9 +28,9 @@ import { FocusRing } from "@/components/ui/FocusRing";
 import { SearchIcon } from "@/components/ui/SearchField";
 import { GlassBar } from "@/components/ui/GlassBar";
 import { LoopView } from "@/components/ui/LoopView";
+import { SheetEntrance } from "@/components/ui/SheetAway";
 
 interface SearchOverlayProps {
-  open: boolean;
   onClose: () => void;
   onSearch?: (query: string, filters?: Partial<SearchFilterValues>) => void;
   isSearchMode?: boolean;
@@ -49,14 +52,119 @@ const HOME_SHADOW = { boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -
 const QUICK_SEARCH_TAGS = ["Cơm", "Phở/Bún", "Trà sữa", "Cà phê", "Ăn vặt", "Healthy"];
 const DEFAULT_FILTERS: SearchFilterValues = { minPrice: 0, maxPrice: 500000, sort: "recommended", category: null };
 
+const BAR_SPRING = { type: "spring", damping: 18, stiffness: 150 } as const;
+const TAG_FROM = { opacity: 0, scale: 0.8, translateY: 10 };
+const TAG_SPRINGS = QUICK_SEARCH_TAGS.map(
+  (_, index) => ({ type: "spring", delay: 150 + index * 50, damping: 12, stiffness: 150 }) as const,
+);
+
+/** Brings up the keyboard once the overlay stands still, and takes it away with it. */
+function KeyboardFollower({ input }: { input: React.RefObject<TextInput> }) {
+  const isSettled = useOverlaySettled();
+  const isClosing = useOverlayClosing();
+  useEffect(() => {
+    if (isSettled) input.current?.focus();
+    else if (isClosing) input.current?.blur();
+  }, [isSettled, isClosing, input]);
+  return null;
+}
+
+interface SearchStartProps {
+  query: string;
+  onChangeQuery: (query: string) => void;
+  isSearching: boolean;
+  onSubmit: () => void;
+  onSearch?: (query: string) => void;
+  onClose: () => void;
+}
+
+/** The big search field with quick tags. Does not know whether it is open, so that opening it renders next to nothing. */
+const SearchStart = memo(function SearchStart({
+  query,
+  onChangeQuery,
+  isSearching,
+  onSubmit,
+  onSearch,
+  onClose,
+}: SearchStartProps) {
+  const insets = useSafeAreaInsets();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const input = useRef<TextInput>(null);
+  const barFrom = useMemo(
+    () => ({ opacity: 0, scale: 0.2, translateX: screenWidth / 2 - 40, translateY: -58 }),
+    [screenWidth],
+  );
+
+  return (
+    <>
+      <KeyboardFollower input={input} />
+      <PhotoBackdrop />
+      <Pressable className="flex-1" onPress={onClose}>
+        <Pressable>
+          {/* Grows out of the header search icon (web: shared `layoutId="search-bar"` morph) */}
+          <SheetEntrance
+            from={barFrom}
+            transition={BAR_SPRING}
+            className="mx-4"
+            style={{ marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
+          >
+            <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
+              {isSearching && (
+                <LoopView from={{ translateX: -200 }} to={{ translateX: 400 }} duration={1500} style={styles.sweep}>
+                  <View className="flex-1 bg-white/20" />
+                </LoopView>
+              )}
+              <Search size={24} color="#fff" />
+              <TextInput
+                ref={input}
+                value={query}
+                onChangeText={onChangeQuery}
+                onSubmitEditing={onSubmit}
+                returnKeyType="search"
+                placeholder="Search dishes, restaurants..."
+                placeholderTextColor="rgba(255,255,255,0.6)"
+                className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
+              />
+              <Pressable
+                onPress={onClose}
+                className="w-10 h-10 rounded-full bg-white/10 border border-white/20 items-center justify-center"
+              >
+                <X size={20} color="#fff" />
+              </Pressable>
+            </Glass>
+          </SheetEntrance>
+
+          <View
+            className="flex-row flex-wrap gap-2 justify-center px-4"
+            style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
+          >
+            {QUICK_SEARCH_TAGS.map((tag, index) => (
+              <SheetEntrance key={tag} from={TAG_FROM} transition={TAG_SPRINGS[index]}>
+                <Pressable
+                  onPress={() => {
+                    onChangeQuery(tag);
+                    onSearch?.(tag);
+                  }}
+                  className="px-4 py-2 rounded-2xl bg-white/10 border border-white/20 active:scale-95"
+                >
+                  <Text className="text-white/90 text-sm font-medium">{tag}</Text>
+                </Pressable>
+              </SheetEntrance>
+            ))}
+          </View>
+        </Pressable>
+      </Pressable>
+    </>
+  );
+});
+
 /**
  * Two states, like the web component:
- *  1. `open && !isSearchMode` → dimmed overlay with the big search field + quick tags.
+ *  1. open (`uiStore`) and not `isSearchMode` → dimmed overlay with the big search field + quick tags.
  *  2. `isSearchMode` → compact search bar docked to the top of the results, plus a bottom
  *     bar with Filters · Home · Cart.
  */
 function SearchOverlay({
-  open,
   onClose,
   onSearch,
   isSearchMode = false,
@@ -68,9 +176,13 @@ function SearchOverlay({
   onBack,
   onOpenCart,
 }: SearchOverlayProps) {
+  // Read here and not in the layout, which would render every overlay of the app with it
+  const open = useUIStore((s) => s.isSearchOpen);
+  const isStartOpen = open && !isSearchMode;
+  // Built while the page is idle, so that the first tap opens it at once
+  const isPrepared = useIdleReady(1800);
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { totalItems } = useCart();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
 
@@ -98,6 +210,10 @@ function SearchOverlay({
     if ((query.trim() || filters.category) && onSearch) onSearch(query.trim(), filters);
   };
 
+  const latestSubmit = useRef(submit);
+  latestSubmit.current = submit;
+  const stableSubmit = useCallback(() => latestSubmit.current(), []);
+
   const handleApplyFilter = (next: SearchFilterValues) => {
     setFilters(next);
     setFilterOpen(false);
@@ -113,69 +229,15 @@ function SearchOverlay({
   return (
     <>
       {/* 1. Full overlay with quick tags */}
-      <Overlay visible={open && !isSearchMode} onRequestClose={onClose}>
-        <PhotoBackdrop />
-        <Pressable className="flex-1" onPress={onClose}>
-          <Pressable>
-            {/* Grows out of the header search icon (web: shared `layoutId="search-bar"` morph) */}
-            <MotiView
-              from={{ opacity: 0, scale: 0.2, translateX: screenWidth / 2 - 40, translateY: -58 }}
-              animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
-              transition={{ type: "spring", damping: 18, stiffness: 150 }}
-              className="mx-4"
-              style={{ marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
-            >
-              <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
-                {isSearching && (
-                  <LoopView from={{ translateX: -200 }} to={{ translateX: 400 }} duration={1500} style={styles.sweep}>
-                    <View className="flex-1 bg-white/20" />
-                  </LoopView>
-                )}
-                <Search size={24} color="#fff" />
-                <TextInput
-                  autoFocus
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={submit}
-                  returnKeyType="search"
-                  placeholder="Search dishes, restaurants..."
-                  placeholderTextColor="rgba(255,255,255,0.6)"
-                  className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
-                />
-                <Pressable
-                  onPress={onClose}
-                  className="w-10 h-10 rounded-full bg-white/10 border border-white/20 items-center justify-center"
-                >
-                  <X size={20} color="#fff" />
-                </Pressable>
-              </Glass>
-            </MotiView>
-
-            <View
-              className="flex-row flex-wrap gap-2 justify-center px-4"
-              style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
-            >
-              {QUICK_SEARCH_TAGS.map((tag, index) => (
-                <MotiView
-                  key={tag}
-                  from={{ opacity: 0, scale: 0.8, translateY: 10 }}
-                  animate={{ opacity: 1, scale: 1, translateY: 0 }}
-                  transition={{ type: "spring", delay: 150 + index * 50, damping: 12, stiffness: 150 }}
-                >
-                  <Pressable
-                    onPress={() => {
-                      setQuery(tag);
-                      onSearch?.(tag);
-                    }}
-                    className="px-4 py-2 rounded-2xl bg-white/10 border border-white/20 active:scale-95"
-                  >
-                    <Text className="text-white/90 text-sm font-medium">{tag}</Text>
-                  </Pressable>
-                </MotiView>
-              ))}
-            </View>
-          </Pressable>
-        </Pressable>
+      <Overlay visible={isStartOpen} name={SEARCH_OVERLAY} keepMounted={isPrepared} onRequestClose={onClose}>
+        <SearchStart
+          query={query}
+          onChangeQuery={setQuery}
+          isSearching={isSearching}
+          onSubmit={stableSubmit}
+          onSearch={onSearch}
+          onClose={onClose}
+        />
       </Overlay>
 
       {/* 2. Compact bar + bottom actions while browsing results */}

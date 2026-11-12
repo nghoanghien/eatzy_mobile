@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
@@ -7,6 +7,7 @@ import { AlertCircle, ArrowRight, Ban, CheckCircle2, ChevronLeft, Clock, MotiVie
 import { OrderDetailShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { AppModal } from "@/components/ui/AppModal";
+import { useItemSheet } from "@/hooks/useItemSheet";
 import {
   CancellationAlert,
   DriverCard,
@@ -28,27 +29,38 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
-interface TransactionDetailDrawerProps {
-  transaction: WalletTransactionResponse | null;
-  isOpen: boolean;
-  /** From `useOverlayState`, so that the sheet moves at the tap. */
-  name?: string;
-  onClose: () => void;
+export interface TransactionDetailHandle {
+  open: (transaction: WalletTransactionResponse) => void;
 }
 
-/** A wallet transaction, with its order one step further inside the same sheet. */
-export default function TransactionDetailDrawer({ transaction, isOpen, name, onClose }: TransactionDetailDrawerProps) {
+interface TransactionDetailDrawerProps {
+  /** Any transaction of the list: the sheet is built with it before one is tapped. */
+  first?: WalletTransactionResponse;
+}
+
+/**
+ * A wallet transaction, with its order one step further inside the same sheet. Keeps to itself whether it is open: the
+ * list behind it must not render for that.
+ */
+function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: React.Ref<TransactionDetailHandle>) {
+  const sheet = useItemSheet(first, 1200);
+  const { item: transaction, session, open, close: onClose } = sheet;
+  useImperativeHandle(ref, () => ({ open }), [open]);
   const [view, setView] = useState<"info" | "order">("info");
   const { order, isLoading, fetchOrder, clearOrder } = useOrderDetail();
 
   useEffect(() => {
-    if (isOpen) return;
-    const timer = setTimeout(() => {
-      setView("info");
-      clearOrder();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [isOpen, clearOrder]);
+    setView("info");
+    clearOrder();
+  }, [session, clearOrder]);
+
+  const viewOrder = useCallback(
+    (id: number) => {
+      setView("order");
+      void fetchOrder(id);
+    },
+    [fetchOrder],
+  );
 
   if (!transaction) return null;
 
@@ -57,8 +69,10 @@ export default function TransactionDetailDrawer({ transaction, isOpen, name, onC
 
   return (
     <AppModal
-      visible={isOpen}
-      name={name}
+      visible={sheet.isOpen}
+      name={sheet.name}
+      backdropName={sheet.backdropName}
+      keepMounted={sheet.isPrepared}
       onClose={onClose}
       onRequestClose={handleRequestClose}
       height="92%"
@@ -72,14 +86,7 @@ export default function TransactionDetailDrawer({ transaction, isOpen, name, onC
           transition={SLIDE}
           className="flex-1"
         >
-          <TransactionInfo
-            transaction={transaction}
-            onClose={onClose}
-            onViewOrder={(id) => {
-              setView("order");
-              void fetchOrder(id);
-            }}
-          />
+          <TransactionInfo transaction={transaction} onClose={onClose} onViewOrder={viewOrder} />
         </MotiView>
       ) : (
         <MotiView
@@ -141,6 +148,8 @@ export default function TransactionDetailDrawer({ transaction, isOpen, name, onC
   );
 }
 
+export default memo(forwardRef(TransactionDetailDrawer));
+
 function CloseButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
@@ -180,7 +189,7 @@ interface TransactionInfoProps {
   onViewOrder: (orderId: number) => void;
 }
 
-function TransactionInfo({ transaction: tx, onClose, onViewOrder }: TransactionInfoProps) {
+const TransactionInfo = memo(function TransactionInfo({ transaction: tx, onClose, onViewOrder }: TransactionInfoProps) {
   const insets = useSafeAreaInsets();
   const date = tx.transactionDate || tx.createdAt;
   const orderId = tx.order?.id;
@@ -277,7 +286,7 @@ function TransactionInfo({ transaction: tx, onClose, onViewOrder }: TransactionI
       </DetailScroll>
     </>
   );
-}
+});
 
 function Stat({ label, value, isSmall }: { label: string; value: string; isSmall?: boolean }) {
   return (

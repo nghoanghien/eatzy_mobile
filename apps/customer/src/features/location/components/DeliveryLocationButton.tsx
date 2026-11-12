@@ -3,9 +3,8 @@ import { Text } from "react-native";
 import { useUserLocation } from "@repo/hooks";
 import { ChevronDown, Glass, MapPin, Pressable } from "@repo/ui";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
-import { useUIStore } from "@/store/uiStore";
-import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
-import LocationPickerModal from "./LocationPickerModal";
+import { LOCATION_OVERLAY, SAVED_ADDRESSES_OVERLAY, useUIStore } from "@/store/uiStore";
+import { DeliveryPicker } from "./DeliveryPicker";
 
 interface DeliveryLocationButtonProps {
   /**
@@ -19,15 +18,39 @@ interface DeliveryLocationButtonProps {
 /** Manual selections expire after 1.5 hours and fall back to GPS (same rule as web). */
 const MANUAL_SELECTION_TTL_MS = 1.5 * 60 * 60 * 1000;
 
-function DeliveryLocationButton({ variant = "compact", className = "" }: DeliveryLocationButtonProps) {
-  const isModalOpen = useUIStore((s) => s.isLocationPickerOpen);
-  const setIsModalOpen = useUIStore((s) => s.setLocationPickerOpen);
+/** Alone in following the store: neither the buttons nor the pages change when the picker opens. */
+function StoreDeliveryPicker() {
+  const isPickerOpen = useUIStore((s) => s.isLocationPickerOpen);
+  const setPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
   const isSavedOpen = useUIStore((s) => s.isSavedAddressesOpen);
-  const setIsSavedOpen = useUIStore((s) => s.setSavedAddressesOpen);
+  const setSavedOpen = useUIStore((s) => s.setSavedAddressesOpen);
+  const location = useDeliveryLocationStore((s) => s.selectedLocation);
+  const setLocation = useDeliveryLocationStore((s) => s.setSelectedLocation);
+  return (
+    <DeliveryPicker
+      picker={{
+        name: LOCATION_OVERLAY,
+        isOpen: isPickerOpen,
+        setIsOpen: setPickerOpen,
+      }}
+      saved={{
+        name: SAVED_ADDRESSES_OVERLAY,
+        isOpen: isSavedOpen,
+        setIsOpen: setSavedOpen,
+      }}
+      prepareAfter={4000}
+      location={location}
+      address={location?.address}
+      onSelect={setLocation}
+    />
+  );
+}
+
+function DeliveryLocationButton({ variant = "compact", className = "" }: DeliveryLocationButtonProps) {
+  const setIsModalOpen = useUIStore((s) => s.setLocationPickerOpen);
   const [isInitializing, setIsInitializing] = useState(true);
 
   const selectedLocation = useDeliveryLocationStore((s) => s.selectedLocation);
-  const setSelectedLocation = useDeliveryLocationStore((s) => s.setSelectedLocation);
   const { isLoading: isLocationLoading } = useUserLocation();
 
   // Expire stale manual selections once the GPS fix is known
@@ -54,7 +77,7 @@ function DeliveryLocationButton({ variant = "compact", className = "" }: Deliver
   const displayName = isLoading ? "Loading..." : formattedAddress;
 
   const renderButton = () => {
-    if (variant === "listener") return null;
+    if (variant === "listener") return <StoreDeliveryPicker />;
 
     if (variant === "mini") {
       return (
@@ -98,41 +121,7 @@ function DeliveryLocationButton({ variant = "compact", className = "" }: Deliver
     );
   };
 
-  return (
-    <>
-      {renderButton()}
-      {variant === "listener" ? (
-        <>
-          <LocationPickerModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onSelectLocation={setSelectedLocation}
-            initialLocation={
-              selectedLocation
-                ? { latitude: selectedLocation.latitude, longitude: selectedLocation.longitude }
-                : undefined
-            }
-            initialAddress={selectedLocation?.address}
-            onOpenSaved={() => setIsSavedOpen(true)}
-          />
-          <SavedAddressesModal
-            isOpen={isSavedOpen}
-            onClose={() => setIsSavedOpen(false)}
-            onSelect={(addr) => {
-              setSelectedLocation({
-                latitude: addr.latitude || 0,
-                longitude: addr.longitude || 0,
-                address: addr.address_line || addr.addressLine || "",
-                placeName: addr.label,
-              });
-              setIsSavedOpen(false);
-              setIsModalOpen(false);
-            }}
-          />
-        </>
-      ) : null}
-    </>
-  );
+  return renderButton();
 }
 
 export default React.memo(DeliveryLocationButton);

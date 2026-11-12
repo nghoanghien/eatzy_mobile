@@ -928,44 +928,60 @@ class MockDatabase {
     return this.carts;
   }
 
-  saveOrUpdateCart(req: AddToCartRequest): Cart {
+  /** Like the real service: the items sent replace the cart, and an empty list removes it. */
+  saveOrUpdateCart(req: AddToCartRequest): Cart | null {
     const restId = req.restaurant.id;
-    let existingCart = this.carts.find((c) => c.restaurant.id === restId);
+    const oldCart = this.carts.find((c) => c.restaurant.id === restId);
 
-    if (!existingCart) {
-      const rest = this.restaurants.find((r) => r.id === restId) || this.restaurants[0]!;
-      existingCart = {
-        id: this.carts.length + 1,
-        customer: { id: req.customer.id, name: "Nguyễn Văn Nam" },
-        restaurant: { id: rest.id, name: rest.name, address: rest.address, status: rest.status },
-        cartItems: [],
-      };
-      this.carts.push(existingCart);
+    if (req.cartItems.length === 0) {
+      if (oldCart) this.deleteCart(oldCart.id);
+      return null;
     }
 
-    req.cartItems.forEach((reqItem) => {
-      const dish = this.dishes.find((d) => Number(d.id.replace(/\D/g, "")) === reqItem.dish.id) || this.dishes[0]!;
-      const existingItem = existingCart!.cartItems.find((ci) => ci.dish.id === reqItem.dish.id);
-
-      if (existingItem) {
-        existingItem.quantity += reqItem.quantity;
-        existingItem.totalPrice = existingItem.quantity * existingItem.dish.price;
-      } else {
-        existingCart!.cartItems.push({
-          id: existingCart!.cartItems.length + 1,
-          dish: {
-            id: reqItem.dish.id,
-            name: dish.name,
-            price: dish.price,
-            image: dish.imageUrl,
-          },
-          quantity: reqItem.quantity,
-          totalPrice: dish.price * reqItem.quantity,
-        });
+    const oldItems = oldCart?.cartItems ?? [];
+    let lastItemId = Math.max(0, ...oldItems.map((ci) => ci.id));
+    const cartItems = req.cartItems.map((reqItem) => {
+      const oldItem = oldItems.find((ci) => ci.dish.id === reqItem.dish.id);
+      if (oldItem) {
+        // From the old total: the price of its options is in there
+        const unitPrice = oldItem.totalPrice / oldItem.quantity;
+        return { ...oldItem, quantity: reqItem.quantity, totalPrice: unitPrice * reqItem.quantity };
       }
+      const dish = this.dishes.find((d) => Number(d.id.replace(/\D/g, "")) === reqItem.dish.id) || this.dishes[0]!;
+      // The ids that `toBackendRestaurantMenuDTO` gives to the options
+      const options = (dish.optionGroups ?? []).flatMap((group, g) =>
+        group.options.map((option, o) => ({
+          id: (reqItem.dish.id * 100 + g + 1) * 100 + o + 1,
+          name: option.name,
+          priceAdjustment: option.price,
+        })),
+      );
+      const chosen = options.filter((option) => reqItem.cartItemOptions?.some((c) => c.menuOption.id === option.id));
+      const unitPrice = dish.price + chosen.reduce((sum, option) => sum + option.priceAdjustment, 0);
+      return {
+        id: ++lastItemId,
+        dish: { id: reqItem.dish.id, name: dish.name, price: dish.price, image: dish.imageUrl },
+        quantity: reqItem.quantity,
+        totalPrice: unitPrice * reqItem.quantity,
+        cartItemOptions: chosen.map((menuOption, i) => ({ id: i + 1, menuOption })),
+      };
     });
 
-    return existingCart;
+    // New objects each time: the app compares them with the ones it has to see that something changed
+    if (oldCart) {
+      const cart = { ...oldCart, cartItems };
+      this.carts = this.carts.map((c) => (c === oldCart ? cart : c));
+      return cart;
+    }
+    const rest = this.restaurants.find((r) => r.id === restId) || this.restaurants[0]!;
+    const cart: Cart = {
+      id: Math.max(0, ...this.carts.map((c) => c.id)) + 1,
+      customer: { id: req.customer.id, name: "Nguyễn Văn Nam" },
+      restaurant: { id: rest.id, name: rest.name, address: rest.address, status: rest.status },
+      cartItems,
+    };
+    this.carts = [...this.carts, cart];
+    return cart;
   }
 
   deleteCart(cartId: number): boolean {

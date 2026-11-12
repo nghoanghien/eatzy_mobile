@@ -11,6 +11,7 @@ const CYCLE_MS = 1000;
 const clock = new Animated.Value(0);
 let running: Animated.CompositeAnimation | null = null;
 let users = 0;
+let hasRun = false;
 
 function useClock() {
   const isPaused = useIsLoopPaused();
@@ -18,7 +19,9 @@ function useClock() {
     if (isPaused) return;
     users += 1;
     if (!running) {
-      clock.setValue(0);
+      // Not the first time: before the native driver has it, every placeholder in the app would be written again
+      if (hasRun) clock.setValue(0);
+      hasRun = true;
       running = Animated.loop(
         Animated.timing(clock, { toValue: 1, duration: CYCLE_MS, easing: Easing.linear, useNativeDriver: true }),
       );

@@ -13,29 +13,8 @@ export type RestaurantSearchParams = PaginationParams & {
   filter?: string;
 };
 
-// ======== Restaurant DTO ========
-
-export type ResRestaurantDTO = {
-  id: number;
-  name: string;
-  slug: string;
-  address: string;
-  description?: string;
-  latitude?: number;
-  longitude?: number;
-  status?: string;
-  averageRating?: number;
-  schedule?: string;
-  avatarUrl?: string;
-  coverImageUrl?: string;
-  // Rating counts
-  oneStarCount?: number;
-  twoStarCount?: number;
-  threeStarCount?: number;
-  fourStarCount?: number;
-  fiveStarCount?: number;
-};
-
+import type { ResRestaurantDTO } from "@repo/types/restaurant-contract/web-wire";
+export type { ResRestaurantDTO } from "@repo/types/restaurant-contract/web-wire";
 
 // ======== API ========
 

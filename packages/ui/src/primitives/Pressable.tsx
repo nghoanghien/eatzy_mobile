@@ -9,6 +9,7 @@ import {
   type View,
   type ViewStyle,
 } from "react-native";
+import { playUiSound, type UiSoundName } from "../utils/uiSound";
 
 // Not registered with NativeWind: it would merge the classes into the animated style, which then stops moving.
 // The class name goes on to the `Pressable` inside, which NativeWind knows.
@@ -31,7 +32,7 @@ const TAP_REACH = 40;
 
 type PressHandlers = Pick<NativePressableProps, "onPress" | "onPressIn">;
 
-function useTap({ onPress, onPressIn }: PressHandlers): PressHandlers {
+function useTap({ onPress, onPressIn }: PressHandlers, sound?: UiSoundName): PressHandlers {
   const start = useRef<{ x: number; y: number } | null>(null);
   return {
     onPressIn: (e) => {
@@ -46,6 +47,7 @@ function useTap({ onPress, onPressIn }: PressHandlers): PressHandlers {
         // Screen readers press without touching
         const { pageX, pageY } = e.nativeEvent;
         if (from && Math.hypot(pageX - from.x, pageY - from.y) > TAP_REACH) return;
+        if (sound) playUiSound(sound);
         onPress(e);
       }),
   };
@@ -56,6 +58,8 @@ export interface PressableProps extends Omit<NativePressableProps, "style" | "ch
   style?: StyleProp<ViewStyle>;
   /** Spring instead of the short transition (web: framer-motion `whileTap`). */
   pressSpring?: { stiffness: number; damping: number };
+  /** Heard with the tap, in apps that have sounds. */
+  sound?: UiSoundName;
   children?: React.ReactNode;
 }
 
@@ -64,10 +68,10 @@ export interface PressableProps extends Omit<NativePressableProps, "style" | "ch
  * again and jumps straight to the pressed size; here the native driver moves it, even while JavaScript is busy.
  */
 export const Pressable = forwardRef<View, PressableProps>(function Pressable(
-  { className = "", onPress, onPressIn, ...props },
+  { className = "", sound, onPress, onPressIn, ...props },
   ref,
 ) {
-  const tap = useTap({ onPress, onPressIn });
+  const tap = useTap({ onPress, onPressIn }, sound);
   const match = PRESS_SCALE.exec(className);
   if (!match) {
     return <NativePressable ref={ref} className={className} pressRetentionOffset={ANYWHERE} {...props} {...tap} />;

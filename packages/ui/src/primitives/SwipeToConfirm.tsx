@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { View, Text, Animated, PanResponder, LayoutChangeEvent } from "react-native";
 import { cn } from "../tailwind";
 import { haptic } from "../utils/haptics";
+import { playUiSound } from "../utils/uiSound";
 import { calculateThresholdCrossing } from "../utils/swipeUtils";
 
 export { calculateThresholdCrossing };
@@ -55,6 +56,7 @@ export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
           hasCrossedThresholdRef.current = false;
           // Haptic: Success vibration upon completing swipe action
           haptic.success();
+          playUiSound("confirmed");
           Animated.timing(pan, {
             toValue: maxDrag,
             duration: 150,

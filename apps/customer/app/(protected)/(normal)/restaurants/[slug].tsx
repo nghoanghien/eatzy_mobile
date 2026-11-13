@@ -12,7 +12,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
-import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable, useOverlayState } from "@repo/ui";
+import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable, useOverlayState, playUiSound } from "@repo/ui";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import DishCustomizeDrawer, {
   type DishCustomizeHandle,
@@ -40,6 +40,7 @@ import { sileo } from "@/components/DynamicIslandToast";
 import { black, Scrim } from "@/components/ui/Scrim";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useScreenStages } from "@/hooks/useScreenStages";
 
 const TOP_BAR_HEIGHT = 56;
 const TABS_HEIGHT = 60;
@@ -59,15 +60,21 @@ function PageStatusBar({ isDark }: { isDark: boolean }) {
   return isFocused && !isPageCovered ? <StatusBar style={isDark ? "dark" : "light"} animated /> : null;
 }
 
+/** Slides in with grey shapes: the page itself takes long to render, and would hold up the tap that opens it. */
 export default function RestaurantDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const data = useRestaurantWithMenu(slug);
+  const stage = useScreenStages(1);
+  return stage === 0 || data.isLoading ? <RestaurantDetailShimmer /> : <RestaurantDetail data={data} />;
+}
+
+function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithMenu> }) {
+  const { restaurant, categories: apiCategories, dishes: apiDishes, isLoading, detail } = data;
   const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { hide } = useLoading();
   const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
-
-  const { restaurant, categories: apiCategories, dishes: apiDishes, isLoading, detail } = useRestaurantWithMenu(slug);
 
   // Sorted categories, skipping empty ones
   const categories: MenuCategory[] = useMemo(() => {
@@ -198,6 +205,7 @@ export default function RestaurantDetailPage() {
     );
 
     if (success) {
+      playUiSound("added");
       sileo.success({
         actionType: "cart_add",
         avatarUrl: dish.imageUrl,
@@ -209,8 +217,6 @@ export default function RestaurantDetailPage() {
       if (startRect) setTimeout(() => void flyToCart({ start: startRect, imageUrl: dish.imageUrl }), 150);
     }
   };
-
-  if (isLoading) return <RestaurantDetailShimmer />;
 
   if (!restaurant) {
     return (

@@ -25,7 +25,7 @@ function FavoritesPage() {
   const goHome = useGoHome();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const { hide, show } = useLoading();
+  const { hide } = useLoading();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const { favorites, isLoading, toggleFavorite, isRestaurantMutating, refresh } = useFavorites();
@@ -76,7 +76,6 @@ function FavoritesPage() {
   }, [restaurants, query]);
 
   const handleOpen = (restaurant: Restaurant) => {
-    show("Loading restaurant info...");
     router.push(`/restaurants/${restaurant.slug || restaurant.id}`);
   };
 

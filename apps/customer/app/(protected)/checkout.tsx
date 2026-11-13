@@ -13,7 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
-import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
+import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { CheckoutShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { sileo } from "@/components/DynamicIslandToast";
@@ -25,7 +25,7 @@ import {
   NotesInput,
   OrderSummaryList,
   PromoSummary,
-  RestaurantPill,
+  RestaurantLink,
 } from "@/features/checkout/components/CheckoutCards";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import PaymentMethodSelector from "@/features/checkout/components/PaymentMethodSelector";
@@ -253,29 +253,22 @@ export default function CheckoutPage() {
         }
       >
         {/* 0: header */}
-        <View className="px-3 pt-4 pb-10">
+        <View className="flex-row items-center gap-4 pt-3 px-3 pb-3">
           <Pressable
             onPress={goBack}
-            className="absolute right-2 w-11 h-11 rounded-full bg-white/80 items-center justify-center border border-white/50 z-50 active:scale-90"
-            style={{ top: 12, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+            accessibilityLabel="Back"
+            className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
           >
-            <X size={22} color="#9CA3AF" strokeWidth={2.5} />
+            <ArrowLeft size={20} color="#374151" />
           </Pressable>
-
-          <View className="gap-3">
-            <View className="flex-row items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-lime-100 self-start">
-              <ShoppingBag size={12} color="#4D7C0F" />
-              <Text className="text-lime-700 text-[10px] font-bold uppercase tracking-wider">Checkout Process</Text>
-            </View>
-            <View className="flex-row items-center gap-3">
-              <Text className="text-3xl font-anton text-[#1A1A1A] uppercase" style={{ lineHeight: 32 }}>
-                Final Step
-              </Text>
-              <View className="w-px h-6 bg-gray-200 rounded-full" />
-              <View className="flex-1 min-w-0">
-                <RestaurantPill name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
-              </View>
-            </View>
+          <View className="flex-1">
+            <Text
+              className="text-[32px] font-bold text-[#1A1A1A] font-anton"
+              style={{ lineHeight: 36, letterSpacing: -0.3 }}
+            >
+              CHECKOUT
+            </Text>
+            <RestaurantLink name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
           </View>
         </View>
 
@@ -291,6 +284,7 @@ export default function CheckoutPage() {
               {TABS.map((t) => (
                 <Pressable
                   key={t.id}
+                  sound="tap"
                   onPress={() => scrollToSection(t.id)}
                   onLayout={(e) => {
                     tabX.current[t.id] = e.nativeEvent.layout.x;

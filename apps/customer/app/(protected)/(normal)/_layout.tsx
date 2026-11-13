@@ -107,7 +107,6 @@ export default function NormalLayout() {
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
   const openMessages = useCallback(() => router.push("/messages"), [router]);
-  const leaveRecommended = useCallback(() => setRecommendedMode(false), [setRecommendedMode]);
   const leaveResults = useCallback(() => {
     clearSearch();
     setRecommendedMode(false);
@@ -170,7 +169,6 @@ export default function NormalLayout() {
         searchQuery={searchQuery}
         activeFilters={filters}
         onReturnHome={leaveResults}
-        onBack={isHome && isRecommendedMode && !isSearchMode ? leaveRecommended : undefined}
         onOpenCart={openCart}
       />
       <DeliveryLocationButton variant="listener" />

@@ -3,7 +3,6 @@ import { StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AnimatePresence,
-  ArrowLeft,
   Filter,
   Glass,
   Home,
@@ -41,8 +40,6 @@ interface SearchOverlayProps {
   activeFilters?: SearchFilterValues;
   /** Clear search + recommended state and go back to Home (bottom home button). */
   onReturnHome?: () => void;
-  /** Shows a round back button beside the bottom bar. */
-  onBack?: () => void;
   onOpenCart?: () => void;
 }
 
@@ -173,7 +170,6 @@ function SearchOverlay({
   searchQuery = "",
   activeFilters,
   onReturnHome,
-  onBack,
   onOpenCart,
 }: SearchOverlayProps) {
   // Read here and not in the layout, which would render every overlay of the app with it
@@ -316,18 +312,6 @@ function SearchOverlay({
                 pointerEvents="box-none"
               >
                 <View className="flex-row items-center gap-2" pointerEvents="box-none">
-                  {onBack && (
-                    <GlassBar round className="px-3 py-3">
-                      <Pressable
-                        onPress={onBack}
-                        pressSpring={TAP_SPRING}
-                        accessibilityLabel="Back"
-                        className="items-center justify-center w-14 h-14 rounded-full active:scale-[0.94]"
-                      >
-                        <ArrowLeft size={24} color="#6B7280" strokeWidth={2.5} />
-                      </Pressable>
-                    </GlassBar>
-                  )}
                   <GlassBar className="flex-row items-center gap-3 px-3 py-3">
                     <Pressable
                       onPress={() => setFilterOpen(true)}

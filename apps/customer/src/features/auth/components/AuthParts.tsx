@@ -234,8 +234,8 @@ export function OtpField({
   const current = Math.min(value.length, 5);
 
   return (
-    // The boxes are wider than the text column
-    <View className="self-stretch -mx-6 items-center">
+    // The boxes are a little wider than the text column
+    <View className="self-stretch -mx-2 items-center">
       <Pressable onPress={() => inputRef.current?.focus()} className="flex-row justify-center gap-2">
         {Array.from({ length: 6 }, (_, i) => {
           const digit = value[i];

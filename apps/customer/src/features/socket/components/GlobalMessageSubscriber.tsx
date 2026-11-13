@@ -1,8 +1,7 @@
+import { playUiSound } from "@repo/ui";
 import { useEffect, useRef } from "react";
 import { useRouter } from "expo-router";
 import { useSocket, type ChatMessageNotification } from "@repo/socket";
-import { useMessageSound } from "@repo/hooks";
-import { useAuthStore } from "@repo/store";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
@@ -17,15 +16,11 @@ export function GlobalMessageSubscriber() {
   const router = useRouter();
   const { connected, subscribe, unsubscribe } = useSocket();
   const { orders } = useCurrentOrders();
-  const userId = useAuthStore((s) => s.user?.id);
-  const { playMessageSound } = useMessageSound({ currentUserId: String(userId ?? "") });
 
   const subscribed = useRef<Set<string>>(new Set());
   // Latest values for the socket callback (avoids re-subscribing on every change)
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
-  const playRef = useRef(playMessageSound);
-  playRef.current = playMessageSound;
 
   useEffect(() => {
     if (!connected) {
@@ -57,10 +52,10 @@ export function GlobalMessageSubscriber() {
         const viewing = useUIStore.getState().activeChatOrderId === String(msg.orderId);
         if (viewing) return;
 
-        playRef.current();
+        playUiSound("received");
         const matched = ordersRef.current.find((o) => o.id === msg.orderId);
         sileo.success({
-          actionType: "new_message",
+          actionType: "chat_message",
           title: msg.senderName || "Tài xế",
           description: msg.message,
           avatarUrl: matched?.driver?.avatarUrl || undefined,

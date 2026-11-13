@@ -2,7 +2,7 @@ import { setAppRole, setMockMode, setRefreshTokenHandler } from "@repo/api";
 import { getEnv } from "@repo/config";
 import { setGlobalErrorNotifier } from "@repo/lib";
 import { secureStorage } from "@repo/store";
-import { toast } from "@/components/toast";
+import { sileo } from "@/components/DynamicIslandToast";
 
 /**
  * One-time API runtime wiring (call at module scope in the root layout):
@@ -19,5 +19,5 @@ export function configureApiRuntime(): void {
     clear: () => secureStorage.clearRefreshToken(),
   });
   // React Query / axios global errors surface through the app toast, not the shared sonner one
-  setGlobalErrorNotifier((message: string) => toast.error(message));
+  setGlobalErrorNotifier((message: string) => sileo.error({ title: "Lỗi", description: message }));
 }

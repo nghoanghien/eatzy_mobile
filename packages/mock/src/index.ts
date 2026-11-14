@@ -15,3 +15,4 @@ export * from "./data/chats.mock";
 
 // Export Mock Database
 export { mockDb } from "./services/mockDb";
+export { RestaurantMockServer, createMockTransport } from "./restaurant";

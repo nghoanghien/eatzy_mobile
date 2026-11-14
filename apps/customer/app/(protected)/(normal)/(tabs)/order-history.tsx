@@ -124,6 +124,7 @@ function OrderHistoryPage() {
           return (
             <Pressable
               key={f.value}
+              sound="tap"
               onPress={() => setStatusFilter(f.value)}
               className={`px-4 py-2 rounded-full flex-row items-center gap-2 active:scale-95 ${filterChipClass(f.value, active)}`}
             >

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon } from "@repo/ui";
+import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon, playUiSound } from "@repo/ui";
 import { GlassBar } from "@/components/ui/GlassBar";
 import { tabTarget } from "../tabTarget";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
@@ -102,6 +102,7 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
       return;
     }
     if (tab.id === currentTab) return;
+    playUiSound("tap");
     tabTarget.set(tab.id);
     const { path } = tab;
     requestAnimationFrame(() => router.navigate(path));

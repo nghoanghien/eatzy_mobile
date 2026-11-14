@@ -21,6 +21,7 @@ import {
   OverlayPanel,
   X,
   haptic,
+  playUiSound,
   type SwipeConfirmationSheetProps,
   Pressable,
 } from "@repo/ui";
@@ -125,6 +126,7 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
                         disabled={isCompleted}
                         onComplete={() => {
                           haptic.success();
+                          playUiSound("confirmed");
                           setIsCompleted(true);
                           onConfirm();
                         }}
@@ -178,6 +180,7 @@ function Slider({ text, track, fill, disabled, onComplete }: SliderProps) {
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0);
   const isDone = useSharedValue(false);
+  const quarter = useSharedValue(0);
   const maxDrag = Math.max(1, width - KNOB_BOX);
 
   const pan = Gesture.Pan()
@@ -186,6 +189,9 @@ function Slider({ text, track, fill, disabled, onComplete }: SliderProps) {
     .onUpdate((e) => {
       if (isDone.value) return;
       x.value = Math.max(0, Math.min(e.translationX, maxDrag));
+      const passed = Math.floor((x.value / maxDrag) * 4);
+      if (passed !== quarter.value && passed < 4) runOnJS(playUiSound)("tick");
+      quarter.value = passed;
       if (x.value >= maxDrag * 0.95) {
         isDone.value = true;
         x.value = maxDrag;
@@ -193,7 +199,10 @@ function Slider({ text, track, fill, disabled, onComplete }: SliderProps) {
       }
     })
     .onFinalize(() => {
-      if (!isDone.value) x.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.ease) });
+      if (isDone.value) return;
+      if (quarter.value > 0) runOnJS(playUiSound)("slideBack");
+      quarter.value = 0;
+      x.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.ease) });
     });
 
   const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));

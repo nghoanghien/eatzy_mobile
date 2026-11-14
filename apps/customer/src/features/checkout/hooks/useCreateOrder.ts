@@ -1,3 +1,4 @@
+import { playUiSound } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
 import { sileo } from "@/components/DynamicIslandToast";
@@ -29,6 +30,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
+      playUiSound("ordered");
       sileo.success({
         title: options.restaurantName || "Đặt hàng thành công",
         description: `Mã đơn hàng: #ORD-${data?.id || "001"}`,

@@ -12,6 +12,7 @@ export type UiSoundName =
   | "removed"
   | "like"
   | "unlike"
+  | "grab"
   | "tick"
   | "slideBack"
   | "confirmed"

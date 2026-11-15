@@ -7,6 +7,8 @@ export interface SwipeConfirmationConfig {
   title: string;
   description: string;
   confirmText?: string;
+  /** What it is about to cost, set in large type by the sheets that know it. */
+  amount?: string;
   onConfirm: () => void | Promise<void>;
   type?: "warning" | "success" | "danger";
 }

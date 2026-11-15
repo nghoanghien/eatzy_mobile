@@ -21,6 +21,8 @@ interface HomeHeaderProps {
   isActive: boolean;
   /** Another page lies on top of the tabs. */
   isCovered: boolean;
+  /** The page has its own search bar in this place. */
+  isAway?: boolean;
 }
 
 const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
@@ -38,12 +40,18 @@ function HomeHeader({
   tab,
   isActive,
   isCovered,
+  isAway = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
   const { unreadCount } = useUnreadMessageCount();
   const isLight = hideSearchIcon;
   const shown = useTabShown(tab, isCovered);
   const hiddenBy = useHeaderShift(300);
+  const [present] = useState(() => new Animated.Value(isAway ? 0 : 1));
+  useEffect(() => {
+    Animated.timing(present, { toValue: isAway ? 0 : 1, duration: 200, useNativeDriver: true }).start();
+  }, [present, isAway]);
+  const canTouch = isActive && !isAway;
   const cartRef = useFlyTarget("header-cart-button");
 
   const buttonClass = isLight ? "bg-gray-100 border border-gray-200" : "bg-white/10 border border-white/20";
@@ -54,7 +62,7 @@ function HomeHeader({
       style={[
         styles.header,
         {
-          opacity: shown,
+          opacity: Animated.multiply(shown, present),
           transform: [{ translateY: hiddenBy.interpolate({ inputRange: [0, 1], outputRange: [0, -140] }) }],
         },
       ]}
@@ -64,8 +72,8 @@ function HomeHeader({
         collapsable={false}
         className="flex-row items-center justify-between"
         style={{ paddingTop: insets.top + 12 }}
-        pointerEvents={isActive ? "box-none" : "none"}
-        importantForAccessibility={isActive ? "auto" : "no-hide-descendants"}
+        pointerEvents={canTouch ? "box-none" : "none"}
+        importantForAccessibility={canTouch ? "auto" : "no-hide-descendants"}
       >
         {/* Left: bell + logo */}
         <View className="flex-row items-center gap-2">

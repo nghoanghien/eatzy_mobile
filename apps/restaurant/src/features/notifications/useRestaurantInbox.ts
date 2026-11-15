@@ -12,6 +12,7 @@ export function useRestaurantInbox() {
   const client = useQueryClient();
   const key = ["auth-restaurant", epoch, user?.id, "inbox"] as const;
   const current = () => restaurantSession.getSnapshot().epoch === epoch;
+  const available = restaurantApi.capabilities.inbox;
   const query = useInfiniteQuery({
     queryKey: key,
     meta: { persist: false, skipGlobalError: true },
@@ -22,12 +23,13 @@ export function useRestaurantInbox() {
     },
     getNextPageParam: (page) =>
       page.hasMore ? (page.nextBeforeId ?? undefined) : undefined,
-    enabled: status === "authenticated",
+    enabled: available && status === "authenticated",
     retry: false,
   });
-  const items = flattenInbox(query.data?.pages ?? []);
+  const items = available ? flattenInbox(query.data?.pages ?? []) : [];
   return {
     ...query,
+    available,
     items,
     current,
     unread: items.filter((item) => item.readAt === null).length,

@@ -2,8 +2,16 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ChevronLeft, ChevronRight, MotiView, Overlay, Pressable } from "@repo/ui";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const WORDS = {
+  en: {
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+  },
+  vi: {
+    months: Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`),
+    days: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+  },
+};
 const GAP = 8;
 const PRIMARY_SHADOW = { boxShadow: "0 10px 15px -3px rgba(120,200,65,0.3)" } as const;
 
@@ -28,18 +36,29 @@ interface DatePickerPopoverProps {
   value: string;
   onChange: (value: string) => void;
   onClose: () => void;
+  language?: keyof typeof WORDS;
+  /** Years after this one in the list: none for a date of birth. */
+  yearsAhead?: number;
 }
 
 /** Calendar card opening above or below a field, with month and year lists (web `PremiumDatePicker`). */
-export function DatePickerPopover({ anchor, value, onChange, onClose }: DatePickerPopoverProps) {
+export function DatePickerPopover({ anchor, ...rest }: DatePickerPopoverProps) {
   return (
-    <Overlay visible={!!anchor} onRequestClose={onClose}>
-      {anchor ? <Popover anchor={anchor} value={value} onChange={onChange} onClose={onClose} /> : null}
+    <Overlay visible={!!anchor} onRequestClose={rest.onClose}>
+      {anchor ? <Popover anchor={anchor} {...rest} /> : null}
     </Overlay>
   );
 }
 
-function Popover({ anchor, value, onChange, onClose }: Omit<DatePickerPopoverProps, "anchor"> & { anchor: Anchor }) {
+function Popover({
+  anchor,
+  value,
+  onChange,
+  onClose,
+  language = "en",
+  yearsAhead = 0,
+}: Omit<DatePickerPopoverProps, "anchor"> & { anchor: Anchor }) {
+  const { months, days } = WORDS[language];
   const selected = parseDate(value);
   const today = new Date();
   const [view, setView] = useState<"calendar" | "month" | "year">("calendar");
@@ -85,7 +104,7 @@ function Popover({ anchor, value, onChange, onClose }: Omit<DatePickerPopoverPro
                 <View className="flex-row gap-2">
                   <Pressable onPress={() => setView("month")} hitSlop={6} className="px-1 active:opacity-60">
                     <Text className="text-sm font-bold font-anton text-gray-900 tracking-wide">
-                      {MONTHS[shown.month]}
+                      {months[shown.month]}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -102,7 +121,7 @@ function Popover({ anchor, value, onChange, onClose }: Omit<DatePickerPopoverPro
               </View>
 
               <View className="flex-row mb-2">
-                {DAYS.map((d) => (
+                {days.map((d) => (
                   <Text key={d} className="flex-1 text-center text-[10px] font-bold text-gray-400 py-1 uppercase">
                     {d}
                   </Text>
@@ -142,7 +161,7 @@ function Popover({ anchor, value, onChange, onClose }: Omit<DatePickerPopoverPro
 
           {view === "month" && (
             <View className="p-4 h-[280px] flex-row flex-wrap content-between">
-              {MONTHS.map((m, i) => (
+              {months.map((m, i) => (
                 <Choice
                   key={m}
                   label={m}
@@ -159,7 +178,7 @@ function Popover({ anchor, value, onChange, onClose }: Omit<DatePickerPopoverPro
 
           {view === "year" && (
             <ScrollView className="h-[280px]" contentContainerStyle={styles.years} showsVerticalScrollIndicator={false}>
-              {Array.from({ length: 100 }, (_, i) => today.getFullYear() - i).map((y) => (
+              {Array.from({ length: 100 + yearsAhead }, (_, i) => today.getFullYear() + yearsAhead - i).map((y) => (
                 <Choice
                   key={y}
                   label={String(y)}

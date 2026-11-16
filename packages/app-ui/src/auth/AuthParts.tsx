@@ -110,6 +110,8 @@ export interface AuthFieldProps extends Omit<TextInputProps, "className" | "styl
   size?: 60 | 64;
   /** Password field with an eye button. */
   canReveal?: boolean;
+  /** What the button of `canReveal` is called: to show the password, and to hide it. */
+  revealLabels?: [string, string];
   inputRef?: React.RefObject<TextInput>;
 }
 
@@ -118,6 +120,7 @@ export function AuthField({
   error,
   size = 60,
   canReveal,
+  revealLabels = ["Show password", "Hide password"],
   inputRef,
   secureTextEntry,
   onFocus,
@@ -159,7 +162,7 @@ export function AuthField({
             onPress={() => setIsRevealed((v) => !v)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={isRevealed ? "Hide password" : "Show password"}
+            accessibilityLabel={revealLabels[isRevealed ? 1 : 0]}
             className="absolute right-4 top-0 bottom-0 w-10 items-center justify-center active:scale-95"
           >
             {isRevealed ? <EyeOff size={18} color="#9CA3AF" /> : <Eye size={18} color="#9CA3AF" />}

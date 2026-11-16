@@ -8,6 +8,11 @@ import expo.modules.kotlin.views.ExpoView
 /** The pages. They are not drawn while an overlay hides all of them, and are back the moment that starts to leave. */
 @SuppressLint("ViewConstructor")
 class CoverableView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  init {
+    // As in any view of React Native: a bar right inside of it keeps its shadow
+    clipChildren = false
+  }
+
   /** Name of the overlay, or empty. */
   var coveredBy = ""
     set(value) {

@@ -52,6 +52,19 @@ describe("admin mock", () => {
     assert.equal(new Set([...first.result, ...second.result].map((r: any) => r.id)).size, 10);
   });
 
+  it("reads the query of the address", () => {
+    const { call } = start();
+    const query = new URLSearchParams({ page: "1", size: "3", sort: "id,desc", filter: "name ~ 'phở' or id > 0" });
+    const { meta, result } = call(`/restaurants?${query}`).data;
+    assert.equal(meta.pageSize, 3);
+    assert.deepEqual(
+      result.map((r: any) => r.id),
+      result.map((r: any) => r.id).sort((a: number, b: number) => b - a),
+    );
+    const found = call(`/restaurants?filter=${encodeURIComponent("name ~ 'phở'")}`).data.result;
+    assert.ok(found.length > 0 && found.every((r: any) => /phở/i.test(r.name)));
+  });
+
   it("shows a locked account in the profile that belongs to it", () => {
     const { db, call } = start();
     const store = db.restaurants[0]!;

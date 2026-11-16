@@ -61,6 +61,18 @@ function growth(now: number, before: number) {
   return before === 0 ? null : Math.round(((now - before) / before) * 1000) / 10;
 }
 
+/** What some calls write into the address themselves. (`URLSearchParams` of React Native cannot read.) */
+const queryOf = (url: string): Params =>
+  Object.fromEntries(
+    (url.split("?")[1] ?? "")
+      .split("&")
+      .filter(Boolean)
+      .map((pair) => {
+        const [key = "", value = ""] = pair.replace(/\+/g, " ").split("=");
+        return [decodeURIComponent(key), decodeURIComponent(value)];
+      }),
+  );
+
 export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard {
   const settled = db.orders.filter((order) => order.orderStatus === "DELIVERED");
   const today = dayOf(now);
@@ -124,7 +136,16 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
   };
 }
 
+/** All the documents of a driver. A revision holds the whole set, not only what is new in it. */
+const documentsOf = (driver: DriverProfile): DriverKycRevision["documents"] =>
+  Object.fromEntries(driverKycFields.map((field) => [field, (driver[field] ?? null) as string | number | null]));
+
 export function createAdminMock(db: AdminSeed = createAdminSeed()) {
+  for (const revision of db.revisions) {
+    const driver = db.drivers.find(({ id }) => id === revision.driverProfileId);
+    if (driver) revision.documents = { ...documentsOf(driver), ...revision.documents };
+  }
+
   /** An account is shown inside the profile, the store and the ledger as well. */
   const spreadUser = (user: AdminUser) => {
     const { id, name, isActive } = user;
@@ -149,7 +170,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
         baseRevisionId: null,
         lockVersion: (state.pendingRevision?.lockVersion ?? 0) + 1,
         status: "PENDING",
-        documents: { ...state.pendingRevision?.documents, ...Object.fromEntries(documents) },
+        documents: { ...(state.pendingRevision?.documents ?? documentsOf(driver)), ...Object.fromEntries(documents) },
         submittedBy: 4,
         submittedAt: new Date().toISOString(),
         reviewedBy: null,
@@ -357,7 +378,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
 
   /** `undefined` when it is not something the admin app asks for. */
   return (url: string, method: string, data?: Data, params?: Params): unknown => {
-    const found = serve(url, method, data ?? {}, params ?? {});
+    const found = serve(url, method, data ?? {}, { ...queryOf(url), ...params });
     // A copy, as over the network: the app would not notice a change in a row that it already holds
     return found === undefined ? undefined : JSON.parse(JSON.stringify(found));
   };

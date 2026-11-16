@@ -7,7 +7,7 @@ import {
   parseSchedule,
   serializeSchedule,
 } from "../../../features/store/schedule";
-test("store detail preserves missing/null/zero and server fields without fabricated coordinates", () => {
+test("store detail preserves missing/zero and server fields without fabricated coordinates", () => {
   const { id, name, slug, address, status } = createFixtures().restaurants[0]!;
   const base = { id, name, slug, address, status };
   assert.equal("latitude" in decodeRestaurant(base), false);
@@ -15,16 +15,16 @@ test("store detail preserves missing/null/zero and server fields without fabrica
     ...base,
     latitude: 0,
     longitude: 0,
-    contactPhone: null,
+    contactPhone: "",
     schedule: "invalid JSON",
     commissionRate: 0,
-    reviewCount: 0,
+    oneStarCount: 0,
   });
   assert.equal(dto.latitude, 0);
-  assert.equal(dto.contactPhone, null);
+  assert.equal(dto.contactPhone, "");
   assert.equal(dto.schedule, "invalid JSON");
   assert.throws(() => decodeRestaurant({ ...base, latitude: 91 }));
-  assert.throws(() => decodeRestaurant({ ...base, reviewCount: 0.5 }));
+  assert.throws(() => decodeRestaurant({ ...base, oneStarCount: 0.5 }));
 });
 test("schedule has no invented defaults, keeps closed shifts and supports midnight/24:00", () => {
   assert.deepEqual(parseSchedule(undefined), { kind: "missing" });

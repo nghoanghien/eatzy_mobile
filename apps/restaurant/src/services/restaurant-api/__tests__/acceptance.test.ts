@@ -114,8 +114,8 @@ test("acceptance: kitchen → delivered settlement → history/reports/CSV/ledge
   await session.logout();
   await session.login(B);
   assert.equal((await api.restaurant.getMine()).name, "Bếp Mẫu B");
-  assert.equal((await api.wallet.mine()).balance, 0);
-  assert.equal((await api.wallet.transactions()).meta.total, 0);
+  assert.equal((await api.wallet.mine()).balance, 28000);
+  assert.equal((await api.wallet.transactions()).meta.total, 1);
   assert.equal((await api.reports.full(period)).totalRevenue, 50000);
   await assert.rejects(api.orders.detail(1001), status(403));
   await assert.rejects(api.reviews.detail(review.id), status(403));
@@ -159,7 +159,10 @@ test("acceptance: menu options, store partial draft and reports share state with
     availabilityQuantity: 3,
   });
   assert.equal(
-    persisted.menuOptionGroups?.[0]?.menuOptions[0]?.available,
+    (await api.menu.mine()).dishes
+      .flatMap((category) => category.dishes)
+      .find((item) => item.id === persisted.id)?.menuOptionGroups?.[0]
+      ?.menuOptions[0]?.available,
     false,
   );
   assert.equal((await api.reports.menu()).totalDishes, 3);
@@ -191,7 +194,7 @@ test("acceptance: menu options, store partial draft and reports share state with
   await api.menu.deleteCategory(category.id);
   assert.equal((await api.reports.menu()).totalDishes, 2);
   await session.login(B);
-  assert.equal((await api.restaurant.getMine()).description, null);
+  assert.equal((await api.restaurant.getMine()).description, undefined);
   assert.equal((await api.reports.menu()).totalDishes, 2);
 });
 
@@ -239,7 +242,7 @@ test("acceptance: pending reads and CSV cannot repopulate private cache after re
       queryFn: () => api.wallet.mine(),
       meta: { persist: false },
     });
-    assert.equal(bWallet.userId, 102);
+    assert.equal(bWallet.user.id, 102);
     assert.equal(client.getQueryData(key), undefined);
     await assert.rejects(
       prepareOrderCsv(

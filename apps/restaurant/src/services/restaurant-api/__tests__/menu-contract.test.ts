@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  decodeDish,
+  decodeMenuDish as decodeDish,
   decodeMenuTree,
   groupsToWrite,
   dishCreateSchema,
@@ -22,7 +22,7 @@ const dish = {
       minChoices: 0,
       maxChoices: 0,
       menuOptions: [
-        { id: 3, name: "Không cay", priceAdjustment: 0, available: false },
+        { id: 3, name: "Không cay", priceAdjustment: 0, isAvailable: false },
       ],
     },
   ],
@@ -73,7 +73,7 @@ test("dish schema accepts zero stock/options but rejects invalid limits and unkn
     availabilityQuantity: 0,
     restaurant: { id: 1 },
     category: { id: 2 },
-    menuOptionGroups: groupsToWrite(dish.menuOptionGroups),
+    menuOptionGroups: groupsToWrite(decodeDish(dish).menuOptionGroups ?? []),
   };
   assert.equal(dishCreateSchema.safeParse(input).success, true);
   assert.equal(

@@ -44,7 +44,7 @@ test("history mapping preserves wire status and server settlement zero/null with
     ...order,
     orderStatus: "REJECTED",
     restaurantCommissionAmount: 0,
-    restaurantNetEarning: null,
+    restaurantNetEarning: undefined,
   });
   assert.equal(result.rawOrderStatus, "REJECTED");
   assert.equal(result.restaurantCommissionAmount, 0);
@@ -103,6 +103,6 @@ test("history server filters before paging, preserves owner and handles inclusiv
   assert.equal((await api.orders.detail(1004)).restaurantNetEarning, 0);
   assert.equal(
     (await api.orders.detail(1004)).restaurantCommissionAmount,
-    null,
+    undefined,
   );
 });

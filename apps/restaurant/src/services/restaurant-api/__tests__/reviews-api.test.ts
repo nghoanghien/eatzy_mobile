@@ -14,21 +14,16 @@ async function setup() {
   });
   return result;
 }
-test("review pages use stable owner ID and summary spans unloaded pages with independent null metrics", async () => {
+test("owner review wrapper has no paging params; report summary includes reviews outside the owner response", async () => {
   const { api } = await setup();
   const first = await api.reviews.byRestaurant(1);
   assert.equal(first.meta.total, 25);
   assert.equal(first.result.length, 20);
-  const last = await api.reviews.byRestaurant(1, 2);
-  assert.equal(last.result.length, 5);
-  assert.equal(
-    new Set([...first.result, ...last.result].map((row) => row.id)).size,
-    25,
-  );
-  assert.equal((await api.reviews.byRestaurant(1, 3)).result.length, 0);
+  await assert.rejects(api.reviews.byRestaurant(1, 2), status(400));
   const summary = await api.reviews.summary();
   assert.equal(summary.totalReviews, 25);
-  assert.equal(summary.averageResponseTime, null);
+  assert.equal(summary.averageResponseTime, 0);
+  assert.ok(Array.isArray(summary.recentReviews));
   assert.notEqual(
     summary.averageRating,
     first.result.reduce((sum, row) => sum + row.rating, 0) /

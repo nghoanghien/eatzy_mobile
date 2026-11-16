@@ -49,7 +49,13 @@ test("dish CRUD preserves options on stock patch and replaces child graph atomic
     ],
   });
   assert.ok(created.menuOptionGroups?.[0]?.id);
-  assert.equal(created.menuOptionGroups?.[0]?.menuOptions[0]?.available, false);
+  assert.equal(
+    (await api.menu.mine()).dishes
+      .flatMap((category) => category.dishes)
+      .find((dish) => dish.id === created.id)?.menuOptionGroups?.[0]
+      ?.menuOptions[0]?.available,
+    false,
+  );
   assert.equal(
     (await api.menu.dishes(1)).some((dish) => dish.id === created.id),
     true,

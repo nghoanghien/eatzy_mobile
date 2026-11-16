@@ -33,7 +33,7 @@ test("store PUT changes only allowed owner fields; GET returns persisted changes
   });
   const other = await api.restaurant.getMine();
   assert.equal(other.name, "Bếp Mẫu B");
-  assert.equal(other.latitude, null);
+  assert.equal(other.latitude, undefined);
   assert.equal(other.schedule, "invalid-schedule");
   await api.restaurant.updateMine({ name: "B đổi tên" });
   assert.equal((await api.restaurant.getMine()).schedule, "invalid-schedule");

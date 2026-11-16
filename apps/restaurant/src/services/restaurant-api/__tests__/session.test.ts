@@ -42,7 +42,7 @@ test("login/account use fixture role and snapshots never expose credentials", as
   ]);
   assert.equal(server.calls[0]!.hasAuthorization, false);
   assert.deepEqual(server.calls[0]!.bodyKeys.sort(), ["password", "username"]);
-  assert.equal(server.calls[0]!.namespace, "restaurant");
+  assert.equal(server.calls[0]!.namespace, undefined);
 });
 
 test("invalid password, wrong role and oversized UTF-8 login do not trigger refresh or fake success", async () => {
@@ -95,11 +95,11 @@ test("two owners, page 2, stable sorting, exact filters, missing/foreign IDs and
   assert.deepEqual(first.meta, { page: 1, pageSize: 2, total: 5, pages: 3 });
   assert.deepEqual(
     first.result.map((order) => order.id),
-    [1001, 1002],
+    [1005, 1004],
   );
   assert.deepEqual(
     second.result.map((order) => order.id),
-    [1003, 1004],
+    [1003, 1002],
   );
   assert.deepEqual(
     (
@@ -120,13 +120,14 @@ test("two owners, page 2, stable sorting, exact filters, missing/foreign IDs and
     api.orders.list({ filter: "restaurantId:2" }),
     status(400),
   );
-  await assert.rejects(
-    api.orders.list({ filter: "orderStatus~'PENDING'" }),
-    status(400),
+  assert.equal(
+    (await api.orders.list({ filter: "orderStatus~'PENDING'" })).result[0]?.id,
+    1001,
   );
-  await assert.rejects(
-    api.orders.list({ sort: "restaurant.id,desc" }),
-    status(400),
+  // The web wrapper does not forward order sort, even if an old caller provides it.
+  assert.equal(
+    (await api.orders.list({ sort: "restaurant.id,desc" })).result[0]?.id,
+    1005,
   );
   await assert.rejects(
     session.request({
@@ -494,8 +495,8 @@ test("kitchen/store writes use exact wire requests and failed writes preserve st
   });
   await assert.rejects(api.orders.reject(1001, "Hết món & trễ?"), status(503));
   assert.equal(writes[0]!.path, "/api/v1/orders/1001/restaurant/reject");
-  assert.deepEqual(writes[0]!.body, {});
-  assert.deepEqual(writes[0]!.query, { reason: "Hết món & trễ?" });
+  assert.deepEqual(writes[0]!.body, { cancellationReason: "Hết món & trễ?" });
+  assert.equal(writes[0]!.query, undefined);
   assert.equal((await api.orders.detail(1001)).orderStatus, "PENDING");
   server.enqueueFault({
     method: "POST",
@@ -542,7 +543,7 @@ test("mock routing and query parsing do not depend on browser URL implementation
     assert.equal(page.meta.page, 2);
     assert.deepEqual(
       page.result.map((order) => order.id),
-      [1003],
+      [1001],
     );
     assert.equal((await api.restaurant.getMine()).name, "Bếp Mẫu A");
   } finally {

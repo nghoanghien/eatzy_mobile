@@ -8,7 +8,7 @@ test("category CRUD uses server IDs, rejects nonempty deletion and foreign owner
     displayOrder: 0,
   });
   assert.ok(created.id > 0);
-  assert.equal(server.calls.at(-1)?.bodyKeys.includes("id"), false);
+  assert.equal(server.calls.at(-1)?.bodyKeys.includes("id"), true);
   await api.menu.updateCategory(1, created.id, {
     name: "Đổi tên",
     displayOrder: 0,

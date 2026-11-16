@@ -26,9 +26,8 @@ import {
   TrendingUp,
   useOverlayState,
 } from "@repo/ui";
-import { EmptyState, OnSheetAway, PullToRefresh, SearchField, StickyBar } from "@repo/app-ui";
+import { EmptyState, OnSheetAway, PullToRefresh, SearchField, StickyBar, useIdleReady } from "@repo/app-ui";
 import { ReviewItemShimmer } from "@/components/shimmer";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 
 export interface ReviewsHandle {

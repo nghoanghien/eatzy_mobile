@@ -1,7 +1,7 @@
 import React, { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from "react";
+import { useItemSheet } from "@repo/app-ui";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { Transition } from "@repo/ui";
-import { useItemSheet } from "@/hooks/useItemSheet";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import type { ChatSession } from "../data/mockMessages";
 import MessageDetail from "./MessageDetail";

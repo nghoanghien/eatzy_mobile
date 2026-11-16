@@ -1,10 +1,9 @@
 import React, { useRef } from "react";
+import { useAuthForm, AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "@repo/app-ui";
 import { Text, TextInput, View } from "react-native";
 import { Key } from "@repo/ui";
 import { z } from "@repo/lib";
-import { useAuthForm } from "../hooks/useAuthForm";
 import { useEmailCodeSteps } from "../hooks/useEmailCodeSteps";
-import { AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "./AuthParts";
 import { AuthSuccess } from "./AuthSuccess";
 
 const resetPasswordSchema = z

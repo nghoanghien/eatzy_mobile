@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useRef } from "react";
+import { useIdleReady } from "@repo/app-ui";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,7 +8,6 @@ import { useCartStore } from "@repo/store";
 import { ChevronRight, ShoppingBag, Transition, tellOverlay, useOverlayState, Pressable } from "@repo/ui";
 import { GreenSheet } from "@/components/ui/GreenSheet";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { useRestaurantCart } from "../hooks/useCart";
 import CartItemRow from "./CartItemRow";

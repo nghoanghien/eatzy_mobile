@@ -15,8 +15,7 @@ import {
   useOverlayState,
 } from "@repo/ui";
 import { TextShimmer } from "@/components/shimmer";
-import { AppModal, OnSheetAway } from "@repo/app-ui";
-import { useIdleReady } from "@/hooks/useIdleReady";
+import { AppModal, OnSheetAway, useIdleReady } from "@repo/app-ui";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
 

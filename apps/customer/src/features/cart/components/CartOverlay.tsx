@@ -18,10 +18,9 @@ import {
   OverlayPanel,
   Pressable,
 } from "@repo/ui";
-import { PullToRefresh, EmptyState } from "@repo/app-ui";
+import { PullToRefresh, EmptyState, useIdleReady } from "@repo/app-ui";
 import { CartOverlayShimmer } from "@/components/shimmer";
 import { useGoHome } from "@/hooks/useGoHome";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCart } from "../hooks/useCart";
 import { CART_OVERLAY } from "@/store/uiStore";

@@ -1,8 +1,8 @@
 import React, { forwardRef, memo, useCallback, useImperativeHandle, useRef } from "react";
+import { useIdleReady } from "@repo/app-ui";
 import { StatusBar } from "expo-status-bar";
 import type { IAddress } from "@repo/types";
 import { useOverlayState } from "@repo/ui";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
 import LocationPickerModal, { type PickedLocation } from "./LocationPickerModal";
 

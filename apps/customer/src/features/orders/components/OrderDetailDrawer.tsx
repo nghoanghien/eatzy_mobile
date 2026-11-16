@@ -16,8 +16,7 @@ import {
   useOverlayState,
 } from "@repo/ui";
 import { OrderDetailShimmer } from "@/components/shimmer";
-import { PullToRefresh, useFade, AppModal } from "@repo/app-ui";
-import { useIdleReady } from "@/hooks/useIdleReady";
+import { PullToRefresh, useFade, AppModal, useIdleReady } from "@repo/app-ui";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useReview } from "../hooks/useReview";
 import {

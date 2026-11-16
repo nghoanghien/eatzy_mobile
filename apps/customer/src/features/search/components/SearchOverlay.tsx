@@ -17,10 +17,9 @@ import {
   useOverlayState,
 } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { SEARCH_OVERLAY, useUIStore } from "@/store/uiStore";
-import { FadeMask, FocusRing, SearchIcon, GlassBar, LoopView, SheetEntrance } from "@repo/app-ui";
+import { FadeMask, FocusRing, SearchIcon, GlassBar, LoopView, SheetEntrance, useIdleReady } from "@repo/app-ui";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
 

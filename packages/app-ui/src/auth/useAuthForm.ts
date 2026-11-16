@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
-import type { z } from "@repo/lib";
+
+interface FormIssue {
+  path: (string | number)[];
+  message: string;
+}
 
 /**
  * Small form state for the auth sheets: checks on every change and on blur, and shows a field's message once
@@ -7,7 +11,7 @@ import type { z } from "@repo/lib";
  */
 export function useAuthForm<T extends Record<string, string>>(
   initial: T,
-  getIssues: (values: T) => z.ZodIssue[] | undefined,
+  getIssues: (values: T) => FormIssue[] | undefined,
 ) {
   const [values, setValues] = useState(initial);
   const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});

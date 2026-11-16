@@ -13,8 +13,7 @@ import {
   useOverlayName,
   useOverlayState,
 } from "@repo/ui";
-import { BackdropBlur, HAS_MORPH, Morph, type MorphBox } from "@repo/app-ui";
-import { useIdleReady } from "@/hooks/useIdleReady";
+import { BackdropBlur, HAS_MORPH, Morph, type MorphBox, useIdleReady } from "@repo/app-ui";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 
 const CHIP_RIGHT = 12;

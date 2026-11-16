@@ -1,8 +1,7 @@
 import React, { useRef } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { PageVisibleContext, useIsPageVisible } from "@repo/app-ui";
-import { useIdleReady } from "@/hooks/useIdleReady";
+import { PageVisibleContext, useIsPageVisible, useIdleReady } from "@repo/app-ui";
 
 interface Props {
   isShown: boolean;

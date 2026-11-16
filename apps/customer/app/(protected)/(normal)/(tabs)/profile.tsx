@@ -14,7 +14,7 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
-import { PullToRefresh, SlidePage, useSlidePages } from "@repo/app-ui";
+import { PullToRefresh, SlidePage, useSlidePages, useIdleReady } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
@@ -26,7 +26,6 @@ import { mockCustomerProfile } from "@/features/profile/data/mockProfileData";
 import { useCustomerAddresses } from "@/features/profile/hooks/useCustomerAddresses";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
 import { useCustomerWalletTransactions } from "@/features/profile/hooks/useCustomerWalletTransactions";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 

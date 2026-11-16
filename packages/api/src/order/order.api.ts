@@ -7,11 +7,44 @@ import type {
   DeliveryFeeResponse
 } from "@repo/types";
 
+export interface AdminDashboardStats {
+  totalRevenue: number;
+  todayRevenue: number;
+  /** Percent; `null` when there is nothing to compare with. */
+  revenueGrowth: number | null;
+  totalOrders: number;
+  todayOrders: number;
+  orderGrowth: number | null;
+  activeOrders: number;
+  completedOrders: number;
+  totalCustomers: number;
+  totalRestaurants: number;
+  activeDrivers: number;
+  userGrowth: number | null;
+  averageOrderValue: number;
+}
+
+export interface AdminDashboard {
+  timezone: string;
+  generatedAt: string;
+  stats: AdminDashboardStats;
+  revenueChartData: { date: string; label: string; value: number }[];
+  orderTrendData: { date: string; label: string; value: number }[];
+  topRestaurants: { id: string; name: string; revenue: number; type: string; image: string }[];
+  recentActivities: { id: string; type: "order"; description: string; timestamp: string; status: string }[];
+}
+
 /**
  * Order API endpoints
  * Handles order creation, retrieval, and management
  */
 export const orderApi = {
+  /** GET /api/v1/orders/dashboard */
+  getAdminDashboard: () =>
+    http.get<IBackendRes<AdminDashboard>>("/api/v1/orders/dashboard") as unknown as Promise<
+      IBackendRes<AdminDashboard>
+    >,
+
   /**
    * Calculate delivery fee
    * POST /api/v1/orders/delivery-fee

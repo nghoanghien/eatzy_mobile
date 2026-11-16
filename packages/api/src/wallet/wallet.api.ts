@@ -28,6 +28,7 @@ export const walletApi = {
     return http.put<IBackendRes<WalletResponse>>(`/api/v1/wallets/${id}/subtract-balance`, amount) as unknown as Promise<IBackendRes<WalletResponse>>;
   },
   getAllTransactions: (params?: {
+    search?: string;
     filter?: string;
     page?: number;
     size?: number;

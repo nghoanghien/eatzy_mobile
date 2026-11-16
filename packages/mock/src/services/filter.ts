@@ -1,0 +1,131 @@
+/**
+ * The part of the backend's filter language that the admin app uses: `~` (contains), `:` / `==`, `!=`, `>=`, `<=`, `>`,
+ * `<`, `in [...]`, `and`, `or` and brackets, over paths such as `owner.isActive`.
+ */
+type Value = string | number | boolean;
+export type Predicate = (row: unknown) => boolean;
+
+const TOKEN = /\s*(?:'((?:[^'\\]|\\.)*)'|(>=|<=|==|!=|[~:><()[\],])|([\w.%-]+))/y;
+
+interface Token {
+  kind: "text" | "mark" | "word";
+  value: string;
+}
+
+function tokenize(source: string): Token[] {
+  const tokens: Token[] = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < source.trimEnd().length) {
+    const at = TOKEN.lastIndex;
+    const match = TOKEN.exec(source);
+    if (!match) throw new SyntaxError(`Invalid filter at ${at}: ${source}`);
+    if (match[1] !== undefined) tokens.push({ kind: "text", value: match[1].replace(/\\(.)/g, "$1") });
+    else if (match[2] !== undefined) tokens.push({ kind: "mark", value: match[2] });
+    else tokens.push({ kind: "word", value: match[3]! });
+  }
+  return tokens;
+}
+
+/** Without accents or capitals, so that "pho" finds "Phở". */
+export const plain = (value: unknown) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase();
+
+export const valueAt = (row: unknown, path: string): unknown =>
+  path.split(".").reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], row);
+
+export function compileFilter(source?: string | null): Predicate {
+  if (!source?.trim()) return () => true;
+  const tokens = tokenize(source);
+  let at = 0;
+
+  const is = (value: string) => tokens[at]?.kind !== "text" && tokens[at]?.value.toLowerCase() === value;
+  const take = (value: string) => is(value) && ++at > 0;
+  const expect = (value: string) => {
+    if (!take(value)) throw new SyntaxError(`Expected ${value} in filter: ${source}`);
+  };
+  const literal = (): Value => {
+    const token = tokens[at++];
+    if (!token || token.kind === "mark") throw new SyntaxError(`Expected a value in filter: ${source}`);
+    if (token.kind === "text") return token.value;
+    if (token.value === "true" || token.value === "false") return token.value === "true";
+    const number = Number(token.value);
+    return Number.isNaN(number) ? token.value : number;
+  };
+
+  const either = (): Predicate => {
+    const parts = [both()];
+    while (take("or")) parts.push(both());
+    return (row) => parts.some((part) => part(row));
+  };
+  const both = (): Predicate => {
+    const parts = [term()];
+    while (take("and")) parts.push(term());
+    return (row) => parts.every((part) => part(row));
+  };
+  const term = (): Predicate => {
+    if (take("(")) {
+      const inner = either();
+      expect(")");
+      return inner;
+    }
+    const path = tokens[at++];
+    if (path?.kind !== "word") throw new SyntaxError(`Expected a field in filter: ${source}`);
+    if (take("in")) {
+      expect("[");
+      const values: Value[] = [];
+      while (!take("]")) {
+        values.push(literal());
+        take(",");
+      }
+      return (row) => values.some((value) => String(value) === String(valueAt(row, path.value)));
+    }
+    const operator = tokens[at++]?.value;
+    const wanted = literal();
+    return (row) => {
+      const found = valueAt(row, path.value);
+      switch (operator) {
+        case "~":
+          return plain(found).includes(plain(wanted).replace(/^[*%]+|[*%]+$/g, ""));
+        case ":":
+        case "==":
+          return String(found) === String(wanted);
+        case "!=":
+          return String(found) !== String(wanted);
+        case ">=":
+          return Number(found) >= Number(wanted);
+        case "<=":
+          return Number(found) <= Number(wanted);
+        case ">":
+          return Number(found) > Number(wanted);
+        case "<":
+          return Number(found) < Number(wanted);
+        default:
+          throw new SyntaxError(`Unknown operator ${operator} in filter: ${source}`);
+      }
+    };
+  };
+
+  const predicate = either();
+  if (at < tokens.length) throw new SyntaxError(`Unexpected ${tokens[at]!.value} in filter: ${source}`);
+  return predicate;
+}
+
+/** `field,asc` or `field,desc`. */
+export function compareBy(sort?: string | null): (a: unknown, b: unknown) => number {
+  const [path, direction] = (sort ?? "").split(",");
+  if (!path) return () => 0;
+  const sign = direction === "desc" ? -1 : 1;
+  return (a, b) => {
+    const x = valueAt(a, path);
+    const y = valueAt(b, path);
+    if (x === y) return 0;
+    if (x === undefined || x === null) return 1;
+    if (y === undefined || y === null) return -1;
+    if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
+    return String(x).localeCompare(String(y), "vi") * sign;
+  };
+}

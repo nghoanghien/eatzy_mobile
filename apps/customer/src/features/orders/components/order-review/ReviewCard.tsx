@@ -13,8 +13,7 @@ import {
   placeholderImages,
   Pressable,
 } from "@repo/ui";
-import { FocusRing } from "@/components/ui/FocusRing";
-import { Scrim } from "@/components/ui/Scrim";
+import { FocusRing, Scrim } from "@repo/app-ui";
 
 const CARD_SHADOW = "0 40px 100px rgba(0,0,0,0.05)";
 const STARS = [1, 2, 3, 4, 5];

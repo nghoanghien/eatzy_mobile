@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ImageWithFallback, Info, Minus, Plus, Pressable } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim } from "@repo/app-ui";
 
 interface DishCardProps {
   dish: Dish;

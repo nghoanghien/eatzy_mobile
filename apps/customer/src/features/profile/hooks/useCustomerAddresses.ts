@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { IAddress } from "@repo/types";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { addressApi } from "@repo/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCallback } from "react";

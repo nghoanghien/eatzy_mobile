@@ -10,13 +10,26 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { EASE_IN_OUT } from "@/shared/motion";
+import { EASE_IN_OUT } from "../motion";
 
 const VISIBLE_MS = 2500;
 const BAR_WIDTH = 60;
 
-/** Green opening screen, same timeline as the web `SplashScreen`. */
-export default function SplashScreen() {
+interface SplashScreenProps {
+  /** Said under the name. */
+  tagline?: string;
+  /** Of the screen, and of the letters on the badge. */
+  color?: string;
+  /** The second of the two soft lights. */
+  glow?: string;
+}
+
+/** Opening screen, same timeline as the web `SplashScreen`. */
+export function SplashScreen({
+  tagline = "Discover Amazing Food",
+  color = "#78C841",
+  glow = "#B4E50D",
+}: SplashScreenProps) {
   const [isVisible, setIsVisible] = useState(true);
   const logo = useSharedValue(0);
   const title = useSharedValue(0);
@@ -33,7 +46,10 @@ export default function SplashScreen() {
   }, [bar, logo, slide, title]);
 
   const logoStyle = useAnimatedStyle(() => ({ opacity: logo.value, transform: [{ scale: 0.8 + 0.2 * logo.value }] }));
-  const titleStyle = useAnimatedStyle(() => ({ opacity: title.value, transform: [{ translateY: 20 * (1 - title.value) }] }));
+  const titleStyle = useAnimatedStyle(() => ({
+    opacity: title.value,
+    transform: [{ translateY: 20 * (1 - title.value) }],
+  }));
   const barStyle = useAnimatedStyle(() => ({ opacity: bar.value, width: BAR_WIDTH * bar.value }));
   const slideStyle = useAnimatedStyle(() => ({ transform: [{ translateX: BAR_WIDTH * slide.value }] }));
 
@@ -42,22 +58,24 @@ export default function SplashScreen() {
   return (
     <Animated.View
       exiting={FadeOut.duration(600)}
-      style={[StyleSheet.absoluteFill, { zIndex: 99999, elevation: 99999 }]}
-      className="bg-[#78C841] items-center justify-center overflow-hidden"
+      style={[StyleSheet.absoluteFill, { zIndex: 99999, elevation: 99999, backgroundColor: color }]}
+      className="items-center justify-center overflow-hidden"
     >
       <Glow color="#FFFFFF" size={480} style={{ top: -150, right: -150 }} />
-      <Glow color="#B4E50D" size={420} style={{ bottom: -150, left: -150 }} />
+      <Glow color={glow} size={420} style={{ bottom: -150, left: -150 }} />
 
       <Animated.View className="items-center" style={logoStyle}>
         <View
           className="w-28 h-28 bg-white rounded-[28px] items-center justify-center mb-8"
           style={{ transform: [{ rotate: "3deg" }], boxShadow: "0 25px 50px rgba(0,0,0,0.25)" }}
         >
-          <Text className="font-anton text-[#78C841] text-5xl tracking-tighter">EZ</Text>
+          <Text className="font-anton text-5xl tracking-tighter" style={{ color }}>
+            EZ
+          </Text>
         </View>
         <Animated.View className="items-center" style={titleStyle}>
           <Text className="text-4xl font-anton text-white tracking-wide mb-1">EATZY</Text>
-          <Text className="text-white/80 text-sm font-medium tracking-widest uppercase">Discover Amazing Food</Text>
+          <Text className="text-white/80 text-sm font-medium tracking-widest uppercase">{tagline}</Text>
         </Animated.View>
       </Animated.View>
 

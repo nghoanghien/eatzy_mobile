@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "main": "expo-router/entry",
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "../../packages/app-ui/modules"
+    }
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -17,6 +22,7 @@
     "@react-native-masked-view/masked-view": "0.3.2",
     "@react-navigation/native": "^7.5.1",
     "@repo/api": "workspace:*",
+    "@repo/app-ui": "workspace:*",
     "@repo/config": "workspace:*",
     "@repo/fonts": "workspace:*",
     "@repo/hooks": "workspace:*",
@@ -27,7 +33,6 @@
     "@repo/models": "workspace:*",
     "@repo/socket": "workspace:*",
     "@repo/store": "workspace:*",
-    "@repo/toast-page": "workspace:*",
     "@repo/types": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/utils": "workspace:*",

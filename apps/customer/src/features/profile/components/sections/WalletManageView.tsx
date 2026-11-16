@@ -10,8 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import { AnimatePresence, ChevronLeft, MoreHorizontal, MotiText, X, haptic, Pressable } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { sileo } from "@/components/DynamicIslandToast";
+import { PullToRefresh, sileo } from "@repo/app-ui";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
 
 type WalletAction = "TOPUP" | "WITHDRAW";

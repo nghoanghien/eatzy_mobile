@@ -6,7 +6,7 @@ import { formatVnd } from "@repo/lib";
 import { ClosedRibbon } from "@/components/ui/ClosedRibbon";
 import { CLOSED_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
 import { Check, ChefHat, ChevronRight, ImageWithFallback, MotiView, Store, Trash, Pressable } from "@repo/ui";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 interface CartItemCardProps {
   cart: Cart;

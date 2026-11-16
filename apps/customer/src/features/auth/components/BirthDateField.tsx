@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Keyboard, Text, View } from "react-native";
 import { Calendar, Pressable } from "@repo/ui";
-import { DatePickerPopover, parseDate, type Anchor } from "@/components/ui/DatePickerPopover";
+import { DatePickerPopover, parseDate, type Anchor } from "@repo/app-ui";
 import { CapsuleBadge, FieldError } from "./AuthParts";
 
 interface BirthDateFieldProps {

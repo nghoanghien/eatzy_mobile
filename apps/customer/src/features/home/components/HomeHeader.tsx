@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useHeaderShift } from "@/hooks/useHeaderShift";
-import { useTabShown } from "@/features/navigation/useTabShown";
+import { useTabShown } from "@repo/app-ui";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";

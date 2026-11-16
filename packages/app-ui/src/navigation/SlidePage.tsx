@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Animated, StyleSheet, View, useWindowDimensions } from "react-native";
-import { PageVisibleContext, useIsPageVisible } from "@/components/ui/pageVisibility";
+import { PageVisibleContext, useIsPageVisible } from "../ui/pageVisibility";
 
 const PAGE_SPRING = {
   damping: 25,

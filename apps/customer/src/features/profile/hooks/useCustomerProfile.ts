@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { getMyCustomerProfile, updateCustomerProfile } from "../api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ResCustomerProfileDTO } from "@repo/types";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 export const useCustomerProfile = () => {
   const { isAuthenticated } = useAuth();

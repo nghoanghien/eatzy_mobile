@@ -1,7 +1,6 @@
 import React from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Scrim } from "@/components/ui/Scrim";
-import { ShimmerBox, ShimmerEnter, SweepLight } from "./ShimmerBox";
+import { Scrim, ShimmerBox, ShimmerEnter, SweepLight } from "@repo/app-ui";
 
 const times = (count: number) => Array.from({ length: count }, (_, i) => i);
 const SHADOW_SM = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" };

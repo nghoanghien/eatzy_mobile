@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { MapPin, MotiView, Store } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@repo/app-ui";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
 import { HighlightLine } from "@/features/search/components/HighlightLine";

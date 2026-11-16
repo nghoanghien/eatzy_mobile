@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Bike, MapPin, Store, type LucideIcon } from "@repo/ui";
-import { LoopView } from "@/components/ui/LoopView";
+import { LoopView } from "@repo/app-ui";
 
 const PIN_SHADOW = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)";
 

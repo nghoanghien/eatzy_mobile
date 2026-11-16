@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { createNavigatorFactory, TabRouter, useNavigationBuilder } from "@react-navigation/native";
 import { withLayoutContext } from "expo-router";
-import { PageVisibleContext } from "@/components/ui/pageVisibility";
-import { tabTarget } from "../tabTarget";
+import { PageVisibleContext } from "../ui/pageVisibility";
+import { tabTarget } from "./tabTarget";
 
 /**
  * A new page is first drawn while it is as good as invisible: the very first drawing takes a quarter of a second, which

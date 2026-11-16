@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { EASE_IN_OUT } from "@/shared/motion";
+import { EASE_IN_OUT } from "../motion";
 
 /** The full screen list that contains the `Reveal`s: its scroll offset and the view around it. */
 export const RevealScrollContext = createContext<{ scrollY: SharedValue<number>; frame: RefObject<View> } | null>(null);

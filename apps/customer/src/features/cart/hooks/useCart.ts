@@ -4,7 +4,7 @@ import { cartApi } from '@repo/api';
 import type { Cart, CartItem, AddToCartRequest } from '@repo/types';
 import { useMemo, useCallback } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 // ======== Query Keys ========
 

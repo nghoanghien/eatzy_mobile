@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithFallback, Star, Pressable } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim } from "@repo/app-ui";
 import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 
 interface RestaurantHeroProps {

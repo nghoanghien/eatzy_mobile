@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useTransition } from "react";
-import { TabPages } from "@/features/navigation/components/TabPages";
+import { TabPages } from "@repo/app-ui";
 
 const TABS = ["home", "favorites", "order-history", "profile"] as const;
 /** Home first gets the time to load and play its entrance. */

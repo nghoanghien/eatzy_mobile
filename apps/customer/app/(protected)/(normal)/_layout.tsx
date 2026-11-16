@@ -13,8 +13,7 @@ import { useMobileExitGuard } from "@repo/hooks";
 import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
 import { useGoHome } from "@/hooks/useGoHome";
-import { sileo } from "@/components/DynamicIslandToast";
-import { BackdropSource } from "../../../modules/backdrop-blur";
+import { sileo, BackdropSource } from "@repo/app-ui";
 
 /** A page opened from a link has Home underneath. */
 export const unstable_settings = { initialRouteName: "(tabs)" };

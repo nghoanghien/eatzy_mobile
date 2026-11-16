@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useCartStore } from "@repo/store";
 import { formatVnd } from "@repo/lib";
 import { Banknote, ChevronRight, FileText, MapPin, MotiView, Package, Store, Tag, Pressable } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim } from "@repo/app-ui";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 
 const CARD = "bg-white rounded-[28px] overflow-hidden border border-gray-100/50";

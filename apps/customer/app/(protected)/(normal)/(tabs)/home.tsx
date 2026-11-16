@@ -10,8 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { LoopView } from "@/components/ui/LoopView";
+import { PullToRefresh, LoopView, EASE_WEB } from "@repo/app-ui";
 import {
   AllCategories,
   BackgroundTransition,
@@ -33,7 +32,6 @@ import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
-import { EASE_WEB } from "@/shared/motion";
 
 const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */

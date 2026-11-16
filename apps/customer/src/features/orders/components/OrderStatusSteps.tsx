@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Bike, Home, MotiView, Package, Store, type LucideIcon } from "@repo/ui";
-import { LoopView } from "@/components/ui/LoopView";
+import { LoopView } from "@repo/app-ui";
 
 interface Step {
   key: string;

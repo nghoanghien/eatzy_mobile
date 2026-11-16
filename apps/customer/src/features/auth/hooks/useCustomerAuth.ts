@@ -2,7 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useAuthStore } from "@repo/store";
 import { authApi, setAccessToken } from "@repo/api";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 export function useCustomerAuth() {
   const { setLogin } = useAuthStore();

@@ -26,12 +26,16 @@ import {
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
 import { configureApiRuntime } from "@/shared/config/runtime";
-import { Toaster } from "@/components/toast";
-import SplashScreen from "@/components/SplashScreen";
-import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
-import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
-import { OverlayCoverable, OverlayTransition, tellTransition } from "../modules/backdrop-blur";
-import { playNativeSound } from "../modules/ui-sound";
+import {
+  Toaster,
+  SplashScreen,
+  PullToRefreshHost,
+  SwipeConfirmSheet,
+  OverlayCoverable,
+  OverlayTransition,
+  tellTransition,
+  playNativeSound,
+} from "@repo/app-ui";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)

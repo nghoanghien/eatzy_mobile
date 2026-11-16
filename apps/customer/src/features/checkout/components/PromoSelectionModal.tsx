@@ -2,9 +2,8 @@ import React, { forwardRef, memo, useCallback, useImperativeHandle } from "react
 import { ScrollView, Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
 import { CheckCircle2, Tag, Truck, X, Pressable, useOverlayState } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { PullToRefresh, AppModal } from "@repo/app-ui";
 import { PromoVoucherCardShimmer } from "@/components/shimmer";
-import { AppModal } from "@/components/ui/AppModal";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useIdleReady } from "@/hooks/useIdleReady";
 import { useVoucherChoice } from "../hooks/useVoucherChoice";

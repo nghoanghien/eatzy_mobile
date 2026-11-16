@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { useItemSheet } from "@/hooks/useItemSheet";
-import { webTiming } from "@/shared/motion";
+import { webTiming } from "@repo/app-ui";
 import {
   AlertCircle,
   AnimatePresence,

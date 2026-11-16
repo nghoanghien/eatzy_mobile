@@ -3,7 +3,7 @@ import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
 import { loginSchema } from "@repo/lib";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
 import { useAuthForm } from "../hooks/useAuthForm";

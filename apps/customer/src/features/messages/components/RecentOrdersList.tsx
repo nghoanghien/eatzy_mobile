@@ -4,10 +4,9 @@ import { RecentOrderCardShimmer } from "@/components/shimmer";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { AlertCircle, ImageWithFallback, MessageSquareText, ShoppingBag, User, Pressable } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState, Scrim } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useOrderChatCount } from "../hooks/useOrderChatCount";
-import { Scrim } from "@/components/ui/Scrim";
 
 function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
   const driverName = order.driver?.name || "Finding driver...";

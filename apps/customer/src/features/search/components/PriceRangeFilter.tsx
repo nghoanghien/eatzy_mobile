@@ -9,7 +9,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { useFade } from "@/components/ui/FocusRing";
+import { useFade } from "@repo/app-ui";
 
 type Range = [number, number];
 

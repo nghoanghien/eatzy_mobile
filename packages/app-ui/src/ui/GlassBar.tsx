@@ -1,6 +1,6 @@
 import React, { type ReactNode } from "react";
 import { View, type Animated } from "react-native";
-import { BackdropBlur } from "../../../modules/backdrop-blur";
+import { BackdropBlur } from "../../modules/backdrop-blur";
 
 interface GlassBarProps {
   className?: string;

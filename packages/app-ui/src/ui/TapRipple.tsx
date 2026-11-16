@@ -3,7 +3,7 @@ import { StyleSheet, View, type GestureResponderEvent, type StyleProp, type View
 import { Pressable } from "@repo/ui";
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { EASE_WEB } from "@/shared/motion";
+import { EASE_WEB } from "../motion";
 
 /** Drawn small and scaled up, so that a tall card does not need a full-size bitmap. */
 const SIZE = 160;

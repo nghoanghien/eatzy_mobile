@@ -16,7 +16,7 @@ import {
   type LucideIcon,
   Pressable,
 } from "@repo/ui";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { useRestaurantTypes } from "@/features/restaurant/hooks/useRestaurantTypes";
 import PriceRangeFilter from "./PriceRangeFilter";
 

@@ -15,8 +15,7 @@ import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { CheckoutShimmer } from "@/components/shimmer";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { sileo } from "@/components/DynamicIslandToast";
+import { PullToRefresh, sileo } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import {

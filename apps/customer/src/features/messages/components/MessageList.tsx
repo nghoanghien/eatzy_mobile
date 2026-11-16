@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
 import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@repo/app-ui";
 import type { ChatSession } from "../data/mockMessages";
 
 interface MessageListProps {

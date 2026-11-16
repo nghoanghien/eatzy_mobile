@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, BellRing, LayoutGrid, MotiView, Truck, type LucideIcon, Pressable } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { PullToRefresh } from "@repo/app-ui";
 import ChatLayer, { type ChatLayerHandle } from "@/features/messages/components/ChatLayer";
 import { ChatListSheet } from "@/features/messages/components/ChatListSheet";
 import MessageList from "@/features/messages/components/MessageList";

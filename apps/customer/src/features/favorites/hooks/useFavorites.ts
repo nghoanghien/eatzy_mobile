@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { favoriteApi } from "@repo/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCallback } from "react";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 export function useFavorites() {
   const { user, isLoading: isAuthLoading } = useAuth();

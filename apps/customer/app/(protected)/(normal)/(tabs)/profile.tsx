@@ -14,11 +14,10 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { PullToRefresh, SlidePage, useSlidePages } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
-import { SlidePage, useSlidePages } from "@/features/profile/components/SlidePage";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";

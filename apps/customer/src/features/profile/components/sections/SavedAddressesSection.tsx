@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IAddress } from "@repo/types";
 import { MapPin, MotiView, Plus, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { SavedAddressesShimmer } from "@/components/shimmer";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@repo/app-ui";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "../modals/AddressFormModal";
 import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";

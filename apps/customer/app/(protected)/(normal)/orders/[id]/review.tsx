@@ -11,8 +11,7 @@ import Animated, {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
-import { GlassBar } from "@/components/ui/GlassBar";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { GlassBar, PullToRefresh } from "@repo/app-ui";
 import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard";
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
 import { useOrderDetail } from "@/features/orders/hooks/useOrderDetail";

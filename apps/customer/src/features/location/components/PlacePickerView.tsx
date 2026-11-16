@@ -15,8 +15,7 @@ import {
   Pressable,
   useOverlaySettled,
 } from "@repo/ui";
-import { FocusRing } from "@/components/ui/FocusRing";
-import { SheetEntrance, useSheetAway } from "@/components/ui/SheetAway";
+import { FocusRing, SheetEntrance, useSheetAway } from "@repo/app-ui";
 import MapViewForPicker from "./MapViewForPicker";
 import type { usePlaceSearch } from "../hooks/usePlaceSearch";
 

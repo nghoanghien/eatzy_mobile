@@ -13,7 +13,7 @@ import {
   useOverlayName,
   useOverlayState,
 } from "@repo/ui";
-import { BackdropBlur, HAS_MORPH, Morph, type MorphBox } from "../../../../modules/backdrop-blur";
+import { BackdropBlur, HAS_MORPH, Morph, type MorphBox } from "@repo/app-ui";
 import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 

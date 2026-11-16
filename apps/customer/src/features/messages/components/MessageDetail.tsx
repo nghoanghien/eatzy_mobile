@@ -28,7 +28,7 @@ import {
   useKeyboardInset,
   Pressable,
 } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState, LoopView } from "@repo/app-ui";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useUIStore } from "@/store/uiStore";
 import type { ChatSession } from "../data/mockMessages";
@@ -36,7 +36,6 @@ import { useChatSession } from "../hooks/useChatSession";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
 import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
-import { LoopView } from "@/components/ui/LoopView";
 
 const HEADER = 68;
 const COMPOSER = 72;

@@ -6,7 +6,7 @@ import { formatVnd } from "@repo/lib";
 import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store, Pressable } from "@repo/ui";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
-import { LoopView } from "@/components/ui/LoopView";
+import { LoopView } from "@repo/app-ui";
 
 const SMALL_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const TERMINAL = ["DELIVERED", "CANCELLED", "REJECTED"];

@@ -3,7 +3,7 @@ import { useUIStore } from '@/store/uiStore';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
 import { useUserLocation, DEFAULT_LOCATION_HCMC } from '@repo/hooks';
 import type { UserLocation } from '@repo/hooks';
-import { sileo } from '@/components/DynamicIslandToast';
+import { sileo } from '@repo/app-ui';
 
 import { MAPBOX_TOKEN } from '@/shared/config/mapbox';
 

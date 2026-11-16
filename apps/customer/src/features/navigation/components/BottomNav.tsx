@@ -3,8 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon, playUiSound } from "@repo/ui";
-import { GlassBar } from "@/components/ui/GlassBar";
-import { tabTarget } from "../tabTarget";
+import { GlassBar, tabTarget } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
 

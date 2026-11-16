@@ -3,9 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View, type TextInputPro
 import type { ICustomerProfileDisplay } from "@repo/types";
 import { Calendar, Check, Edit3, Home, MapPin, MotiView, Phone, User, X, type LucideIcon, Pressable } from "@repo/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sileo } from "@/components/DynamicIslandToast";
-import { DatePickerPopover, parseDate, type Anchor } from "@/components/ui/DatePickerPopover";
-import { FocusRing } from "@/components/ui/FocusRing";
+import { sileo, DatePickerPopover, parseDate, type Anchor, FocusRing } from "@repo/app-ui";
 import { useCustomerProfile } from "../../hooks/useCustomerProfile";
 import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 

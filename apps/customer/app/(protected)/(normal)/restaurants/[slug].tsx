@@ -36,8 +36,7 @@ import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal"
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { RestaurantDetailShimmer } from "@/components/shimmer";
 import { useUIStore } from "@/store/uiStore";
-import { sileo } from "@/components/DynamicIslandToast";
-import { black, Scrim } from "@/components/ui/Scrim";
+import { sileo, black, Scrim } from "@repo/app-ui";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useScreenStages } from "@/hooks/useScreenStages";

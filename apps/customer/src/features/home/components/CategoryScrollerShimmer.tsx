@@ -1,6 +1,6 @@
 import React from "react";
 import { Easing, View } from "react-native";
-import { LoopView } from "@/components/ui/LoopView";
+import { LoopView } from "@repo/app-ui";
 
 const EASE = Easing.inOut(Easing.ease);
 /** Ruler marks: 1.5px wide, 4px apart. */

@@ -14,7 +14,7 @@ import {
   Star,
   Store,
 } from "@repo/ui";
-import { ShimmerBox } from "./ShimmerBox";
+import { ShimmerBox } from "@repo/app-ui";
 
 const CARD = "bg-white rounded-[40px] overflow-hidden border border-gray-100/50";
 const CARD_SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };

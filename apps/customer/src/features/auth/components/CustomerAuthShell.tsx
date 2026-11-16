@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { AndroidSoftInputModes, KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 import { usePathname } from "expo-router";
 import { ImageWithFallback, isExpoGo, useLoading, Pressable } from "@repo/ui";
-import { black, Scrim } from "@/components/ui/Scrim";
+import { black, Scrim } from "@repo/app-ui";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;

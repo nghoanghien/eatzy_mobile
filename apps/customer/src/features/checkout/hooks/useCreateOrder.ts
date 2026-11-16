@@ -1,7 +1,7 @@
 import { playUiSound } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { useGoHome } from "@/hooks/useGoHome";
 import { Linking } from "react-native";
 import { useUIStore } from "@/store/uiStore";

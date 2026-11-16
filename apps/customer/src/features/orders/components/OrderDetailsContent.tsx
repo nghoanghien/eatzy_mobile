@@ -4,9 +4,8 @@ import { useRouter } from "expo-router";
 import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Bike, MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim, LoopView } from "@repo/app-ui";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
-import { LoopView } from "@/components/ui/LoopView";
 
 interface OrderDetailsContentProps {
   order: OrderResponse;

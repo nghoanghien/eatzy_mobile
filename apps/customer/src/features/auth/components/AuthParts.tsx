@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Animated, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { ArrowLeft, ChevronRight, Eye, EyeOff, LoadingSpinner, MotiView, Pressable } from "@repo/ui";
-import { FocusRing, useFade } from "@/components/ui/FocusRing";
+import { FocusRing, useFade } from "@repo/app-ui";
 
 const FOCUS_COLOR = "rgba(243,244,246,0.5)";
 const BADGE_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;

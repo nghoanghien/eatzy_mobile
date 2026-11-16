@@ -2,7 +2,7 @@ import { playUiSound } from "@repo/ui";
 import { useEffect, useRef } from "react";
 import { useRouter } from "expo-router";
 import { useSocket, type ChatMessageNotification } from "@repo/socket";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
 

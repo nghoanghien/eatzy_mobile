@@ -3,9 +3,8 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Voucher } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim, LoopView } from "@repo/app-ui";
 import { Check, ChevronRight, Pressable, Star, Store, Tag, Truck } from "@repo/ui";
-import { LoopView } from "@/components/ui/LoopView";
 
 interface PromoVoucherCardProps {
   voucher: Voucher;

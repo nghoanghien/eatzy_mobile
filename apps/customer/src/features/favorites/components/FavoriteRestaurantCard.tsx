@@ -2,9 +2,8 @@ import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Restaurant } from "@repo/types";
 import { Heart, ImageWithFallback, MapPin, MotiView, Star, Store, Pressable } from "@repo/ui";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo, Scrim } from "@repo/app-ui";
 import { ClosedRibbon } from "@/components/ui/ClosedRibbon";
-import { Scrim } from "@/components/ui/Scrim";
 import { CLOSED_TILE_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
 
 interface FavoriteRestaurantCardProps {

@@ -22,7 +22,7 @@ import {
   User,
   Pressable,
 } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
+import { Scrim } from "@repo/app-ui";
 
 const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.04)" } as const;
 const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;

@@ -1,6 +1,6 @@
 import type { ToastActionType, ToastKind } from "@repo/toast-page";
 import { haptic, playUiSound, type UiSoundName } from "@repo/ui";
-import { toastChannel } from "@/components/toast";
+import { toastChannel } from "./channel";
 
 export type { ToastActionType };
 

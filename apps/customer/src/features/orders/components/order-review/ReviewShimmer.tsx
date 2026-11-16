@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { Easing, View, useWindowDimensions } from "react-native";
 import { SweepLight } from "@/components/shimmer";
-import { LoopView } from "@/components/ui/LoopView";
+import { LoopView } from "@repo/app-ui";
 
 const EASE = Easing.bezier(0.4, 0, 0.6, 1);
 

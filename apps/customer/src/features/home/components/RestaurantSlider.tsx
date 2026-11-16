@@ -18,7 +18,7 @@ import {
 import { PrefetchRestaurant } from "@/features/restaurant/components/PrefetchRestaurant";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
-import { webTiming } from "@/shared/motion";
+import { webTiming } from "@repo/app-ui";
 
 interface RestaurantSliderProps {
   restaurants: Restaurant[];

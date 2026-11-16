@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Overlay } from "@repo/ui";
 import { TextInput, View } from "react-native";
 import type { IAddress } from "@repo/types";
-import { FocusRing } from "@/components/ui/FocusRing";
+import { FocusRing } from "@repo/app-ui";
 import PlacePickerView from "@/features/location/components/PlacePickerView";
 import { usePlaceSearch } from "@/features/location/hooks/usePlaceSearch";
 

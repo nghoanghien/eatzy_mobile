@@ -20,14 +20,9 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { SEARCH_OVERLAY, useUIStore } from "@/store/uiStore";
-import { FadeMask } from "@/components/ui/FadeMask";
+import { FadeMask, FocusRing, SearchIcon, GlassBar, LoopView, SheetEntrance } from "@repo/app-ui";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
-import { FocusRing } from "@/components/ui/FocusRing";
-import { SearchIcon } from "@/components/ui/SearchField";
-import { GlassBar } from "@/components/ui/GlassBar";
-import { LoopView } from "@/components/ui/LoopView";
-import { SheetEntrance } from "@/components/ui/SheetAway";
 
 interface SearchOverlayProps {
   onClose: () => void;

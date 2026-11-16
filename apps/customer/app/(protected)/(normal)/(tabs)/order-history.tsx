@@ -16,10 +16,7 @@ import {
   Pressable,
 } from "@repo/ui";
 import { OrderHistoryCardShimmer } from "@/components/shimmer";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { SearchField } from "@/components/ui/SearchField";
-import { StickyBar } from "@/components/ui/StickyBar";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { PullToRefresh, SearchField, StickyBar, EmptyState } from "@repo/app-ui";
 import OrderDetailDrawer, { type OrderDetailHandle } from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";

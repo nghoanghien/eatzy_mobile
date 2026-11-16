@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { Overlay } from "@repo/ui";
-import { OnSheetAway } from "@/components/ui/SheetAway";
+import { OnSheetAway } from "@repo/app-ui";
 import PlacePickerView from "./PlacePickerView";
 import { usePlaceSearch } from "../hooks/usePlaceSearch";
 

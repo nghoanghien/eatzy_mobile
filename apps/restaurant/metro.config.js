@@ -5,6 +5,9 @@ const path = require("path");
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, "../..");
 
+// Keep entry and asset paths consistent between SDK 52's native exporter and
+// the development server; shared modules remain visible through watchFolders.
+process.env.EXPO_NO_METRO_WORKSPACE_ROOT = "1";
 process.env.EXPO_ROUTER_APP_ROOT = path.resolve(projectRoot, "app");
 
 const config = getDefaultConfig(projectRoot);

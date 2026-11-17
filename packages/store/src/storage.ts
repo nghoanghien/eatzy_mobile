@@ -33,7 +33,7 @@ function warnMemoryFallbackOnce(error: unknown) {
         "   (Common when running inside Expo Go, Web, or Dev without prebuilding native modules).\n" +
         "   👉 Falling back to in-memory storage for development only. Data will reset on app reload.\n" +
         "   👉 For native persistent storage, rebuild with: npx expo prebuild --clean / eas build\n" +
-        `   👉 Root cause: ${error instanceof Error ? error.message : String(error)}\n`
+        `   👉 Root cause: ${error instanceof Error ? error.message : String(error)}\n`,
     );
   }
 }
@@ -122,7 +122,7 @@ class NativeMMKVInstance implements EatzyStorageInstance {
 }
 
 // Safely resolve native createMMKV function across Metro bundler and Test environments
-type MMKVFactoryFn = (config?: { id?: string; path?: string; encryptionKey?: string }) => MMKV;
+type MMKVFactoryFn = typeof import("react-native-mmkv").createMMKV;
 
 let nativeCreateMMKV: MMKVFactoryFn | null = null;
 let nativeResolveError: unknown = null;
@@ -134,9 +134,9 @@ const isNodeTestEnv =
 if (!isNodeTestEnv) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const req = module.require ?? require;
-    const mmkvPkg = "react-native-mmkv";
-    const mmkvModule = req(mmkvPkg);
+    // Metro must see a literal require to include the native module in its graph.
+    // Keep the Node-test guard so storage tests can inject a factory without RN.
+    const mmkvModule: typeof import("react-native-mmkv") = require("react-native-mmkv");
     if (typeof mmkvModule?.createMMKV === "function") {
       nativeCreateMMKV = mmkvModule.createMMKV;
     }
@@ -178,12 +178,15 @@ export function createStorage(id: string): EatzyStorageInstance {
       storageRegistry.set(id, instance);
       return instance;
     }
-    throw nativeResolveError || new Error("react-native-mmkv native module failed to load");
+    throw (
+      nativeResolveError ||
+      new Error("react-native-mmkv native module failed to load")
+    );
   } catch (error) {
     if (!isDev) {
       throw new Error(
         `[Eatzy Storage Fatal]: react-native-mmkv failed to initialize in production build for instance '${id}'. ` +
-          `Persistent storage is required in release builds. Error: ${error instanceof Error ? error.message : String(error)}`
+          `Persistent storage is required in release builds. Error: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
 
@@ -254,4 +257,5 @@ export function clearAllStorage(): void {
 export const mobileStorage = zustandStorage;
 export const mmkvStorage = zustandStorage;
 
-export const createMMKVAdapter = (_custom?: unknown): StateStorage => zustandStorage;
+export const createMMKVAdapter = (_custom?: unknown): StateStorage =>
+  zustandStorage;

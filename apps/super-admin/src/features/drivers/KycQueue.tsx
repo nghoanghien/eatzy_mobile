@@ -1,0 +1,119 @@
+import React, { useState } from "react";
+import { Text, View } from "react-native";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { driverApi } from "@repo/api";
+import { EmptyState } from "@repo/app-ui";
+import type { DriverProfile } from "@repo/types";
+import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
+import { Pager } from "@/components/Pager";
+import { Sheet, closable } from "@/components/Sheet";
+import { ago, thousands } from "@/shared/format";
+
+const pendingQuery = (page: number) => ({
+  queryKey: ["admin-kyc", "pending", page],
+  queryFn: async () => (await driverApi.getPendingKycRevisions(page)).data ?? null,
+  placeholderData: keepPreviousData,
+  staleTime: 30_000,
+});
+
+/** Card over the list of drivers with the number of documents to look at, and the sheet that lists them. */
+export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void }) {
+  const state = useOverlayState();
+  const sheet = closable(state);
+  const [page, setPage] = useState(0);
+  const first = useQuery(pendingQuery(0));
+  const { data, isError, isFetching, refetch } = useQuery(pendingQuery(page));
+  const total = first.data?.meta.total ?? 0;
+
+  const open = useMutation({
+    mutationFn: async (id: number) => {
+      const { data: profile } = await driverApi.getDriverProfileById(id);
+      if (!profile) throw new Error("Không tải được hồ sơ này. Hãy tải lại hàng chờ rồi thử lại.");
+      return profile;
+    },
+    onSuccess: (profile) => {
+      sheet.close();
+      onOpen(profile);
+    },
+  });
+
+  return (
+    <>
+      <Pressable
+        onPress={() => {
+          setPage(0);
+          state.setIsOpen(true);
+        }}
+        accessibilityRole="button"
+        className="flex-row items-center gap-4 rounded-[32px] bg-[#1A1A1A] p-5 active:scale-[0.98]"
+      >
+        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-lime-400">
+          <FileClock size={22} color="#1A2E05" strokeWidth={2.3} />
+        </View>
+        <View className="flex-1">
+          <Text className="text-xs font-semibold text-white/60">Giấy tờ chờ duyệt</Text>
+          <Text className="font-anton text-2xl leading-[34px] text-white">
+            {first.isPending ? "..." : `${thousands(total)} hồ sơ`}
+          </Text>
+        </View>
+        <ChevronRight size={20} color="#FFFFFF" />
+      </Pressable>
+
+      <Sheet
+        sheet={sheet}
+        title="Hàng chờ duyệt"
+        note={`${thousands(total)} hồ sơ có giấy tờ mới`}
+        height="80%"
+        aside={
+          <Pressable
+            onPress={() => void refetch()}
+            accessibilityRole="button"
+            accessibilityLabel="Tải lại hàng chờ"
+            className="h-11 w-11 items-center justify-center rounded-2xl bg-white active:scale-95"
+          >
+            {isFetching ? <LoadingSpinner size={18} color="#78C841" /> : <RefreshCw size={18} color="#1A1A1A" />}
+          </Pressable>
+        }
+      >
+        {(data?.result ?? []).map((row) => (
+          <Pressable
+            key={row.id}
+            onPress={() => open.mutate(row.driverProfileId)}
+            disabled={open.isPending}
+            accessibilityRole="button"
+            className="flex-row items-center gap-4 rounded-[24px] bg-white p-4 active:scale-[0.98]"
+          >
+            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-amber-50">
+              <FileClock size={19} color="#D97706" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-[15px] font-bold text-gray-900">Tài xế #{row.driverProfileId}</Text>
+              <Text className="text-xs font-medium text-gray-400">
+                Bản {row.revisionNumber} · gửi {ago(row.submittedAt)}
+              </Text>
+            </View>
+            {open.isPending && open.variables === row.driverProfileId ? (
+              <LoadingSpinner size={18} color="#78C841" />
+            ) : (
+              <ChevronRight size={18} color="#9CA3AF" />
+            )}
+          </Pressable>
+        ))}
+        {data && data.result.length === 0 ? (
+          <EmptyState
+            className="py-16"
+            icon={FileCheck2}
+            title="Không còn hồ sơ nào"
+            description="Giấy tờ mới của tài xế sẽ hiện ở đây."
+          />
+        ) : null}
+        {isError ? (
+          <Text className="py-6 text-center text-sm font-semibold text-red-600">
+            Không tải được hàng chờ. Hãy thử lại.
+          </Text>
+        ) : null}
+        <Pager page={page} pages={data?.meta.pages ?? 0} onChange={setPage} isBusy={isFetching} />
+      </Sheet>
+    </>
+  );
+}

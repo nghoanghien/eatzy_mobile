@@ -10,6 +10,7 @@ interface MockKeepAwakeState {
   deactivateCallCount: number;
   shouldActivateThrow: boolean;
   shouldDeactivateThrow: boolean;
+  activationGate?: Promise<void>;
 }
 
 const mockKeepAwakeState: MockKeepAwakeState = {
@@ -29,6 +30,7 @@ Module._load = function (request: string, parent: unknown, isMain: boolean) {
     return {
       activateKeepAwakeAsync: async (tag: string) => {
         mockKeepAwakeState.activateCallCount++;
+        await mockKeepAwakeState.activationGate;
         if (mockKeepAwakeState.shouldActivateThrow) {
           throw new Error("Native keep-awake activation failed");
         }
@@ -56,6 +58,7 @@ const {
   deactivateScreenAwake,
   isScreenAwakeSupported,
   SCREEN_AWAKE_TAGS,
+  createScreenAwakeController,
 } = require("../useScreenAwake");
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -68,9 +71,44 @@ describe("useScreenAwake Screen Keep-Awake Engine", () => {
     mockKeepAwakeState.deactivateCallCount = 0;
     mockKeepAwakeState.shouldActivateThrow = false;
     mockKeepAwakeState.shouldDeactivateThrow = false;
+    mockKeepAwakeState.activationGate = undefined;
   });
 
   describe("Case 1: Bật khi enabled = true", () => {
+    it("releases a delayed activation when disabled or unmounted before it finishes", async () => {
+      for (const unmount of [false, true]) {
+        let resolve!: () => void;
+        mockKeepAwakeState.activationGate = new Promise<void>((done) => {
+          resolve = done;
+        });
+        const controller = createScreenAwakeController();
+        const activating = controller.update(true, "delayed");
+        await Promise.resolve();
+        const ending = unmount
+          ? controller.release()
+          : controller.update(false, "delayed");
+        resolve();
+        await Promise.all([activating, ending]);
+        assert.equal(mockKeepAwakeState.activeTags.has("delayed"), false);
+      }
+    });
+
+    it("keeps the newest activation when an older activation completes late", async () => {
+      let resolve!: () => void;
+      mockKeepAwakeState.activationGate = new Promise<void>((done) => {
+        resolve = done;
+      });
+      const controller = createScreenAwakeController();
+      const first = controller.update(true, "same-tag");
+      await Promise.resolve();
+      const cleanup = controller.release();
+      const latest = controller.update(true, "same-tag");
+      resolve();
+      await Promise.all([first, cleanup, latest]);
+      assert.equal(mockKeepAwakeState.activeTags.has("same-tag"), true);
+      await controller.release();
+      assert.equal(mockKeepAwakeState.activeTags.has("same-tag"), false);
+    });
     it("should call activateKeepAwakeAsync and register tag when enabled is true", async () => {
       const state = { isActivated: false, isMounted: true };
       const tag = SCREEN_AWAKE_TAGS.DRIVER_ONLINE;
@@ -91,7 +129,11 @@ describe("useScreenAwake Screen Keep-Awake Engine", () => {
       await syncScreenAwakeState(true, tag, state);
 
       assert.strictEqual(state.isActivated, true);
-      assert.strictEqual(mockKeepAwakeState.activateCallCount, 1, "Must only activate once (idempotent)");
+      assert.strictEqual(
+        mockKeepAwakeState.activateCallCount,
+        1,
+        "Must only activate once (idempotent)",
+      );
     });
   });
 
@@ -158,18 +200,27 @@ describe("useScreenAwake Screen Keep-Awake Engine", () => {
 
       // 2. Activate Restaurant
       await syncScreenAwakeState(true, tagRestaurant, restaurantState);
-      assert.strictEqual(mockKeepAwakeState.activeTags.has(tagRestaurant), true);
+      assert.strictEqual(
+        mockKeepAwakeState.activeTags.has(tagRestaurant),
+        true,
+      );
       assert.strictEqual(mockKeepAwakeState.activeTags.size, 2);
 
       // 3. Deactivate Driver: Restaurant must STILL be active!
       await syncScreenAwakeState(false, tagDriver, driverState);
       assert.strictEqual(mockKeepAwakeState.activeTags.has(tagDriver), false);
-      assert.strictEqual(mockKeepAwakeState.activeTags.has(tagRestaurant), true);
+      assert.strictEqual(
+        mockKeepAwakeState.activeTags.has(tagRestaurant),
+        true,
+      );
       assert.strictEqual(mockKeepAwakeState.activeTags.size, 1);
 
       // 4. Deactivate Restaurant
       await syncScreenAwakeState(false, tagRestaurant, restaurantState);
-      assert.strictEqual(mockKeepAwakeState.activeTags.has(tagRestaurant), false);
+      assert.strictEqual(
+        mockKeepAwakeState.activeTags.has(tagRestaurant),
+        false,
+      );
       assert.strictEqual(mockKeepAwakeState.activeTags.size, 0);
     });
   });
@@ -183,7 +234,10 @@ describe("useScreenAwake Screen Keep-Awake Engine", () => {
       await syncScreenAwakeState(true, "failing-tag", state);
 
       assert.strictEqual(state.isActivated, false);
-      assert.strictEqual(mockKeepAwakeState.activeTags.has("failing-tag"), false);
+      assert.strictEqual(
+        mockKeepAwakeState.activeTags.has("failing-tag"),
+        false,
+      );
     });
 
     it("should catch native deactivation error safely without crashing", async () => {
@@ -214,17 +268,27 @@ describe("useScreenAwake Screen Keep-Awake Engine", () => {
   describe("Case 6: Tùy chọn cài đặt người dùng (useAppSettingsStore)", () => {
     it("should default keepAwakeWhenOnline to true", () => {
       const store = useAppSettingsStore.getState();
-      assert.strictEqual(store.keepAwakeWhenOnline, true, "Mặc định BẬT giữ màn hình sáng");
+      assert.strictEqual(
+        store.keepAwakeWhenOnline,
+        true,
+        "Mặc định BẬT giữ màn hình sáng",
+      );
     });
 
     it("should allow user to toggle and disable keep-awake to save battery", () => {
       const store = useAppSettingsStore.getState();
 
       store.setKeepAwakeWhenOnline(false);
-      assert.strictEqual(useAppSettingsStore.getState().keepAwakeWhenOnline, false);
+      assert.strictEqual(
+        useAppSettingsStore.getState().keepAwakeWhenOnline,
+        false,
+      );
 
       store.toggleKeepAwakeWhenOnline();
-      assert.strictEqual(useAppSettingsStore.getState().keepAwakeWhenOnline, true);
+      assert.strictEqual(
+        useAppSettingsStore.getState().keepAwakeWhenOnline,
+        true,
+      );
     });
   });
 });

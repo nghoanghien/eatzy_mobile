@@ -1,6 +1,7 @@
-import React from "react";
-import { View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, AppState } from "react-native";
 import { Stack, Redirect } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useAppSettingsStore } from "@repo/store";
 import {
   useRestaurantSession,
@@ -16,13 +17,22 @@ export default function ProtectedLayout() {
   const isAuthenticated =
     status === "authenticated" && user?.role.name === "RESTAURANT";
   const { isStoreOpen } = useRestaurantIdentity();
+  const [foreground, setForeground] = useState(
+    AppState.currentState === "active",
+  );
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) =>
+      setForeground(state === "active"),
+    );
+    return () => listener.remove();
+  }, []);
   const keepAwakeWhenOnline = useAppSettingsStore(
     (state) => state.keepAwakeWhenOnline,
   );
 
   // Keep screen awake while restaurant is OPEN (KDS mode) and setting is enabled
   useScreenAwake(
-    isAuthenticated && isStoreOpen && keepAwakeWhenOnline,
+    isAuthenticated && foreground && isStoreOpen && keepAwakeWhenOnline,
     SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN,
   );
 
@@ -34,6 +44,7 @@ export default function ProtectedLayout() {
     <RestaurantSyncBoundary key={epoch}>
       <BottomNavProvider>
         <View style={{ flex: 1 }}>
+          <StatusBar style="dark" />
           <RestaurantConnectivityBanner />
           <Stack
             screenOptions={{

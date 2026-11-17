@@ -1,0 +1,148 @@
+import React, { useEffect, useState } from "react";
+import { Text, View } from "react-native";
+import { ArrowDown, ArrowUp, Check, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
+import type { FilterGroup, Filters, FilterValues } from "@/hooks/useFilters";
+import { Button } from "./Button";
+import { AmountField } from "./Fields";
+import { Card } from "./Details";
+import { Sheet, closable } from "./Sheet";
+
+export interface SortOptions {
+  fields: { value: string; label: string }[];
+  /** `createdAt,desc` */
+  value: string;
+  onChange: (value: string) => void;
+}
+
+interface FilterSheetProps {
+  state: ReturnType<typeof useOverlayState>;
+  filters: Filters;
+  sort?: SortOptions;
+}
+
+/** Order and filters of a list. Nothing changes in the list before they are applied. */
+export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
+  const [draft, setDraft] = useState<FilterValues>(filters.values);
+  const [order, setOrder] = useState(sort?.value ?? "");
+  const { isOpen } = state;
+  const { values } = filters;
+  const sortValue = sort?.value ?? "";
+  useEffect(() => {
+    if (!isOpen) return;
+    setDraft(values);
+    setOrder(sortValue);
+  }, [isOpen, sortValue, values]);
+
+  const sheet = closable(state);
+  const toggle = (group: FilterGroup, value: string) =>
+    setDraft((all) => {
+      const chosen = all[group.id] ?? [];
+      const rest = chosen.filter((v) => v !== value);
+      if (rest.length < chosen.length) return { ...all, [group.id]: rest };
+      return { ...all, [group.id]: group.kind === "one" ? [value] : [...chosen, value] };
+    });
+  const [sortField, direction] = order.split(",");
+
+  return (
+    <Sheet
+      sheet={sheet}
+      title="Bộ lọc"
+      note="Chọn xong bấm Áp dụng"
+      height="78%"
+      isForm
+      footer={
+        <>
+          <Button
+            look="plain"
+            label="Đặt lại"
+            isWide={false}
+            onPress={() => {
+              filters.reset();
+              sheet.close();
+            }}
+          />
+          <Button
+            label="Áp dụng"
+            onPress={() => {
+              filters.apply(draft);
+              if (sort && order !== sort.value) sort.onChange(order);
+              sheet.close();
+            }}
+          />
+        </>
+      }
+    >
+      {sort ? (
+        <Card title="Sắp xếp theo">
+          <View className="flex-row flex-wrap gap-2">
+            {sort.fields.map(({ value, label }) => {
+              const isOn = value === sortField;
+              return (
+                <Choice
+                  key={value}
+                  label={label}
+                  isOn={isOn}
+                  icon={isOn ? (direction === "asc" ? ArrowUp : ArrowDown) : undefined}
+                  onPress={() => setOrder(`${value},${isOn && direction === "desc" ? "asc" : "desc"}`)}
+                />
+              );
+            })}
+          </View>
+          <Text className="mt-3 text-xs font-medium text-gray-400">Bấm lần nữa để đảo chiều tăng, giảm.</Text>
+        </Card>
+      ) : null}
+      {filters.groups.map((group) => (
+        <Card key={group.id} title={group.label}>
+          {group.kind === "amount" ? (
+            <AmountField
+              label="Số tiền"
+              value={Number(draft[group.id]?.[0] ?? 0)}
+              onChange={(amount) => setDraft((all) => ({ ...all, [group.id]: amount > 0 ? [String(amount)] : [] }))}
+            />
+          ) : (
+            <View className="flex-row flex-wrap gap-2">
+              {group.options.map(({ value, label }) => (
+                <Choice
+                  key={value}
+                  label={label}
+                  isOn={!!draft[group.id]?.includes(value)}
+                  icon={draft[group.id]?.includes(value) ? Check : undefined}
+                  onPress={() => toggle(group, value)}
+                />
+              ))}
+            </View>
+          )}
+        </Card>
+      ))}
+    </Sheet>
+  );
+}
+
+export function Choice({
+  label,
+  isOn,
+  icon: Icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  isOn: boolean;
+  icon?: LucideIcon;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isOn, disabled }}
+      className={`h-11 flex-row items-center gap-1.5 rounded-2xl px-4 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-gray-100"}`}
+      style={disabled && !isOn ? { opacity: 0.4 } : undefined}
+    >
+      {Icon ? <Icon size={14} color="#A3E635" strokeWidth={3} /> : null}
+      <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-600"}`}>{label}</Text>
+    </Pressable>
+  );
+}

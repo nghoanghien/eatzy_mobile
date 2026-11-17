@@ -1,0 +1,54 @@
+const HOUR = 3_600_000;
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** `1.234.567` */
+export const thousands = (value: number) =>
+  Math.round(value)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+export const vnd = (value?: number | null) => `${thousands(value ?? 0)}đ`;
+
+/** With its sign, for money that moves. */
+export const signedVnd = (value: number) => `${value > 0 ? "+" : ""}${vnd(value)}`;
+
+/** `1,2 tỷ`, `12,5 tr`, `45k`: for large figures and the axes of charts. */
+export function shortVnd(value?: number | null) {
+  const n = value ?? 0;
+  const size = Math.abs(n);
+  const [unit, by] = size >= 1e9 ? [" tỷ", 1e9] : size >= 1e6 ? [" tr", 1e6] : size >= 1e3 ? ["k", 1e3] : ["", 1];
+  return `${(n / by)
+    .toFixed(size >= 1e6 && size / by < 100 ? 1 : 0)
+    .replace(/\.0$/, "")
+    .replace(".", ",")}${unit}`;
+}
+
+const parse = (value?: string | null) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+};
+
+export function dateOf(value?: string | null, empty = "--") {
+  const d = parse(value);
+  return d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` : empty;
+}
+
+export function timeOf(value?: string | null, empty = "--") {
+  const d = parse(value);
+  return d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : empty;
+}
+
+export const dateTimeOf = (value?: string | null, empty = "--") =>
+  parse(value) ? `${timeOf(value)} · ${dateOf(value)}` : empty;
+
+export function ago(value: string, now = Date.now()) {
+  const minutes = Math.max(0, Math.round((now - Date.parse(value)) / 60_000));
+  if (minutes < 1) return "vừa xong";
+  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} giờ trước`;
+  const days = Math.floor((now - Date.parse(value)) / (24 * HOUR));
+  return days < 30 ? `${days} ngày trước` : dateOf(value);
+}
+
+/** `TX-000123` */
+export const referenceOf = (id: number) => `TX-${String(id).padStart(6, "0")}`;

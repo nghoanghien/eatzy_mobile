@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Sheet, SheetTextInput, SheetFooter, Button } from "@repo/ui";
 import { REJECTION_REASONS } from "../constants/order.constants";
+import { KeyboardSheetBody } from "../../device/KeyboardSheetBody";
 
 export function RejectReasonSheet({
   visible,
@@ -28,9 +29,11 @@ export function RejectReasonSheet({
       visible={visible}
       onClose={onClose}
       snapPoints={["65%", "90%"]}
+      android_keyboardInputMode="adjustPan"
+      keyboardBlurBehavior="restore"
       backgroundStyle={{ backgroundColor: "#1A1D24" }}
     >
-      <View style={{ height: Math.max(260, height * 0.65 - 32) }}>
+      <KeyboardSheetBody height={Math.max(260, height * 0.65 - 32)}>
         <Text className="text-white font-bold text-xl px-5 py-3">{`#${orderId ?? ""}`}</Text>
         <GestureScrollView
           nestedScrollEnabled
@@ -75,7 +78,7 @@ export function RejectReasonSheet({
             Hủy
           </Button>
         </SheetFooter>
-      </View>
+      </KeyboardSheetBody>
     </Sheet>
   );
 }

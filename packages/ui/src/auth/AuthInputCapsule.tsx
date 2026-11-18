@@ -60,12 +60,12 @@ export const AuthInputCapsule: React.FC<AuthInputCapsuleProps> = ({
         collapsable={false}
         onTouchStart={handleTouchFocus}
         className={cn(
-          "w-full h-[60px] rounded-full flex-row items-center pl-1.5 pr-4 border-[1.5px]",
+          "w-full min-h-[60px] rounded-full flex-row items-center pl-1.5 pr-4 border-[1.5px]",
           isFocused
             ? "bg-white border-gray-900"
             : error
               ? "bg-red-50 border-red-500"
-              : "bg-gray-100 border-transparent"
+              : "bg-gray-100 border-transparent",
         )}
       >
         {/* Left Circular Badge */}
@@ -85,6 +85,7 @@ export const AuthInputCapsule: React.FC<AuthInputCapsuleProps> = ({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           placeholder={placeholder}
+          accessibilityLabel={placeholder}
           placeholderTextColor="#9CA3AF"
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
@@ -94,8 +95,8 @@ export const AuthInputCapsule: React.FC<AuthInputCapsuleProps> = ({
           onSubmitEditing={onSubmitEditing}
           focusable={true}
           accessible={true}
-          style={{ paddingVertical: 0 }}
-          className="flex-1 h-full text-[15px] font-bold text-gray-900"
+          style={{ paddingVertical: 12 }}
+          className="flex-1 min-w-0 min-h-[56px] text-[15px] font-bold text-gray-900"
         />
 
         {/* Optional Right Action (e.g., eye toggle) */}

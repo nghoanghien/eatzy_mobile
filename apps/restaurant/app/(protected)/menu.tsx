@@ -27,6 +27,7 @@ import { useRestaurantMenu } from "../../src/features/menu/useRestaurantMenu";
 import { Field, Failure } from "../../src/features/menu/MenuParts";
 import { restaurantApi } from "../../src/services/restaurant-api";
 import type { DishDto } from "../../src/services/restaurant-api/menu";
+import { KeyboardSheetBody } from "../../src/features/device/KeyboardSheetBody";
 
 export default function RestaurantMenuRoute() {
   const menu = useRestaurantMenu();
@@ -237,13 +238,11 @@ export default function RestaurantMenuRoute() {
           if (!menu.pending) setSelected(undefined);
         }}
         snapPoints={[sheetHeight]}
+        android_keyboardInputMode="adjustPan"
+        keyboardBlurBehavior="restore"
         backgroundStyle={{ backgroundColor: "#f3f4f6" }}
       >
-        <View
-          style={{
-            height: Math.max(0, sheetHeight - 32),
-          }}
-        >
+        <KeyboardSheetBody height={Math.max(0, sheetHeight - 32)}>
           <Text style={{ fontSize: 20, fontWeight: "700", padding: 16 }}>
             {selected?.name}
           </Text>
@@ -278,7 +277,7 @@ export default function RestaurantMenuRoute() {
               {menu.pending ? "Đang lưu…" : "Lưu tồn kho"}
             </Button>
           </SheetFooter>
-        </View>
+        </KeyboardSheetBody>
       </Sheet>
     </SafeAreaView>
   );

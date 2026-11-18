@@ -4,7 +4,6 @@ import {
   Pressable,
   Keyboard,
   useWindowDimensions,
-  ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -16,11 +15,8 @@ import Animated, {
   runOnJS,
 } from "react-native-reanimated";
 import { usePathname } from "expo-router";
-import { ImageWithFallback, isExpoGo, placeholderImages } from "@repo/ui";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { ImageWithFallback, KeyboardAwareScreen, placeholderImages } from "@repo/ui";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
-
-const StickyContainer = isExpoGo ? View : KeyboardStickyView;
 
 export interface RestaurantAuthShellProps {
   heroImageUri?: string;
@@ -125,33 +121,6 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
     [animateExit, isExiting]
   );
 
-  // Fixed max height to prevent abrupt layout resizing/jolting when keyboard shows or hides
-  const resolvedMaxHeight = useMemo(() => {
-    return screenHeight * 0.88;
-  }, [screenHeight]);
-
-  // Track drawer content height to dynamically adapt the keyboard lift for each drawer
-  const [drawerContentHeight, setDrawerContentHeight] = useState(0);
-
-  // Dynamic offset calculation based on drawer content height:
-  // - Short drawers (e.g. Forgot Password ~280px): opened offset is 0 -> lifts fully with keyboard, NEVER covered.
-  // - Tall drawers (e.g. Login ~510px): offsets the overflow so the drawer top never pushes into the status bar/notch.
-  const stickyOffset = useMemo(() => {
-    // Top boundary ceiling: leaves comfortable breathing room below status bar for hero image
-    const maxAllowedTop = Math.max(insets.top + 70, 130);
-    const projectedTop = screenHeight - drawerContentHeight - 300;
-
-    const openedOffset =
-      drawerContentHeight > 0 && projectedTop < maxAllowedTop
-        ? Math.round(maxAllowedTop - projectedTop)
-        : 0;
-
-    return {
-      closed: 0,
-      opened: openedOffset,
-    };
-  }, [screenHeight, drawerContentHeight, insets.top]);
-
   return (
     <AuthDrawerContext.Provider value={contextValue}>
       <View className="flex-1 bg-black justify-end">
@@ -173,43 +142,30 @@ export const RestaurantAuthShell: React.FC<RestaurantAuthShellProps> = ({
           <View className="absolute inset-0 bg-black/30" />
         </View>
 
-        {/* 2. Top Area Spacer: tapping dismisses keyboard */}
-        <Pressable
-          focusable={false}
-          onPress={Keyboard.dismiss}
-          className="flex-1"
-        />
-
-        {/* 3. Outer View: KeyboardStickyView moves drawer with keyboard purely via GPU Transform on UI thread */}
-        <StickyContainer enabled={!isExiting} offset={stickyOffset}>
-          {/* 4. Middle View: Animated.View handles route entrance (withSpring) and exit (withTiming) */}
+        <KeyboardAwareScreen
+          style={{ paddingTop: insets.top }}
+          safeBottom={false}
+          bottomOffset={24}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}
+        >
+          <Pressable
+            focusable={false}
+            onPress={Keyboard.dismiss}
+            style={{ flex: 1, minHeight: Math.max(insets.top + 56, 96) }}
+          />
           <Animated.View
-            onLayout={(e) => {
-              const h = e.nativeEvent.layout.height;
-              if (h > 0 && Math.abs(h - drawerContentHeight) > 10) {
-                setDrawerContentHeight(h);
-              }
-            }}
             pointerEvents={isExiting ? "none" : "auto"}
             style={[
               drawerAnimatedStyle,
-              {
-                paddingBottom: Math.max(insets.bottom, 16),
-                maxHeight: resolvedMaxHeight,
-              },
+              { paddingBottom: Math.max(insets.bottom, 16) },
             ]}
-            className="w-full bg-white rounded-t-[48px] px-7 pt-7 shadow-2xl overflow-hidden"
+            className="w-full bg-white rounded-t-[48px] px-7 pt-7 shadow-2xl"
           >
-            <ScrollView
-              bounces={false}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ flexGrow: 1 }}
-            >
-              {children}
-            </ScrollView>
+            {children}
           </Animated.View>
-        </StickyContainer>
+        </KeyboardAwareScreen>
       </View>
     </AuthDrawerContext.Provider>
   );

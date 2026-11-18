@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { vietnamAdministrative } from "../data/vietnamAdministrative";
 import { CustomSelect } from "./CustomSelect";
-import { FloatingLabelInput } from "./FloatingLabelInput";
+import { FloatingLabelInput } from "./FloatingLabelField";
 
 export interface AddressData {
   province?: string;
@@ -15,15 +15,25 @@ export interface AddressFieldsProps {
   onAddressChange?: (addr: AddressData) => void;
 }
 
-export const AddressFields: React.FC<AddressFieldsProps> = ({ onAddressChange }) => {
+export const AddressFields: React.FC<AddressFieldsProps> = ({
+  onAddressChange,
+}) => {
   const [province, setProvince] = useState<string>("");
   const [district, setDistrict] = useState<string>("");
   const [ward, setWard] = useState<string>("");
   const [street, setStreet] = useState<string>("");
 
-  const provinceOptions = vietnamAdministrative.provinces.map((p) => ({ label: p.name, value: p.code }));
-  const districtList = province ? vietnamAdministrative.districts[province] || [] : [];
-  const districtOptions = districtList.map((d) => ({ label: d.name, value: d.code }));
+  const provinceOptions = vietnamAdministrative.provinces.map((p) => ({
+    label: p.name,
+    value: p.code,
+  }));
+  const districtList = province
+    ? vietnamAdministrative.districts[province] || []
+    : [];
+  const districtOptions = districtList.map((d) => ({
+    label: d.name,
+    value: d.code,
+  }));
   const wardList = district ? vietnamAdministrative.wards[district] || [] : [];
   const wardOptions = wardList.map((w) => ({ label: w.name, value: w.code }));
 

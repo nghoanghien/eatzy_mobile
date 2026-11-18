@@ -6,6 +6,7 @@ import {
   Pressable,
   TouchableOpacity,
   ActivityIndicator,
+  Keyboard,
 } from "react-native";
 import {
   ChevronRight,
@@ -72,6 +73,7 @@ export const RestaurantLoginForm: React.FC<RestaurantLoginFormProps> = ({
 
   const handleFormSubmit = async () => {
     if (!isFormValid || isLoading) return;
+    Keyboard.dismiss();
     await onSubmit(email.trim(), password);
   };
 

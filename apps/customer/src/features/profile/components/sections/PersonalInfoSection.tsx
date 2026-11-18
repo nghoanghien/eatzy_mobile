@@ -3,9 +3,17 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View, type TextInputPro
 import type { ICustomerProfileDisplay } from "@repo/types";
 import { Calendar, Check, Edit3, Home, MapPin, MotiView, Phone, User, X, type LucideIcon, Pressable } from "@repo/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sileo, DatePickerPopover, parseDate, type Anchor, FocusRing } from "@repo/app-ui";
+import {
+  sileo,
+  DatePickerPopover,
+  parseDate,
+  type Anchor,
+  FocusRing,
+  ProfileSubPage,
+  type SubPageShell,
+  ProfileValue,
+} from "@repo/app-ui";
 import { useCustomerProfile } from "../../hooks/useCustomerProfile";
-import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 
 type FormState = {
   name: string;
@@ -136,7 +144,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={User} value={form.name} onChangeText={(v) => set("name", v)} />
           ) : (
-            <Value icon={User} text={profile.name} />
+            <ProfileValue icon={User} text={profile.name} />
           )}
         </Field>
 
@@ -144,7 +152,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={Phone} value={form.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" />
           ) : (
-            <Value icon={Phone} text={profile.phone || "Not updated"} />
+            <ProfileValue icon={Phone} text={profile.phone || "Not updated"} />
           )}
         </Field>
 
@@ -187,7 +195,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
               {dateAnchor && formDate ? <X size={14} color="#9CA3AF" /> : null}
             </Pressable>
           ) : (
-            <Value
+            <ProfileValue
               icon={Calendar}
               text={shownDate ? `${shownDate.month + 1}/${shownDate.day}/${shownDate.year}` : "Not updated"}
             />
@@ -198,7 +206,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={Home} value={form.hometown} onChangeText={(v) => set("hometown", v)} />
           ) : (
-            <Value icon={Home} text={profile.hometown || "Not updated"} />
+            <ProfileValue icon={Home} text={profile.hometown || "Not updated"} />
           )}
         </Field>
 
@@ -244,17 +252,6 @@ function Field({ label, isEditing, children }: { label: string; isEditing: boole
       >
         {children}
       </MotiView>
-    </View>
-  );
-}
-
-function Value({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <View style={[styles.view, INSET_SHADOW]} className="h-14 flex-row items-center gap-4 px-5">
-      <Icon size={20} color="#9CA3AF" />
-      <Text numberOfLines={1} className="flex-1 text-[#1A1A1A] font-bold text-base">
-        {text}
-      </Text>
     </View>
   );
 }

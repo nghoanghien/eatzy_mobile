@@ -26,6 +26,8 @@ export * from "./navigation/SlidePage";
 export * from "./navigation/TabPages";
 export * from "./navigation/tabTarget";
 export * from "./navigation/useTabShown";
+export * from "./profile/ProfileBits";
+export * from "./profile/ProfileSubPage";
 export * from "./splash/SplashScreen";
 export * from "./toast/channel";
 export * from "./toast/sileo";

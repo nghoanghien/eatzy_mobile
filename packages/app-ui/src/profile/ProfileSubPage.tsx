@@ -2,14 +2,16 @@ import React from "react";
 import { Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type RefreshControlProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, KeyboardAwareScreen, Pressable } from "@repo/ui";
-import { FadeMask } from "@repo/app-ui";
+import { FadeMask } from "../ui/FadeMask";
 
 /** What the Profile tab hands to each of its sub pages. */
 export interface SubPageShell {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   onBack: () => void;
-  refreshControl: React.ReactElement<RefreshControlProps>;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
+  /** Read out for the button that leaves the page. */
+  backLabel?: string;
 }
 
 interface ProfileSubPageProps extends SubPageShell {
@@ -24,6 +26,7 @@ export function ProfileSubPage({
   title,
   subtitle,
   onBack,
+  backLabel = "Back",
   refreshControl,
   children,
   footer,
@@ -51,7 +54,7 @@ export function ProfileSubPage({
             <View className="flex-row items-center gap-4">
               <Pressable
                 onPress={onBack}
-                accessibilityLabel="Back"
+                accessibilityLabel={backLabel}
                 className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
                 style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
               >
@@ -61,7 +64,7 @@ export function ProfileSubPage({
                 <Text className="text-[32px] leading-[40px] font-bold text-[#1A1A1A] font-anton uppercase tracking-tight">
                   {title}
                 </Text>
-                <Text className="text-sm font-medium text-gray-500 mt-0.5">{subtitle}</Text>
+                {subtitle ? <Text className="text-sm font-medium text-gray-500 mt-0.5">{subtitle}</Text> : null}
               </View>
             </View>
           </View>

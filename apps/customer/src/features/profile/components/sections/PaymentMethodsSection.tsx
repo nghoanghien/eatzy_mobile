@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
 import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
+import { ProfileSubPage, type SubPageShell } from "@repo/app-ui";
 import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
-import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 import { formatTxDate, getTransactionIcon, isCredit } from "../transactions";
 import TransactionDetailDrawer, { type TransactionDetailHandle } from "../modals/TransactionDetailDrawer";
 

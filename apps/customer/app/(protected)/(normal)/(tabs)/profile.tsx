@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -14,10 +14,18 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
-import { PullToRefresh, SlidePage, useSlidePages, useIdleReady } from "@repo/app-ui";
+import {
+  FadeUp,
+  ProfileCard,
+  ProfileHeading,
+  ProfileMenuItem,
+  PullToRefresh,
+  SlidePage,
+  useSlidePages,
+  useIdleReady,
+} from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
-import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
@@ -146,11 +154,15 @@ function ProfilePage() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "timing", duration: 500 }}
         >
-          <CustomerProfileCard profile={displayProfile} />
+          <ProfileCard
+            name={displayProfile.name}
+            note={displayProfile.email || "Chưa cập nhật email"}
+            photo={displayProfile.profilePhoto}
+          />
         </MotiView>
 
         <FadeUp delay={100}>
-          <Text className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 pl-2">Account</Text>
+          <ProfileHeading>Account</ProfileHeading>
           <View className="gap-1">
             <ProfileMenuItem
               icon={<User size={20} color="#4B5563" />}
@@ -174,7 +186,7 @@ function ProfilePage() {
         </FadeUp>
 
         <FadeUp delay={200}>
-          <Text className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 pl-2">App</Text>
+          <ProfileHeading>App</ProfileHeading>
           <View className="gap-1">
             <ProfileMenuItem icon={<Bell size={20} color="#4B5563" />} label="Notification Settings" />
             <ProfileMenuItem icon={<ShieldCheck size={20} color="#4B5563" />} label="Security & Privacy" />

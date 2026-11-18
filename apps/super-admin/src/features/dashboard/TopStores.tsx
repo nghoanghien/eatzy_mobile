@@ -1,0 +1,57 @@
+import React from "react";
+import { ScrollView, Text, View } from "react-native";
+import type { AdminDashboard } from "@repo/api";
+import { ChevronRight, Plus, Pressable } from "@repo/ui";
+import { Avatar } from "@/components/Avatar";
+import { openTab } from "@/features/navigation/openTab";
+import { shortVnd } from "@/shared/format";
+import { useUIStore } from "@/store/uiStore";
+
+/** The stores that sold most, in a row that scrolls sideways. */
+export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"] }) {
+  return (
+    <View className="mx-4 rounded-[28px] bg-white py-5">
+      <View className="mb-4 flex-row items-center justify-between px-5">
+        <Text className="text-[15px] font-bold text-[#1A1A1A]">Cửa hàng bán chạy</Text>
+        <Pressable
+          onPress={() => openTab("restaurants")}
+          hitSlop={12}
+          accessibilityRole="button"
+          className="flex-row items-center gap-1 active:opacity-60"
+        >
+          <Text className="text-[13px] font-bold text-gray-500">Xem tất cả</Text>
+          <ChevronRight size={15} color="#6B7280" strokeWidth={2.5} />
+        </Pressable>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-4 px-5">
+        <Pressable
+          onPress={() => {
+            useUIStore.getState().setWantsNewStore(true);
+            openTab("restaurants");
+          }}
+          accessibilityRole="button"
+          className="w-[84px] items-center gap-2 active:scale-95"
+        >
+          <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-gray-300">
+            <Plus size={24} color="#9CA3AF" />
+          </View>
+          <Text className="text-xs font-bold text-gray-500">Thêm mới</Text>
+        </Pressable>
+        {stores.map(({ id, name, type, revenue, image }) => (
+          <View key={id} className="w-[96px] items-center">
+            <Avatar name={name} uri={image} size={64} radius={32} />
+            <Text numberOfLines={1} className="mt-2 text-xs font-bold text-gray-900">
+              {name}
+            </Text>
+            <Text numberOfLines={1} className="text-[11px] font-medium text-gray-400">
+              {type}
+            </Text>
+            <Text numberOfLines={1} className="font-anton text-sm leading-[22px] text-[#1A1A1A]">
+              {shortVnd(revenue)}
+            </Text>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}

@@ -63,10 +63,10 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/50" onPress={close} />
         <OverlayPanel stiffness={200} damping={25}>
-          <View className="bg-white rounded-t-[32px] px-6 pt-6" style={{ paddingBottom: insets.bottom + 20 }}>
+          <View className="bg-white rounded-t-[40px] px-6 pt-7" style={{ paddingBottom: insets.bottom + 20 }}>
             <Enter index={0}>
               <View className="flex-row items-center justify-between gap-4">
-                <Text className="flex-1 text-2xl leading-[30px] font-anton font-bold uppercase tracking-tight text-[#1A1A1A]">
+                <Text className="flex-1 text-[22px] leading-[29px] font-extrabold tracking-tight text-[#1A1A1A]">
                   {config.title}
                 </Text>
                 <Pressable
@@ -89,8 +89,8 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
               <Enter index={2}>
                 <View className="mt-6 flex-row items-center justify-between">
                   <View>
-                    <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Total</Text>
-                    <Text className="mt-1 text-[40px] leading-[50px] font-anton font-bold tracking-tight text-[#1A1A1A]">
+                    <Text className="text-[13px] font-semibold text-gray-400">Total</Text>
+                    <Text className="mt-0.5 text-[32px] leading-[40px] font-extrabold tracking-tight text-[#1A1A1A]">
                       {config.amount}
                     </Text>
                   </View>
@@ -132,7 +132,7 @@ interface SliderProps {
   onComplete: () => void;
 }
 
-const DONE_TEXT = "text-base leading-6 font-anton uppercase tracking-wide text-white";
+const DONE_TEXT = "text-base leading-6 font-bold tracking-tight text-white";
 
 const grab = () => {
   haptic.light();
@@ -245,7 +245,7 @@ function Slider({ text, accent, onComplete }: SliderProps) {
         {width > 0 && <Animated.View style={[styles.fill, { width, backgroundColor: accent }, fillStyle]} />}
 
         <Animated.View pointerEvents="none" style={[styles.label, labelStyle]}>
-          <Text numberOfLines={1} className="text-base leading-6 font-anton uppercase tracking-wide text-white/70">
+          <Text numberOfLines={1} className="text-base leading-6 font-bold tracking-tight text-white/70">
             {text}
           </Text>
         </Animated.View>

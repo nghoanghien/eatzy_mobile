@@ -88,8 +88,7 @@ function getHapticsModule(): HapticsType | null {
   }
 
   try {
-    const pkg = "expo-haptics";
-    nativeHaptics = require(pkg) as HapticsType;
+    nativeHaptics = require("expo-haptics") as HapticsType;
     return nativeHaptics;
   } catch {
     // Graceful no-op fallback when native module is not present in client build
@@ -159,7 +158,9 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const style = mod.ImpactFeedbackStyle?.Light ?? ("light" as ExpoHaptics.ImpactFeedbackStyle);
+        const style =
+          mod.ImpactFeedbackStyle?.Light ??
+          ("light" as ExpoHaptics.ImpactFeedbackStyle);
         mod.impactAsync(style).catch((err: unknown) => {
           if (isDev) console.warn("[Haptics] impactAsync(Light) failed:", err);
         });
@@ -177,7 +178,9 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const style = mod.ImpactFeedbackStyle?.Medium ?? ("medium" as ExpoHaptics.ImpactFeedbackStyle);
+        const style =
+          mod.ImpactFeedbackStyle?.Medium ??
+          ("medium" as ExpoHaptics.ImpactFeedbackStyle);
         mod.impactAsync(style).catch((err: unknown) => {
           if (isDev) console.warn("[Haptics] impactAsync(Medium) failed:", err);
         });
@@ -195,7 +198,9 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const style = mod.ImpactFeedbackStyle?.Heavy ?? ("heavy" as ExpoHaptics.ImpactFeedbackStyle);
+        const style =
+          mod.ImpactFeedbackStyle?.Heavy ??
+          ("heavy" as ExpoHaptics.ImpactFeedbackStyle);
         mod.impactAsync(style).catch((err: unknown) => {
           if (isDev) console.warn("[Haptics] impactAsync(Heavy) failed:", err);
         });
@@ -213,9 +218,12 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const type = mod.NotificationFeedbackType?.Success ?? ("success" as ExpoHaptics.NotificationFeedbackType);
+        const type =
+          mod.NotificationFeedbackType?.Success ??
+          ("success" as ExpoHaptics.NotificationFeedbackType);
         mod.notificationAsync(type).catch((err: unknown) => {
-          if (isDev) console.warn("[Haptics] notificationAsync(Success) failed:", err);
+          if (isDev)
+            console.warn("[Haptics] notificationAsync(Success) failed:", err);
         });
       }
     } catch (err: unknown) {
@@ -231,9 +239,12 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const type = mod.NotificationFeedbackType?.Warning ?? ("warning" as ExpoHaptics.NotificationFeedbackType);
+        const type =
+          mod.NotificationFeedbackType?.Warning ??
+          ("warning" as ExpoHaptics.NotificationFeedbackType);
         mod.notificationAsync(type).catch((err: unknown) => {
-          if (isDev) console.warn("[Haptics] notificationAsync(Warning) failed:", err);
+          if (isDev)
+            console.warn("[Haptics] notificationAsync(Warning) failed:", err);
         });
       }
     } catch (err: unknown) {
@@ -249,9 +260,12 @@ export const haptic = {
     try {
       const mod = getHapticsModule();
       if (mod) {
-        const type = mod.NotificationFeedbackType?.Error ?? ("error" as ExpoHaptics.NotificationFeedbackType);
+        const type =
+          mod.NotificationFeedbackType?.Error ??
+          ("error" as ExpoHaptics.NotificationFeedbackType);
         mod.notificationAsync(type).catch((err: unknown) => {
-          if (isDev) console.warn("[Haptics] notificationAsync(Error) failed:", err);
+          if (isDev)
+            console.warn("[Haptics] notificationAsync(Error) failed:", err);
         });
       }
     } catch (err: unknown) {

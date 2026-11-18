@@ -58,6 +58,11 @@ export function installRestaurantAudio() {
           created,
           active: players.size,
           playing: [...players].filter((player) => player.playing).length,
+          players: [...players].map((player) => ({
+            volume: player.volume,
+            playing: player.playing,
+            loop: player.loop,
+          })),
         }),
       });
   } catch (error) {

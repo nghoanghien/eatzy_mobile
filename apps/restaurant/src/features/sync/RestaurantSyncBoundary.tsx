@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNewOrderAlert, detectNewPendingOrders } from "@repo/hooks";
 import { useAppSettingsStore } from "@repo/store";
 import { toast } from "@repo/ui";
+import { AlertSound } from "@repo/lib";
 import {
   restaurantEvents,
   restaurantSession,
@@ -77,8 +78,8 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
     if (active && firstPageOrders) setAlertsStarted(true);
   }, [active, firstPageOrders]);
   useEffect(() => {
-    if (!soundEnabled || soundVolume === 0) silenceRestaurantAlerts();
-    return silenceRestaurantAlerts;
+    if (!soundEnabled || soundVolume === 0) AlertSound.stopAll();
+    return () => AlertSound.stopAll();
   }, [soundEnabled, soundVolume]);
   useEffect(() => {
     let foreground = AppState.currentState === "active";

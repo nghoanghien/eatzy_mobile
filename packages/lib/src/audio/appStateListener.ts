@@ -14,7 +14,7 @@ export function registerAudioAppStateListener(): () => void {
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const rn = (module.require ?? require)("react-native");
+    const rn: typeof import("react-native") = require("react-native");
     if (!rn?.AppState?.addEventListener) {
       return () => {};
     }

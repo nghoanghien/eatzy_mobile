@@ -158,6 +158,18 @@ describe("Eatzy Mobile - AlertSound Audio Engine", () => {
     AlertSound.stopLoop("bg_test");
   });
 
+  it("releases a one-shot preview on background and does not replay or release it twice", () => {
+    AlertSound.play("newOrder");
+    assert.equal(createdPlayers[0]?.playing, true);
+    AlertSound.handleAppBackground();
+    assert.equal(createdPlayers[0]?.playing, false);
+    assert.equal(createdPlayers[0]?.removeCalls, 1);
+    AlertSound.handleAppForeground();
+    AlertSound.stopAll();
+    assert.equal(createdPlayers[0]?.playCalls, 1);
+    assert.equal(createdPlayers[0]?.removeCalls, 1);
+  });
+
   it("should stop all active loops on stopAll()", () => {
     AlertSound.startLoop("newOrder", { key: "kds_1" });
     AlertSound.startLoop("driverOffer", { key: "offer_1" });

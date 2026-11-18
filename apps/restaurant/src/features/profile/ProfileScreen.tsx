@@ -8,7 +8,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { Button, SwipeToConfirm, toast } from "@repo/ui";
+import { Button, SwipeToConfirm, toast, haptic } from "@repo/ui";
+import { AlertSound } from "@repo/lib";
 import { useSoundSetting, useHapticsSetting } from "@repo/hooks";
 import { useAppSettingsStore } from "@repo/store";
 import { restaurantSession } from "../../services/restaurant-api";
@@ -116,7 +117,7 @@ export function ProfileScreen() {
               justifyContent: "space-between",
             }}
           >
-            <Text>Âm báo đơn mới</Text>
+            <Text style={{ flex: 1 }}>Âm báo đơn mới</Text>
             <Switch
               accessibilityLabel="Âm báo đơn mới"
               value={sound.soundEnabled}
@@ -129,12 +130,20 @@ export function ProfileScreen() {
               <Button
                 key={volume}
                 variant={sound.soundVolume === volume ? "primary" : "secondary"}
+                accessibilityState={{ selected: sound.soundVolume === volume }}
                 onPress={() => sound.setSoundVolume(volume)}
               >
                 {`${Math.round(volume * 100)}%`}
               </Button>
             ))}
           </View>
+          <Button
+            variant="secondary"
+            disabled={!sound.soundEnabled || sound.soundVolume === 0}
+            onPress={() => AlertSound.play("newOrder")}
+          >
+            Thử âm báo
+          </Button>
           <View
             style={{
               flexDirection: "row",
@@ -142,13 +151,20 @@ export function ProfileScreen() {
               justifyContent: "space-between",
             }}
           >
-            <Text>Phản hồi rung</Text>
+            <Text style={{ flex: 1 }}>Phản hồi rung</Text>
             <Switch
               accessibilityLabel="Phản hồi rung"
               value={haptics.hapticsEnabled}
               onValueChange={haptics.setHapticsEnabled}
             />
           </View>
+          <Button
+            variant="secondary"
+            disabled={!haptics.hapticsEnabled}
+            onPress={() => haptic.selection()}
+          >
+            Thử phản hồi rung
+          </Button>
           <View
             style={{
               flexDirection: "row",

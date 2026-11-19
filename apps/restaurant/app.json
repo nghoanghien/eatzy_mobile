@@ -4,6 +4,7 @@
     "slug": "eatzy-restaurant",
     "scheme": "eatzy-restaurant",
     "plugins": [
+      "./plugins/withAndroidCmakePaths.cjs",
       [
         "expo-router",
         {
@@ -30,6 +31,7 @@
       "bundleIdentifier": "com.eatzy.restaurant"
     },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#84CC16"
       },

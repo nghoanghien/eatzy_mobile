@@ -1,10 +1,9 @@
 import React from "react";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { LoadingSpinner, Pressable, type LucideIcon } from "@repo/ui";
 
 const LOOKS = {
-  main: { back: "bg-[#1A1A1A]", text: "text-white", ink: "#FFFFFF" },
-  lime: { back: "bg-lime-400", text: "text-[#1A2E05]", ink: "#1A2E05" },
+  main: { back: "bg-lime-500", text: "text-white", ink: "#FFFFFF" },
   plain: { back: "bg-gray-100", text: "text-gray-900", ink: "#111827" },
   danger: { back: "bg-red-50", text: "text-red-600", ink: "#DC2626" },
 } as const;
@@ -30,19 +29,24 @@ export function Button({ label, onPress, look = "main", icon: Icon, isLoading, d
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: isOff, busy: isLoading }}
-      className={`h-14 flex-row items-center justify-center gap-2 rounded-[20px] px-5 active:scale-[0.97] ${back} ${
+      className={`h-14 flex-row items-center justify-center gap-2.5 rounded-3xl px-5 active:scale-[0.97] ${back} ${
         isWide ? "flex-1" : ""
       }`}
-      style={disabled ? { opacity: 0.4 } : undefined}
+      style={[look === "main" && !disabled && styles.main, disabled && styles.off]}
     >
+      <Text numberOfLines={1} className={`text-base font-bold tracking-tight ${text}`}>
+        {label}
+      </Text>
       {isLoading ? (
         <LoadingSpinner size={20} color={ink} />
       ) : Icon ? (
-        <Icon size={18} color={ink} strokeWidth={2.5} />
+        <Icon size={18} color={ink} strokeWidth={2.6} />
       ) : null}
-      <Text numberOfLines={1} className={`text-[15px] font-bold ${text}`}>
-        {label}
-      </Text>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  main: { boxShadow: "0 8px 20px rgba(132,204,22,0.28)" },
+  off: { opacity: 0.4 },
+});

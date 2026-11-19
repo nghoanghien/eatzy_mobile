@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { restaurantApi } from "@repo/api";
 import type { RestaurantStatus } from "@repo/types";
-import { ImageWithFallback } from "@repo/ui";
+import { CircleDot, ImageIcon, ImageWithFallback, Info, Save } from "@repo/ui";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
@@ -101,16 +101,17 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
     <Sheet
       sheet={sheet}
       title={isNew ? "Thêm cửa hàng" : "Sửa cửa hàng"}
-      note={isNew ? "Đối tác mới của Eatzy" : `Mã #${store.id}`}
       isForm
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button label={isNew ? "Tạo cửa hàng" : "Lưu thay đổi"} isLoading={isPending} onPress={() => void submit()} />
-        </>
+        <Button
+          label={isNew ? "Tạo cửa hàng" : "Lưu thay đổi"}
+          icon={Save}
+          isLoading={isPending}
+          onPress={() => void submit()}
+        />
       }
     >
-      <View className="overflow-hidden rounded-[28px] bg-white">
+      <View className="overflow-hidden rounded-[32px] bg-white">
         <View className="h-28 bg-gray-100">
           <ImageWithFallback
             source={values.coverImageUrl}
@@ -126,11 +127,11 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
             </Text>
             <Pill {...storeStatus(values.status)} />
           </View>
-          <Text className="font-anton text-xl leading-[30px] text-[#1A1A1A]">{values.commissionRate}%</Text>
+          <Text className="font-anton text-xl font-bold leading-[30px] text-lime-600">{values.commissionRate}%</Text>
         </View>
       </View>
 
-      <Card title="Trạng thái">
+      <Card title="Trạng thái" icon={CircleDot}>
         <ChoiceField
           label="Cửa hàng đang"
           options={STATUSES}
@@ -138,7 +139,7 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
           onChange={(status) => set({ status })}
         />
       </Card>
-      <Card title="Thông tin cơ bản">
+      <Card title="Thông tin cơ bản" icon={Info}>
         <View className="gap-5">
           <TextField
             label="Tên cửa hàng"
@@ -182,7 +183,7 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
           />
         </View>
       </Card>
-      <Card title="Hình ảnh">
+      <Card title="Hình ảnh" icon={ImageIcon}>
         <View className="gap-5">
           <View className="w-36">
             <ImageField label="Logo" uri={values.avatarUrl} onChange={(avatarUrl) => set({ avatarUrl })} />

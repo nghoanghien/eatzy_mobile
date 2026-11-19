@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { ShimmerBox } from "@repo/app-ui";
 import type { WalletTransactionResponse } from "@repo/types";
 import { ArrowDownLeft, ArrowUpRight, Pressable } from "@repo/ui";
 import { TONES } from "@/components/Pill";
@@ -22,43 +23,57 @@ export const TransactionCard = React.memo(function TransactionCard({ row, onPres
       onPress={() => onPress(row)}
       accessibilityRole="button"
       accessibilityLabel={`${referenceOf(row.id)}, ${typeOf(row.transactionType)}`}
-      className="rounded-[28px] bg-white p-4 active:scale-[0.98]"
-      style={styles.card}
+      className="flex-row items-center gap-3 px-1 py-4 active:scale-[0.98]"
     >
-      <View className="flex-row items-center gap-3">
-        <View className={`h-12 w-12 items-center justify-center rounded-2xl ${isIn ? "bg-lime-100" : "bg-gray-100"}`}>
-          <Icon size={20} color={isIn ? "#4D7C0F" : "#4B5563"} strokeWidth={2.5} />
-        </View>
-        <View className="flex-1">
-          <Text numberOfLines={1} className="text-[15px] font-bold text-[#1A1A1A]">
-            {typeOf(row.transactionType)}
-          </Text>
-          <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-500">
-            {ownerOf(row)}
-          </Text>
-        </View>
-        <View className="items-end">
-          <Text className={`text-base font-bold ${isIn ? "text-lime-700" : "text-[#1A1A1A]"}`}>
-            {signedVnd(signedAmountOf(row))}
-          </Text>
-          <Text className="mt-0.5 text-[11px] font-bold" style={{ color: TONES[status.tone].front }}>
-            {status.label}
-          </Text>
-        </View>
+      <View
+        className="h-11 w-11 items-center justify-center rounded-2xl border border-slate-100 bg-white"
+        style={styles.icon}
+      >
+        <Icon size={20} color={isIn ? "#65A30D" : "#374151"} strokeWidth={2.4} />
       </View>
-      {row.description ? (
-        <Text numberOfLines={1} className="mt-3 text-[13px] font-medium text-gray-500">
-          {row.description}
+      <View className="flex-1 gap-0.5">
+        <Text numberOfLines={1} className="text-[15px] font-bold tracking-tight text-[#1A1A1A]">
+          {typeOf(row.transactionType)}
         </Text>
-      ) : null}
-      <View className="mt-3 flex-row justify-between border-t border-gray-100 pt-3">
-        <Text className="text-[11px] font-semibold text-gray-400">
-          {referenceOf(row.id)} · {dateTimeOf(row.createdAt)}
+        <Text numberOfLines={1} className="text-xs font-medium text-gray-400">
+          {dateTimeOf(row.createdAt)}
         </Text>
-        <Text className="text-[11px] font-semibold text-gray-400">Số dư {vnd(row.balanceAfter)}</Text>
+        <Text numberOfLines={1} className="text-[11px] font-medium text-gray-400">
+          Số dư: {vnd(row.balanceAfter)}
+        </Text>
+      </View>
+      <View className="max-w-[45%] items-end gap-0.5">
+        <Text className={`text-base font-bold tracking-tight ${isIn ? "text-lime-600" : "text-[#1A1A1A]"}`}>
+          {signedVnd(signedAmountOf(row))}
+        </Text>
+        <Text className="text-xs font-bold" style={{ color: TONES[status.tone].dot }}>
+          {status.label}
+        </Text>
+        <Text numberOfLines={1} className="text-[11px] font-medium text-gray-400">
+          {ownerOf(row)}
+        </Text>
       </View>
     </Pressable>
   );
 });
 
-const styles = StyleSheet.create({ card: { boxShadow: "0 1px 3px rgba(0,0,0,0.04)" } });
+/** The shape of the line above, while it is loading. */
+export function TransactionShimmer() {
+  return (
+    <View className="flex-row items-center gap-3 px-1 py-4">
+      <ShimmerBox className="h-11 w-11 rounded-2xl" />
+      <View className="flex-1 gap-2">
+        <ShimmerBox className="h-4 w-32 rounded-lg" />
+        <ShimmerBox tone="gray100" className="h-3 w-24 rounded-lg" />
+        <ShimmerBox tone="gray100" className="h-2.5 w-20 rounded-lg" />
+      </View>
+      <View className="items-end gap-2">
+        <ShimmerBox className="h-4 w-24 rounded-lg" />
+        <ShimmerBox tone="gray100" className="h-3 w-16 rounded-lg" />
+        <ShimmerBox tone="gray100" className="h-2.5 w-12 rounded-lg" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ icon: { boxShadow: "0 1px 3px rgba(0,0,0,0.06)" } });

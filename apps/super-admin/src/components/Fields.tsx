@@ -29,8 +29,8 @@ interface LabelledProps {
 /** Name of a field above it, and what there is to say about it below. */
 export function Labelled({ label, isRequired, error, hint, children }: LabelledProps & { children: ReactNode }) {
   return (
-    <View className="gap-2">
-      <Text className="ml-1 text-[13px] font-bold text-gray-600">
+    <View className="gap-1.5">
+      <Text className="ml-1 text-[11px] font-bold uppercase text-gray-400">
         {label}
         {isRequired ? <Text className="text-red-500"> *</Text> : null}
       </Text>
@@ -53,9 +53,9 @@ export function TextField({ label, isRequired, error, hint, unit, ...input }: Te
   return (
     <Labelled label={label} isRequired={isRequired} error={error} hint={hint}>
       <View>
-        <FocusRing isFocused={isFocused} radius={20} color="rgba(163,230,53,0.45)" />
+        <FocusRing isFocused={isFocused} radius={24} color="rgba(163,230,53,0.45)" />
         <View
-          className={`flex-row items-center rounded-[20px] border px-4 ${isOff ? "bg-gray-100" : "bg-gray-50"} ${
+          className={`flex-row items-center rounded-3xl border px-5 ${isOff ? "bg-gray-100" : "bg-gray-50"} ${
             error ? "border-red-300" : "border-gray-100"
           }`}
         >
@@ -72,7 +72,7 @@ export function TextField({ label, isRequired, error, hint, unit, ...input }: Te
               input.onBlur?.(e);
             }}
             textAlignVertical={input.multiline ? "top" : "center"}
-            className={`flex-1 text-[15px] font-semibold ${isOff ? "text-gray-500" : "text-gray-900"}`}
+            className={`flex-1 text-[15px] font-bold ${isOff ? "text-gray-500" : "text-[#1A1A1A]"}`}
             style={input.multiline ? styles.area : styles.line}
           />
           {unit ? <Text className="pl-2 text-sm font-bold text-gray-400">{unit}</Text> : null}
@@ -169,7 +169,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
     <Pressable
       onPress={() => move(by)}
       accessibilityLabel={`${name} ${rest.label}`}
-      className="h-11 w-11 items-center justify-center rounded-2xl bg-white active:scale-90"
+      className="h-11 w-11 items-center justify-center rounded-full bg-white active:scale-90"
       style={styles.stepper}
     >
       <Icon size={18} color="#1A1A1A" strokeWidth={2.6} />
@@ -177,7 +177,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
   );
   return (
     <Labelled {...rest}>
-      <View className="flex-row items-center justify-between rounded-[20px] border border-gray-100 bg-gray-50 p-1.5">
+      <View className="flex-row items-center justify-between rounded-full border border-gray-100 bg-gray-50 p-1.5">
         {button(Minus, -step, "Giảm")}
         <TextInput
           value={String(value)}
@@ -188,7 +188,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
           onBlur={() => value < min && onChange(min)}
           keyboardType={min < 0 ? "numbers-and-punctuation" : "number-pad"}
           accessibilityLabel={rest.label}
-          className="flex-1 text-center font-anton text-xl text-[#1A1A1A]"
+          className="flex-1 text-center text-lg font-extrabold text-[#1A1A1A]"
           style={styles.number}
         />
         {button(Plus, step, "Tăng")}
@@ -251,8 +251,8 @@ export function SliderField({ value, onChange, max, step, format, ...rest }: Sli
 
   return (
     <Labelled {...rest}>
-      <View className="rounded-[20px] border border-gray-100 bg-gray-50 px-5 pb-2 pt-4">
-        <Text className="font-anton text-2xl leading-[34px] text-[#1A1A1A]">{format(value)}</Text>
+      <View className="rounded-3xl border border-gray-100 bg-gray-50 px-5 pb-2 pt-4">
+        <Text className="font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">{format(value)}</Text>
         <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
           <View
             className="h-12 justify-center"
@@ -301,10 +301,10 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
           onPress={() => box.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }))}
           accessibilityRole="button"
           accessibilityLabel={rest.label}
-          className="h-14 flex-row items-center gap-3 rounded-[20px] border border-gray-100 bg-gray-50 px-4"
+          className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-100 bg-gray-50 px-5"
         >
           <CalendarDays size={18} color="#6B7280" />
-          <Text className={`flex-1 text-[15px] font-semibold ${value ? "text-gray-900" : "text-gray-400"}`}>
+          <Text className={`flex-1 text-[15px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-400"}`}>
             {dateOf(value, "Chọn ngày")}
           </Text>
           {canClear && value ? (

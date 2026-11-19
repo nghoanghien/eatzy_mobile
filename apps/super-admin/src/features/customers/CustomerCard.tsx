@@ -1,9 +1,10 @@
 import React from "react";
 import type { ResCustomerProfileDTO } from "@repo/types";
-import { Mail, MapPin, Phone } from "@repo/ui";
+import { MapPin, Phone } from "@repo/ui";
 import { Avatar } from "@/components/Avatar";
 import { Pill } from "@/components/Pill";
 import { RowCard } from "@/components/RowCard";
+import { dateOf } from "@/shared/format";
 import { accountState } from "@/shared/labels";
 
 interface CustomerCardProps {
@@ -13,18 +14,18 @@ interface CustomerCardProps {
 }
 
 export const CustomerCard = React.memo(function CustomerCard({ customer, onPress, onMore }: CustomerCardProps) {
-  const { id, user, hometown } = customer;
+  const { id, user, hometown, createdAt } = customer;
   return (
     <RowCard
-      picture={<Avatar name={user.name} uri={user.avatar} />}
+      picture={<Avatar name={user.name} uri={user.avatar} size={44} radius={16} />}
+      eyebrow={`Khách hàng #${id}`}
       title={user.name}
-      subtitle={`Khách hàng #${id}`}
-      pill={<Pill {...accountState(user.isActive)} />}
       facts={[
         { icon: Phone, text: user.phoneNumber || "Chưa có số điện thoại" },
-        ...(user.email ? [{ icon: Mail, text: user.email }] : []),
         { icon: MapPin, text: hometown || "Chưa có quê quán" },
       ]}
+      pill={<Pill {...accountState(user.isActive)} />}
+      figures={createdAt ? [{ label: "Tham gia", value: dateOf(createdAt) }] : []}
       onPress={() => onPress(customer)}
       onMore={() => onMore(customer)}
     />

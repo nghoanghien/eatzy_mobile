@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { ArrowDown, ArrowUp, Check, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
+import { ArrowDown, ArrowUp, Check, Filter, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
 import type { FilterGroup, Filters, FilterValues } from "@/hooks/useFilters";
 import { Button } from "./Button";
 import { AmountField } from "./Fields";
@@ -42,27 +42,31 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
       return { ...all, [group.id]: group.kind === "one" ? [value] : [...chosen, value] };
     });
   const [sortField, direction] = order.split(",");
+  const hasFilters = filters.badges.length > 0 || Object.values(draft).some((chosen) => !!chosen?.length);
 
   return (
     <Sheet
       sheet={sheet}
       title="Bộ lọc"
-      note="Chọn xong bấm Áp dụng"
-      height="78%"
+      icon={Filter}
+      height={filters.groups.length > 1 || sort ? "78%" : "56%"}
       isForm
       footer={
         <>
-          <Button
-            look="plain"
-            label="Đặt lại"
-            isWide={false}
-            onPress={() => {
-              filters.reset();
-              sheet.close();
-            }}
-          />
+          {hasFilters ? (
+            <Button
+              look="plain"
+              label="Đặt lại"
+              isWide={false}
+              onPress={() => {
+                filters.reset();
+                sheet.close();
+              }}
+            />
+          ) : null}
           <Button
             label="Áp dụng"
+            icon={Check}
             onPress={() => {
               filters.apply(draft);
               if (sort && order !== sort.value) sort.onChange(order);
@@ -88,7 +92,6 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
               );
             })}
           </View>
-          <Text className="mt-3 text-xs font-medium text-gray-400">Bấm lần nữa để đảo chiều tăng, giảm.</Text>
         </Card>
       ) : null}
       {filters.groups.map((group) => (
@@ -138,11 +141,11 @@ export function Choice({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: isOn, disabled }}
-      className={`h-11 flex-row items-center gap-1.5 rounded-2xl px-4 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-gray-100"}`}
+      className={`h-11 flex-row items-center gap-1.5 rounded-full px-4 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-gray-100"}`}
       style={disabled && !isOn ? { opacity: 0.4 } : undefined}
     >
       {Icon ? <Icon size={14} color="#A3E635" strokeWidth={3} /> : null}
-      <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-600"}`}>{label}</Text>
+      <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-500"}`}>{label}</Text>
     </Pressable>
   );
 }

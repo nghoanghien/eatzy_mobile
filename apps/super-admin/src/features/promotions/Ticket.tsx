@@ -21,11 +21,11 @@ export function Ticket(voucher: TicketProps) {
   return (
     <View className="overflow-hidden rounded-[32px] bg-[#1A1A1A]">
       <View className="p-6">
-        <Text className="text-[11px] font-bold text-lime-400">{discountOf(voucher)}</Text>
+        <Text className="text-[13px] font-bold text-lime-400">{discountOf(voucher)}</Text>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          className="mt-1 font-anton text-[34px] leading-[48px] uppercase text-white"
+          className="mt-1 font-anton text-[34px] font-bold uppercase leading-[48px] tracking-tight text-white"
         >
           {voucher.code || "MÃ CỦA BẠN"}
         </Text>
@@ -34,9 +34,9 @@ export function Ticket(voucher: TicketProps) {
         </Text>
       </View>
       <View className="flex-row items-center">
-        <View className="-ml-3 h-6 w-6 rounded-full bg-[#F7F7F7]" />
+        <View className="-ml-3 h-6 w-6 rounded-full bg-[#F8F9FA]" />
         <View className="mx-2 flex-1 border-t border-dashed border-white/25" />
-        <View className="-mr-3 h-6 w-6 rounded-full bg-[#F7F7F7]" />
+        <View className="-mr-3 h-6 w-6 rounded-full bg-[#F8F9FA]" />
       </View>
       <View className="flex-row flex-wrap gap-y-4 p-6 pt-4">
         {[
@@ -46,7 +46,7 @@ export function Ticket(voucher: TicketProps) {
           ["Hết hạn", dateOf(voucher.endDate)],
         ].map(([label, value]) => (
           <View key={label} className="w-1/2 pr-3">
-            <Text className="text-[11px] font-semibold text-white/45">{label}</Text>
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-white/45">{label}</Text>
             <Text className="mt-0.5 text-[13px] font-bold text-white">{value}</Text>
           </View>
         ))}

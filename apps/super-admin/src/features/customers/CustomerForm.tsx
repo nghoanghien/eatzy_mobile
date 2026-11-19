@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { customerApi, userApi } from "@repo/api";
 import type { ResCustomerProfileDTO } from "@repo/types";
-import { useSwipeConfirmation } from "@repo/ui";
+import { Lock, Save, User, useSwipeConfirmation } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
 import { DateField, TextField } from "@/components/Fields";
@@ -42,16 +42,18 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
     <Sheet
       sheet={sheet}
       title="Sửa khách hàng"
-      note={`Mã #${customer.id}`}
       isForm
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button label="Lưu thay đổi" isLoading={isPending} disabled={!name.trim() || isFuture} onPress={submit} />
-        </>
+        <Button
+          label="Lưu thay đổi"
+          icon={Save}
+          isLoading={isPending}
+          disabled={!name.trim() || isFuture}
+          onPress={submit}
+        />
       }
     >
-      <Card title="Thông tin cá nhân">
+      <Card title="Thông tin cá nhân" icon={User}>
         <View className="gap-5">
           <TextField
             label="Họ và tên"
@@ -71,7 +73,7 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
           <PlaceField label="Quê quán" value={hometown} onChange={setHometown} />
         </View>
       </Card>
-      <Card title="Tài khoản">
+      <Card title="Tài khoản" icon={Lock}>
         <View className="gap-5">
           <TextField label="Số điện thoại" value={user.phoneNumber ?? ""} editable={false} />
           <TextField

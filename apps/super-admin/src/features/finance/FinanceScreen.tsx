@@ -9,7 +9,7 @@ import { useFilters, type FilterGroup } from "@/hooks/useFilters";
 import { TRANSACTION_OPTIONS } from "@/shared/labels";
 import { all, oneOf } from "@/shared/query";
 import { ExportSheet } from "./ExportSheet";
-import { TransactionCard } from "./TransactionCard";
+import { TransactionCard, TransactionShimmer } from "./TransactionCard";
 import { TransactionDetails } from "./TransactionDetails";
 import { TYPE_OPTIONS } from "./transaction";
 
@@ -52,6 +52,8 @@ export function FinanceScreen() {
         title="Tài chính"
         noun="giao dịch"
         icon={Wallet}
+        isFlat
+        shimmer={<TransactionShimmer />}
         list={list}
         renderItem={renderItem}
         search={search}

@@ -4,20 +4,31 @@ import * as Clipboard from "expo-clipboard";
 import { sileo } from "@repo/app-ui";
 import { Copy, Pressable, type LucideIcon } from "@repo/ui";
 
-/** White card with a small heading. */
-export function Card({ title, aside, children }: { title?: string; aside?: ReactNode; children: ReactNode }) {
+interface CardProps {
+  title?: string;
+  icon?: LucideIcon;
+  aside?: ReactNode;
+  children: ReactNode;
+}
+
+/** White card, with its name on a strip at the top. */
+export function Card({ title, icon: Icon, aside, children }: CardProps) {
   return (
-    <View className="rounded-[28px] bg-white p-5" style={styles.card}>
+    <View className="rounded-[32px] border border-gray-100/50 bg-white" style={styles.card}>
       {title ? (
-        <View className="mb-4 flex-row items-center justify-between gap-3">
-          <Text className="flex-1 text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
-          {aside}
+        <View className="min-h-[56px] flex-row items-center gap-3 rounded-t-[32px] border-b border-gray-100/70 bg-gray-50/40 px-5 py-2.5">
+          {Icon ? <Icon size={19} color="#9CA3AF" /> : null}
+          <Text className="flex-1 text-base font-bold tracking-tight text-[#1A1A1A]">{title}</Text>
+          {aside ? <View>{aside}</View> : null}
         </View>
       ) : null}
-      {children}
+      <View className="p-5">{children}</View>
     </View>
   );
 }
+
+/** Small gray name of what stands below it. */
+export const MICRO = "text-[10px] font-bold uppercase tracking-wider text-gray-400";
 
 export const copy = async (text: string, what: string) => {
   await Clipboard.setStringAsync(text);
@@ -39,14 +50,14 @@ export function InfoRow({ icon: Icon, label, value, canCopy }: InfoRowProps) {
   const row = (
     <>
       {Icon ? (
-        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-50">
-          <Icon size={17} color="#6B7280" strokeWidth={2.2} />
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-50">
+          <Icon size={18} color="#4B5563" />
         </View>
       ) : null}
       <View className="flex-1">
-        <Text className="text-[11px] font-semibold text-gray-400">{label}</Text>
+        <Text className={MICRO}>{label}</Text>
         {isText || !value ? (
-          <Text className="mt-0.5 text-[15px] font-semibold text-gray-900">{text || "--"}</Text>
+          <Text className="mt-0.5 text-[15px] font-bold text-[#1A1A1A]">{text || "--"}</Text>
         ) : (
           <View className="mt-1">{value}</View>
         )}
@@ -71,22 +82,29 @@ export function InfoRow({ icon: Icon, label, value, canCopy }: InfoRowProps) {
 /** A number with its name, two or three next to each other. */
 export function Figure({ label, value, tone = "bg-gray-50" }: { label: string; value: string; tone?: string }) {
   return (
-    <View className={`flex-1 rounded-[20px] px-4 py-3 ${tone}`}>
-      <Text numberOfLines={1} className="text-[11px] font-semibold text-gray-500">
+    <View className={`flex-1 rounded-[24px] px-4 py-3 ${tone}`}>
+      <Text numberOfLines={1} className={MICRO}>
         {label}
       </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit className="mt-0.5 font-anton text-xl leading-[30px] text-[#1A1A1A]">
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className="mt-0.5 font-anton text-xl font-bold leading-[30px] text-[#1A1A1A]"
+      >
         {value}
       </Text>
     </View>
   );
 }
 
+/** What to keep in mind, on a green strip at the end. */
 export const Note = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
-  <View className="flex-row gap-3 rounded-[24px] bg-amber-50 p-4">
-    <Icon size={18} color="#B45309" />
-    <Text className="flex-1 text-[13px] font-medium leading-5 text-amber-900">{children}</Text>
+  <View className="flex-row items-center gap-3 rounded-[28px] border border-lime-100 bg-lime-50 p-4">
+    <View className="h-8 w-8 items-center justify-center rounded-full bg-lime-100">
+      <Icon size={16} color="#65A30D" strokeWidth={2.4} />
+    </View>
+    <Text className="flex-1 text-xs font-bold leading-[18px] text-lime-700">{children}</Text>
   </View>
 );
 
-const styles = StyleSheet.create({ card: { boxShadow: "0 1px 3px rgba(0,0,0,0.04)" } });
+const styles = StyleSheet.create({ card: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" } });

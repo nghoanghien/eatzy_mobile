@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { driverApi, userApi } from "@repo/api";
 import type { CreateDriverProfileDto, DriverProfile, UserDriver } from "@repo/types";
-import { ArrowLeft, Check, LoadingSpinner, Pressable, UserSearch } from "@repo/ui";
+import { ArrowRight, Bike, Check, LoadingSpinner, Pressable, UserSearch } from "@repo/ui";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
@@ -65,18 +65,16 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
     <Sheet
       sheet={sheet}
       title="Thêm tài xế"
-      note={isLast ? "Bước 2 / 2 · Phương tiện và hạn mức" : "Bước 1 / 2 · Chọn tài khoản"}
       isForm
       footer={
         isLast ? (
           <>
-            <Button look="plain" label="Quay lại" icon={ArrowLeft} isWide={false} onPress={() => setIsLast(false)} />
+            <Button look="plain" label="Quay lại" isWide={false} onPress={() => setIsLast(false)} />
             <Button label="Tạo hồ sơ" isLoading={isPending} disabled={!plate.trim()} onPress={() => void submit()} />
           </>
         ) : (
           <>
-            <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-            <Button label="Tiếp tục" disabled={!user} onPress={() => setIsLast(true)} />
+            <Button label="Tiếp tục" icon={ArrowRight} disabled={!user} onPress={() => setIsLast(true)} />
           </>
         )
       }
@@ -87,7 +85,7 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
         ))}
       </View>
       {isLast ? (
-        <Card title="Phương tiện và hạn mức">
+        <Card title="Phương tiện và hạn mức" icon={Bike}>
           <View className="gap-5">
             <ChoiceField label="Loại xe" options={VEHICLE_TYPES} value={vehicleType} onChange={setVehicleType} />
             <TextField
@@ -111,7 +109,7 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
         </Card>
       ) : (
         <>
-          <Card title="Tìm tài khoản">
+          <Card title="Tìm tài khoản" icon={UserSearch}>
             <TextField
               label="Tên hoặc email"
               value={text}
@@ -134,7 +132,7 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
                 onPress={() => setUser(isOn ? null : row)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: isOn }}
-                className={`flex-row items-center gap-3 rounded-[24px] border-2 bg-white p-3 active:scale-[0.98] ${
+                className={`flex-row items-center gap-3 rounded-[28px] border-2 bg-white p-3 active:scale-[0.98] ${
                   isOn ? "border-lime-500" : "border-white"
                 }`}
               >

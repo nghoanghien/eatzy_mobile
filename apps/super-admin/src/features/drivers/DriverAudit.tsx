@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { driverApi, makeDriverProfilePatch } from "@repo/api";
 import type { DriverProfile, DriverStatus } from "@repo/types";
-import { Bike, ShieldCheck, User, Wallet } from "@repo/ui";
+import { Bike, CreditCard, IdCard, Save, Settings, ShieldCheck, User, Wallet } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
 import { ChoiceField, SliderField, StepperField, TextField } from "@/components/Fields";
@@ -57,24 +57,21 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
     <Sheet
       sheet={sheet}
       title="Kiểm duyệt tài xế"
-      note={`${driver.user.name} · #${driver.id}`}
       isForm
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button
-            label="Lưu kiểm duyệt"
-            isLoading={isPending}
-            disabled={!hasChanges}
-            onPress={() => void save(patch).then((isSaved) => isSaved && sheet.close())}
-          />
-        </>
+        <Button
+          label="Lưu kiểm duyệt"
+          icon={Save}
+          isLoading={isPending}
+          disabled={!hasChanges}
+          onPress={() => void save(patch).then((isSaved) => isSaved && sheet.close())}
+        />
       }
     >
       <KycReview profileId={driver.id} onReviewed={sheet.close} onView={(uri, label) => setImage({ uri, label })} />
       <Tabs tabs={PARTS} value={part} onChange={setPart} />
 
-      <Card title={PARTS.find(({ id }) => id === part)!.label}>
+      <Card title={PARTS.find(({ id }) => id === part)!.label} icon={PARTS.find(({ id }) => id === part)!.icon}>
         <View className="gap-3">
           {DOCUMENTS[part].map((document) => (
             <DocumentControl
@@ -89,7 +86,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
       </Card>
 
       {part === "identity" ? (
-        <Card title="Chi tiết nhân thân">
+        <Card title="Chi tiết nhân thân" icon={IdCard}>
           <View className="gap-5">
             <TextField label="Họ và tên" value={driver.user.name} editable={false} />
             <TextField label="Email" value={driver.user.email} editable={false} />
@@ -99,7 +96,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
       ) : null}
 
       {part === "vehicle" ? (
-        <Card title="Thông số xe">
+        <Card title="Thông số xe" icon={Settings}>
           <View className="gap-5">
             {text("Biển số", "vehicle_license_plate", "59X1-123.45")}
             <ChoiceField
@@ -116,7 +113,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
 
       {part === "finance" ? (
         <>
-          <Card title="Tài khoản nhận tiền">
+          <Card title="Tài khoản nhận tiền" icon={CreditCard}>
             <View className="gap-5">
               {text("Ngân hàng", "bank_name", "Vietcombank")}
               {text("Chi nhánh", "bank_branch")}
@@ -124,7 +121,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
               {text("Số tài khoản", "bank_account_number", undefined, true)}
             </View>
           </Card>
-          <Card title="Doanh thu và vận hành">
+          <Card title="Doanh thu và vận hành" icon={Wallet}>
             <View className="gap-5">
               <SliderField
                 label="Hạn mức COD"
@@ -142,7 +139,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
       ) : null}
 
       {part === "system" ? (
-        <Card title="Điều chỉnh của quản trị">
+        <Card title="Điều chỉnh của quản trị" icon={Settings}>
           <View className="gap-5">
             <ChoiceField
               label="Trạng thái hoạt động"

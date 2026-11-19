@@ -1,21 +1,23 @@
 import React, { useCallback, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, ShimmerBox } from "@repo/app-ui";
-import { LoadingSpinner, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { EmptyState, PullToRefresh } from "@repo/app-ui";
+import { CircleCheck, LoadingSpinner, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
 import type { AdminList } from "@/hooks/useAdminList";
 import type { Filters } from "@/hooks/useFilters";
 import { useNavOnScroll } from "@/hooks/useNavOnScroll";
 import { thousands } from "@/shared/format";
 import { FilterSheet, type SortOptions } from "./FilterSheet";
 import { PageHeader, useHeaderHeight, type HeaderAction } from "./PageHeader";
+import { RowCardShimmer } from "./RowCard";
 
 /** Room for the floating bar. */
 export const NAV_SPACE = 116;
 
 interface ListPageProps<T extends { id: number | string }> {
   title: string;
-  /** What is counted under the title: `24 cửa hàng`. */
+  /** What is counted at the end: `24 cửa hàng`. */
   noun: string;
   list: AdminList<T>;
   renderItem: (item: T) => ReactElement;
@@ -28,6 +30,10 @@ interface ListPageProps<T extends { id: number | string }> {
   /** Above the first row, and scrolls with it. */
   header?: ReactNode;
   icon: LucideIcon;
+  /** Lines with a rule in between, instead of cards. */
+  isFlat?: boolean;
+  /** One row while the first ones are loading. */
+  shimmer?: ReactElement;
 }
 
 /** The page of every list: search, filters, more rows on the way down, and a pull at the top to load it again. */
@@ -44,6 +50,8 @@ export function ListPage<T extends { id: number | string }>({
   actions,
   header,
   icon,
+  isFlat,
+  shimmer,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
   const filterSheet = useOverlayState();
@@ -70,7 +78,7 @@ export function ListPage<T extends { id: number | string }>({
         windowSize={9}
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.8}
-        ItemSeparatorComponent={Gap}
+        ItemSeparatorComponent={isFlat ? Rule : Gap}
         ListHeaderComponent={header ? <View className="pb-4">{header}</View> : null}
         contentContainerStyle={{
           paddingTop: headerHeight,
@@ -80,7 +88,9 @@ export function ListPage<T extends { id: number | string }>({
         style={list.isStale && styles.stale}
         ListEmptyComponent={
           list.isLoading ? (
-            <ListSkeleton />
+            <ListSkeleton count={isFlat ? 8 : 5} gap={isFlat ? "" : "gap-3"}>
+              {shimmer}
+            </ListSkeleton>
           ) : list.isError ? (
             <EmptyState
               className="py-16"
@@ -107,11 +117,11 @@ export function ListPage<T extends { id: number | string }>({
         }
         ListFooterComponent={
           list.rows.length === 0 ? null : (
-            <View className="h-16 items-center justify-center">
+            <View className="min-h-[88px] items-center justify-center">
               {list.isLoadingMore ? (
                 <LoadingSpinner size={22} color="#78C841" />
               ) : list.hasMore ? null : (
-                <Text className="text-xs font-semibold text-gray-400">Đã hết danh sách</Text>
+                <EndOfList text={`${thousands(list.total)} ${noun}`} />
               )}
             </View>
           )
@@ -129,7 +139,6 @@ export function ListPage<T extends { id: number | string }>({
         // The words that were typed go with the filters
         key={resetCount}
         title={title}
-        note={list.isLoading ? "Đang tải..." : `${thousands(list.total)} ${noun}`}
         search={{ value: search, onChange: onSearch, placeholder: searchPlaceholder }}
         filter={{ count: filters.badges.length, onPress: () => filterSheet.setIsOpen(true) }}
         actions={actions}
@@ -146,30 +155,46 @@ export function ListPage<T extends { id: number | string }>({
 }
 
 const Gap = () => <View className="h-3" />;
+const Rule = () => <View className="mx-4 h-px bg-slate-200/70" />;
 
-export function ListSkeleton({ count = 5 }: { count?: number }) {
+function EndOfList({ text }: { text: string }) {
+  const line = (colors: [string, string]) => (
+    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.line} />
+  );
   return (
-    <View className="gap-3">
+    <View className="flex-row items-center gap-4 pt-4 opacity-60">
+      {line(["rgba(156,163,175,0)", "#9CA3AF"])}
+      <View className="items-center gap-1">
+        <CircleCheck size={16} color="#9CA3AF" />
+        <Text className="text-xs font-bold text-gray-400">{text}</Text>
+      </View>
+      {line(["#9CA3AF", "rgba(156,163,175,0)"])}
+    </View>
+  );
+}
+
+interface ListSkeletonProps {
+  count?: number;
+  gap?: string;
+  /** One row. */
+  children?: ReactElement;
+}
+
+export function ListSkeleton({ count = 5, gap = "gap-3", children = <RowCardShimmer /> }: ListSkeletonProps) {
+  return (
+    <View className={gap}>
       {Array.from({ length: count }, (_, i) => (
         <MotiView
           key={i}
-          from={{ opacity: 0, translateY: 16 }}
+          from={{ opacity: 0, translateY: 10 }}
           animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 300, delay: i * 60 }}
-          className="gap-4 rounded-[32px] bg-white p-4"
+          transition={{ type: "timing", duration: 400, delay: i * 50 }}
         >
-          <View className="flex-row items-center gap-3">
-            <ShimmerBox tone="gray100" className="h-[52px] w-[52px] rounded-[20px]" />
-            <View className="flex-1 gap-2">
-              <ShimmerBox tone="gray100" className="h-4 w-3/4 rounded-lg" />
-              <ShimmerBox tone="gray100" className="h-3 w-1/2 rounded-lg" />
-            </View>
-          </View>
-          <ShimmerBox tone="gray50" className="h-12 rounded-2xl" />
+          {children}
         </MotiView>
       ))}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ stale: { opacity: 0.55 } });
+const styles = StyleSheet.create({ stale: { opacity: 0.55 }, line: { width: 64, height: 1 } });

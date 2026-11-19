@@ -1,7 +1,20 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { DriverProfile } from "@repo/types";
-import { Bike, Building2, CreditCard, IdCard, Mail, MapPin, Pencil, Phone, ShieldCheck, User } from "@repo/ui";
+import {
+  Bike,
+  Building2,
+  CreditCard,
+  FileCheck2,
+  IdCard,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  ShieldCheck,
+  User,
+  Wallet,
+} from "@repo/ui";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
 import { Card, Figure, InfoRow, Note } from "@/components/Details";
@@ -24,24 +37,22 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
     <Sheet
       sheet={sheet}
       title="Hồ sơ tài xế"
-      note={`Mã đối tác #${driver.id}`}
       footer={
-        <>
-          <Button look="plain" label="Đóng" onPress={sheet.close} />
-          <Button
-            label="Kiểm duyệt"
-            icon={Pencil}
-            onPress={() => {
-              sheet.close();
-              onEdit(driver);
-            }}
-          />
-        </>
+        <Button
+          label="Kiểm duyệt"
+          icon={Pencil}
+          onPress={() => {
+            sheet.close();
+            onEdit(driver);
+          }}
+        />
       }
     >
-      <View className="items-center rounded-[28px] bg-white p-6">
-        <Avatar name={user.name} uri={driver.profile_photo} size={96} radius={34} />
-        <Text className="mt-3 text-center font-anton text-2xl leading-[34px] text-[#1A1A1A]">{user.name}</Text>
+      <View className="items-center rounded-[32px] border border-gray-100/50 bg-white p-6">
+        <Avatar name={user.name} uri={driver.profile_photo} size={88} radius={44} />
+        <Text className="mt-3 text-center font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">
+          {user.name}
+        </Text>
         <View className="mt-2 flex-row flex-wrap justify-center gap-2">
           <Pill {...driverStatus(driver.status)} />
           <Pill {...accountState(user.isActive)} />
@@ -52,7 +63,7 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
         </View>
       </View>
 
-      <Card title="Hồ sơ pháp lý">
+      <Card title="Hồ sơ pháp lý" icon={FileCheck2}>
         <View className="gap-3">
           {COMPLIANCE.map((document) => (
             <View key={document.status} className="flex-row items-center justify-between gap-3">
@@ -63,21 +74,21 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
         </View>
       </Card>
 
-      <Card title="Năng lực tài chính">
+      <Card title="Năng lực tài chính" icon={Wallet}>
         <View className="flex-row gap-3">
           <Figure label="Hạn mức nhận COD" value={vnd(driver.codLimit)} tone="bg-lime-50" />
           <Figure label="Mã số thuế" value={driver.tax_code || "--"} />
         </View>
       </Card>
 
-      <Card title="Thông tin nhận tiền">
+      <Card title="Thông tin nhận tiền" icon={CreditCard}>
         <InfoRow icon={Building2} label="Ngân hàng" value={driver.bank_name} />
         <InfoRow icon={MapPin} label="Chi nhánh" value={driver.bank_branch} />
         <InfoRow icon={User} label="Chủ tài khoản" value={driver.bank_account_holder} />
         <InfoRow icon={CreditCard} label="Số tài khoản" value={driver.bank_account_number} canCopy />
       </Card>
 
-      <Card title="Phương tiện">
+      <Card title="Phương tiện" icon={Bike}>
         <InfoRow icon={Bike} label="Biển số" value={driver.vehicle_license_plate} canCopy />
         <View className="mt-2 flex-row gap-3">
           <Figure label="Hãng" value={driver.vehicle_brand || "--"} />
@@ -89,16 +100,14 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
         </View>
       </Card>
 
-      <Card title="Nhân thân">
+      <Card title="Nhân thân" icon={User}>
         <InfoRow icon={Mail} label="Email" value={user.email} canCopy />
         <InfoRow icon={Phone} label="Số điện thoại" value={user.phoneNumber} canCopy />
         <InfoRow icon={IdCard} label="Số CCCD" value={driver.national_id_number} canCopy />
         <InfoRow icon={IdCard} label="Hạng GPLX" value={driver.driver_license_class} />
       </Card>
 
-      <Note icon={ShieldCheck}>
-        Hồ sơ chứa giấy tờ tùy thân. Hãy đối chiếu từng giấy tờ với cơ sở dữ liệu chính thức trước khi duyệt.
-      </Note>
+      <Note icon={ShieldCheck}>Hãy đối chiếu từng giấy tờ với dữ liệu chính thức trước khi duyệt.</Note>
     </Sheet>
   );
 }

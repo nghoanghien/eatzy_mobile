@@ -3,10 +3,22 @@ import { StyleSheet, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { walletApi } from "@repo/api";
 import type { Restaurant } from "@repo/types";
-import { Building2, Clock, Globe, ImageWithFallback, MapPin, Pencil, Phone, ShieldCheck, Star } from "@repo/ui";
+import {
+  Building2,
+  Clock,
+  Globe,
+  ImageWithFallback,
+  Info,
+  MapPin,
+  Pencil,
+  Phone,
+  ShieldCheck,
+  Star,
+  Wallet,
+} from "@repo/ui";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/Button";
-import { Card, Figure, InfoRow, Note } from "@/components/Details";
+import { Card, Figure, InfoRow } from "@/components/Details";
 import { Pill } from "@/components/Pill";
 import { Sheet, type SheetState } from "@/components/Sheet";
 import { thousands, vnd } from "@/shared/format";
@@ -44,22 +56,18 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
     <Sheet
       sheet={sheet}
       title="Hồ sơ cửa hàng"
-      note={`Mã #${store.id}`}
       footer={
-        <>
-          <Button look="plain" label="Đóng" onPress={sheet.close} />
-          <Button
-            label="Chỉnh sửa"
-            icon={Pencil}
-            onPress={() => {
-              sheet.close();
-              onEdit(store);
-            }}
-          />
-        </>
+        <Button
+          label="Chỉnh sửa"
+          icon={Pencil}
+          onPress={() => {
+            sheet.close();
+            onEdit(store);
+          }}
+        />
       }
     >
-      <View className="overflow-hidden rounded-[28px] bg-white">
+      <View className="overflow-hidden rounded-[32px] bg-white">
         <View className="h-40 bg-gray-100">
           <ImageWithFallback
             source={store.coverImageUrl}
@@ -71,7 +79,7 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
           <View className="-mt-9 self-start rounded-[28px] border-4 border-white bg-white">
             <Avatar name={store.name} uri={store.avatarUrl} size={76} radius={24} />
           </View>
-          <Text className="mt-2 font-anton text-2xl leading-[34px] text-[#1A1A1A]">{store.name}</Text>
+          <Text className="mt-2 font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">{store.name}</Text>
           <Text className="text-[13px] font-medium text-gray-500">{store.address || "Chưa có địa chỉ"}</Text>
           <View className="mt-3 flex-row flex-wrap gap-2">
             <Pill {...storeStatus(store.status)} />
@@ -81,14 +89,14 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
         </View>
       </View>
 
-      <Card title="Tài chính">
+      <Card title="Tài chính" icon={Wallet}>
         <View className="flex-row gap-3">
           <Figure label="Số dư ví" value={balance} tone="bg-lime-50" />
           <Figure label="Phí nền tảng" value={`${store.commissionRate ?? 0}%`} />
         </View>
       </Card>
 
-      <Card title="Liên hệ đối tác">
+      <Card title="Liên hệ đối tác" icon={Phone}>
         <InfoRow icon={Phone} label="Số điện thoại" value={store.contactPhone} canCopy />
         <InfoRow icon={MapPin} label="Khu vực hoạt động" value={store.address} canCopy />
         <InfoRow icon={Building2} label="Chủ cửa hàng" value={store.owner?.name} />
@@ -96,16 +104,16 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
         <InfoRow icon={Globe} label="Trang công khai" value={store.slug ? `/restaurant/${store.slug}` : ""} canCopy />
       </Card>
 
-      <Card title="Giới thiệu">
+      <Card title="Giới thiệu" icon={Info}>
         <Text className="text-[14px] font-medium leading-[22px] text-gray-600">
           {store.description || "Cửa hàng chưa có phần giới thiệu."}
         </Text>
       </Card>
 
-      <Card title="Phân tích đánh giá">
+      <Card title="Đánh giá" icon={Star}>
         <View className="flex-row items-center gap-5">
           <View className="items-center">
-            <Text className="font-anton text-[44px] leading-[58px] text-[#1A1A1A]">
+            <Text className="font-anton text-[44px] font-bold leading-[58px] text-[#1A1A1A]">
               {average.toFixed(1).replace(".", ",")}
             </Text>
             <View className="flex-row gap-0.5">
@@ -139,16 +147,9 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
         </View>
       </Card>
 
-      <Card title="Lịch hoạt động">
+      <Card title="Lịch hoạt động" icon={Clock}>
         <InfoRow icon={Clock} label="Giờ mở cửa" value={store.schedule || "Chưa thiết lập"} />
-        <Text className="mt-1 text-xs font-medium leading-[18px] text-gray-400">
-          Đối tác tự quản lý lịch. Quản trị viên có thể đóng cửa hoặc khóa tài khoản từ danh sách.
-        </Text>
       </Card>
-
-      <Note icon={ShieldCheck}>
-        Đối tác đã đồng ý với chính sách chất lượng dịch vụ của Eatzy. Nên xem lại các chỉ số định kỳ.
-      </Note>
     </Sheet>
   );
 }

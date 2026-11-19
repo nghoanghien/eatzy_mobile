@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { toVoucherWriteRequest, voucherApi } from "@repo/api";
 import { DiscountType, type Voucher } from "@repo/types";
-import { useSwipeConfirmation } from "@repo/ui";
+import { BadgePercent, CalendarDays, Info, Save, Store, useSwipeConfirmation } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
 import { AmountField, ChoiceField, DateTimeField, StepperField, TextField } from "@/components/Fields";
@@ -112,23 +112,20 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
     <Sheet
       sheet={sheet}
       title={old ? "Sửa chiến dịch" : "Chiến dịch mới"}
-      note={old ? `Mã #${old.id}` : "Khuyến mãi cho khách hàng của Eatzy"}
       isForm
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button
-            label={old ? "Lưu thay đổi" : "Tạo chiến dịch"}
-            isLoading={isPending}
-            disabled={!!old && form === initial}
-            onPress={submit}
-          />
-        </>
+        <Button
+          label={old ? "Lưu thay đổi" : "Tạo chiến dịch"}
+          icon={Save}
+          isLoading={isPending}
+          disabled={!!old && form === initial}
+          onPress={submit}
+        />
       }
     >
       <Ticket {...form} totalQuantity={total} />
 
-      <Card title="Thông tin chung">
+      <Card title="Thông tin chung" icon={Info}>
         <View className="gap-5">
           <TextField
             label="Mã chiến dịch"
@@ -150,7 +147,7 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
         </View>
       </Card>
 
-      <Card title="Mức giảm">
+      <Card title="Mức giảm" icon={BadgePercent}>
         <View className="gap-5">
           <ChoiceField
             label="Loại giảm giá"
@@ -187,7 +184,7 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
         </View>
       </Card>
 
-      <Card title="Phạm vi áp dụng">
+      <Card title="Phạm vi áp dụng" icon={Store}>
         <View className="gap-5">
           <ChoiceField
             label="Dùng được ở"
@@ -205,7 +202,7 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
         </View>
       </Card>
 
-      <Card title="Thời gian và số lượng">
+      <Card title="Thời gian và số lượng" icon={CalendarDays}>
         <View className="gap-5">
           <DateTimeField
             label="Bắt đầu"

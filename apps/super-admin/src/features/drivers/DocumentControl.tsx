@@ -69,7 +69,7 @@ export function DocumentControl({ document, values, onChange, onView }: Document
       )}
       <View className="flex-row gap-2">
         {button(X, "REJECTED", "Từ chối", "bg-red-600", "#DC2626")}
-        {button(Check, "APPROVED", "Duyệt", "bg-lime-700", "#4D7C0F")}
+        {button(Check, "APPROVED", "Duyệt", "bg-lime-500", "#65A30D")}
       </View>
       {status === "REJECTED" && reason ? (
         <TextField

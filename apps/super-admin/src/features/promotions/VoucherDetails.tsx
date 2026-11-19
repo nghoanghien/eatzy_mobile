@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { DiscountType, type Voucher } from "@repo/types";
-import { Pencil } from "@repo/ui";
+import { CalendarDays, Pencil, Store, Ticket as Ticket2 } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card, Figure } from "@/components/Details";
 import { Pill } from "@/components/Pill";
@@ -24,38 +24,34 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
     <Sheet
       sheet={sheet}
       title="Chi tiết chiến dịch"
-      note={`Mã #${voucher.id}`}
       footer={
-        <>
-          <Button look="plain" label="Đóng" onPress={sheet.close} />
-          <Button
-            label="Chỉnh sửa"
-            icon={Pencil}
-            onPress={() => {
-              sheet.close();
-              onEdit(voucher);
-            }}
-          />
-        </>
+        <Button
+          label="Chỉnh sửa"
+          icon={Pencil}
+          onPress={() => {
+            sheet.close();
+            onEdit(voucher);
+          }}
+        />
       }
     >
       <Ticket {...voucher} />
       <Card
         title="Lượt sử dụng"
+        icon={Ticket2}
         aside={<Pill label={active ? "Đang chạy" : "Tạm dừng"} tone={active ? "green" : "gray"} />}
       >
-        <View className="flex-row gap-3">
-          <Figure label="Mỗi người dùng" value={`${voucher.usageLimitPerUser ?? 1} lần`} />
-          {voucher.discountType === DiscountType.PERCENTAGE ? (
+        {voucher.discountType === DiscountType.PERCENTAGE ? (
+          <View className="flex-row">
             <Figure
               label="Giảm tối đa"
               value={voucher.maxDiscountAmount ? vnd(voucher.maxDiscountAmount) : "Không giới hạn"}
             />
-          ) : null}
-        </View>
+          </View>
+        ) : null}
         <Usage {...usageOf(voucher)} />
       </Card>
-      <Card title="Thời gian">
+      <Card title="Thời gian" icon={CalendarDays}>
         <View className="gap-2">
           {[
             ["Bắt đầu", voucher.startDate],
@@ -68,7 +64,7 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
           ))}
         </View>
       </Card>
-      <Card title={`Áp dụng: ${scopeOf(voucher).toLowerCase()}`}>
+      <Card title={`Áp dụng: ${scopeOf(voucher).toLowerCase()}`} icon={Store}>
         {restaurants.length ? (
           <View className="flex-row flex-wrap gap-2">
             {restaurants.map(({ id, name }) => (

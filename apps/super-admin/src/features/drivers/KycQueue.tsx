@@ -2,11 +2,11 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { driverApi } from "@repo/api";
-import { EmptyState } from "@repo/app-ui";
+import { EmptyState, ShimmerBox } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
 import { Pager } from "@/components/Pager";
-import { Sheet, closable } from "@/components/Sheet";
+import { RoundButton, Sheet, closable } from "@/components/Sheet";
 import { ago, thousands } from "@/shared/format";
 
 const pendingQuery = (page: number) => ({
@@ -51,8 +51,8 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
           <FileClock size={22} color="#1A2E05" strokeWidth={2.3} />
         </View>
         <View className="flex-1">
-          <Text className="text-xs font-semibold text-white/60">Giấy tờ chờ duyệt</Text>
-          <Text className="font-anton text-2xl leading-[34px] text-white">
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-white/50">Giấy tờ chờ duyệt</Text>
+          <Text className="font-anton text-2xl font-bold leading-[34px] text-lime-400">
             {first.isPending ? "..." : `${thousands(total)} hồ sơ`}
           </Text>
         </View>
@@ -62,17 +62,9 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
       <Sheet
         sheet={sheet}
         title="Hàng chờ duyệt"
-        note={`${thousands(total)} hồ sơ có giấy tờ mới`}
         height="80%"
         aside={
-          <Pressable
-            onPress={() => void refetch()}
-            accessibilityRole="button"
-            accessibilityLabel="Tải lại hàng chờ"
-            className="h-11 w-11 items-center justify-center rounded-2xl bg-white active:scale-95"
-          >
-            {isFetching ? <LoadingSpinner size={18} color="#78C841" /> : <RefreshCw size={18} color="#1A1A1A" />}
-          </Pressable>
+          <RoundButton icon={RefreshCw} label="Tải lại hàng chờ" onPress={() => void refetch()} isBusy={isFetching} />
         }
       >
         {(data?.result ?? []).map((row) => (
@@ -81,7 +73,7 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
             onPress={() => open.mutate(row.driverProfileId)}
             disabled={open.isPending}
             accessibilityRole="button"
-            className="flex-row items-center gap-4 rounded-[24px] bg-white p-4 active:scale-[0.98]"
+            className="flex-row items-center gap-4 rounded-[28px] border border-gray-100/50 bg-white p-4 active:scale-[0.98]"
           >
             <View className="h-11 w-11 items-center justify-center rounded-2xl bg-amber-50">
               <FileClock size={19} color="#D97706" />
@@ -99,6 +91,17 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
             )}
           </Pressable>
         ))}
+        {data || isError
+          ? null
+          : [0, 1, 2].map((i) => (
+              <View key={i} className="flex-row items-center gap-4 rounded-[28px] bg-white p-4">
+                <View className="h-11 w-11 rounded-2xl bg-gray-100" />
+                <View className="flex-1 gap-2">
+                  <ShimmerBox tone="gray100" className="h-4 w-32 rounded-md" />
+                  <ShimmerBox tone="gray100" className="h-3 w-24 rounded-md" />
+                </View>
+              </View>
+            ))}
         {data && data.result.length === 0 ? (
           <EmptyState
             className="py-16"

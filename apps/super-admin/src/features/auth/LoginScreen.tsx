@@ -40,7 +40,7 @@ export function LoginScreen() {
             <View className="w-24 h-24 rounded-[32px] bg-lime-400 items-center justify-center" style={styles.badge}>
               <Shield size={48} color="#0B0C0E" strokeWidth={2.2} />
             </View>
-            <Text className="mt-6 text-5xl leading-[60px] font-anton uppercase text-white tracking-tight">
+            <Text className="mt-6 text-5xl leading-[60px] font-anton font-bold uppercase text-white tracking-tight">
               Eatzy Admin
             </Text>
             <Text className="mt-1 text-center text-sm font-medium text-white/50">

@@ -81,7 +81,6 @@ export function RestaurantsScreen() {
             {
               icon: isActive ? Lock : LockOpen,
               label: isActive ? "Khóa đối tác" : "Mở khóa đối tác",
-              note: `Tài khoản của ${owner.name}`,
               onPress: () => lock({ id: owner.id, name: owner.name, isActive }),
             },
           ]

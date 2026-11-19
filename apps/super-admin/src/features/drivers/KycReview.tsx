@@ -4,12 +4,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { driverApi, driverKycFields, driverProfileError } from "@repo/api";
 import { ShimmerBox, sileo } from "@repo/app-ui";
 import type { DriverKycRevision, DriverProfile } from "@repo/types";
-import { ArrowRight, ImageWithFallback, Pressable, RefreshCw } from "@repo/ui";
+import { ArrowRight, FileClock, ImageWithFallback, RefreshCw, Pressable } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
 import { TextField } from "@/components/Fields";
 import { Pager } from "@/components/Pager";
 import { Pill } from "@/components/Pill";
+import { RoundButton } from "@/components/Sheet";
 import { dateOf, dateTimeOf } from "@/shared/format";
 import { documentStatus } from "@/shared/labels";
 import { FIELD_NAMES, isImageField } from "./driver";
@@ -81,22 +82,13 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
   return (
     <Card
       title="Duyệt giấy tờ mới"
-      aside={
-        <Pressable
-          onPress={reload}
-          disabled={profile.isFetching}
-          accessibilityRole="button"
-          accessibilityLabel="Tải lại bản mới nhất"
-          className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-50 active:scale-90"
-        >
-          <RefreshCw size={16} color="#4B5563" />
-        </Pressable>
-      }
+      icon={FileClock}
+      aside={<RoundButton icon={RefreshCw} label="Tải lại bản mới nhất" onPress={reload} isBusy={profile.isFetching} />}
     >
       {isLoading ? (
         <View className="gap-2">
-          <ShimmerBox tone="gray100" className="h-4 w-2/3 rounded-lg" />
-          <ShimmerBox tone="gray50" className="h-14 rounded-2xl" />
+          <ShimmerBox tone="gray100" className="h-4 w-48 rounded-lg" />
+          <ShimmerBox tone="gray100" className="h-3 w-32 rounded-lg" />
         </View>
       ) : hasFailed ? (
         <Text className="text-sm font-semibold text-red-600">
@@ -107,8 +99,7 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
       ) : (
         <View className="gap-4">
           <Text className="text-[13px] font-medium leading-5 text-gray-500">
-            Bản {pending.revisionNumber}, phiên bản {pending.lockVersion}. Hồ sơ cũ vẫn dùng cho đến khi bản này được
-            duyệt.
+            Bản {pending.revisionNumber}. Hồ sơ cũ vẫn dùng cho đến khi bản này được duyệt.
           </Text>
           <Differences profile={profile.data!} revision={pending} onView={onView} />
           <TextField
@@ -135,7 +126,6 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
               onPress={() => review.mutate({ revision: pending, decision: "REJECT" })}
             />
             <Button
-              look="lime"
               label="Duyệt"
               isLoading={review.isPending}
               onPress={() => review.mutate({ revision: pending, decision: "APPROVE" })}
@@ -196,7 +186,7 @@ function Differences({
       </Pressable>
     ) : (
       <View
-        className={`min-h-[48px] flex-1 justify-center rounded-2xl px-3 py-2 ${isNew ? "bg-amber-50" : "bg-gray-50"}`}
+        className={`min-h-[48px] flex-1 justify-center rounded-3xl px-4 py-2 ${isNew ? "bg-amber-50" : "bg-gray-50"}`}
       >
         <Text className={`text-[13px] font-semibold ${isNew ? "text-amber-900" : "text-gray-500"}`}>
           {textOf(value)}
@@ -207,8 +197,8 @@ function Differences({
   return (
     <View className="gap-3">
       <View className="flex-row justify-between px-1">
-        <Text className="text-[11px] font-bold text-gray-400">Đang dùng</Text>
-        <Text className="text-[11px] font-bold text-amber-700">Bản mới</Text>
+        <Text className="text-[11px] font-bold uppercase text-gray-400">Đang dùng</Text>
+        <Text className="text-[11px] font-bold uppercase text-amber-700">Bản mới</Text>
       </View>
       {fields.map((field) => (
         <View key={field} className="gap-1.5">

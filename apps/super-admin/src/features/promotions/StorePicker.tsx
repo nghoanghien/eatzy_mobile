@@ -45,7 +45,12 @@ export function StorePicker({ ids, onChange }: StorePickerProps) {
         ) : null}
       </View>
       {list.isLoading
-        ? [0, 1, 2].map((i) => <ShimmerBox key={i} tone="gray100" className="h-16 rounded-[20px]" />)
+        ? [0, 1, 2].map((i) => (
+            <View key={i} className="flex-row items-center gap-3 rounded-[24px] border border-gray-100 p-2.5">
+              <View className="h-[42px] w-[42px] rounded-[14px] bg-gray-100" />
+              <ShimmerBox tone="gray100" className="h-4 w-36 rounded-md" />
+            </View>
+          ))
         : list.rows.map((store) => {
             const id = Number(store.id);
             const isOn = ids.includes(id);
@@ -55,7 +60,7 @@ export function StorePicker({ ids, onChange }: StorePickerProps) {
                 onPress={() => onChange(isOn ? ids.filter((other) => other !== id) : [...ids, id])}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isOn }}
-                className={`flex-row items-center gap-3 rounded-[20px] border p-2.5 active:scale-[0.98] ${
+                className={`flex-row items-center gap-3 rounded-[24px] border p-2.5 active:scale-[0.98] ${
                   isOn ? "border-lime-400 bg-lime-50" : "border-gray-100 bg-white"
                 }`}
               >

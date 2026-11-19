@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import { AppModal } from "@repo/app-ui";
-import { KeyboardAwareScreen, Pressable, X, type useOverlayState } from "@repo/ui";
+import { KeyboardAwareScreen, LoadingSpinner, Pressable, X, type LucideIcon, type useOverlayState } from "@repo/ui";
 
 export interface SheetState {
   name?: string;
@@ -21,7 +21,8 @@ export const closable = ({ name, isOpen, setIsOpen }: ReturnType<typeof useOverl
 interface SheetProps {
   sheet: SheetState;
   title: string;
-  note?: string;
+  /** In a black square in front of the title. */
+  icon?: LucideIcon;
   /** Next to the title, in front of the close button. */
   aside?: ReactNode;
   height?: DimensionValue;
@@ -33,7 +34,7 @@ interface SheetProps {
 }
 
 /** Tall bottom sheet of the details and the forms. */
-export function Sheet({ sheet, title, note, aside, height = "92%", footer, isForm, children }: SheetProps) {
+export function Sheet({ sheet, title, icon: Icon, aside, height = "92%", footer, isForm, children }: SheetProps) {
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -42,29 +43,24 @@ export function Sheet({ sheet, title, note, aside, height = "92%", footer, isFor
       keepMounted={sheet.isPrepared}
       onClose={sheet.close}
       height={height}
-      className="bg-[#F7F7F7]"
     >
-      <View className="flex-row items-center gap-3 px-5 pb-3 pt-6">
-        <View className="flex-1">
-          <Text numberOfLines={1} className="font-anton text-2xl leading-[32px] uppercase text-[#1A1A1A]">
-            {title}
-          </Text>
-          {note ? (
-            <Text numberOfLines={1} className="text-xs font-semibold text-gray-400">
-              {note}
-            </Text>
-          ) : null}
-        </View>
-        {aside}
-        <Pressable
-          onPress={sheet.close}
-          accessibilityRole="button"
-          accessibilityLabel="Đóng"
-          className="h-11 w-11 items-center justify-center rounded-2xl bg-white active:scale-95"
-          style={styles.button}
+      <View className="flex-row items-center gap-3 border-b border-gray-100 bg-white px-6 py-5">
+        {Icon ? (
+          <View
+            className="h-10 w-10 items-center justify-center rounded-2xl bg-[#1A1A1A]"
+            style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" }}
+          >
+            <Icon size={20} color="#FFFFFF" />
+          </View>
+        ) : null}
+        <Text
+          numberOfLines={1}
+          className="flex-1 font-anton text-2xl font-bold uppercase leading-[32px] tracking-tight text-[#1A1A1A]"
         >
-          <X size={20} color="#1A1A1A" strokeWidth={2.4} />
-        </Pressable>
+          {title}
+        </Text>
+        {aside}
+        <RoundButton icon={X} label="Đóng" onPress={sheet.close} />
       </View>
       {isForm ? (
         <KeyboardAwareScreen safeBottom={false} bottomOffset={72} contentContainerStyle={styles.content}>
@@ -75,12 +71,40 @@ export function Sheet({ sheet, title, note, aside, height = "92%", footer, isFor
           {children}
         </ScrollView>
       )}
-      {footer ? <View className="flex-row gap-3 border-t border-gray-100 bg-white px-4 py-3">{footer}</View> : null}
+      {footer ? (
+        <View className="flex-row gap-3 rounded-t-[28px] bg-white px-4 pb-3 pt-4" style={styles.footer}>
+          {footer}
+        </View>
+      ) : null}
     </AppModal>
   );
 }
 
+interface RoundButtonProps {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  isBusy?: boolean;
+}
+
+/** Small gray button at the end of a title. */
+export function RoundButton({ icon: Icon, label, onPress, isBusy }: RoundButtonProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={isBusy}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: isBusy }}
+      className="h-10 w-10 items-center justify-center rounded-full bg-gray-100 active:scale-95"
+    >
+      {isBusy ? <LoadingSpinner size={18} color="#78C841" /> : <Icon size={20} color="#4B5563" />}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 12 },
-  button: { boxShadow: "0 2px 8px rgba(0,0,0,0.06)" },
+  content: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 32, gap: 12 },
+  footer: { boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" },
 });

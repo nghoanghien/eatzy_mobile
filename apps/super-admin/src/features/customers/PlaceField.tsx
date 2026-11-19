@@ -105,9 +105,9 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
         onPress={() => setIsOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={title}
-        className="h-14 flex-row items-center rounded-[20px] border border-gray-100 bg-gray-50 px-4"
+        className="h-14 flex-row items-center rounded-3xl border border-gray-100 bg-gray-50 px-5"
       >
-        <Text className={`flex-1 text-[15px] font-semibold ${chosen ? "text-gray-900" : "text-gray-400"}`}>
+        <Text className={`flex-1 text-[15px] font-bold ${chosen ? "text-[#1A1A1A]" : "text-gray-400"}`}>
           {chosen?.name ?? title}
         </Text>
         <ChevronDown size={18} color="#9CA3AF" />

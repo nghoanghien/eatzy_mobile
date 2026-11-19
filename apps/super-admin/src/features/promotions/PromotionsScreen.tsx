@@ -10,7 +10,7 @@ import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { useFilters, type FilterGroup } from "@/hooks/useFilters";
 import { vnd } from "@/shared/format";
 import { all, contains, either } from "@/shared/query";
-import { VoucherCard } from "./VoucherCard";
+import { VoucherCard, VoucherShimmer } from "./VoucherCard";
 import { VoucherDetails } from "./VoucherDetails";
 import { NEW_VOUCHER, VoucherForm, type VoucherRow } from "./VoucherForm";
 import { DISCOUNT_OPTIONS } from "./voucher";
@@ -120,6 +120,7 @@ export function PromotionsScreen() {
         title="Khuyến mãi"
         noun="chiến dịch"
         icon={Ticket}
+        shimmer={<VoucherShimmer />}
         list={list}
         renderItem={renderItem}
         search={search}

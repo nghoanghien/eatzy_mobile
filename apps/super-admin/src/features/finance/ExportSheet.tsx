@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 import { walletApi } from "@repo/api";
-import { Check, Download, Pressable } from "@repo/ui";
+import { Check, Download, Filter, Pressable, Table2 } from "@repo/ui";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Details";
 import { ChoiceField } from "@/components/Fields";
@@ -46,22 +46,18 @@ export function ExportSheet({ sheet, query }: ExportSheetProps) {
     <Sheet
       sheet={sheet}
       title="Xuất sổ giao dịch"
-      note="Tệp CSV, mở được bằng Excel"
       height="82%"
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button
-            label={isPending ? "Đang xuất..." : "Xuất CSV"}
-            icon={Download}
-            isLoading={isPending}
-            disabled={!columns.length}
-            onPress={() => mutate()}
-          />
-        </>
+        <Button
+          label={isPending ? "Đang xuất..." : "Xuất CSV"}
+          icon={Download}
+          isLoading={isPending}
+          disabled={!columns.length}
+          onPress={() => mutate()}
+        />
       }
     >
-      <Card title="Phạm vi">
+      <Card title="Phạm vi" icon={Filter}>
         <ChoiceField
           label="Lấy những giao dịch nào"
           options={[
@@ -74,7 +70,7 @@ export function ExportSheet({ sheet, query }: ExportSheetProps) {
           hint={`Tối đa ${FINANCE_EXPORT_LIMIT} dòng. Nhiều hơn thì hãy lọc bớt trước.`}
         />
       </Card>
-      <Card title="Các cột">
+      <Card title="Các cột" icon={Table2}>
         <View className="gap-1">
           {ALL_COLUMNS.map((key) => {
             const isOn = columns.includes(key);

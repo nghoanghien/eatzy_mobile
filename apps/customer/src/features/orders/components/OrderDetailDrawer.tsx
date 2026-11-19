@@ -16,20 +16,21 @@ import {
   useOverlayState,
 } from "@repo/ui";
 import { OrderDetailShimmer } from "@/components/shimmer";
-import { PullToRefresh, useFade, AppModal, useIdleReady } from "@repo/app-ui";
-import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { useReview } from "../hooks/useReview";
 import {
+  AppModal,
   CancellationAlert,
-  DriverCard,
   LogisticsInfo,
-  MobileCarousel,
   OrderItemsList,
   OrderNotes,
   PaymentSummary,
-  RestaurantCard,
+  PullToRefresh,
   SafetyDisclaimer,
-} from "./order-detail";
+  useFade,
+  useIdleReady,
+} from "@repo/app-ui";
+import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { useReview } from "../hooks/useReview";
+import { OrderPlaces } from "./OrderPlaces";
 
 export interface OrderDetailHandle {
   open: (order: OrderResponse) => void;
@@ -131,10 +132,7 @@ const OrderDetail = memo(function OrderDetail({
       order && (
         <>
           {order.orderStatus === "CANCELLED" && <CancellationAlert reason={order.cancellationReason} />}
-          <MobileCarousel>
-            <RestaurantCard restaurant={order.restaurant} onLeave={onClose} />
-            <DriverCard driver={order.driver} />
-          </MobileCarousel>
+          <OrderPlaces order={order} onLeave={onClose} />
           <OrderItemsList order={order} />
         </>
       ),

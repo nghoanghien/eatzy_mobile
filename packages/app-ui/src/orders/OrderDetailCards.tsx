@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import {
@@ -22,7 +21,7 @@ import {
   User,
   Pressable,
 } from "@repo/ui";
-import { Scrim } from "@repo/app-ui";
+import { Scrim } from "../ui/Scrim";
 
 const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.04)" } as const;
 const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
@@ -48,19 +47,19 @@ export function CancellationAlert({ reason }: { reason?: string }) {
 
 interface RestaurantCardProps {
   restaurant?: OrderResponse["restaurant"] | null;
-  /** Called before leaving for the restaurant page, so the sheet around the card can close. */
-  onLeave?: () => void;
+  /** Opens its page, where there is one. */
+  onPress?: () => void;
+  /** Shown when the order comes without the rating of the restaurant. */
+  noRating?: string;
 }
 
-export function RestaurantCard({ restaurant, onLeave }: RestaurantCardProps) {
-  const router = useRouter();
+export function RestaurantCard({ restaurant, onPress, noRating }: RestaurantCardProps) {
   if (!restaurant) return null;
+  const rating = restaurant.averageRating?.toFixed(1) || noRating;
   return (
     <Pressable
-      onPress={() => {
-        onLeave?.();
-        router.push(`/restaurants/${restaurant.slug || restaurant.id}`);
-      }}
+      onPress={onPress}
+      disabled={!onPress}
       className="relative bg-white rounded-[36px] overflow-hidden border border-gray-100/50 active:scale-[0.98]"
       style={[{ minHeight: 160 }, SHADOW]}
     >
@@ -79,33 +78,41 @@ export function RestaurantCard({ restaurant, onLeave }: RestaurantCardProps) {
           <View className="p-2 rounded-2xl bg-white/10 border border-white/20">
             <Store size={16} color="#fff" />
           </View>
-          <View className="flex-row items-center gap-1.5 bg-white/95 px-3 py-1.5 rounded-2xl">
-            <Star size={16} color="#FBBF24" fill="#FBBF24" />
-            <Text className="text-[15px] font-anton text-amber-700">
-              {(restaurant as { averageRating?: number }).averageRating?.toFixed(1) || "4.9"}
-            </Text>
-          </View>
+          {rating ? (
+            <View className="flex-row items-center gap-1.5 bg-white/95 px-3 py-1.5 rounded-2xl">
+              <Star size={16} color="#FBBF24" fill="#FBBF24" />
+              <Text className="text-[15px] font-anton text-amber-700">{rating}</Text>
+            </View>
+          ) : null}
         </View>
         <View className="gap-1.5">
           <Text numberOfLines={1} className="font-anton text-2xl leading-[30px] text-white uppercase">
             {restaurant.name}
           </Text>
-          <View className="flex-row items-center gap-2 pt-1">
-            <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest border-b border-white/30 pb-0.5">
-              View Restaurant
-            </Text>
-            <View className="w-4 h-4 rounded-full bg-white/20 items-center justify-center">
-              <ChevronRight size={10} color="#fff" />
+          {onPress ? (
+            <View className="flex-row items-center gap-2 pt-1">
+              <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest border-b border-white/30 pb-0.5">
+                View Restaurant
+              </Text>
+              <View className="w-4 h-4 rounded-full bg-white/20 items-center justify-center">
+                <ChevronRight size={10} color="#fff" />
+              </View>
             </View>
-          </View>
+          ) : null}
         </View>
       </View>
     </Pressable>
   );
 }
 
-export function DriverCard({ driver }: { driver?: OrderResponse["driver"] | null }) {
-  if (!driver) {
+interface DriverCardProps {
+  driver?: OrderResponse["driver"] | null;
+  /** Shown when the order comes without the rating and the reviews of the driver. */
+  noRating?: { rating: string; reviews: string };
+}
+
+export function DriverCard({ driver: d, noRating }: DriverCardProps) {
+  if (!d) {
     return (
       <View
         className="bg-white rounded-[36px] p-5 border border-gray-100/50 items-center justify-center text-center"
@@ -121,12 +128,8 @@ export function DriverCard({ driver }: { driver?: OrderResponse["driver"] | null
     );
   }
 
-  const d = driver as NonNullable<OrderResponse["driver"]> & {
-    avatarUrl?: string;
-    averageRating?: string | number;
-    completedTrips?: number | string;
-    vehicleDetails?: string;
-  };
+  const rating = d.averageRating || noRating?.rating;
+  const reviews = d.completedTrips || noRating?.reviews;
 
   return (
     <View
@@ -155,16 +158,16 @@ export function DriverCard({ driver }: { driver?: OrderResponse["driver"] | null
         </View>
 
         <View className="flex-1 justify-center py-1">
-          <View className="flex-row items-center gap-1 mb-0.5">
-            <Text className="font-anton text-[22px] text-[#1A1A1A]">
-              {parseFloat(String(d.averageRating || "5.0")).toFixed(2)}
-            </Text>
-            <Star size={14} color="#1A1A1A" fill="#1A1A1A" />
-          </View>
-          <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-tight">
-            {d.completedTrips || "0"} Reviews
-          </Text>
-          <View className="h-px w-full bg-gray-100 my-3" />
+          {rating ? (
+            <View className="flex-row items-center gap-1 mb-0.5">
+              <Text className="font-anton text-[22px] text-[#1A1A1A]">{parseFloat(String(rating)).toFixed(2)}</Text>
+              <Star size={14} color="#1A1A1A" fill="#1A1A1A" />
+            </View>
+          ) : null}
+          {reviews ? (
+            <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-tight">{reviews} Reviews</Text>
+          ) : null}
+          {rating || reviews ? <View className="h-px w-full bg-gray-100 my-3" /> : null}
           <Text numberOfLines={1} className="font-anton text-[18px] leading-[22px] tracking-tight text-[#1A1A1A]">
             {d.vehicleLicensePlate || "---"}
           </Text>
@@ -186,7 +189,7 @@ export function OrderItemsList({ order }: { order: OrderResponse }) {
           <Text className="text-lg font-bold text-[#1A1A1A]">Item Details</Text>
         </View>
         <Text className="text-xs font-bold bg-[#1A1A1A] text-white px-3 py-1 rounded-lg overflow-hidden">
-          {order.orderItems?.length ?? 0} items
+          {order.orderItems?.length ?? 0} {order.orderItems?.length === 1 ? "item" : "items"}
         </Text>
       </View>
 

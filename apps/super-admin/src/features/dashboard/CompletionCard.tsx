@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { webTiming } from "@repo/app-ui";
-import { MotiView } from "@repo/ui";
+import { CircleCheck, MotiView } from "@repo/ui";
 import { shortVnd, thousands } from "@/shared/format";
 import { Card } from "@/components/Details";
 
@@ -18,9 +18,9 @@ export function CompletionCard({ completedOrders, totalOrders, averageOrderValue
   const percent = totalOrders > 0 ? Math.min(100, Math.max(0, (completedOrders / totalOrders) * 100)) : 0;
   return (
     <View className="px-4">
-      <Card title="Tỉ lệ hoàn thành">
+      <Card title="Tỉ lệ hoàn thành" icon={CircleCheck}>
         <View className="flex-row items-end justify-between">
-          <Text className="font-anton text-[34px] leading-[46px] text-[#1A1A1A]">
+          <Text className="font-anton text-[34px] font-bold leading-[46px] text-[#1A1A1A]">
             {percent.toFixed(1).replace(".", ",")}%
           </Text>
           <Text className="pb-2 text-[13px] font-bold text-gray-900">{shortVnd(averageOrderValue)} / đơn</Text>
@@ -46,6 +46,6 @@ export function CompletionCard({ completedOrders, totalOrders, averageOrderValue
 }
 
 const styles = StyleSheet.create({
-  bar: { height: "100%", borderRadius: 999, backgroundColor: "#2563EB" },
+  bar: { height: "100%", borderRadius: 999, backgroundColor: "#84CC16" },
   target: { position: "absolute", top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: "#1A1A1A" },
 });

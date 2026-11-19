@@ -2,16 +2,17 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { systemConfigApi } from "@repo/api";
 import type { SystemParameter } from "@repo/types";
-import { Info, useSwipeConfirmation } from "@repo/ui";
+import { Info, Save, Settings, useSwipeConfirmation } from "@repo/ui";
 import { Button } from "@/components/Button";
-import { Card, Note } from "@/components/Details";
+import { Card, Figure, Note } from "@/components/Details";
 import { AmountField, ChoiceField, TextField } from "@/components/Fields";
 import { Sheet, type SheetState } from "@/components/Sheet";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
+import { dateOf } from "@/shared/format";
 import { aboutOf, errorOf, valueOf } from "./config";
 
 export function ConfigForm({ sheet, config }: { sheet: SheetState; config: SystemParameter }) {
-  const { configKey, configValue, description } = config;
+  const { configKey, configValue, description, updatedAt } = config;
   const { name, kind, unit } = aboutOf(configKey);
   const [value, setValue] = useState(configValue ?? "");
   const { confirm } = useSwipeConfirmation();
@@ -37,26 +38,23 @@ export function ConfigForm({ sheet, config }: { sheet: SheetState; config: Syste
     <Sheet
       sheet={sheet}
       title="Sửa cấu hình"
-      note={configKey}
       height="70%"
       isForm
       footer={
-        <>
-          <Button look="plain" label="Hủy" isWide={false} onPress={sheet.close} />
-          <Button
-            label="Lưu cấu hình"
-            isLoading={isPending}
-            disabled={!!error || value.trim() === configValue}
-            onPress={submit}
-          />
-        </>
+        <Button
+          label="Lưu cấu hình"
+          icon={Save}
+          isLoading={isPending}
+          disabled={!!error || value.trim() === configValue}
+          onPress={submit}
+        />
       }
     >
-      <Card title={name}>
+      <Card title={name} icon={Settings}>
         <View className="gap-5">
-          <View className="rounded-[20px] bg-gray-50 px-4 py-3">
-            <Text className="text-[11px] font-semibold text-gray-400">Giá trị hiện tại</Text>
-            <Text className="font-anton text-2xl leading-[34px] text-[#1A1A1A]">{valueOf(configKey, configValue)}</Text>
+          <View className="flex-row gap-3">
+            <Figure label="Hiện tại" value={valueOf(configKey, configValue)} />
+            <Figure label="Cập nhật" value={dateOf(updatedAt)} />
           </View>
           {kind === "boolean" ? (
             <ChoiceField

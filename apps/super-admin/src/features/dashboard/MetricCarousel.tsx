@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import type { AdminDashboardStats } from "@repo/api";
 import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type LucideIcon } from "@repo/ui";
 import { shortVnd, thousands } from "@/shared/format";
@@ -16,37 +15,64 @@ interface Metric {
   note: string;
   trend: number | null;
   icon: LucideIcon;
-  colors: [string, string];
-  shadow: string;
+  look: Look;
 }
+
+/** The black, green and gray cards of the reports in the store app. */
+interface Look {
+  back: string;
+  label: string;
+  value: string;
+  chip: string;
+  ink: string;
+}
+
+const BLACK: Look = {
+  back: "bg-[#1A1A1A]",
+  label: "text-white/50",
+  value: "text-lime-400",
+  chip: "bg-white/10",
+  ink: "#FFFFFF",
+};
+const GREEN: Look = {
+  back: "bg-lime-400",
+  label: "text-lime-950/60",
+  value: "text-[#1A1A1A]",
+  chip: "bg-black/10",
+  ink: "#1A2E05",
+};
+const GRAY: Look = {
+  back: "bg-[#E3E6E9]",
+  label: "text-gray-500",
+  value: "text-[#1A1A1A]",
+  chip: "bg-white",
+  ink: "#1A1A1A",
+};
 
 const metricsOf = (stats: AdminDashboardStats): Metric[] => [
   {
-    label: "GMV đơn đã quyết toán",
+    label: "GMV đã quyết toán",
     value: shortVnd(stats.totalRevenue),
-    note: "Toàn thời gian · % so với hôm qua",
+    note: "Toàn thời gian",
     trend: stats.revenueGrowth,
     icon: BadgeDollarSign,
-    colors: ["#6B73FF", "#000DFF"],
-    shadow: "0 10px 20px -5px rgba(0,13,255,0.3)",
+    look: BLACK,
   },
   {
     label: "Tổng đơn hàng",
     value: thousands(stats.totalOrders),
-    note: `${thousands(stats.todayOrders)} đơn hôm nay · % so với hôm qua`,
+    note: `${thousands(stats.todayOrders)} đơn hôm nay`,
     trend: stats.orderGrowth,
     icon: ShoppingBag,
-    colors: ["#F97316", "#C2410C"],
-    shadow: "0 10px 20px -5px rgba(234,88,12,0.3)",
+    look: GREEN,
   },
   {
     label: "Khách hàng",
     value: thousands(stats.totalCustomers),
-    note: "Khách đã tạo đơn, toàn thời gian",
+    note: "Đã từng đặt đơn",
     trend: stats.userGrowth,
     icon: Users,
-    colors: ["#8B5CF6", "#5B21B6"],
-    shadow: "0 10px 20px -5px rgba(109,40,217,0.3)",
+    look: GRAY,
   },
 ];
 
@@ -67,39 +93,31 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
         onScroll={(e) => setShown(Math.round(e.nativeEvent.contentOffset.x / (width + GAP)))}
         contentContainerStyle={styles.row}
       >
-        {metrics.map(({ label, value, note, trend, icon: Icon, colors, shadow }) => (
-          <View key={label} style={{ width, borderRadius: 32, boxShadow: shadow }}>
-            <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-              <View style={[styles.bubble, styles.top]} />
-              <View style={[styles.bubble, styles.bottom]} />
-              <View className="flex-row items-start justify-between">
-                <View className="rounded-2xl bg-white/20 p-3">
-                  <Icon size={24} color="#FFFFFF" />
-                </View>
-                {trend === null ? null : (
-                  <View className="flex-row items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5">
-                    {trend < 0 ? (
-                      <TrendingDown size={13} color="#FFFFFF" strokeWidth={2.6} />
-                    ) : (
-                      <TrendingUp size={13} color="#FFFFFF" strokeWidth={2.6} />
-                    )}
-                    <Text className="text-xs font-bold text-white">
-                      {trend > 0 ? "+" : ""}
-                      {String(trend).replace(".", ",")}%
-                    </Text>
-                  </View>
-                )}
+        {metrics.map(({ label, value, note, trend, icon: Icon, look }) => (
+          <View
+            key={label}
+            className={`justify-between rounded-[32px] p-6 ${look.back}`}
+            style={[styles.card, { width }]}
+          >
+            <View className="flex-row items-center justify-between gap-3">
+              <Text numberOfLines={1} className={`flex-1 text-[11px] font-bold uppercase tracking-wider ${look.label}`}>
+                {label}
+              </Text>
+              <View className={`h-10 w-10 items-center justify-center rounded-2xl ${look.chip}`}>
+                <Icon size={20} color={look.ink} />
               </View>
-              <View>
-                <Text className="text-sm font-medium text-white/90">{label}</Text>
-                <Text numberOfLines={1} className="font-anton text-[34px] leading-[46px] text-white">
-                  {value}
-                </Text>
-                <Text numberOfLines={1} className="text-xs font-medium text-white/80">
+            </View>
+            <View>
+              <Text numberOfLines={1} className={`font-anton text-[40px] font-bold leading-[54px] ${look.value}`}>
+                {value}
+              </Text>
+              <View className="flex-row items-center justify-between gap-3">
+                <Text numberOfLines={1} className={`flex-1 text-[13px] font-medium ${look.label}`}>
                   {note}
                 </Text>
+                {trend === null ? null : <Trend value={trend} look={look} />}
               </View>
-            </LinearGradient>
+            </View>
           </View>
         ))}
       </ScrollView>
@@ -115,11 +133,24 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
   );
 }
 
+function Trend({ value, look }: { value: number; look: Look }) {
+  const Icon = value < 0 ? TrendingDown : TrendingUp;
+  const text = `${value > 0 ? "+" : ""}${String(value).replace(".", ",")}%`;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${text} so với hôm qua`}
+      className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 ${look.chip}`}
+    >
+      <Icon size={13} color={look.ink} strokeWidth={2.6} />
+      <Text className="text-[11px] font-bold" style={{ color: look.ink }}>
+        {text} so hôm qua
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  // Below them is room for the shadow, which the scroll view would cut off
-  row: { gap: GAP, paddingHorizontal: SIDE, paddingBottom: 18 },
-  card: { height: 192, borderRadius: 32, padding: 22, justifyContent: "space-between", overflow: "hidden" },
-  bubble: { position: "absolute", borderRadius: 999, backgroundColor: "rgba(255,255,255,0.09)" },
-  top: { width: 150, height: 150, top: -56, right: -48 },
-  bottom: { width: 110, height: 110, bottom: -44, left: -36 },
+  row: { gap: GAP, paddingHorizontal: SIDE, paddingBottom: 12 },
+  card: { height: 172 },
 });

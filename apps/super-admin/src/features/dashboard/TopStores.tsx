@@ -7,12 +7,14 @@ import { openTab } from "@/features/navigation/openTab";
 import { shortVnd } from "@/shared/format";
 import { useUIStore } from "@/store/uiStore";
 
+const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };
+
 /** The stores that sold most, in a row that scrolls sideways. */
 export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"] }) {
   return (
-    <View className="mx-4 rounded-[28px] bg-white py-5">
+    <View className="mx-4 rounded-[32px] border border-gray-100/50 bg-white py-5" style={SHADOW}>
       <View className="mb-4 flex-row items-center justify-between px-5">
-        <Text className="text-[15px] font-bold text-[#1A1A1A]">Cửa hàng bán chạy</Text>
+        <Text className="text-base font-bold tracking-tight text-[#1A1A1A]">Cửa hàng bán chạy</Text>
         <Pressable
           onPress={() => openTab("restaurants")}
           hitSlop={12}
@@ -46,7 +48,7 @@ export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"]
             <Text numberOfLines={1} className="text-[11px] font-medium text-gray-400">
               {type}
             </Text>
-            <Text numberOfLines={1} className="font-anton text-sm leading-[22px] text-[#1A1A1A]">
+            <Text numberOfLines={1} className="font-anton text-[15px] font-bold leading-[23px] text-lime-600">
               {shortVnd(revenue)}
             </Text>
           </View>

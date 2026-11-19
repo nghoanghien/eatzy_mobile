@@ -26,16 +26,16 @@ export function ChartCard({ id, title, note, total, color, points, formatAxis, f
           <View className="flex-1">
             <View className="flex-row items-center gap-2">
               <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
-              <Text className="text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
+              <Text className="text-base font-bold tracking-tight text-gray-600">{title}</Text>
             </View>
-            <Text className="mt-1 font-anton text-[26px] leading-[36px] text-[#1A1A1A]">{total}</Text>
+            <Text className="mt-1 font-anton text-[28px] font-bold leading-[40px] text-[#1A1A1A]">{total}</Text>
             <Text className="text-xs font-medium text-gray-400">{note}</Text>
           </View>
           <Pressable
             onPress={() => setIsTable(!isTable)}
             accessibilityRole="button"
             accessibilityLabel={isTable ? "Xem biểu đồ" : "Xem dạng bảng"}
-            className="h-11 w-11 items-center justify-center rounded-2xl bg-gray-50 active:scale-90"
+            className="h-10 w-10 items-center justify-center rounded-full bg-gray-50 active:scale-90"
           >
             <Icon size={18} color="#4B5563" />
           </Pressable>

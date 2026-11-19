@@ -6,9 +6,8 @@ import type { AdminDashboard, AdminDashboardStats } from "@repo/api";
 import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon } from "@repo/ui";
 import { NAV_SPACE } from "@/components/ListPage";
 import { PageHeader, useHeaderHeight } from "@/components/PageHeader";
-import { TONES, type Tone } from "@/components/Pill";
 import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { shortVnd, thousands, timeOf, vnd } from "@/shared/format";
+import { shortVnd, thousands, vnd } from "@/shared/format";
 import { ActivityList } from "./ActivityList";
 import { ChartCard } from "./ChartCard";
 import { CompletionCard } from "./CompletionCard";
@@ -18,7 +17,7 @@ import { useDashboard } from "./useDashboard";
 
 export function DashboardScreen() {
   const insets = useSafeAreaInsets();
-  const { data, isPending, refetch, dataUpdatedAt } = useDashboard();
+  const { data, isPending, refetch } = useDashboard();
   const onScroll = useNavOnScroll();
   const paddingTop = useHeaderHeight();
 
@@ -53,10 +52,7 @@ export function DashboardScreen() {
           />
         )}
       </ScrollView>
-      <PageHeader
-        title="Tổng quan hệ thống"
-        note={dataUpdatedAt ? `Cập nhật lúc ${timeOf(new Date(dataUpdatedAt).toISOString())}` : "Đang tải..."}
-      />
+      <PageHeader title="Tổng quan" />
     </View>
   );
 }
@@ -72,9 +68,9 @@ function Content({ data }: { data: AdminDashboard }) {
     <ChartCard
       id="orders"
       title="Đơn hàng"
-      note="7 ngày vừa qua · theo ngày tạo"
+      note="7 ngày vừa qua"
       total={`${thousands(orders)} đơn`}
-      color="#D97706"
+      color="#1A1A1A"
       points={orderTrendData}
       formatAxis={thousands}
       formatValue={(value) => `${thousands(value)} đơn`}
@@ -82,9 +78,9 @@ function Content({ data }: { data: AdminDashboard }) {
     <ChartCard
       id="revenue"
       title="GMV đã quyết toán"
-      note="30 ngày vừa qua · theo ngày giao"
+      note="30 ngày vừa qua"
       total={shortVnd(revenue)}
-      color="#2563EB"
+      color="#65A30D"
       points={revenueChartData}
       formatAxis={shortVnd}
       formatValue={vnd}
@@ -108,52 +104,66 @@ function Content({ data }: { data: AdminDashboard }) {
   );
 }
 
-const COUNTERS: { key: keyof AdminDashboardStats; label: string; icon: LucideIcon; tone: Tone }[] = [
-  { key: "activeOrders", label: "Đang xử lý", icon: ShoppingBag, tone: "blue" },
-  { key: "totalRestaurants", label: "Quán có đơn", icon: Store, tone: "amber" },
-  { key: "activeDrivers", label: "Tài xế từng được giao", icon: Truck, tone: "purple" },
-  { key: "totalCustomers", label: "Khách có đơn", icon: Users, tone: "green" },
+const COUNTERS: { key: keyof AdminDashboardStats; label: string; icon: LucideIcon }[] = [
+  { key: "activeOrders", label: "Đang xử lý", icon: ShoppingBag },
+  { key: "totalRestaurants", label: "Quán có đơn", icon: Store },
+  { key: "activeDrivers", label: "Tài xế đã giao", icon: Truck },
+  { key: "totalCustomers", label: "Khách có đơn", icon: Users },
 ];
 
 function Counters({ stats }: { stats: AdminDashboardStats }) {
   return (
     <View className="flex-row flex-wrap gap-3 px-4">
-      {COUNTERS.map(({ key, label, icon: Icon, tone }) => (
-        <View key={key} className="flex-row items-center gap-3 rounded-[24px] bg-white p-3.5" style={styles.counter}>
-          <View
-            className="h-11 w-11 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: TONES[tone].back }}
-          >
-            <Icon size={20} color={TONES[tone].dot} strokeWidth={2.3} />
-          </View>
-          <View className="flex-1">
-            <Text className="font-anton text-[22px] leading-[30px] text-[#1A1A1A]">{thousands(stats[key] ?? 0)}</Text>
-            <Text numberOfLines={2} className="text-[11px] font-semibold leading-[14px] text-gray-500">
+      {COUNTERS.map(({ key, label, icon: Icon }) => (
+        <View key={key} className="rounded-[32px] bg-[#ECEEF0] p-5" style={styles.counter}>
+          <View className="flex-row items-center justify-between gap-2">
+            <Text numberOfLines={1} className="flex-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">
               {label}
             </Text>
+            <Icon size={16} color="#9CA3AF" strokeWidth={2.4} />
           </View>
+          <Text className="mt-1 font-anton text-[28px] font-bold leading-[40px] text-[#1A1A1A]">
+            {thousands(stats[key] ?? 0)}
+          </Text>
         </View>
       ))}
     </View>
   );
 }
 
+/** The shapes of the cards above, while they are loading. */
 function Skeleton() {
   return (
     <View className="gap-4 px-4">
       <View className="flex-row flex-wrap gap-3">
-        {[0, 1, 2, 3].map((i) => (
-          <ShimmerBox key={i} tone="gray100" className="h-[78px] rounded-[24px]" style={styles.counter} />
+        {COUNTERS.map(({ key }) => (
+          <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] p-5" style={styles.counter}>
+            <ShimmerBox className="h-3 w-20 rounded-md" />
+            <ShimmerBox className="h-8 w-14 rounded-lg" />
+          </View>
         ))}
       </View>
-      <ShimmerBox tone="gray200" className="h-48 rounded-[32px]" />
-      <ShimmerBox tone="gray100" className="h-44 rounded-[32px]" />
-      <ShimmerBox tone="gray100" className="h-80 rounded-[32px]" />
+      <View className="h-[172px] justify-between rounded-[32px] bg-[#1A1A1A] p-6">
+        <View className="h-3 w-40 overflow-hidden rounded-md">
+          <ShimmerBox tone="white10" className="h-full" />
+        </View>
+        <View className="gap-3">
+          <ShimmerBox tone="white10" className="h-10 w-36 rounded-xl" />
+          <ShimmerBox tone="white10" className="h-3 w-28 rounded-md" />
+        </View>
+      </View>
+      {[56, 208].map((height) => (
+        <View key={height} className="gap-4 rounded-[32px] border border-gray-100/50 bg-white p-5">
+          <ShimmerBox tone="gray100" className="h-4 w-32 rounded-md" />
+          <ShimmerBox tone="gray100" className="h-8 w-24 rounded-lg" />
+          <ShimmerBox tone="gray100" className="rounded-2xl" style={{ height }} />
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   // Two in a row, whatever the width
-  counter: { flexBasis: "45%", flexGrow: 1, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" },
+  counter: { flexBasis: "45%", flexGrow: 1 },
 });

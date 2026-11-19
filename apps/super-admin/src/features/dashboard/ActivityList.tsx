@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import type { AdminDashboard } from "@repo/api";
-import { Pressable, ShoppingBag } from "@repo/ui";
+import { Activity, Pressable, ShoppingBag } from "@repo/ui";
 import { Card } from "@/components/Details";
 import { TONES } from "@/components/Pill";
 import { ago } from "@/shared/format";
@@ -16,6 +16,7 @@ export function ActivityList({ activities }: { activities: AdminDashboard["recen
     <View className="px-4">
       <Card
         title="Hoạt động gần đây"
+        icon={Activity}
         aside={
           activities.length > FIRST ? (
             <Pressable onPress={() => setIsLong(!isLong)} hitSlop={12} className="active:opacity-60">

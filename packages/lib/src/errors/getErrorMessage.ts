@@ -34,11 +34,63 @@ export const BUSINESS_ERROR_CODES: Record<string, string> = {
   REQUEST_TIMEOUT: "Kết nối quá thời gian chờ. Vui lòng thử lại sau.",
 };
 
+/** The same in English, for the apps that are in English. */
+const ENGLISH = {
+  status: {
+    400: "The request is not valid. Please check what you entered.",
+    401: "Your session has expired. Please log in again.",
+    403: "You are not allowed to do this.",
+    404: "The requested data was not found.",
+    408: "The request took too long.",
+    409: "The data is a duplicate or was changed in the meantime.",
+    422: "The data does not have the right format.",
+    429: "You are going too fast. Please try again in a moment.",
+    500: "Something went wrong on the server. We are working on it.",
+    502: "The server is unavailable for a moment. Please try again later.",
+    503: "The system is under maintenance. Please come back in a few minutes.",
+    504: "The server took too long to answer.",
+  } as Record<number, string>,
+  code: {
+    INVALID_CREDENTIALS: "The email or the password is wrong.",
+    USER_NOT_FOUND: "This account does not exist.",
+    USER_BLOCKED: "This account is locked. Please contact support.",
+    ORDER_NOT_FOUND: "The order was not found.",
+    ORDER_ALREADY_ACCEPTED: "Another driver has already taken this order.",
+    ORDER_CANCELLED: "The order was already cancelled.",
+    VOUCHER_EXPIRED: "The voucher has expired.",
+    VOUCHER_USAGE_LIMIT: "The voucher has been used up.",
+    INSUFFICIENT_BALANCE: "The wallet balance is not enough.",
+    TOKEN_EXPIRED: "Your session has expired. Please log in again.",
+    NETWORK_ERROR: "No connection. Please check your Wi-Fi or mobile data.",
+    REQUEST_TIMEOUT: "The connection timed out. Please try again later.",
+  } as Record<string, string>,
+  unknown: "Something went wrong. Please try again later.",
+  cancelled: "The request was cancelled.",
+  offline: "No connection. Please check your internet.",
+  timeout: "The server took too long to answer. Please try again later.",
+};
+
+const VIETNAMESE: typeof ENGLISH = {
+  status: HTTP_STATUS_MESSAGES,
+  code: BUSINESS_ERROR_CODES,
+  unknown: "Đã có lỗi xảy ra. Vui lòng thử lại sau.",
+  cancelled: "Yêu cầu đã bị hủy.",
+  offline: "Không có kết nối mạng. Vui lòng kiểm tra lại kết nối Internet.",
+  timeout: "Kết nối máy chủ quá thời gian chờ. Vui lòng thử lại sau.",
+};
+
+let words = VIETNAMESE;
+
+/** Vietnamese unless an app says otherwise at its start. What the backend itself writes stays as it is. */
+export const setErrorLanguage = (language: "vi" | "en") => {
+  words = language === "en" ? ENGLISH : VIETNAMESE;
+};
+
 /**
- * Pure function: converts Axios / Backend / Network / Timeout errors into clean, user-friendly Vietnamese messages.
+ * Converts Axios / Backend / Network / Timeout errors into clean, user-friendly messages.
  * Does not throw, guarantees a non-empty human-readable string.
  */
-export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗi xảy ra. Vui lòng thử lại sau."): string {
+export function getErrorMessage(error: unknown, fallbackMessage = words.unknown): string {
   if (!error) {
     return fallbackMessage;
   }
@@ -55,7 +107,7 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
 
     // 2.1 Canceled request
     if (err.name === "CanceledError" || err.code === "ERR_CANCELED") {
-      return "Yêu cầu đã bị hủy.";
+      return words.cancelled;
     }
 
     // 2.2 Network offline error
@@ -64,7 +116,7 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
       err.message === "Network Error" ||
       (typeof err.message === "string" && err.message.toLowerCase().includes("offline"))
     ) {
-      return "Không có kết nối mạng. Vui lòng kiểm tra lại kết nối Internet.";
+      return words.offline;
     }
 
     // 2.3 Timeout error
@@ -73,13 +125,13 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
       err.code === "ETIMEDOUT" ||
       (typeof err.message === "string" && err.message.toLowerCase().includes("timeout"))
     ) {
-      return "Kết nối máy chủ quá thời gian chờ. Vui lòng thử lại sau.";
+      return words.timeout;
     }
 
     // 2.4 Business error code check (direct or inside response)
     const directCode = typeof err.code === "string" ? err.code : undefined;
-    if (directCode && BUSINESS_ERROR_CODES[directCode]) {
-      return BUSINESS_ERROR_CODES[directCode]!;
+    if (directCode && words.code[directCode]) {
+      return words.code[directCode]!;
     }
 
     // 2.5 Backend response payload in AxiosError (err.response.data) or direct backend response (err)
@@ -88,8 +140,8 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
 
     if (data && typeof data === "object") {
       // Check business error code inside data
-      if (typeof data.code === "string" && BUSINESS_ERROR_CODES[data.code]) {
-        return BUSINESS_ERROR_CODES[data.code]!;
+      if (typeof data.code === "string" && words.code[data.code]) {
+        return words.code[data.code]!;
       }
 
       // Check validation array message (e.g. class-validator: ["email must be valid", ...])
@@ -100,8 +152,8 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
       // Check single message string
       if (typeof data.message === "string" && data.message.trim().length > 0) {
         const msg = data.message.trim();
-        if (BUSINESS_ERROR_CODES[msg]) {
-          return BUSINESS_ERROR_CODES[msg]!;
+        if (words.code[msg]) {
+          return words.code[msg]!;
         }
         return msg;
       }
@@ -109,16 +161,16 @@ export function getErrorMessage(error: unknown, fallbackMessage = "Đã có lỗ
       // Check error field
       if (typeof data.error === "string" && data.error.trim().length > 0) {
         const errField = data.error.trim();
-        if (BUSINESS_ERROR_CODES[errField]) {
-          return BUSINESS_ERROR_CODES[errField]!;
+        if (words.code[errField]) {
+          return words.code[errField]!;
         }
         return errField;
       }
     }
 
     // 2.5 Status code mapping fallback
-    if (statusCode && HTTP_STATUS_MESSAGES[statusCode]) {
-      return HTTP_STATUS_MESSAGES[statusCode]!;
+    if (statusCode && words.status[statusCode]) {
+      return words.status[statusCode]!;
     }
 
     // 2.6 Standard Error instance

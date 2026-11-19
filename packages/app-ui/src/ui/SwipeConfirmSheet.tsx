@@ -47,7 +47,18 @@ const TO_START = { stiffness: 420, damping: 30, mass: 0.8 };
 const ACCENT = { success: "#78C841", warning: "#FF9B2F", danger: "#EF4444" } as const;
 
 /** The "slide to confirm" sheet, given to `SwipeConfirmationProvider`. */
-export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onConfirm }: SwipeConfirmationSheetProps) {
+const WORDS = {
+  vi: { confirm: "Vuốt để xác nhận", done: "Đã xác nhận!", working: "Đang xử lý..." },
+  en: { confirm: "Slide to confirm", done: "Confirmed!", working: "Processing..." },
+};
+
+interface SwipeConfirmSheetProps extends SwipeConfirmationSheetProps {
+  language?: keyof typeof WORDS;
+}
+
+export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
+  const { isOpen, isProcessing, config, onClose, onConfirm, language = "vi" } = props;
+  const words = WORDS[language];
   const insets = useSafeAreaInsets();
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
@@ -103,7 +114,12 @@ export function SwipeConfirmSheet({ isOpen, isProcessing, config, onClose, onCon
 
             <Enter index={3}>
               <View className="mt-6">
-                <Slider text={config.confirmText || "Vuốt để xác nhận"} accent={ACCENT[type]} onComplete={confirm} />
+                <Slider
+                  text={config.confirmText || words.confirm}
+                  words={words}
+                  accent={ACCENT[type]}
+                  onComplete={confirm}
+                />
               </View>
             </Enter>
           </View>
@@ -127,6 +143,7 @@ function Enter({ index, children }: { index: number; children: React.ReactNode }
 }
 
 interface SliderProps {
+  words: (typeof WORDS)["vi"];
   text: string;
   accent: string;
   onComplete: () => void;
@@ -143,7 +160,7 @@ const tick = () => {
   playUiSound("tick");
 };
 
-function Slider({ text, accent, onComplete }: SliderProps) {
+function Slider({ text, words, accent, onComplete }: SliderProps) {
   const [width, setWidth] = useState(0);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const x = useSharedValue(0);
@@ -251,12 +268,12 @@ function Slider({ text, accent, onComplete }: SliderProps) {
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.label, confirmedStyle]}>
           <Text numberOfLines={1} className={DONE_TEXT}>
-            Đã xác nhận!
+            {words.done}
           </Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.label, workingStyle]}>
           <Text numberOfLines={1} className={DONE_TEXT}>
-            Đang xử lý...
+            {words.working}
           </Text>
         </Animated.View>
 

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getErrorMessage, HTTP_STATUS_MESSAGES, BUSINESS_ERROR_CODES } from "../getErrorMessage";
+import { getErrorMessage, setErrorLanguage, HTTP_STATUS_MESSAGES, BUSINESS_ERROR_CODES } from "../getErrorMessage";
 
 describe("getErrorMessage - Centralized API Error Formatter", () => {
   it("should return fallback when error is null or undefined", () => {
@@ -87,5 +87,15 @@ describe("getErrorMessage - Centralized API Error Formatter", () => {
   it("should handle standard Error instances", () => {
     const standardError = new Error("Lỗi xác thực ngân hàng");
     assert.equal(getErrorMessage(standardError), "Lỗi xác thực ngân hàng");
+  });
+
+  it("speaks English where the app asks for it", () => {
+    setErrorLanguage("en");
+    assert.equal(getErrorMessage(null), "Something went wrong. Please try again later.");
+    assert.equal(getErrorMessage({ response: { status: 403 } }), "You are not allowed to do this.");
+    assert.equal(getErrorMessage({ code: "INSUFFICIENT_BALANCE" }), "The wallet balance is not enough.");
+    assert.equal(getErrorMessage({ code: "ERR_NETWORK" }), "No connection. Please check your internet.");
+    setErrorLanguage("vi");
+    assert.equal(getErrorMessage({ response: { status: 403 } }), HTTP_STATUS_MESSAGES[403]);
   });
 });

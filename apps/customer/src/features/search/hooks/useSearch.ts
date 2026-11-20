@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSearchStore } from '@/store/searchStore';
 import type { Restaurant, Dish, MenuCategory, RestaurantMagazine } from '@repo/types';
 import { useSearchRestaurants } from './useSearchRestaurants';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
@@ -28,15 +28,7 @@ export interface SearchFilters {
 // ======== Main Hook ========
 
 export function useSearch() {
-  // Search state lives in the route params of the Home screen (mirrors the URL query on web)
-  const searchParams = useLocalSearchParams<{
-    q?: string;
-    minPrice?: string;
-    maxPrice?: string;
-    sort?: string;
-    category?: string;
-  }>();
-  const router = useRouter();
+  const searchParams = useSearchStore();
   const queryClient = useQueryClient();
 
   // Local state
@@ -51,15 +43,15 @@ export function useSearch() {
 
   // Parse filters from URL
   const filters = useMemo<SearchFilters>(() => ({
-    minPrice: Number(searchParams.minPrice) || 0,
-    maxPrice: Number(searchParams.maxPrice) || 500000,
+    minPrice: searchParams.minPrice || 0,
+    maxPrice: searchParams.maxPrice || 500000,
     sort: searchParams.sort || 'recommended',
     category: searchParams.category || null,
   }), [searchParams.minPrice, searchParams.maxPrice, searchParams.sort, searchParams.category]);
 
   // Check if in search mode
-  const isSearchMode = searchParams.q !== undefined || searchParams.category !== undefined;
-  const currentQuery = searchParams.q || '';
+  const isSearchMode = searchParams.q !== null || searchParams.category !== null;
+  const currentQuery = searchParams.q ?? '';
 
   // ===== useInfiniteQuery via useSearchRestaurants =====
   const {
@@ -99,25 +91,17 @@ export function useSearch() {
   const performSearch = useCallback(async (query: string, newFilters?: Partial<SearchFilters>) => {
     const filtersToUse = newFilters ? { ...filters, ...newFilters } : filters;
 
-    router.setParams({
+    searchParams.setSearch({
       // Always set q to keep us in search mode, even if it's empty
       q: query.trim(),
-      minPrice: filtersToUse.minPrice?.toString(),
-      maxPrice: filtersToUse.maxPrice?.toString(),
+      minPrice: filtersToUse.minPrice,
+      maxPrice: filtersToUse.maxPrice,
       sort: filtersToUse.sort || undefined,
-      category: filtersToUse.category ?? undefined,
+      category: filtersToUse.category ?? null,
     });
-  }, [router, filters]);
+  }, [searchParams.setSearch, filters]);
 
-  const clearSearch = useCallback(() => {
-    router.setParams({
-      q: undefined,
-      minPrice: undefined,
-      maxPrice: undefined,
-      sort: undefined,
-      category: undefined,
-    });
-  }, [router]);
+  const clearSearch = searchParams.clearSearch;
 
   const refresh = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: ["restaurants", "nearby"] });

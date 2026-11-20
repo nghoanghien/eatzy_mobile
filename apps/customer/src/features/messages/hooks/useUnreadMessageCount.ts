@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { chatApi } from "@repo/api";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useSocket } from "@repo/socket";
-import { usePathname, useLocalSearchParams } from "expo-router";
+import { useUIStore } from "@/store/uiStore";
 import { appEvents } from "@/shared/events/appEvents";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
@@ -13,10 +13,9 @@ export function useUnreadMessageCount() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
 
-  const pathname = usePathname();
-  const searchParams = useLocalSearchParams<{ orderId?: string }>();
-  const orderIdParam = searchParams.orderId ?? null;
-  const isMessagesPage = pathname?.startsWith('/messages');
+  // The chat screen publishes the conversation it is showing (web derives this from ?orderId=)
+  const orderIdParam = useUIStore((s) => s.activeChatOrderId);
+  const isMessagesPage = orderIdParam !== null;
 
   const ordersKey = orders.map(ord => `${ord.id}_${ord.driver?.id || ""}`).join(",");
 

@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 interface UIState {
   isCartOpen: boolean;
@@ -8,7 +8,13 @@ interface UIState {
   isMenuOpen: boolean;
   isRecommendedMode: boolean;
   isSearchOpen: boolean;
-  
+  /** Global header visibility (web: `searchHeaderVisibility` window event). */
+  isHeaderVisible: boolean;
+  /** Floating bottom navigation visibility (hidden while scrolling down). */
+  isBottomNavVisible: boolean;
+  /** Order id of the chat conversation currently on screen (null when not viewing a chat). */
+  activeChatOrderId: string | null;
+
   setCartOpen: (open: boolean) => void;
   setOrdersDrawerOpen: (open: boolean) => void;
   setLocationPickerOpen: (open: boolean) => void;
@@ -16,6 +22,9 @@ interface UIState {
   setMenuOpen: (open: boolean) => void;
   setRecommendedMode: (active: boolean) => void;
   setSearchOpen: (open: boolean) => void;
+  setHeaderVisible: (visible: boolean) => void;
+  setBottomNavVisible: (visible: boolean) => void;
+  setActiveChatOrderId: (orderId: string | null) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -26,6 +35,9 @@ export const useUIStore = create<UIState>((set) => ({
   isMenuOpen: false,
   isRecommendedMode: false,
   isSearchOpen: false,
+  isHeaderVisible: true,
+  isBottomNavVisible: true,
+  activeChatOrderId: null,
 
   setCartOpen: (open) => set({ isCartOpen: open }),
   setOrdersDrawerOpen: (open) => set({ isOrdersDrawerOpen: open }),
@@ -34,4 +46,7 @@ export const useUIStore = create<UIState>((set) => ({
   setMenuOpen: (open) => set({ isMenuOpen: open }),
   setRecommendedMode: (active) => set({ isRecommendedMode: active }),
   setSearchOpen: (open) => set({ isSearchOpen: open }),
+  setHeaderVisible: (visible) => set({ isHeaderVisible: visible }),
+  setBottomNavVisible: (visible) => set({ isBottomNavVisible: visible }),
+  setActiveChatOrderId: (orderId) => set({ activeChatOrderId: orderId }),
 }));

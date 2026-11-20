@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { chatApi } from "@repo/api";
 import { useSocket } from "@repo/socket";
-import { usePathname, useLocalSearchParams } from "expo-router";
+import { useUIStore } from "@/store/uiStore";
 import { appEvents } from "@/shared/events/appEvents";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
@@ -9,10 +9,9 @@ export function useOrderChatCount(orderId?: number, hasDriver?: boolean) {
   const [msgCount, setMsgCount] = useState<number>(0);
   const { user } = useAuth();
   const { connected, subscribe, unsubscribe } = useSocket();
-  const pathname = usePathname();
-  const searchParams = useLocalSearchParams<{ orderId?: string }>();
-  const orderIdParam = searchParams.orderId ?? null;
-  const isMessagesPage = pathname?.startsWith('/messages');
+  // The chat screen publishes the conversation it is showing (web derives this from ?orderId=)
+  const orderIdParam = useUIStore((s) => s.activeChatOrderId);
+  const isMessagesPage = orderIdParam !== null;
 
   useEffect(() => {
     if (hasDriver && orderId && user?.id) {

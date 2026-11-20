@@ -21,6 +21,10 @@ import {
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+import { configureApiRuntime } from "@/shared/config/runtime";
+
+// Mock vs real backend + app role for the shared mock adapter
+configureApiRuntime();
 
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({

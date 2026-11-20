@@ -146,9 +146,18 @@ const NavButton = React.memo(function NavButton({ tab: { id, name, icon: Icon },
         </Animated.View>
       </Animated.View>
       {isFirst ? null : (
-        <Text numberOfLines={1} style={styles.label} className="text-[10px] font-bold text-gray-500">
-          {name}
-        </Text>
+        <View style={styles.label}>
+          <Animated.View style={motion.inactive}>
+            <Text numberOfLines={1} className="text-center text-[10px] font-bold text-gray-400">
+              {name}
+            </Text>
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, motion.active]}>
+            <Text numberOfLines={1} className="text-center text-[10px] font-bold text-black">
+              {name}
+            </Text>
+          </Animated.View>
+        </View>
       )}
     </Pressable>
   );
@@ -158,9 +167,9 @@ const styles = StyleSheet.create({
   tabs: { paddingVertical: 12 },
   circle: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   firstCircle: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
-  // Exactly half of the size: with more than that it is not a circle
-  round: { ...StyleSheet.absoluteFillObject, borderRadius: 24 },
-  firstRound: { ...StyleSheet.absoluteFillObject, borderRadius: 28 },
+  // Wider than high, as in the bar of the store app on the web: round ends, not a circle
+  round: { position: "absolute", left: -2.5, top: 1.5, width: 53, height: 45, borderRadius: 22.5 },
+  firstRound: { position: "absolute", left: -2, top: 2, width: 60, height: 52, borderRadius: 26 },
   active: { backgroundColor: "#000000", boxShadow: SHADOW },
   idle: { backgroundColor: "rgba(255,255,255,0.35)", boxShadow: SHADOW },
   label: { marginTop: -5 },

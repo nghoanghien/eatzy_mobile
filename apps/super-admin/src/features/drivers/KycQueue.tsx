@@ -7,7 +7,7 @@ import type { DriverProfile } from "@repo/types";
 import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
 import { Pager } from "@/components/Pager";
 import { RoundButton, Sheet, closable } from "@/components/Sheet";
-import { ago, thousands } from "@/shared/format";
+import { count, ago } from "@/shared/format";
 
 const pendingQuery = (page: number) => ({
   queryKey: ["admin-kyc", "pending", page],
@@ -28,7 +28,7 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
   const open = useMutation({
     mutationFn: async (id: number) => {
       const { data: profile } = await driverApi.getDriverProfileById(id);
-      if (!profile) throw new Error("Không tải được hồ sơ này. Hãy tải lại hàng chờ rồi thử lại.");
+      if (!profile) throw new Error("Could not load this profile. Reload the queue and try again.");
       return profile;
     },
     onSuccess: (profile) => {
@@ -45,26 +45,26 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
           state.setIsOpen(true);
         }}
         accessibilityRole="button"
-        className="flex-row items-center gap-4 rounded-[32px] bg-[#1A1A1A] p-5 active:scale-[0.98]"
+        className="flex-row items-center gap-4 rounded-[32px] bg-[#ECEEF0] p-5 active:scale-[0.98]"
       >
-        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-lime-400">
-          <FileClock size={22} color="#1A2E05" strokeWidth={2.3} />
+        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white">
+          <FileClock size={22} color="#4B5563" strokeWidth={2.3} />
         </View>
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-white/50">Giấy tờ chờ duyệt</Text>
-          <Text className="font-anton text-2xl font-bold leading-[34px] text-lime-400">
-            {first.isPending ? "..." : `${thousands(total)} hồ sơ`}
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Papers to review</Text>
+          <Text className="font-anton text-2xl font-bold leading-[34px] text-gray-800">
+            {first.isPending ? "..." : count(total, "driver")}
           </Text>
         </View>
-        <ChevronRight size={20} color="#FFFFFF" />
+        <ChevronRight size={20} color="#6B7280" />
       </Pressable>
 
       <Sheet
         sheet={sheet}
-        title="Hàng chờ duyệt"
+        title="Review Queue"
         height="80%"
         aside={
-          <RoundButton icon={RefreshCw} label="Tải lại hàng chờ" onPress={() => void refetch()} isBusy={isFetching} />
+          <RoundButton icon={RefreshCw} label="Reload the queue" onPress={() => void refetch()} isBusy={isFetching} />
         }
       >
         {(data?.result ?? []).map((row) => (
@@ -79,9 +79,9 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
               <FileClock size={19} color="#D97706" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-bold text-gray-900">Tài xế #{row.driverProfileId}</Text>
+              <Text className="text-[15px] font-bold text-gray-900">Driver #{row.driverProfileId}</Text>
               <Text className="text-xs font-medium text-gray-400">
-                Bản {row.revisionNumber} · gửi {ago(row.submittedAt)}
+                Version {row.revisionNumber} · sent {ago(row.submittedAt)}
               </Text>
             </View>
             {open.isPending && open.variables === row.driverProfileId ? (
@@ -106,13 +106,13 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
           <EmptyState
             className="py-16"
             icon={FileCheck2}
-            title="Không còn hồ sơ nào"
-            description="Giấy tờ mới của tài xế sẽ hiện ở đây."
+            title="Nothing left to review"
+            description="New papers from drivers will show up here."
           />
         ) : null}
         {isError ? (
           <Text className="py-6 text-center text-sm font-semibold text-red-600">
-            Không tải được hàng chờ. Hãy thử lại.
+            Could not load the queue. Please try again.
           </Text>
         ) : null}
         <Pager page={page} pages={data?.meta.pages ?? 0} onChange={setPage} isBusy={isFetching} />

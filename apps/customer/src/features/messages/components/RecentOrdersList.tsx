@@ -13,6 +13,7 @@ import {
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useOrderChatCount } from "../hooks/useOrderChatCount";
+import { Scrim } from "@/components/ui/Scrim";
 
 function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
   const driverName = order.driver?.name || "Finding driver...";
@@ -21,10 +22,11 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
 
   return (
     <Pressable onPress={onPress} className="relative w-[130px] active:scale-95">
-      <View className="absolute inset-0 bg-[#F9FAFB] rounded-[32px] rounded-b-[24px]" style={{ shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 12, elevation: 3 }} />
-      <View className="w-full bg-white rounded-[32px] overflow-hidden" style={{ aspectRatio: 4 / 5, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, elevation: 3 }}>
+      <View className="absolute inset-0 bg-[#F9FAFB] rounded-[32px] rounded-b-[24px]" style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.12)" }} />
+      <View className="w-full bg-white rounded-[32px] overflow-hidden" style={{ aspectRatio: 4 / 5, boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
         <ImageWithFallback src={order.restaurant?.imageUrl || ""} placeholderMode="vertical" className="absolute inset-0 w-full h-full" contentFit="cover" />
-        <View className="absolute inset-0 bg-black/45" />
+        <Scrim to="t" from="rgba(0,0,0,0.95)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0)" />
+        <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" />
 
         <View className="absolute top-3 right-3 w-7 h-7 rounded-xl bg-white/20 border border-white/30 items-center justify-center">
           <MessageSquareText size={16} color="#fff" />

@@ -6,6 +6,7 @@ import { formatVnd } from "@repo/lib";
 import { ChevronRight, Clock, ImageWithFallback, MessageCircle, MotiView, Store } from "@repo/ui";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
+import { Scrim } from "@/components/ui/Scrim";
 
 const TERMINAL = ["DELIVERED", "CANCELLED", "REJECTED"];
 
@@ -46,11 +47,11 @@ export default function CurrentOrderCard({ order, onPress }: { order: OrderRespo
       <Pressable
         onPress={onPress}
         className="z-10 w-full flex-row overflow-hidden rounded-[40px] bg-white active:scale-[0.98]"
-        style={{ height: 140, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 25, elevation: 3 }}
+        style={{ height: 140, boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
       >
         <View className="relative w-36 h-full overflow-hidden">
           <ImageWithFallback src={order.restaurant.imageUrl || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
-          <View className="absolute inset-0 bg-black/15" />
+          <Scrim to="t" from="rgba(0,0,0,0.3)" end="rgba(0,0,0,0.05)" />
           <View className="absolute top-4 left-4 bg-white/95 px-2.5 py-1 rounded-3xl border border-lime-500/10">
             <Text className="text-[10px] font-black font-anton uppercase text-lime-600">{totalItems} MÓN</Text>
           </View>

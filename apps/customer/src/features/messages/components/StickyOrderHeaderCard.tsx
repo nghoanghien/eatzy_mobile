@@ -31,7 +31,7 @@ export function StickyOrderHeaderCard({ order, onPress }: { order: OrderCardData
     <Pressable
       onPress={onPress}
       className="flex-row overflow-hidden rounded-[20px] bg-white/70 border border-white/40 active:opacity-90"
-      style={{ height: 56, shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 }}
+      style={{ height: 56, boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}
     >
       <View className="w-14 h-full overflow-hidden">
         <ImageWithFallback src={order.restaurantImage || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />

@@ -94,13 +94,13 @@ export default function PriceRangeSlider({ min, max, value, onChange, histogram 
         <GestureDetector gesture={minPan}>
           <Animated.View
             className="absolute rounded-full bg-white border-2 border-primary"
-            style={[{ width: THUMB, height: THUMB, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 4, elevation: 4 }, minStyle]}
+            style={[{ width: THUMB, height: THUMB, boxShadow: "0 2px 4px rgba(0,0,0,0.2)" }, minStyle]}
           />
         </GestureDetector>
         <GestureDetector gesture={maxPan}>
           <Animated.View
             className="absolute rounded-full bg-white border-2 border-primary"
-            style={[{ width: THUMB, height: THUMB, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 4, elevation: 4 }, maxStyle]}
+            style={[{ width: THUMB, height: THUMB, boxShadow: "0 2px 4px rgba(0,0,0,0.2)" }, maxStyle]}
           />
         </GestureDetector>
       </View>

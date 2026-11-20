@@ -4,6 +4,7 @@ import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Clock, ImageWithFallback, MapPin } from "@repo/ui";
 import { getOrderStatusStyle } from "../constants";
+import { Scrim } from "@/components/ui/Scrim";
 
 /** Horizontal history row: photo with status chip + date, total, restaurant, dishes and address. */
 export default function OrderHistoryCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
@@ -18,11 +19,11 @@ export default function OrderHistoryCard({ order, onPress }: { order: OrderRespo
     <Pressable
       onPress={onPress}
       className="relative w-full flex-row overflow-hidden rounded-[34px] bg-white active:scale-[0.98]"
-      style={{ height: 160, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 25, elevation: 3 }}
+      style={{ height: 160, boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
     >
       <View className="relative w-40 h-full overflow-hidden">
         <ImageWithFallback src={order.restaurant.imageUrl || ""} placeholderMode="horizontal" className="w-full h-full" contentFit="cover" />
-        <View className="absolute inset-0 bg-black/15" />
+        <Scrim to="t" from="rgba(0,0,0,0.3)" end="rgba(0,0,0,0.05)" />
 
         <View className="absolute top-3 left-3 flex-row items-center gap-1.5 bg-white/95 pl-1 pr-2.5 py-1 rounded-full">
           <View className={`w-5 h-5 rounded-full ${config.iconBg} items-center justify-center`}>

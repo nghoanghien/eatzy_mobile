@@ -81,7 +81,7 @@ export default function OrderStatusSteps({ status }: { status: string; createdAt
                     className={`w-8 h-8 rounded-full items-center justify-center border-2 ${
                       isActive ? "bg-primary border-primary" : "bg-white border-white"
                     }`}
-                    style={{ shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 6, elevation: 3 }}
+                    style={{ boxShadow: "0 2px 6px rgba(0,0,0,0.15)" }}
                   >
                     <Icon size={14} strokeWidth={2.5} color={isActive ? "#000" : "#9CA3AF"} />
                     {isCurrent && status !== "DELIVERED" && (

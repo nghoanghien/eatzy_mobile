@@ -17,7 +17,7 @@ function VoucherChip({ voucher }: { voucher: Voucher }) {
   return (
     <View
       className="flex-row items-center gap-3 rounded-[22px] bg-white px-3 py-3 min-w-[140px]"
-      style={{ shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 10, elevation: 2 }}
+      style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}
     >
       <View className={`w-8 h-8 rounded-full items-center justify-center ${isFreeship ? "bg-blue-100" : "bg-lime-100"}`}>
         {isFreeship ? <Truck size={14} color="#2563EB" strokeWidth={2.5} /> : <Tag size={14} color="#4D7C0F" strokeWidth={2.5} />}

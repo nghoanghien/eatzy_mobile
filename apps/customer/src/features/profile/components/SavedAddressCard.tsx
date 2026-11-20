@@ -25,7 +25,7 @@ export default function SavedAddressCard({ address, onPress, onEdit, onDelete, i
     <Pressable
       onPress={onPress}
       className="relative h-[120px] flex-row overflow-hidden rounded-[36px] bg-white active:scale-[0.98]"
-      style={{ shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 25, elevation: 3 }}
+      style={{ boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
     >
       <View className="relative w-28 h-full bg-slate-50 items-center justify-center border-r border-gray-100">
         <View className="absolute inset-0 bg-lime-50/30" />

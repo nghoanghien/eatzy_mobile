@@ -16,7 +16,7 @@ export default function MagazineLayout4({ restaurant, dishes, distance }: Magazi
     <MotiView from={{ opacity: 0, translateY: 30 }} animate={{ opacity: 1, translateY: 0 }} transition={{ type: "timing", duration: 600 }} className="mb-8">
       <MagazineHeader restaurant={restaurant} distance={distance} page={page} />
 
-      <View className="rounded-[32px] bg-white border border-gray-100 p-3 gap-1" style={{ shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 20, elevation: 2 }}>
+      <View className="rounded-[32px] bg-white border border-gray-100 p-3 gap-1" style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
         {dishes.slice(0, 5).map((dish, idx) => (
           <Pressable key={dish.id} onPress={open} className="flex-row items-center gap-3 p-2 rounded-[20px] active:bg-gray-50">
             <Text className="w-6 text-center font-anton text-lg text-gray-300">{String(idx + 1).padStart(2, "0")}</Text>

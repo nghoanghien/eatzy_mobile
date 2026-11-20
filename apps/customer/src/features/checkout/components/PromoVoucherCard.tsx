@@ -98,7 +98,7 @@ export default function PromoVoucherCard({
                   : "bg-lime-50 border-primary"
                 : "bg-white border-gray-100"
           }`}
-          style={{ shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 15, elevation: 2 }}
+          style={{ boxShadow: "0 3px 15px rgba(0,0,0,0.06)" }}
         >
           {typeof voucher.remainingUsage === "number" && (
             <View className="absolute -top-2 -right-1 z-10 bg-black px-2.5 py-0.5 rounded-xl border-2 border-black" style={{ opacity: disabled ? 0.5 : 1 }}>

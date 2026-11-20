@@ -7,7 +7,7 @@ import { Banknote, ChevronRight, FileText, MapPin, MotiView, Package, Store, Tag
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 
 const CARD = "bg-white rounded-[28px] overflow-hidden border border-gray-100/50";
-const CARD_SHADOW = { shadowColor: "#000", shadowOpacity: 0.03, shadowRadius: 20, elevation: 2 } as const;
+const CARD_SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.03)" } as const;
 
 /** Tappable delivery address card (opens the map picker). */
 export function AddressCard({ value, onPress }: { value: string; onPress: () => void }) {

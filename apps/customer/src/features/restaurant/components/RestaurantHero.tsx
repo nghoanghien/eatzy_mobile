@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, Text, View, StyleSheet } from "react-native";
 import { ImageWithFallback, Star } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 
 interface RestaurantHeroProps {
   coverImageUrl?: string;
@@ -36,8 +37,7 @@ export function RestaurantHero({
       {isClosed && <View style={StyleSheet.absoluteFill} className="bg-primary/20" />}
 
       {/* Fade into #F7F7F7 */}
-      <View className="absolute inset-x-0 bottom-0 h-16 bg-[#F7F7F7]/60" />
-      <View className="absolute inset-x-0 bottom-0 h-8 bg-[#F7F7F7]/90" />
+      <Scrim to="t" from="rgba(247,247,247,1)" via="rgba(247,247,247,0.8)" end="rgba(247,247,247,0)" style={{ top: undefined, height: 112 }} />
 
       <Pressable
         onPress={() => numericRestaurantId && onToggleFavorite(numericRestaurantId, restaurantName)}
@@ -59,7 +59,7 @@ export function RestaurantHero({
 
 export function RestaurantAvatar({ avatarUrl }: { avatarUrl?: string }) {
   return (
-    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 }}>
+    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.12)" }}>
       <View className="flex-1 rounded-[26px] overflow-hidden">
         <ImageWithFallback src={avatarUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
       </View>

@@ -147,7 +147,7 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
       )}
 
       {/* Composer */}
-      <View className="px-3 pt-3 bg-[#F7F7F7]/90 rounded-t-[36px]" style={{ paddingBottom: insets.bottom + 8, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 40, elevation: 12 }}>
+      <View className="px-3 pt-3 bg-[#F7F7F7]/90 rounded-t-[36px]" style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 8px 40px rgba(0,0,0,0.1)" }}>
         {isSystem ? (
           <View className="flex-row items-center justify-center gap-3 p-4 bg-white/50 border-2 border-white rounded-[24px]">
             <Info size={20} color="#9CA3AF" />
@@ -173,6 +173,7 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
                 placeholder="Type a message..."
                 placeholderTextColor="#9CA3AF"
                 className="min-h-[48px] max-h-[120px] py-[13px] pl-4 pr-12 bg-white/70 border border-white rounded-[24px] text-[15px] text-[#1A1A1A]"
+                style={{ boxShadow: "inset 0 0 18px rgba(0,0,0,0.08)" }}
               />
               <Pressable onPress={handleSend} disabled={!input.trim()} className="absolute right-4 bottom-3.5 active:scale-90" style={{ opacity: input.trim() ? 1 : 0.3 }}>
                 <Send size={20} color="#111827" />

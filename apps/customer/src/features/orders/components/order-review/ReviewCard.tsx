@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { ImageWithFallback, MotiView, Quote, Send, ShieldCheck, Star, Store, Truck } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 
 const RATING_LABELS: Record<number, string> = {
   1: "Very bad",
@@ -58,7 +59,7 @@ export function ReviewCard({
     >
       <View
         className={`${isReviewed ? "bg-white/95" : "bg-white/50"} rounded-[40px] border border-white/40 overflow-hidden`}
-        style={{ minHeight: 500, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 40, elevation: 4 }}
+        style={{ minHeight: 500, boxShadow: "0 8px 40px rgba(0,0,0,0.05)" }}
       >
         {/* Cover */}
         <View className="relative overflow-hidden bg-gray-900 rounded-b-[40px]" style={{ height: 144 }}>
@@ -68,7 +69,7 @@ export function ReviewCard({
             className="absolute inset-0 w-full h-full"
             contentFit="cover"
           />
-          <View className="absolute inset-0 bg-black/55" />
+          <Scrim to="t" from="rgba(0,0,0,0.9)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0.2)" />
           <View className="flex-1 p-5 justify-between">
             <View className="flex-row justify-between items-start">
               <View className="px-3 py-1 bg-lime-500/90 rounded-full flex-row items-center gap-2">

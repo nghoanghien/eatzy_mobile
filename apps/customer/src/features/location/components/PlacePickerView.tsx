@@ -95,7 +95,7 @@ export default function PlacePickerView({
       >
         <View
           className="bg-[#F7F7F7]/90 rounded-b-[32px]"
-          style={{ paddingTop: insets.top, shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 40, elevation: 8 }}
+          style={{ paddingTop: insets.top, boxShadow: "0 8px 40px rgba(0,0,0,0.1)" }}
         >
           <View className="px-3 pt-3 flex-row items-center justify-between">
             <View className="flex-1 pr-3">
@@ -124,6 +124,7 @@ export default function PlacePickerView({
                 placeholder="Search address, building, street..."
                 placeholderTextColor="#D1D5DB"
                 className="h-14 pl-14 pr-12 rounded-[22px] bg-slate-50/60 border-2 border-white text-lg font-bold font-anton text-gray-900"
+                style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.06)" }}
               />
               {search.searchQuery ? (
                 <Pressable
@@ -175,7 +176,7 @@ export default function PlacePickerView({
       >
         <View
           className="bg-white/90 rounded-t-[36px] p-3 gap-2"
-          style={{ paddingBottom: insets.bottom + 8, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 40, elevation: 8 }}
+          style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 8px 40px rgba(0,0,0,0.05)" }}
         >
           {onOpenSaved ? (
             <Pressable onPress={onOpenSaved} className="flex-row items-center justify-center gap-1.5 px-2 pb-1 active:opacity-60">

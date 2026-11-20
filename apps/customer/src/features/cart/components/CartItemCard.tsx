@@ -50,7 +50,7 @@ export default function CartItemCard({
       <Pressable onPress={handlePress} className="relative w-full active:scale-[0.98]" style={{ height: 140 }}>
         <View
           className={`absolute inset-0 flex-row overflow-hidden rounded-[40px] ${isSelected ? "bg-lime-50/50" : "bg-white"}`}
-          style={{ shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 25, elevation: 3 }}
+          style={{ boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
         >
           <View className="relative w-36 h-full overflow-hidden">
             <ImageWithFallback

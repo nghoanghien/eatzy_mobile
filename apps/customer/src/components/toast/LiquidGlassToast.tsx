@@ -3,11 +3,9 @@ import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { BlurView } from "expo-blur";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
-import { Shadow } from "react-native-shadow-2";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { MotiView, X } from "@repo/ui";
-import { InsetGlow } from "@/components/ui/InsetGlow";
 import type { ToastItem } from "./toast-store";
 import { ToastGlyph, resolveTheme } from "./toast-theme";
 
@@ -125,14 +123,6 @@ export function LiquidGlassToast({
           transition={SPRING}
           onLayout={(e) => onHeightChange(id, e.nativeEvent.layout.height)}
         >
-          <Shadow
-            distance={14}
-            offset={[0, 10]}
-            startColor="rgba(0,0,0,0.10)"
-            endColor="rgba(0,0,0,0)"
-            style={{ borderBottomLeftRadius: radius, borderBottomRightRadius: radius, borderTopLeftRadius: isTop ? 0 : radius, borderTopRightRadius: isTop ? 0 : radius }}
-            sides={{ top: !isTop, bottom: true, start: true, end: true }}
-          >
             <Pressable onPress={onPress}>
               <View
                 style={{
@@ -147,10 +137,11 @@ export function LiquidGlassToast({
                   borderBottomRightRadius: radius,
                   borderTopLeftRadius: isTop ? 0 : radius,
                   borderTopRightRadius: isTop ? 0 : radius,
+                  // Same stack as StructPaper: inset colour glow + soft neutral drop shadow
+                  boxShadow: `inset 0 0 20px ${theme.glow}, 0 12px 28px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.04)`,
                 }}
               >
-                <BlurView intensity={35} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-                <InsetGlow color={theme.glow} />
+                <BlurView intensity={35} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
 
                 <View className="flex-row items-center justify-between gap-3 px-3.5" style={{ paddingVertical: isTwoLine || chips?.length ? 12 : 10, minHeight: 44 }}>
                   <View className="flex-row flex-1 min-w-0 gap-2.5" style={{ alignItems: isExpanded && isTwoLine ? "flex-start" : "center" }}>
@@ -226,7 +217,6 @@ export function LiquidGlassToast({
                 </View>
               </View>
             </Pressable>
-          </Shadow>
         </MotiView>
       </Animated.View>
     </GestureDetector>

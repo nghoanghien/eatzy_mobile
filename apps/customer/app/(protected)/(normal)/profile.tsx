@@ -15,6 +15,7 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
+import { FadeMask } from "@/components/ui/FadeMask";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
@@ -177,6 +178,7 @@ export default function ProfilePage() {
                 stickyHeaderIndices={[0]}
                 contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 80 }}
               >
+                <FadeMask>
                 <View className="bg-[#F7F7F7]/95 py-4 mb-2 -mx-3 px-3" style={{ paddingTop: insets.top + 16 }}>
                   <View className="flex-row items-center gap-4">
                     <Pressable onPress={() => setSection(null)} className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90">
@@ -190,6 +192,7 @@ export default function ProfilePage() {
                     </View>
                   </View>
                 </View>
+                </FadeMask>
 
                 {section === "personal" && <PersonalInfoSection profile={displayProfile} />}
                 {section === "addresses" && <SavedAddressesSection />}

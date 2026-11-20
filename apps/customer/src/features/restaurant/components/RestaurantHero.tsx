@@ -1,0 +1,68 @@
+import React from "react";
+import { ActivityIndicator, Pressable, Text, View, StyleSheet } from "react-native";
+import { ImageWithFallback, Star } from "@repo/ui";
+
+interface RestaurantHeroProps {
+  coverImageUrl?: string;
+  restaurantName: string;
+  numericRestaurantId: number | null;
+  favorited: boolean;
+  isMutating: boolean;
+  onToggleFavorite: (id: number, name: string) => void;
+  status?: string;
+}
+
+/** 160px cover photo that fades into the page background, with the Save (favorite) pill. */
+export function RestaurantHero({
+  coverImageUrl,
+  restaurantName,
+  numericRestaurantId,
+  favorited,
+  isMutating,
+  onToggleFavorite,
+  status,
+}: RestaurantHeroProps) {
+  const isClosed = !!status && status !== "OPEN";
+
+  return (
+    <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: 160 }}>
+      <ImageWithFallback
+        src={coverImageUrl || "https://placehold.co/600x400?text=Restaurant"}
+        placeholderMode="horizontal"
+        className="w-full h-full"
+        contentFit="cover"
+        style={isClosed ? { opacity: 0.6 } : undefined}
+      />
+      {isClosed && <View style={StyleSheet.absoluteFill} className="bg-primary/20" />}
+
+      {/* Fade into #F7F7F7 */}
+      <View className="absolute inset-x-0 bottom-0 h-16 bg-[#F7F7F7]/60" />
+      <View className="absolute inset-x-0 bottom-0 h-8 bg-[#F7F7F7]/90" />
+
+      <Pressable
+        onPress={() => numericRestaurantId && onToggleFavorite(numericRestaurantId, restaurantName)}
+        disabled={isMutating}
+        className={`absolute top-4 right-4 z-10 border-2 px-4 py-2 rounded-[20px] flex-row items-center gap-2 active:scale-95 ${
+          favorited ? "bg-[#1A1A1A] border-white/10" : "bg-black/30 border-white/30"
+        }`}
+      >
+        {isMutating ? (
+          <ActivityIndicator size="small" color="#fff" />
+        ) : (
+          <Star size={16} color={favorited ? "#FBBF24" : "#fff"} fill={favorited ? "#FBBF24" : "transparent"} />
+        )}
+        <Text className="text-white text-[11px] font-anton uppercase tracking-widest">{favorited ? "Saved" : "Save"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function RestaurantAvatar({ avatarUrl }: { avatarUrl?: string }) {
+  return (
+    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 }}>
+      <View className="flex-1 rounded-[26px] overflow-hidden">
+        <ImageWithFallback src={avatarUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
+      </View>
+    </View>
+  );
+}

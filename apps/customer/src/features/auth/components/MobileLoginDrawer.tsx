@@ -74,7 +74,7 @@ export const MobileLoginDrawer: React.FC<MobileLoginDrawerProps> = ({
         onSubmit={async (email, password) => {
           await handleLogin(email, password, () => {
             animateExit(() => {
-              router.replace("/(protected)/home");
+              router.replace("/home");
             });
           });
         }}

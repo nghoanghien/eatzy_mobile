@@ -22,6 +22,7 @@ import {
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
 import { configureApiRuntime } from "@/shared/config/runtime";
+import { Toaster } from "@/components/toast";
 
 // Mock vs real backend + app role for the shared mock adapter
 configureApiRuntime();
@@ -60,7 +61,7 @@ export default function RootLayout() {
           <QueryProvider>
             <ThemeProvider defaultTheme="dark">
               <BottomSheetModalProvider>
-                <NotificationProvider>
+                <NotificationProvider renderToaster={false}>
                   <LoadingProvider>
                     <SwipeConfirmationProvider>
                       <StatusBar style="light" />
@@ -72,6 +73,7 @@ export default function RootLayout() {
                           <Stack.Screen name="(protected)" />
                         </Stack>
                       </GlassTarget>
+                      <Toaster />
                     </SwipeConfirmationProvider>
                   </LoadingProvider>
                 </NotificationProvider>

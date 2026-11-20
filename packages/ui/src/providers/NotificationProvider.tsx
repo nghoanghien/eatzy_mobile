@@ -42,13 +42,14 @@ export interface NotificationContextValue {
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 
-export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const NotificationProvider: React.FC<{ children: ReactNode; renderToaster?: boolean }> = ({ children, renderToaster = true }) => {
   useEffect(() => {
-    // Re-ensure error bridge is wired
+    // Re-ensure error bridge is wired (apps that bring their own toaster install their own bridge)
+    if (!renderToaster) return;
     setGlobalErrorNotifier((msg: string) => {
       notify.error(msg);
     });
-  }, []);
+  }, [renderToaster]);
 
   const showNotification = useCallback((opts: string | Partial<ExportNotificationProps>) => {
     if (typeof opts === "string") {
@@ -94,6 +95,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   return (
     <NotificationContext.Provider value={value}>
       {children}
+      {renderToaster && (
       <Toaster
         position={NOTIFICATION_CONFIG.POSITION}
         swipeToDismissDirection={NOTIFICATION_CONFIG.SWIPE_DIRECTION}
@@ -135,6 +137,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
           info: <Info size={20} color="#60A5FA" />,
         }}
       />
+      )}
     </NotificationContext.Provider>
   );
 };

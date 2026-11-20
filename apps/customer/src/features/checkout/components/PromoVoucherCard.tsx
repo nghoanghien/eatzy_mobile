@@ -1,0 +1,189 @@
+import React from "react";
+import { Pressable, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import type { Voucher } from "@repo/types";
+import { formatVnd } from "@repo/lib";
+import { Check, ChevronRight, Star, Store, Tag, Truck } from "@repo/ui";
+
+interface PromoVoucherCardProps {
+  voucher: Voucher;
+  selected: boolean;
+  onSelect: () => void;
+  disabled?: boolean;
+  reason?: string;
+  isBest?: boolean;
+  currentOrderValue?: number;
+  restaurantSlug?: string;
+  /** Called before navigating to the restaurant from the "buy more" panel. */
+  onNavigateAway?: () => void;
+}
+
+/** Selectable voucher ticket with "best match" ribbon and an "add X to unlock" panel when ineligible. */
+export default function PromoVoucherCard({
+  voucher,
+  selected,
+  onSelect,
+  disabled = false,
+  reason,
+  isBest = false,
+  currentOrderValue,
+  restaurantSlug,
+  onNavigateAway,
+}: PromoVoucherCardProps) {
+  const router = useRouter();
+  const isFreeship = voucher.discountType === "FREESHIP";
+
+  const benefitText = isFreeship
+    ? `off ${formatVnd(voucher.maxDiscountAmount || 0)} delivery fee`
+    : voucher.discountType === "PERCENTAGE"
+      ? `${voucher.discountValue}% off food`
+      : `${formatVnd(voucher.discountValue)} off food`;
+
+  const missingAmount =
+    typeof currentOrderValue === "number" && typeof voucher.minOrderValue === "number"
+      ? Math.max(0, voucher.minOrderValue - currentOrderValue)
+      : null;
+
+  const title = voucher.description
+    ? voucher.description.toUpperCase()
+    : voucher.code
+      ? `CODE: ${voucher.code}`
+      : isFreeship
+        ? "DELIVERY DISCOUNT"
+        : "ORDER DISCOUNT";
+
+  const primaryValue =
+    isFreeship && voucher.maxDiscountAmount
+      ? formatVnd(voucher.maxDiscountAmount)
+      : isFreeship
+        ? "FREE SHIP"
+        : voucher.discountType === "PERCENTAGE"
+          ? `${voucher.discountValue}%`
+          : formatVnd(voucher.discountValue);
+
+  const subValue = isFreeship
+    ? voucher.maxDiscountAmount
+      ? "OFF SHIPPING"
+      : null
+    : voucher.discountType === "PERCENTAGE" && voucher.maxDiscountAmount
+      ? `OFF FOOD, Up to ${formatVnd(voucher.maxDiscountAmount)}`
+      : "OFF FOOD";
+
+  const minOrderText =
+    typeof voucher.minOrderValue === "number" && voucher.minOrderValue > 0
+      ? `Min. Order ${formatVnd(voucher.minOrderValue)}`
+      : "No Min. Order";
+
+  const accent = isFreeship ? "text-blue-600" : "text-primary";
+  const showReasonPanel = disabled && !!reason;
+
+  return (
+    <View className="w-full mb-4 relative">
+      {isBest && !disabled && (
+        <View className="absolute -top-3 left-6 z-20 flex-row items-center gap-1.5 h-[22px] px-3 rounded-full bg-amber-400">
+          <Star size={11} color="#fff" fill="#fff" />
+          <Text className="text-[10px] font-bold text-white uppercase tracking-tight">Best Match</Text>
+        </View>
+      )}
+
+      <View className={showReasonPanel ? "rounded-[28px] bg-gray-100" : ""}>
+        <Pressable
+          onPress={() => !disabled && onSelect()}
+          className={`relative p-3.5 pr-12 rounded-[28px] border-[3px] flex-row items-stretch gap-4 z-10 ${
+            disabled
+              ? "bg-gray-50 border-gray-100"
+              : selected
+                ? isFreeship
+                  ? "bg-blue-50 border-blue-400"
+                  : "bg-lime-50 border-primary"
+                : "bg-white border-gray-100"
+          }`}
+          style={{ shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 15, elevation: 2 }}
+        >
+          {typeof voucher.remainingUsage === "number" && (
+            <View className="absolute -top-2 -right-1 z-10 bg-black px-2.5 py-0.5 rounded-xl border-2 border-black" style={{ opacity: disabled ? 0.5 : 1 }}>
+              <Text className="text-white font-anton font-bold text-[12px]">x{voucher.remainingUsage}</Text>
+            </View>
+          )}
+
+          <View className="flex-1 justify-center min-w-0">
+            <View className="flex-row items-center gap-2.5 mb-1">
+              <View
+                className={`w-8 h-8 rounded-xl items-center justify-center ${
+                  selected ? (isFreeship ? "bg-blue-200" : "bg-lime-200") : "bg-gray-100"
+                }`}
+              >
+                {isFreeship ? (
+                  <Truck size={16} color={selected ? "#1D4ED8" : "#9CA3AF"} strokeWidth={3} />
+                ) : (
+                  <Tag size={16} color={selected ? "#3F6212" : "#9CA3AF"} strokeWidth={3} />
+                )}
+              </View>
+              <Text numberOfLines={1} className="flex-1 text-[10px] font-extrabold uppercase text-gray-400" style={{ opacity: disabled ? 0.6 : 1 }}>
+                {title}
+              </Text>
+            </View>
+
+            <View className="flex-row items-baseline gap-2">
+              <Text className={`font-anton font-bold text-2xl ${accent}`} style={{ opacity: disabled ? 0.4 : 1 }}>
+                {primaryValue}
+              </Text>
+              {subValue ? (
+                <Text className={`text-[13px] font-extrabold ${isFreeship ? "text-blue-300" : "text-primary"}`} style={{ opacity: disabled ? 0.3 : 0.7 }}>
+                  {subValue}
+                </Text>
+              ) : null}
+            </View>
+
+            <View className="mt-1.5 flex-row flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <Text className={`text-[11px] font-bold ${selected ? "text-gray-600" : "text-gray-400"}`}>{minOrderText}</Text>
+              <View className="w-1 h-1 rounded-full bg-gray-200" />
+              <Text className={`text-[11px] font-bold ${selected ? "text-gray-600" : "text-gray-400"}`}>
+                {voucher.endDate ? `Valid until ${new Date(voucher.endDate).toLocaleDateString("en-GB")}` : "No Expiry"}
+              </Text>
+            </View>
+          </View>
+
+          {!disabled && (
+            <View className="absolute top-1/2 right-4 -mt-3.5" pointerEvents="none">
+              <View
+                className={`w-7 h-7 rounded-full items-center justify-center ${
+                  selected ? (isFreeship ? "bg-blue-500" : "bg-lime-500") : "bg-gray-100"
+                }`}
+              >
+                {selected ? <Check size={16} color="#fff" strokeWidth={6} /> : null}
+              </View>
+            </View>
+          )}
+        </Pressable>
+
+        {showReasonPanel && (
+          <Pressable
+            onPress={() => {
+              if (!restaurantSlug) return;
+              onNavigateAway?.();
+              router.push(`/restaurants/${restaurantSlug}`);
+            }}
+            className="px-3.5 py-2.5 flex-row items-center justify-between"
+          >
+            <View className="flex-row items-center gap-2 flex-1 min-w-0">
+              <View className="w-7 h-7 rounded-full bg-white items-center justify-center">
+                <Store size={12} color="#9CA3AF" />
+              </View>
+              {missingAmount !== null && missingAmount > 0 ? (
+                <Text className="flex-1 text-[10px] font-bold text-gray-500 uppercase tracking-tight">
+                  Add <Text className="font-anton text-[13px] text-black">{formatVnd(missingAmount)}</Text> get {benefitText}
+                </Text>
+              ) : (
+                <Text className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{reason}</Text>
+              )}
+            </View>
+            <View className="w-6 h-6 rounded-full bg-white items-center justify-center">
+              <ChevronRight size={16} color="#D1D5DB" strokeWidth={3} />
+            </View>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}

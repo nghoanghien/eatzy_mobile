@@ -34,7 +34,7 @@ interface SheetProps {
 }
 
 /** Tall bottom sheet of the details and the forms. */
-export function Sheet({ sheet, title, icon: Icon, aside, height = "92%", footer, isForm, children }: SheetProps) {
+export function Sheet({ sheet, title, icon, aside, height = "92%", footer, isForm, children }: SheetProps) {
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -44,24 +44,7 @@ export function Sheet({ sheet, title, icon: Icon, aside, height = "92%", footer,
       onClose={sheet.close}
       height={height}
     >
-      <View className="flex-row items-center gap-3 border-b border-gray-100 bg-white px-6 py-5">
-        {Icon ? (
-          <View
-            className="h-10 w-10 items-center justify-center rounded-2xl bg-[#1A1A1A]"
-            style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" }}
-          >
-            <Icon size={20} color="#FFFFFF" />
-          </View>
-        ) : null}
-        <Text
-          numberOfLines={1}
-          className="flex-1 font-anton text-2xl font-bold uppercase leading-[32px] tracking-tight text-[#1A1A1A]"
-        >
-          {title}
-        </Text>
-        {aside}
-        <RoundButton icon={X} label="Đóng" onPress={sheet.close} />
-      </View>
+      <SheetHeader title={title} icon={icon} aside={aside} onClose={sheet.close} />
       {isForm ? (
         <KeyboardAwareScreen safeBottom={false} bottomOffset={72} contentContainerStyle={styles.content}>
           {children}
@@ -77,6 +60,33 @@ export function Sheet({ sheet, title, icon: Icon, aside, height = "92%", footer,
         </View>
       ) : null}
     </AppModal>
+  );
+}
+
+interface SheetHeaderProps extends Pick<SheetProps, "title" | "icon" | "aside"> {
+  onClose: () => void;
+}
+
+export function SheetHeader({ title, icon: Icon, aside, onClose }: SheetHeaderProps) {
+  return (
+    <View className="flex-row items-center gap-3 border-b border-gray-100 bg-white px-6 py-5">
+      {Icon ? (
+        <View
+          className="h-10 w-10 items-center justify-center rounded-2xl bg-[#1A1A1A]"
+          style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" }}
+        >
+          <Icon size={20} color="#FFFFFF" />
+        </View>
+      ) : null}
+      <Text
+        numberOfLines={1}
+        className="flex-1 font-anton text-2xl font-bold uppercase leading-[32px] tracking-tight text-[#1A1A1A]"
+      >
+        {title}
+      </Text>
+      {aside}
+      <RoundButton icon={X} label="Close" onPress={onClose} />
+    </View>
   );
 }
 

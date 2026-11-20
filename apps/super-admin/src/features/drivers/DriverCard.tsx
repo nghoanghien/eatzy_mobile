@@ -1,11 +1,9 @@
 import React from "react";
 import type { DriverProfile } from "@repo/types";
-import { Bike, IdCard, Lock } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Pill } from "@/components/Pill";
+import { Bike, IdCard } from "@repo/ui";
 import { RowCard } from "@/components/RowCard";
 import { shortVnd } from "@/shared/format";
-import { documentStatus, driverStatus } from "@/shared/labels";
+import { accountState, documentStatus, driverStatus } from "@/shared/labels";
 import { vehicleTypeOf } from "./driver";
 
 interface DriverCardProps {
@@ -15,32 +13,22 @@ interface DriverCardProps {
 }
 
 export const DriverCard = React.memo(function DriverCard({ driver, onPress, onMore }: DriverCardProps) {
-  const { id, user, vehicle_brand: brand, vehicle_model: model } = driver;
+  const { id, user, vehicle_brand: brand, vehicle_model: model, profile_photo_status: papers } = driver;
   return (
     <RowCard
-      picture={<Avatar name={user.name} uri={driver.profile_photo} size={44} radius={16} />}
-      eyebrow={`Tài xế #${id}`}
+      number={`#${id}`}
       title={user.name}
-      facts={[
-        {
-          icon: Bike,
-          text: [
-            driver.vehicle_license_plate || "Chưa có biển số",
-            [brand, model].filter(Boolean).join(" ") || vehicleTypeOf(driver.vehicle_type),
-          ].join(" · "),
-        },
-        { icon: IdCard, text: `Hồ sơ ${documentStatus(driver.profile_photo_status).label.toLowerCase()}` },
-      ]}
-      pill={
-        <>
-          <Pill {...driverStatus(driver.status)} />
-          {user.isActive === false ? <Pill label="Bị khóa" tone="red" icon={Lock} /> : null}
-        </>
+      photo={driver.profile_photo}
+      status={user.isActive === false ? accountState(false) : driverStatus(driver.status)}
+      rating={driver.averageRating}
+      figure={{ label: "COD limit", value: shortVnd(driver.codLimit) }}
+      detail={[brand, model].filter(Boolean).join(" ") || vehicleTypeOf(driver.vehicle_type)}
+      // What still has to be done about it comes first
+      fact={
+        papers === "APPROVED"
+          ? { icon: Bike, text: driver.vehicle_license_plate || "No plate yet" }
+          : { icon: IdCard, text: `Papers: ${documentStatus(papers).label}`, isWarning: true }
       }
-      figures={[
-        { label: "Đánh giá", value: `${(driver.averageRating ?? 0).toFixed(1).replace(".", ",")} ★` },
-        { label: "Hạn mức COD", value: shortVnd(driver.codLimit) },
-      ]}
       onPress={() => onPress(driver)}
       onMore={() => onMore(driver)}
     />

@@ -1,8 +1,6 @@
 import React from "react";
 import type { ResCustomerProfileDTO } from "@repo/types";
-import { MapPin, Phone } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Pill } from "@/components/Pill";
+import { MapPin } from "@repo/ui";
 import { RowCard } from "@/components/RowCard";
 import { dateOf } from "@/shared/format";
 import { accountState } from "@/shared/labels";
@@ -17,15 +15,13 @@ export const CustomerCard = React.memo(function CustomerCard({ customer, onPress
   const { id, user, hometown, createdAt } = customer;
   return (
     <RowCard
-      picture={<Avatar name={user.name} uri={user.avatar} size={44} radius={16} />}
-      eyebrow={`Khách hàng #${id}`}
+      number={`#${id}`}
       title={user.name}
-      facts={[
-        { icon: Phone, text: user.phoneNumber || "Chưa có số điện thoại" },
-        { icon: MapPin, text: hometown || "Chưa có quê quán" },
-      ]}
-      pill={<Pill {...accountState(user.isActive)} />}
-      figures={createdAt ? [{ label: "Tham gia", value: dateOf(createdAt) }] : []}
+      photo={user.avatar}
+      status={accountState(user.isActive)}
+      figure={{ label: "Joined", value: dateOf(createdAt) }}
+      detail={user.phoneNumber || "No phone number yet"}
+      fact={{ icon: MapPin, text: hometown || "No hometown yet" }}
       onPress={() => onPress(customer)}
       onMore={() => onMore(customer)}
     />

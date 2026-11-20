@@ -12,7 +12,10 @@ const TONES = [
   ["#CCFBF1", "#0F766E"],
 ] as const;
 
-const initialsOf = (name: string) => {
+/** Background and text. */
+export const toneOf = (name: string) => TONES[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TONES.length]!;
+
+export const initialsOf = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const last = words[words.length - 1]?.[0] ?? "?";
   return (words.length > 1 ? `${words[0]![0]}${last}` : last).toUpperCase();
@@ -28,7 +31,7 @@ interface AvatarProps {
 /** The picture, or the initials of who has none. */
 export const Avatar = React.memo(function Avatar({ name, uri, size = 52, radius = 20 }: AvatarProps) {
   const text = name || "?";
-  const [back, front] = TONES[[...text].reduce((sum, c) => sum + c.charCodeAt(0), 0) % TONES.length]!;
+  const [back, front] = toneOf(text);
   return (
     <View
       className="items-center justify-center overflow-hidden"

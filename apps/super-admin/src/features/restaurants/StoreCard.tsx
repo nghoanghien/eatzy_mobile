@@ -1,10 +1,8 @@
 import React from "react";
 import type { Restaurant } from "@repo/types";
-import { Lock, MapPin, User } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Pill } from "@/components/Pill";
+import { MapPin } from "@repo/ui";
 import { RowCard } from "@/components/RowCard";
-import { storeStatus } from "@/shared/labels";
+import { accountState, storeStatus } from "@/shared/labels";
 
 interface StoreCardProps {
   store: Restaurant;
@@ -13,26 +11,17 @@ interface StoreCardProps {
 }
 
 export const StoreCard = React.memo(function StoreCard({ store, onPress, onMore }: StoreCardProps) {
-  const { id, name, avatarUrl, status, owner, address, averageRating } = store;
+  const { id, name, avatarUrl, coverImageUrl, status, owner, address, averageRating, commissionRate } = store;
   return (
     <RowCard
-      picture={<Avatar name={name} uri={avatarUrl} size={44} radius={16} />}
-      eyebrow={`Cửa hàng #${id}`}
+      number={`#${id}`}
       title={name}
-      facts={[
-        { icon: User, text: owner?.name || "Chưa có chủ cửa hàng" },
-        { icon: MapPin, text: address || "Chưa có địa chỉ" },
-      ]}
-      pill={
-        <>
-          <Pill {...storeStatus(status)} />
-          {owner?.isActive === false ? <Pill label="Bị khóa" tone="red" icon={Lock} /> : null}
-        </>
-      }
-      figures={[
-        { label: "Đánh giá", value: `${(averageRating ?? 0).toFixed(1).replace(".", ",")} ★` },
-        { label: "Hoa hồng", value: `${store.commissionRate ?? 0}%` },
-      ]}
+      photo={avatarUrl || coverImageUrl}
+      status={owner?.isActive === false ? accountState(false) : storeStatus(status)}
+      rating={averageRating}
+      figure={{ label: "Commission", value: `${commissionRate ?? 0}%` }}
+      detail={owner?.name || "No owner yet"}
+      fact={{ icon: MapPin, text: address || "No address yet" }}
       onPress={() => onPress(store)}
       onMore={() => onMore(store)}
     />

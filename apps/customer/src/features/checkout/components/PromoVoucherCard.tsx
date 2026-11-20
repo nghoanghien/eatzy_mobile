@@ -13,7 +13,7 @@ interface PromoVoucherCardProps {
   reason?: string;
   isBest?: boolean;
   currentOrderValue?: number;
-  restaurantSlug?: string;
+  restaurantSlug?: string | null;
   /** Called before navigating to the restaurant from the "buy more" panel. */
   onNavigateAway?: () => void;
 }

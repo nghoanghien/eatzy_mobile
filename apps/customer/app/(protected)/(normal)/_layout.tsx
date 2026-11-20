@@ -5,6 +5,9 @@ import { StatusBar } from "expo-status-bar";
 import HomeHeader from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
 import { DeliveryLocationButton } from "@/features/location";
+import CartOverlay from "@/features/cart/components/CartOverlay";
+import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawer";
+import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useUIStore } from "@/store/uiStore";
@@ -24,11 +27,13 @@ export default function NormalLayout() {
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
   const ordersOpen = useUIStore((s) => s.isOrdersDrawerOpen);
   const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
+  const cartOpen = useUIStore((s) => s.isCartOpen);
   const setCartOpen = useUIStore((s) => s.setCartOpen);
+  const searchOpen = useUIStore((s) => s.isSearchOpen);
   const setSearchOpen = useUIStore((s) => s.setSearchOpen);
   const setMenuOpen = useUIStore((s) => s.setMenuOpen);
 
-  const { isSearchMode, clearSearch } = useSearch();
+  const { isSearchMode, clearSearch, performSearch, isSearching, searchQuery, filters } = useSearch();
 
   const isHome = pathname === "/home" || pathname === "/";
   const isRestaurantDetail = pathname.startsWith("/restaurants/");
@@ -93,6 +98,23 @@ export default function NormalLayout() {
         <BottomNav onCurrentOrdersPress={() => setOrdersDrawerOpen(true)} isOrdersOpen={ordersOpen} />
       )}
 
+      <CartOverlay open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CurrentOrdersDrawer open={ordersOpen} onClose={() => setOrdersDrawerOpen(false)} />
+      <SearchOverlay
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSearch={performSearch}
+        isSearchMode={effectiveSearchMode}
+        isSearchBarCompact={!isHeaderVisible && effectiveSearchMode}
+        isSearching={isSearching}
+        searchQuery={searchQuery}
+        activeFilters={filters}
+        onReturnHome={() => {
+          clearSearch();
+          setRecommendedMode(false);
+        }}
+        onOpenCart={() => setCartOpen(true)}
+      />
       <DeliveryLocationButton variant="listener" />
     </View>
   );

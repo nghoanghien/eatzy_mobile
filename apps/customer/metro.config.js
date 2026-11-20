@@ -15,4 +15,14 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, "node_modules"),
 ];
 
+// Resolve the `@/*` -> `src/*` alias (mirrors tsconfig `paths`) so Metro and tsc agree.
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName.startsWith("@/")) {
+    const target = path.resolve(projectRoot, "src", moduleName.slice(2));
+    return (defaultResolveRequest ?? context.resolveRequest)(context, target, platform);
+  }
+  return (defaultResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
+
 module.exports = withNativeWind(config, { input: "./global.css" });

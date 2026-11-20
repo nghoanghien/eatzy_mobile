@@ -6,17 +6,32 @@ import MagazineLayout1 from "./MagazineLayout1";
 import MagazineLayout2 from "./MagazineLayout2";
 import MagazineLayout3 from "./MagazineLayout3";
 import MagazineLayout4 from "./MagazineLayout4";
+import MagazineLayout5 from "./MagazineLayout5";
+import MagazineLayout6 from "./MagazineLayout6";
+import MagazineLayout7 from "./MagazineLayout7";
+import MagazineLayout8 from "./MagazineLayout8";
+import MagazineLayout9 from "./MagazineLayout9";
+import MagazineLayout10 from "./MagazineLayout10";
+import MagazineLayout11 from "./MagazineLayout11";
 
-const LAYOUTS = [MagazineLayout1, MagazineLayout2, MagazineLayout3, MagazineLayout4] as const;
+/** Same `layoutType` → component mapping as the web `renderLayout` switch (1-11, default 1). */
+const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof MagazineLayout1>>> = {
+  1: MagazineLayout1,
+  2: MagazineLayout2,
+  3: MagazineLayout3,
+  4: MagazineLayout4,
+  5: MagazineLayout5,
+  6: MagazineLayout6,
+  7: MagazineLayout7,
+  8: MagazineLayout8,
+  9: MagazineLayout9,
+  10: MagazineLayout10,
+  11: MagazineLayout11,
+};
 
-/**
- * Web ships 14 editorial layouts selected by `layoutType` (1-14). On phones they collapse to the
- * same 4 single-column compositions (hero / filmstrip / mosaic / menu list) — the type keeps cycling
- * through them so consecutive restaurants never look identical.
- */
 export function MagazineItem({ item }: { item: RestaurantWithMenu }) {
   const { restaurant, dishes, menuCategories, layoutType, distance } = item;
-  const Layout = LAYOUTS[(Math.max(layoutType, 1) - 1) % LAYOUTS.length];
+  const Layout = LAYOUTS[layoutType] ?? MagazineLayout1;
   return <Layout restaurant={restaurant} dishes={dishes} menuCategories={menuCategories} distance={distance} />;
 }
 
@@ -45,4 +60,16 @@ export function MagazineShimmer() {
   );
 }
 
-export { MagazineLayout1, MagazineLayout2, MagazineLayout3, MagazineLayout4 };
+export {
+  MagazineLayout1,
+  MagazineLayout2,
+  MagazineLayout3,
+  MagazineLayout4,
+  MagazineLayout5,
+  MagazineLayout6,
+  MagazineLayout7,
+  MagazineLayout8,
+  MagazineLayout9,
+  MagazineLayout10,
+  MagazineLayout11,
+};

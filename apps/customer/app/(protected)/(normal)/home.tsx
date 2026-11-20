@@ -370,7 +370,14 @@ export default function HomePage() {
       {/* All categories picker */}
       <Modal visible={showAllCategories} transparent animationType="fade" onRequestClose={() => setShowAllCategories(false)} statusBarTranslucent>
         <Pressable className="flex-1 bg-black/60" onPress={() => setShowAllCategories(false)}>
-          <View className="absolute right-6 w-[280px] max-w-[92%]" style={{ top: insets.top + screenHeight * 0.14 }}>
+          {/* Unfolds from the "All categories" chip (web: shared `layoutId="all-categories"`) */}
+          <MotiView
+            from={{ opacity: 0, scale: 0.4, translateX: 70, translateY: -30 }}
+            animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
+            transition={{ type: "spring", damping: 18, stiffness: 150 }}
+            className="absolute right-6 w-[280px] max-w-[92%]"
+            style={{ top: insets.top + screenHeight * 0.14 }}
+          >
             <Pressable>
               <Glass className="rounded-2xl bg-black/50 backdrop-blur-xl border border-white/20 overflow-hidden">
                 <View className="p-4 border-b border-white/10 flex-row items-center gap-2">
@@ -398,7 +405,7 @@ export default function HomePage() {
                 </ScrollView>
               </Glass>
             </Pressable>
-          </View>
+          </MotiView>
         </Pressable>
       </Modal>
     </View>

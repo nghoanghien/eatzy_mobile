@@ -28,7 +28,7 @@ function refuse(status: number, message: string): never {
   throw Object.assign(new Error(message), { response: { status, data: { statusCode: status, message } } });
 }
 
-const answer = <T>(data: T, message = "Thành công") => ({ statusCode: 200, message, data });
+const answer = <T>(data: T, message = "Success") => ({ statusCode: 200, message, data });
 
 function pageOf<T>(rows: T[], params: Params = {}) {
   const page = Number(params.page) || 1;
@@ -42,7 +42,7 @@ function pageOf<T>(rows: T[], params: Params = {}) {
 }
 
 const find = <T extends Row>(rows: T[], id: unknown): T =>
-  rows.find((row) => row.id === Number(id)) ?? refuse(404, "Không tìm thấy dữ liệu");
+  rows.find((row) => row.id === Number(id)) ?? refuse(404, "The data was not found");
 
 const nextId = (rows: Row[]) => Math.max(0, ...rows.map((row) => row.id)) + 1;
 
@@ -51,7 +51,7 @@ const sent = (data: Data) => Object.fromEntries(Object.entries(data).filter(([, 
 
 function remove<T extends Row>(rows: T[], id: unknown) {
   rows.splice(rows.indexOf(find(rows, id)), 1);
-  return answer(null, "Đã xóa");
+  return answer(null, "Deleted");
 }
 
 /** The day in Vietnam, which is seven hours ahead all year. (`toLocaleDateString` takes a second for a month of orders.) */
@@ -129,7 +129,7 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
     recentActivities: db.orders.slice(0, 10).map((order) => ({
       id: String(order.id),
       type: "order",
-      description: `Đơn #${order.id} tại ${order.restaurant.name}`,
+      description: `Order #${order.id} at ${order.restaurant.name}`,
       timestamp: order.createdAt,
       status: order.orderStatus,
     })),
@@ -189,9 +189,10 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
     const driver = find(db.drivers, driverId) as DriverProfile & Data;
     const revision = find(db.revisions, revisionId);
     if (revision.status !== "PENDING" || revision.lockVersion !== data.expectedVersion) {
-      refuse(409, "Hồ sơ này vừa được người khác xử lý hoặc tài xế vừa gửi bản mới.");
+      refuse(409, "Someone else just handled these papers, or the driver just sent new ones.");
     }
-    if (data.decision === "REJECT" && !String(data.reason ?? "").trim()) refuse(400, "Cần nhập lý do từ chối.");
+    if (data.decision === "REJECT" && !String(data.reason ?? "").trim())
+      refuse(400, "A reason for the rejection is required.");
     revision.status = data.decision === "APPROVE" ? "APPROVED" : "REJECTED";
     revision.reviewedBy = 4;
     revision.reviewedAt = new Date().toISOString();
@@ -268,7 +269,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
       if (method === "PUT") return saveDriver(data);
       const userId = Number(data.userId ?? data.user?.id);
       const user = find(db.users, userId);
-      if (db.drivers.some((row) => row.user.id === userId)) refuse(409, "Tài khoản này đã có hồ sơ tài xế.");
+      if (db.drivers.some((row) => row.user.id === userId)) refuse(409, "This account already has a driver profile.");
       const driver = {
         ...sent(data),
         id: nextId(db.drivers),
@@ -333,7 +334,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
       if (isGet) return pageOf(db.vouchers, params);
       const { restaurantIds, totalQuantity, ...rest } = sent(data) as Data;
       const isSameCode = (row: Voucher) => row.code === rest.code && row.id !== rest.id;
-      if (rest.code && db.vouchers.some(isSameCode)) refuse(400, `Mã ${rest.code} đã tồn tại.`);
+      if (rest.code && db.vouchers.some(isSameCode)) refuse(400, `The code ${rest.code} already exists.`);
       const scope = restaurantIds && {
         applyToAll: restaurantIds.length === 0,
         restaurants: db.restaurants.filter((row) => restaurantIds.includes(row.id)) as Restaurant[],

@@ -32,7 +32,7 @@ export const MICRO = "text-[10px] font-bold uppercase tracking-wider text-gray-4
 
 export const copy = async (text: string, what: string) => {
   await Clipboard.setStringAsync(text);
-  sileo.success({ title: `Đã sao chép ${what}`, description: text });
+  sileo.success({ title: `Copied ${what}`, description: text });
 };
 
 interface InfoRowProps {
@@ -69,7 +69,7 @@ export function InfoRow({ icon: Icon, label, value, canCopy }: InfoRowProps) {
   return canCopy && text ? (
     <Pressable
       onPress={() => void copy(text, label.toLowerCase())}
-      accessibilityLabel={`Sao chép ${label}`}
+      accessibilityLabel={`Copy ${label}`}
       className={`${className} active:opacity-60`}
     >
       {row}

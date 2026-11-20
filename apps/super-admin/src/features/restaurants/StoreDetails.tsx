@@ -21,7 +21,7 @@ import { Button } from "@/components/Button";
 import { Card, Figure, InfoRow } from "@/components/Details";
 import { Pill } from "@/components/Pill";
 import { Sheet, type SheetState } from "@/components/Sheet";
-import { thousands, vnd } from "@/shared/format";
+import { count, thousands, vnd } from "@/shared/format";
 import { accountState, storeStatus } from "@/shared/labels";
 
 interface StoreDetailsProps {
@@ -55,10 +55,10 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
   return (
     <Sheet
       sheet={sheet}
-      title="Hồ sơ cửa hàng"
+      title="Store Profile"
       footer={
         <Button
-          label="Chỉnh sửa"
+          label="Edit"
           icon={Pencil}
           onPress={() => {
             sheet.close();
@@ -80,42 +80,40 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
             <Avatar name={store.name} uri={store.avatarUrl} size={76} radius={24} />
           </View>
           <Text className="mt-2 font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">{store.name}</Text>
-          <Text className="text-[13px] font-medium text-gray-500">{store.address || "Chưa có địa chỉ"}</Text>
+          <Text className="text-[13px] font-medium text-gray-500">{store.address || "No address yet"}</Text>
           <View className="mt-3 flex-row flex-wrap gap-2">
             <Pill {...storeStatus(store.status)} />
-            <Pill label={store.restaurantTypes?.name || "Đối tác"} tone="blue" />
-            {store.owner?.isActive === false ? <Pill label="Đối tác bị khóa" tone="red" /> : null}
+            <Pill label={store.restaurantTypes?.name || "Partner"} tone="blue" />
+            {store.owner?.isActive === false ? <Pill label="Owner locked" tone="red" /> : null}
           </View>
         </View>
       </View>
 
-      <Card title="Tài chính" icon={Wallet}>
+      <Card title="Finance" icon={Wallet}>
         <View className="flex-row gap-3">
-          <Figure label="Số dư ví" value={balance} tone="bg-lime-50" />
-          <Figure label="Phí nền tảng" value={`${store.commissionRate ?? 0}%`} />
+          <Figure label="Wallet balance" value={balance} tone="bg-lime-50" />
+          <Figure label="Platform fee" value={`${store.commissionRate ?? 0}%`} />
         </View>
       </Card>
 
-      <Card title="Liên hệ đối tác" icon={Phone}>
-        <InfoRow icon={Phone} label="Số điện thoại" value={store.contactPhone} canCopy />
-        <InfoRow icon={MapPin} label="Khu vực hoạt động" value={store.address} canCopy />
-        <InfoRow icon={Building2} label="Chủ cửa hàng" value={store.owner?.name} />
-        <InfoRow icon={ShieldCheck} label="Tài khoản" value={<Pill {...accountState(store.owner?.isActive)} />} />
-        <InfoRow icon={Globe} label="Trang công khai" value={store.slug ? `/restaurant/${store.slug}` : ""} canCopy />
+      <Card title="Partner Contact" icon={Phone}>
+        <InfoRow icon={Phone} label="Phone number" value={store.contactPhone} canCopy />
+        <InfoRow icon={MapPin} label="Location" value={store.address} canCopy />
+        <InfoRow icon={Building2} label="Store owner" value={store.owner?.name} />
+        <InfoRow icon={ShieldCheck} label="Account" value={<Pill {...accountState(store.owner?.isActive)} />} />
+        <InfoRow icon={Globe} label="Public page" value={store.slug ? `/restaurant/${store.slug}` : ""} canCopy />
       </Card>
 
-      <Card title="Giới thiệu" icon={Info}>
+      <Card title="About" icon={Info}>
         <Text className="text-[14px] font-medium leading-[22px] text-gray-600">
-          {store.description || "Cửa hàng chưa có phần giới thiệu."}
+          {store.description || "This store has no introduction yet."}
         </Text>
       </Card>
 
-      <Card title="Đánh giá" icon={Star}>
+      <Card title="Ratings" icon={Star}>
         <View className="flex-row items-center gap-5">
           <View className="items-center">
-            <Text className="font-anton text-[44px] font-bold leading-[58px] text-[#1A1A1A]">
-              {average.toFixed(1).replace(".", ",")}
-            </Text>
+            <Text className="font-anton text-[44px] font-bold leading-[58px] text-[#1A1A1A]">{average.toFixed(1)}</Text>
             <View className="flex-row gap-0.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
@@ -127,7 +125,7 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
               ))}
             </View>
             <Text className="mt-1 text-[11px] font-semibold text-gray-400">
-              {thousands(store.reviewCount ?? 0)} lượt
+              {count(store.reviewCount ?? 0, "review")}
             </Text>
           </View>
           <View className="flex-1 gap-2">
@@ -147,8 +145,8 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
         </View>
       </Card>
 
-      <Card title="Lịch hoạt động" icon={Clock}>
-        <InfoRow icon={Clock} label="Giờ mở cửa" value={store.schedule || "Chưa thiết lập"} />
+      <Card title="Opening Hours" icon={Clock}>
+        <InfoRow icon={Clock} label="Hours" value={store.schedule || "Not set yet"} />
       </Card>
     </Sheet>
   );

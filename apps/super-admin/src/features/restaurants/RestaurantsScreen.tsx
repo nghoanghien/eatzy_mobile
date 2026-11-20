@@ -18,7 +18,7 @@ import { StoreForm } from "./StoreForm";
 import { NEW_STORE, type StoreRow } from "./store";
 
 const GROUPS: FilterGroup[] = [
-  { id: "status", label: "Trạng thái cửa hàng", options: STORE_OPTIONS.filter(({ value }) => value !== "REJECTED") },
+  { id: "status", label: "Store status", options: STORE_OPTIONS.filter(({ value }) => value !== "REJECTED") },
 ];
 
 /** A locked store is one whose owner's account is locked. */
@@ -52,10 +52,10 @@ export function RestaurantsScreen() {
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
-  const lock = useAccountLock(["admin-restaurants"], "đối tác");
+  const lock = useAccountLock(["admin-restaurants"], "store owner");
   const { run: remove } = useAdminMutation((id: number) => restaurantApi.deleteRestaurant(id), {
     refreshes: ["admin-restaurants", "admin-dashboard"],
-    success: { title: "Đã xóa cửa hàng" },
+    success: { title: "Store deleted" },
   });
 
   // The dashboard has a button to add a store
@@ -74,26 +74,26 @@ export function RestaurantsScreen() {
     const owner = store.owner;
     const isActive = owner?.isActive !== false;
     return [
-      { icon: Eye, label: "Xem hồ sơ", onPress: () => details.open(store) },
-      { icon: Pencil, label: "Chỉnh sửa", onPress: () => openForm(store) },
+      { icon: Eye, label: "View profile", onPress: () => details.open(store) },
+      { icon: Pencil, label: "Edit", onPress: () => openForm(store) },
       ...(owner
         ? [
             {
               icon: isActive ? Lock : LockOpen,
-              label: isActive ? "Khóa đối tác" : "Mở khóa đối tác",
+              label: isActive ? "Lock owner" : "Unlock owner",
               onPress: () => lock({ id: owner.id, name: owner.name, isActive }),
             },
           ]
         : []),
       {
         icon: Trash2,
-        label: "Xóa cửa hàng",
+        label: "Delete store",
         isDanger: true,
         onPress: () =>
           confirm({
-            title: "Xóa cửa hàng?",
-            description: `"${store.name}" sẽ bị xóa khỏi hệ thống. Thao tác này không hoàn tác được.`,
-            confirmText: "Trượt để xóa",
+            title: "Delete the store?",
+            description: `"${store.name}" will be removed from the system. This cannot be undone.`,
+            confirmText: "Slide to delete",
             type: "danger",
             onConfirm: async () => {
               await remove(Number(store.id));
@@ -113,16 +113,16 @@ export function RestaurantsScreen() {
   return (
     <>
       <ListPage
-        title="Cửa hàng"
-        noun="cửa hàng"
+        title="Stores"
+        noun="store"
         icon={Store}
         list={list}
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Tìm tên cửa hàng"
+        searchPlaceholder="Search store name"
         filters={filters}
-        actions={[{ icon: Plus, label: "Thêm cửa hàng", onPress: () => openForm(NEW_STORE), isMain: true }]}
+        actions={[{ icon: Plus, label: "Add Store", onPress: () => openForm(NEW_STORE), isMain: true }]}
       />
       <ActionSheet sheet={actions} title={store?.name ?? ""} actions={rowActions} />
       <StoreDetails sheet={details} store={latest(details.item)} onEdit={openForm} />

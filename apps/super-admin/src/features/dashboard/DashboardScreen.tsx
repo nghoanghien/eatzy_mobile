@@ -7,7 +7,7 @@ import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon 
 import { NAV_SPACE } from "@/components/ListPage";
 import { PageHeader, useHeaderHeight } from "@/components/PageHeader";
 import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { shortVnd, thousands, vnd } from "@/shared/format";
+import { count, shortVnd, thousands, vnd } from "@/shared/format";
 import { ActivityList } from "./ActivityList";
 import { ChartCard } from "./ChartCard";
 import { CompletionCard } from "./CompletionCard";
@@ -31,9 +31,9 @@ export function DashboardScreen() {
         refreshControl={
           <PullToRefresh
             onRefresh={refetch}
-            pullText="Kéo để làm mới"
-            releaseText="Thả để làm mới"
-            refreshingText="Đang làm mới"
+            pullText="Pull to refresh"
+            releaseText="Release to refresh"
+            refreshingText="Refreshing"
           />
         }
       >
@@ -45,14 +45,14 @@ export function DashboardScreen() {
           <EmptyState
             className="px-4 py-24"
             icon={RefreshCw}
-            title="Đã có lỗi xảy ra"
-            description="Không thể tải dữ liệu tổng quan. Vui lòng thử lại."
-            buttonText="Thử lại"
+            title="Something went wrong"
+            description="Could not load the overview. Please try again."
+            buttonText="Try again"
             onButtonPress={() => void refetch()}
           />
         )}
       </ScrollView>
-      <PageHeader title="Tổng quan" />
+      <PageHeader title="Overview" />
     </View>
   );
 }
@@ -67,18 +67,18 @@ function Content({ data }: { data: AdminDashboard }) {
     <CompletionCard {...stats} />,
     <ChartCard
       id="orders"
-      title="Đơn hàng"
-      note="7 ngày vừa qua"
-      total={`${thousands(orders)} đơn`}
+      title="Orders"
+      note="Last 7 days"
+      total={count(orders, "order")}
       color="#1A1A1A"
       points={orderTrendData}
       formatAxis={thousands}
-      formatValue={(value) => `${thousands(value)} đơn`}
+      formatValue={(value) => count(value, "order")}
     />,
     <ChartCard
       id="revenue"
-      title="GMV đã quyết toán"
-      note="30 ngày vừa qua"
+      title="Settled GMV"
+      note="Last 30 days"
       total={shortVnd(revenue)}
       color="#65A30D"
       points={revenueChartData}
@@ -105,26 +105,26 @@ function Content({ data }: { data: AdminDashboard }) {
 }
 
 const COUNTERS: { key: keyof AdminDashboardStats; label: string; icon: LucideIcon }[] = [
-  { key: "activeOrders", label: "Đang xử lý", icon: ShoppingBag },
-  { key: "totalRestaurants", label: "Quán có đơn", icon: Store },
-  { key: "activeDrivers", label: "Tài xế đã giao", icon: Truck },
-  { key: "totalCustomers", label: "Khách có đơn", icon: Users },
+  { key: "activeOrders", label: "In progress", icon: ShoppingBag },
+  { key: "totalRestaurants", label: "Active stores", icon: Store },
+  { key: "activeDrivers", label: "Active drivers", icon: Truck },
+  { key: "totalCustomers", label: "Active customers", icon: Users },
 ];
 
 function Counters({ stats }: { stats: AdminDashboardStats }) {
   return (
     <View className="flex-row flex-wrap gap-3 px-4">
       {COUNTERS.map(({ key, label, icon: Icon }) => (
-        <View key={key} className="rounded-[32px] bg-[#ECEEF0] p-5" style={styles.counter}>
-          <View className="flex-row items-center justify-between gap-2">
-            <Text numberOfLines={1} className="flex-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">
-              {label}
-            </Text>
-            <Icon size={16} color="#9CA3AF" strokeWidth={2.4} />
-          </View>
-          <Text className="mt-1 font-anton text-[28px] font-bold leading-[40px] text-[#1A1A1A]">
-            {thousands(stats[key] ?? 0)}
+        <View key={key} className="rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
+          <Text numberOfLines={1} className="text-[11px] font-bold uppercase text-gray-500">
+            {label}
           </Text>
+          <View className="mt-1 flex-row items-center justify-between gap-2">
+            <Text className="font-anton text-[28px] font-bold leading-[40px] text-[#1A1A1A]">
+              {thousands(stats[key] ?? 0)}
+            </Text>
+            <Icon size={18} color="#9CA3AF" strokeWidth={2.4} />
+          </View>
         </View>
       ))}
     </View>
@@ -137,7 +137,7 @@ function Skeleton() {
     <View className="gap-4 px-4">
       <View className="flex-row flex-wrap gap-3">
         {COUNTERS.map(({ key }) => (
-          <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] p-5" style={styles.counter}>
+          <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
             <ShimmerBox className="h-3 w-20 rounded-md" />
             <ShimmerBox className="h-8 w-14 rounded-lg" />
           </View>

@@ -23,13 +23,13 @@ describe("money and time", () => {
     assert.equal(thousands(1234567), "1.234.567");
     assert.equal(signedVnd(-5000), "-5.000đ");
     assert.equal(signedVnd(5000), "+5.000đ");
-    assert.deepEqual([950, 45_000, 1_200_000, 2_500_000_000].map(shortVnd), ["950", "45k", "1,2 tr", "2,5 tỷ"]);
+    assert.deepEqual([950, 45_000, 1_200_000, 2_500_000_000].map(shortVnd), ["950", "45k", "1.2M", "2.5B"]);
   });
 
   it("tells how long ago something was", () => {
     const now = Date.parse("2026-12-26T12:00:00Z");
-    assert.equal(ago("2026-12-26T11:59:50Z", now), "vừa xong");
-    assert.equal(ago("2026-12-26T09:00:00Z", now), "3 giờ trước");
-    assert.equal(ago("2026-12-24T09:00:00Z", now), "2 ngày trước");
+    assert.equal(ago("2026-12-26T11:59:50Z", now), "just now");
+    assert.equal(ago("2026-12-26T09:00:00Z", now), "3 hours ago");
+    assert.equal(ago("2026-12-24T09:00:00Z", now), "2 days ago");
   });
 });

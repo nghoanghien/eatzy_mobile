@@ -107,15 +107,15 @@ export function AmountField({ value, onChange, unit = "đ", placeholder = "0", .
 
 /** A number that may have a decimal. Holds the text itself: `4,` is on its way to `4,5`. */
 export function DecimalField({ value, onChange, ...rest }: Omit<AmountFieldProps, "placeholder">) {
-  const [text, setText] = useState(() => String(value).replace(".", ","));
+  const [text, setText] = useState(() => String(value));
   const typed = Number(text.replace(",", "."));
-  const shown = typed === value ? text : String(value).replace(".", ",");
+  const shown = typed === value ? text : String(value);
   return (
     <TextField
       {...rest}
       value={shown}
       onChangeText={(next) => {
-        const clean = next.replace(".", ",").replace(/[^\d,]/g, "");
+        const clean = next.replace(",", ".").replace(/[^\d.]/g, "");
         setText(clean);
         const number = Number(clean.replace(",", "."));
         if (!Number.isNaN(number)) onChange(number);
@@ -178,7 +178,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
   return (
     <Labelled {...rest}>
       <View className="flex-row items-center justify-between rounded-full border border-gray-100 bg-gray-50 p-1.5">
-        {button(Minus, -step, "Giảm")}
+        {button(Minus, -step, "Decrease")}
         <TextInput
           value={String(value)}
           onChangeText={(text) => {
@@ -191,7 +191,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
           className="flex-1 text-center text-lg font-extrabold text-[#1A1A1A]"
           style={styles.number}
         />
-        {button(Plus, step, "Tăng")}
+        {button(Plus, step, "Increase")}
       </View>
     </Labelled>
   );
@@ -305,10 +305,10 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
         >
           <CalendarDays size={18} color="#6B7280" />
           <Text className={`flex-1 text-[15px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-400"}`}>
-            {dateOf(value, "Chọn ngày")}
+            {dateOf(value, "Choose a date")}
           </Text>
           {canClear && value ? (
-            <Pressable onPress={() => onChange("")} hitSlop={12} accessibilityLabel="Xóa ngày">
+            <Pressable onPress={() => onChange("")} hitSlop={12} accessibilityLabel="Clear the date">
               <X size={16} color="#9CA3AF" />
             </Pressable>
           ) : null}
@@ -319,7 +319,7 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
         value={value}
         onChange={onChange}
         onClose={() => setAnchor(null)}
-        language="vi"
+
         yearsAhead={yearsAhead}
       />
     </Labelled>
@@ -349,9 +349,9 @@ export function DateTimeField({ value, onChange, label, ...rest }: DateTimeField
         {...rest}
       />
       <View className="flex-row items-center gap-2">
-        {part("giờ", hour, 23, (text) => onChange(`${day}T${text}:${minute}`))}
+        {part("hour", hour, 23, (text) => onChange(`${day}T${text}:${minute}`))}
         <Text className="text-lg font-black text-gray-300">:</Text>
-        {part("phút", minute, 59, (text) => onChange(`${day}T${hour}:${text}`))}
+        {part("minute", minute, 59, (text) => onChange(`${day}T${hour}:${text}`))}
       </View>
     </View>
   );
@@ -412,7 +412,7 @@ export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProp
       <Pressable
         onPress={() => void pick()}
         accessibilityRole="button"
-        accessibilityLabel={`${uri ? "Đổi" : "Chọn"} ${rest.label}`}
+        accessibilityLabel={`${uri ? "Change" : "Choose"} ${rest.label}`}
         className="w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-gray-300 bg-gray-50 active:scale-[0.98]"
         style={{ aspectRatio: ratio }}
       >
@@ -426,7 +426,7 @@ export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProp
         ) : (
           <View className="items-center gap-2">
             <ImagePlus size={24} color="#9CA3AF" />
-            <Text className="text-xs font-bold text-gray-400">Chọn ảnh</Text>
+            <Text className="text-xs font-bold text-gray-400">Choose a photo</Text>
           </View>
         )}
       </Pressable>

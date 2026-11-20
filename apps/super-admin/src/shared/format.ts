@@ -7,20 +7,20 @@ export const thousands = (value: number) =>
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+/** `1 store`, `24 stores` */
+export const count = (n: number, noun: string) => `${thousands(n)} ${noun}${n === 1 ? "" : "s"}`;
+
 export const vnd = (value?: number | null) => `${thousands(value ?? 0)}đ`;
 
 /** With its sign, for money that moves. */
 export const signedVnd = (value: number) => `${value > 0 ? "+" : ""}${vnd(value)}`;
 
-/** `1,2 tỷ`, `12,5 tr`, `45k`: for large figures and the axes of charts. */
+/** `1.2B`, `12.5M`, `45k`: for large figures and the axes of charts. */
 export function shortVnd(value?: number | null) {
   const n = value ?? 0;
   const size = Math.abs(n);
-  const [unit, by] = size >= 1e9 ? [" tỷ", 1e9] : size >= 1e6 ? [" tr", 1e6] : size >= 1e3 ? ["k", 1e3] : ["", 1];
-  return `${(n / by)
-    .toFixed(size >= 1e6 && size / by < 100 ? 1 : 0)
-    .replace(/\.0$/, "")
-    .replace(".", ",")}${unit}`;
+  const [unit, by] = size >= 1e9 ? ["B", 1e9] : size >= 1e6 ? ["M", 1e6] : size >= 1e3 ? ["k", 1e3] : ["", 1];
+  return `${(n / by).toFixed(size >= 1e6 && size / by < 100 ? 1 : 0).replace(/\.0$/, "")}${unit}`;
 }
 
 const parse = (value?: string | null) => {
@@ -43,11 +43,11 @@ export const dateTimeOf = (value?: string | null, empty = "--") =>
 
 export function ago(value: string, now = Date.now()) {
   const minutes = Math.max(0, Math.round((now - Date.parse(value)) / 60_000));
-  if (minutes < 1) return "vừa xong";
-  if (minutes < 60) return `${minutes} phút trước`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} giờ trước`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${count(Math.floor(minutes / 60), "hour")} ago`;
   const days = Math.floor((now - Date.parse(value)) / (24 * HOUR));
-  return days < 30 ? `${days} ngày trước` : dateOf(value);
+  return days < 30 ? `${count(days, "day")} ago` : dateOf(value);
 }
 
 /** `TX-000123` */

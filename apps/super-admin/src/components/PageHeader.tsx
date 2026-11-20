@@ -98,7 +98,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
                     inputRef.current?.focus();
                   }}
                   hitSlop={8}
-                  accessibilityLabel="Xóa chữ đã nhập"
+                  accessibilityLabel="Clear the text"
                   className="h-full w-10 items-center justify-center active:opacity-60"
                 >
                   <View className="h-5 w-5 items-center justify-center rounded-full bg-gray-200">
@@ -113,7 +113,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
               accessibilityRole="button"
               className="h-11 justify-center px-3 active:opacity-60"
             >
-              <Text className="text-[13px] font-bold text-gray-500">Hủy</Text>
+              <Text className="text-[13px] font-bold text-gray-500">Cancel</Text>
             </Pressable>
           </MotiView>
         ) : (
@@ -131,9 +131,9 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
               {title}
             </Text>
             <View className="flex-row gap-2">
-              {search ? <HeaderButton icon={Search} label="Tìm kiếm" onPress={() => setIsSearching(true)} /> : null}
+              {search ? <HeaderButton icon={Search} label="Search" onPress={() => setIsSearching(true)} /> : null}
               {filter ? (
-                <HeaderButton icon={Filter} label="Bộ lọc" onPress={filter.onPress} count={filter.count} />
+                <HeaderButton icon={Filter} label="Filters" onPress={filter.onPress} count={filter.count} />
               ) : null}
               {actions.map((action) => (
                 <HeaderButton key={action.label} {...action} />
@@ -153,7 +153,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
             <Pressable
               key={key}
               onPress={onRemove}
-              accessibilityLabel={`Bỏ lọc ${label}`}
+              accessibilityLabel={`Remove filter ${label}`}
               className="h-8 flex-row items-center gap-1.5 rounded-full bg-[#1A1A1A] pl-3 pr-2 active:scale-95"
             >
               <Text className="text-xs font-bold text-white">{label}</Text>
@@ -162,7 +162,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
           ))}
           {onReset ? (
             <Pressable onPress={onReset} hitSlop={8} className="px-2 active:opacity-60">
-              <Text className="text-xs font-bold text-gray-500">Xóa hết</Text>
+              <Text className="text-xs font-bold text-gray-500">Clear all</Text>
             </Pressable>
           ) : null}
         </ScrollView>
@@ -177,7 +177,7 @@ function HeaderButton({ icon: Icon, label, onPress, isMain, count = 0 }: HeaderA
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count} đang dùng` : label}
+      accessibilityLabel={count > 0 ? `${label}, ${count} in use` : label}
       hitSlop={4}
       className={`h-10 w-10 items-center justify-center rounded-2xl border-2 active:scale-95 ${
         isOn ? "border-lime-400 bg-lime-500" : "border-gray-200 bg-[#EAECEF]"

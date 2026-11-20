@@ -1,17 +1,17 @@
 import { isWalletCreditType, type WalletTransactionResponse } from "@repo/types";
 
 const NAMES: Record<string, string> = {
-  DEPOSIT: "Nạp tiền",
-  DEPOSIT_VNPAY: "Nạp qua VNPay",
-  REFUND: "Hoàn tiền",
-  DELIVERY_EARNING: "Thu nhập giao hàng",
-  RESTAURANT_EARNING: "Doanh thu cửa hàng",
-  VNPAY_RECEIVED: "Nhận từ VNPay",
-  PAYMENT_RECEIVED: "Nhận thanh toán",
-  COD_RECEIVED: "Nhận tiền COD",
-  WITHDRAWAL: "Rút tiền",
-  PAYMENT: "Thanh toán",
-  COMMISSION_PAID: "Trả hoa hồng",
+  DEPOSIT: "Deposit",
+  DEPOSIT_VNPAY: "VNPay Deposit",
+  REFUND: "Refund",
+  DELIVERY_EARNING: "Delivery Earning",
+  RESTAURANT_EARNING: "Store Earning",
+  VNPAY_RECEIVED: "VNPay Received",
+  PAYMENT_RECEIVED: "Payment Received",
+  COD_RECEIVED: "COD Received",
+  WITHDRAWAL: "Withdrawal",
+  PAYMENT: "Payment",
+  COMMISSION_PAID: "Commission Paid",
 };
 
 export const TYPE_OPTIONS = Object.entries(NAMES).map(([value, label]) => ({ value, label }));
@@ -23,4 +23,4 @@ export const isIncoming = (row: WalletTransactionResponse) => isWalletCreditType
 
 export const signedAmountOf = (row: WalletTransactionResponse) => Math.abs(row.amount) * (isIncoming(row) ? 1 : -1);
 
-export const ownerOf = ({ wallet: { user } }: WalletTransactionResponse) => user.name ?? `Người dùng #${user.id}`;
+export const ownerOf = ({ wallet: { user } }: WalletTransactionResponse) => user.name ?? `User #${user.id}`;

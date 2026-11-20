@@ -7,7 +7,7 @@ import { CircleCheck, LoadingSpinner, MotiView, RefreshCw, SearchX, useOverlaySt
 import type { AdminList } from "@/hooks/useAdminList";
 import type { Filters } from "@/hooks/useFilters";
 import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { thousands } from "@/shared/format";
+import { count } from "@/shared/format";
 import { FilterSheet, type SortOptions } from "./FilterSheet";
 import { PageHeader, useHeaderHeight, type HeaderAction } from "./PageHeader";
 import { RowCardShimmer } from "./RowCard";
@@ -17,7 +17,7 @@ export const NAV_SPACE = 116;
 
 interface ListPageProps<T extends { id: number | string }> {
   title: string;
-  /** What is counted at the end: `24 cửa hàng`. */
+  /** What is counted at the end: `24 stores`, from `store`. */
   noun: string;
   list: AdminList<T>;
   renderItem: (item: T) => ReactElement;
@@ -95,18 +95,18 @@ export function ListPage<T extends { id: number | string }>({
             <EmptyState
               className="py-16"
               icon={RefreshCw}
-              title="Không tải được dữ liệu"
-              description="Kiểm tra kết nối mạng rồi thử lại."
-              buttonText="Thử lại"
+              title="Could not load the data"
+              description="Check your connection and try again."
+              buttonText="Try again"
               onButtonPress={() => void list.refresh()}
             />
           ) : (
             <EmptyState
               className="py-16"
               icon={isNarrowed ? SearchX : icon}
-              title={isNarrowed ? "Không tìm thấy kết quả" : `Chưa có ${noun} nào`}
-              description={isNarrowed ? "Thử từ khóa khác hoặc bỏ bớt bộ lọc." : "Dữ liệu mới sẽ hiện ở đây."}
-              buttonText={isNarrowed ? "Bỏ bộ lọc" : undefined}
+              title={isNarrowed ? "No results found" : `No ${noun}s yet`}
+              description={isNarrowed ? "Try other words or remove some filters." : "New ones will show up here."}
+              buttonText={isNarrowed ? "Clear filters" : undefined}
               onButtonPress={() => {
                 onSearch("");
                 filters.reset();
@@ -121,7 +121,7 @@ export function ListPage<T extends { id: number | string }>({
               {list.isLoadingMore ? (
                 <LoadingSpinner size={22} color="#78C841" />
               ) : list.hasMore ? null : (
-                <EndOfList text={`${thousands(list.total)} ${noun}`} />
+                <EndOfList text={count(list.total, noun)} />
               )}
             </View>
           )
@@ -129,9 +129,9 @@ export function ListPage<T extends { id: number | string }>({
         refreshControl={
           <PullToRefresh
             onRefresh={list.refresh}
-            pullText="Kéo để làm mới"
-            releaseText="Thả để làm mới"
-            refreshingText="Đang làm mới"
+            pullText="Pull to refresh"
+            releaseText="Release to refresh"
+            refreshingText="Refreshing"
           />
         }
       />

@@ -9,50 +9,50 @@ export interface DriverDocument {
 }
 
 const PORTRAIT: DriverDocument = {
-  label: "Ảnh chân dung",
+  label: "Portrait photo",
   image: "profile_photo",
   status: "profile_photo_status",
   reason: "profile_photo_rejection_reason",
 };
 const ID_FRONT: DriverDocument = {
-  label: "CCCD mặt trước",
+  label: "ID card front",
   image: "national_id_front",
   status: "national_id_status",
   reason: "national_id_rejection_reason",
 };
-const ID_BACK: DriverDocument = { label: "CCCD mặt sau", image: "national_id_back", status: "national_id_status" };
+const ID_BACK: DriverDocument = { label: "ID card back", image: "national_id_back", status: "national_id_status" };
 const REGISTRATION: DriverDocument = {
-  label: "Đăng ký xe",
+  label: "Vehicle registration",
   image: "vehicle_registration_image",
   status: "vehicle_registration_status",
   reason: "vehicle_registration_rejection_reason",
 };
 const INSURANCE: DriverDocument = {
-  label: "Bảo hiểm xe",
+  label: "Vehicle insurance",
   image: "vehicle_insurance_image",
   status: "vehicle_insurance_status",
   reason: "vehicle_insurance_rejection_reason",
 };
 const VEHICLE: DriverDocument = {
-  label: "Ảnh xe",
+  label: "Vehicle photo",
   image: "vehicle_photo",
   status: "vehicle_photo_status",
   reason: "vehicle_photo_rejection_reason",
 };
 const LICENSE: DriverDocument = {
-  label: "Giấy phép lái xe",
+  label: "Driver's license",
   image: "driver_license_image",
   status: "driver_license_status",
   reason: "driver_license_rejection_reason",
 };
 const BANK: DriverDocument = {
-  label: "Tài khoản ngân hàng",
+  label: "Bank account",
   image: "bank_account_image",
   status: "bank_account_status",
   reason: "bank_account_rejection_reason",
 };
 const RECORD: DriverDocument = {
-  label: "Lý lịch tư pháp",
+  label: "Criminal record",
   image: "criminal_record_image",
   status: "criminal_record_status",
   reason: "criminal_record_rejection_reason",
@@ -68,7 +68,7 @@ export const DOCUMENTS = {
 /** The six that decide whether a driver may work. */
 export const COMPLIANCE: DriverDocument[] = [
   PORTRAIT,
-  { ...ID_FRONT, label: "Căn cước công dân" },
+  { ...ID_FRONT, label: "ID card" },
   LICENSE,
   BANK,
   REGISTRATION,
@@ -77,44 +77,44 @@ export const COMPLIANCE: DriverDocument[] = [
 
 /** Names of the fields in a revision of the documents. */
 export const FIELD_NAMES: Record<string, string> = {
-  vehicleDetails: "Mô tả xe",
-  national_id_front: "CCCD mặt trước",
-  national_id_back: "CCCD mặt sau",
-  national_id_number: "Số CCCD",
-  profile_photo: "Ảnh chân dung",
-  driver_license_image: "Ảnh GPLX",
-  driver_license_number: "Số GPLX",
-  driver_license_class: "Hạng GPLX",
-  driver_license_expiry: "Hạn GPLX",
-  bank_name: "Ngân hàng",
-  bank_branch: "Chi nhánh",
-  bank_account_holder: "Chủ tài khoản",
-  bank_account_number: "Số tài khoản",
-  tax_code: "Mã số thuế",
-  bank_account_image: "Ảnh tài khoản",
-  vehicle_type: "Loại xe",
-  vehicle_brand: "Hãng xe",
-  vehicle_model: "Dòng xe",
-  vehicle_license_plate: "Biển số",
-  vehicle_year: "Năm sản xuất",
-  vehicle_registration_image: "Ảnh đăng ký xe",
-  vehicle_insurance_image: "Ảnh bảo hiểm xe",
-  vehicle_insurance_expiry: "Hạn bảo hiểm xe",
-  vehicle_photo: "Ảnh xe",
-  criminal_record_image: "Ảnh lý lịch tư pháp",
-  criminal_record_number: "Số lý lịch tư pháp",
-  criminal_record_issue_date: "Ngày cấp lý lịch tư pháp",
+  vehicleDetails: "Vehicle description",
+  national_id_front: "ID card front",
+  national_id_back: "ID card back",
+  national_id_number: "ID card number",
+  profile_photo: "Portrait photo",
+  driver_license_image: "License photo",
+  driver_license_number: "License number",
+  driver_license_class: "License class",
+  driver_license_expiry: "License expiry",
+  bank_name: "Bank",
+  bank_branch: "Branch",
+  bank_account_holder: "Account holder",
+  bank_account_number: "Account number",
+  tax_code: "Tax code",
+  bank_account_image: "Account photo",
+  vehicle_type: "Vehicle type",
+  vehicle_brand: "Brand",
+  vehicle_model: "Model",
+  vehicle_license_plate: "License plate",
+  vehicle_year: "Year of manufacture",
+  vehicle_registration_image: "Registration photo",
+  vehicle_insurance_image: "Insurance photo",
+  vehicle_insurance_expiry: "Insurance expiry",
+  vehicle_photo: "Vehicle photo",
+  criminal_record_image: "Criminal record photo",
+  criminal_record_number: "Criminal record number",
+  criminal_record_issue_date: "Criminal record issue date",
 };
 
 export const isImageField = (field: string) => /_(image|photo|front|back)$/.test(field);
 
 export const VEHICLE_TYPES = [
-  { value: "Motorcycle", label: "Xe máy" },
-  { value: "Electric Bike", label: "Xe điện" },
+  { value: "Motorcycle", label: "Motorcycle" },
+  { value: "Electric Bike", label: "Electric bike" },
 ];
 
 export const vehicleTypeOf = (type?: string) =>
-  VEHICLE_TYPES.find(({ value }) => value === type)?.label ?? type ?? "Chưa rõ loại xe";
+  VEHICLE_TYPES.find(({ value }) => value === type)?.label ?? type ?? "Unknown vehicle";
 
 export const statusOf = (driver: Partial<DriverProfile>, { status }: DriverDocument) =>
   driver[status] as VerificationStatus | undefined;

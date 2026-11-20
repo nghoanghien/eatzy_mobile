@@ -14,7 +14,7 @@ import { useCurrentTab } from "@/features/navigation/useCurrentTab";
 /** Only from the first page: on the others Back leads there. */
 function ExitGuard() {
   const tab = useCurrentTab();
-  useMobileExitGuard(tab === FIRST_TAB, () => sileo.warning({ title: "Nhấn lần nữa để thoát", duration: 2000 }));
+  useMobileExitGuard(tab === FIRST_TAB, () => sileo.warning({ title: "Press back again to exit", duration: 2000 }));
   return null;
 }
 

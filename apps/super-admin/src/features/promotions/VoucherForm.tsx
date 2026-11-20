@@ -8,7 +8,7 @@ import { Card } from "@/components/Details";
 import { AmountField, ChoiceField, DateTimeField, StepperField, TextField } from "@/components/Fields";
 import { Sheet, type SheetState } from "@/components/Sheet";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { thousands } from "@/shared/format";
+import { count, thousands } from "@/shared/format";
 import { tellIncomplete } from "@/shared/tell";
 import { StorePicker } from "./StorePicker";
 import { Ticket } from "./Ticket";
@@ -39,22 +39,22 @@ const valuesOf = (row: VoucherRow) => {
 type Values = ReturnType<typeof valuesOf>;
 
 const errorsOf = (form: Values) => ({
-  code: form.code.trim() ? undefined : "Nhập mã chiến dịch",
+  code: form.code.trim() ? undefined : "Enter the campaign code",
   discountValue:
     form.discountType === DiscountType.FREESHIP
       ? undefined
       : form.discountValue <= 0
-        ? "Nhập mức giảm lớn hơn 0"
+        ? "Enter a discount above 0"
         : form.discountType === DiscountType.PERCENTAGE && form.discountValue > 100
-          ? "Không quá 100%"
+          ? "At most 100%"
           : undefined,
-  startDate: toUtc(form.startDate) ? undefined : "Chọn lúc bắt đầu",
+  startDate: toUtc(form.startDate) ? undefined : "Choose the start",
   endDate: !toUtc(form.endDate)
-    ? "Chọn lúc kết thúc"
+    ? "Choose the end"
     : endAfter(form.startDate, form.endDate) === form.endDate
       ? undefined
-      : "Phải sau lúc bắt đầu",
-  stores: form.applyToAll || form.restaurantIds.length ? undefined : "Chọn ít nhất một cửa hàng",
+      : "Must be after the start",
+  stores: form.applyToAll || form.restaurantIds.length ? undefined : "Choose at least one store",
 });
 
 export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: VoucherRow }) {
@@ -87,7 +87,7 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
     },
     {
       refreshes: ["admin-vouchers"],
-      success: { title: old ? "Đã cập nhật chiến dịch" : "Đã tạo chiến dịch", description: form.code.trim() },
+      success: { title: old ? "Campaign updated" : "Campaign created", description: form.code.trim() },
     },
   );
 
@@ -95,11 +95,11 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
     setWasTried(true);
     if (!isValid) return tellIncomplete();
     confirm({
-      title: old ? "Cập nhật chiến dịch?" : "Tạo chiến dịch mới?",
+      title: old ? "Update the campaign?" : "Create a new campaign?",
       description: old
-        ? `Thông tin của mã ${form.code} sẽ thay đổi ngay.`
-        : `Mã ${form.code} sẽ được kích hoạt ngay khi tạo xong.`,
-      confirmText: old ? "Trượt để cập nhật" : "Trượt để tạo",
+        ? `${form.code} will change right away.`
+        : `${form.code} will be active as soon as it is created.`,
+      confirmText: old ? "Slide to update" : "Slide to create",
       type: "success",
       onConfirm: async () => {
         if (await save(form)) sheet.close();
@@ -111,11 +111,11 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
   return (
     <Sheet
       sheet={sheet}
-      title={old ? "Sửa chiến dịch" : "Chiến dịch mới"}
+      title={old ? "Edit Campaign" : "New Campaign"}
       isForm
       footer={
         <Button
-          label={old ? "Lưu thay đổi" : "Tạo chiến dịch"}
+          label={old ? "Save changes" : "Create campaign"}
           icon={Save}
           isLoading={isPending}
           disabled={!!old && form === initial}
@@ -125,10 +125,10 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
     >
       <Ticket {...form} totalQuantity={total} />
 
-      <Card title="Thông tin chung" icon={Info}>
+      <Card title="General Info" icon={Info}>
         <View className="gap-5">
           <TextField
-            label="Mã chiến dịch"
+            label="Campaign code"
             isRequired
             value={form.code}
             onChangeText={(code) => set({ code: code.toUpperCase().replace(/\s/g, "") })}
@@ -138,30 +138,30 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
             error={shown.code}
           />
           <TextField
-            label="Mô tả"
+            label="Description"
             value={form.description}
             onChangeText={(description) => set({ description })}
-            placeholder="Nội dung và điều kiện áp dụng"
+            placeholder="What it gives, and the conditions"
             multiline
           />
         </View>
       </Card>
 
-      <Card title="Mức giảm" icon={BadgePercent}>
+      <Card title="Discount" icon={BadgePercent}>
         <View className="gap-5">
           <ChoiceField
-            label="Loại giảm giá"
+            label="Discount type"
             options={DISCOUNT_OPTIONS}
             value={form.discountType}
             disabled={!!old}
             onChange={(discountType) =>
               set({ discountType, ...(discountType === form.discountType ? {} : { discountValue: 0 }) })
             }
-            hint={old ? "Không đổi được loại của chiến dịch đã tạo." : undefined}
+            hint={old ? "The type of an existing campaign cannot be changed." : undefined}
           />
           {form.discountType === DiscountType.FREESHIP ? null : (
             <AmountField
-              label="Giá trị giảm"
+              label="Discount value"
               isRequired
               value={form.discountValue}
               onChange={(discountValue) => set({ discountValue })}
@@ -171,26 +171,26 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
           )}
           {isPercent ? (
             <AmountField
-              label="Giảm tối đa"
+              label="Maximum discount"
               value={form.maxDiscountAmount}
               onChange={(maxDiscountAmount) => set({ maxDiscountAmount })}
             />
           ) : null}
           <AmountField
-            label="Giá trị đơn tối thiểu"
+            label="Minimum order value"
             value={form.minOrderValue}
             onChange={(minOrderValue) => set({ minOrderValue })}
           />
         </View>
       </Card>
 
-      <Card title="Phạm vi áp dụng" icon={Store}>
+      <Card title="Where It Applies" icon={Store}>
         <View className="gap-5">
           <ChoiceField
-            label="Dùng được ở"
+            label="Valid at"
             options={[
-              { value: "all", label: "Toàn hệ thống" },
-              { value: "some", label: "Cửa hàng chọn riêng" },
+              { value: "all", label: "All stores" },
+              { value: "some", label: "Selected stores" },
             ]}
             value={form.applyToAll ? "all" : "some"}
             onChange={(scope) => set({ applyToAll: scope === "all" })}
@@ -202,17 +202,17 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
         </View>
       </Card>
 
-      <Card title="Thời gian và số lượng" icon={CalendarDays}>
+      <Card title="Time and Quantity" icon={CalendarDays}>
         <View className="gap-5">
           <DateTimeField
-            label="Bắt đầu"
+            label="Start"
             isRequired
             value={form.startDate}
             onChange={(startDate) => set({ startDate, endDate: endAfter(startDate, form.endDate) })}
             error={shown.startDate}
           />
           <DateTimeField
-            label="Kết thúc"
+            label="End"
             isRequired
             value={form.endDate}
             onChange={(endDate) => set({ endDate })}
@@ -220,16 +220,16 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
           />
           {old ? (
             <StepperField
-              label="Thêm hoặc bớt số lượng"
+              label="Add or remove uses"
               value={form.adjustment}
               onChange={(adjustment) => set({ adjustment })}
               min={-(old.remainingQuantity ?? 0)}
               step={10}
-              hint={`Còn ${thousands(old.remainingQuantity ?? 0)} lượt. Tổng mới: ${thousands(total)}.`}
+              hint={`${count(old.remainingQuantity ?? 0, "use")} left. New total: ${thousands(total)}.`}
             />
           ) : (
             <StepperField
-              label="Tổng số lượng"
+              label="Total quantity"
               value={form.totalQuantity}
               onChange={(totalQuantity) => set({ totalQuantity })}
               min={1}
@@ -237,7 +237,7 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
             />
           )}
           <StepperField
-            label="Lượt dùng của mỗi người"
+            label="Uses per customer"
             value={form.usageLimitPerUser}
             onChange={(usageLimitPerUser) => set({ usageLimitPerUser })}
             min={1}

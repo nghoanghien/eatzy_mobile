@@ -33,9 +33,9 @@ export function SystemConfigScreen() {
         refreshControl={
           <PullToRefresh
             onRefresh={refetch}
-            pullText="Kéo để làm mới"
-            releaseText="Thả để làm mới"
-            refreshingText="Đang làm mới"
+            pullText="Pull to refresh"
+            releaseText="Release to refresh"
+            refreshingText="Refreshing"
           />
         }
       >
@@ -47,9 +47,9 @@ export function SystemConfigScreen() {
           <EmptyState
             className="py-24"
             icon={RefreshCw}
-            title="Không tải được cấu hình"
-            description="Kiểm tra kết nối mạng rồi thử lại."
-            buttonText="Thử lại"
+            title="Could not load the settings"
+            description="Check your connection and try again."
+            buttonText="Try again"
             onButtonPress={() => void refetch()}
           />
         ) : (
@@ -76,7 +76,7 @@ export function SystemConfigScreen() {
           </View>
         )}
       </ScrollView>
-      <PageHeader title="Cấu hình" />
+      <PageHeader title="Settings" />
       {form.isInUse && form.item ? (
         <ConfigForm key={`${form.session}-${form.item.id}`} sheet={form} config={form.item} />
       ) : null}
@@ -97,7 +97,7 @@ const ConfigRow = React.memo(function ConfigRow({ config, isFirst, onPress }: Co
     <Pressable
       onPress={() => onPress(config)}
       accessibilityRole="button"
-      accessibilityLabel={`Sửa ${name}`}
+      accessibilityLabel={`Edit ${name}`}
       className={`flex-row items-center gap-3 py-3.5 active:opacity-60 ${isFirst ? "" : "border-t border-gray-200"}`}
     >
       <View className="flex-1">

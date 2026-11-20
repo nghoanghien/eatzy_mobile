@@ -34,7 +34,7 @@ export function ChartCard({ id, title, note, total, color, points, formatAxis, f
           <Pressable
             onPress={() => setIsTable(!isTable)}
             accessibilityRole="button"
-            accessibilityLabel={isTable ? "Xem biểu đồ" : "Xem dạng bảng"}
+            accessibilityLabel={isTable ? "Show as chart" : "Show as table"}
             className="h-10 w-10 items-center justify-center rounded-full bg-gray-50 active:scale-90"
           >
             <Icon size={18} color="#4B5563" />

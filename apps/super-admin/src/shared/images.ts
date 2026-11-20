@@ -20,6 +20,6 @@ export async function uploadImage(uri: string | undefined, folder: string): Prom
   const name = uri.split("/").pop() || "photo.jpg";
   const type = /\.png$/i.test(name) ? "image/png" : /\.webp$/i.test(name) ? "image/webp" : "image/jpeg";
   const { data } = await fileApi.uploadFile({ uri, name, type }, folder);
-  if (!data?.fileName) throw new Error("Không tải được ảnh lên, vui lòng thử lại.");
+  if (!data?.fileName) throw new Error("Could not upload the photo, please try again.");
   return data.fileName;
 }

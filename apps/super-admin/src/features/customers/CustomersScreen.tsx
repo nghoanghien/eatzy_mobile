@@ -17,11 +17,11 @@ import { CustomerForm } from "./CustomerForm";
 const GROUPS: FilterGroup[] = [
   {
     id: "account",
-    label: "Tài khoản",
+    label: "Account",
     kind: "one",
     options: [
-      { value: "true", label: "Hoạt động" },
-      { value: "false", label: "Đã khóa" },
+      { value: "true", label: "Active" },
+      { value: "false", label: "Locked" },
     ],
   },
 ];
@@ -47,10 +47,10 @@ export function CustomersScreen() {
   const latest = (item: ResCustomerProfileDTO | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
-  const lock = useAccountLock(["admin-customers"], "khách hàng");
+  const lock = useAccountLock(["admin-customers"], "customer");
   const { run: remove } = useAdminMutation((id: number) => customerApi.deleteCustomer(id), {
     refreshes: ["admin-customers"],
-    success: { title: "Đã xóa hồ sơ khách hàng" },
+    success: { title: "Customer profile deleted" },
   });
 
   const customer = latest(actions.item);
@@ -61,22 +61,22 @@ export function CustomersScreen() {
     if (!customer) return [];
     const { id, name, isActive } = customer.user;
     return [
-      { icon: Eye, label: "Xem hồ sơ", onPress: () => openDetails(customer) },
-      { icon: Pencil, label: "Chỉnh sửa", onPress: () => openForm(customer) },
+      { icon: Eye, label: "View profile", onPress: () => openDetails(customer) },
+      { icon: Pencil, label: "Edit", onPress: () => openForm(customer) },
       {
         icon: isActive ? Lock : LockOpen,
-        label: isActive ? "Khóa tài khoản" : "Mở khóa tài khoản",
+        label: isActive ? "Lock account" : "Unlock account",
         onPress: () => lock({ id, name, isActive }),
       },
       {
         icon: Trash2,
-        label: "Xóa hồ sơ",
+        label: "Delete profile",
         isDanger: true,
         onPress: () =>
           confirm({
-            title: "Xóa hồ sơ khách hàng?",
-            description: `Hồ sơ của ${name} sẽ bị xóa vĩnh viễn. Thao tác này không hoàn tác được.`,
-            confirmText: "Trượt để xóa",
+            title: "Delete the customer profile?",
+            description: `The profile of ${name} will be deleted for good. This cannot be undone.`,
+            confirmText: "Slide to delete",
             type: "danger",
             onConfirm: async () => {
               await remove(customer.id);
@@ -94,14 +94,14 @@ export function CustomersScreen() {
   return (
     <>
       <ListPage
-        title="Khách hàng"
-        noun="khách hàng"
+        title="Customers"
+        noun="customer"
         icon={Users}
         list={list}
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Tìm tên, số điện thoại, quê quán"
+        searchPlaceholder="Search name, phone or hometown"
         filters={filters}
       />
       <ActionSheet sheet={actions} title={customer?.user.name ?? ""} actions={rowActions} />

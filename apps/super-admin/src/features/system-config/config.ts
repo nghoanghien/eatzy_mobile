@@ -19,50 +19,50 @@ interface Group {
 export const GROUPS: Group[] = [
   {
     id: "financial",
-    title: "Tài chính và hoa hồng",
+    title: "Finance and Commission",
     icon: Wallet,
     parts: {
-      RESTAURANT_COMMISSION_RATE: { name: "Hoa hồng cửa hàng", kind: "percentage", unit: "%" },
-      DRIVER_COMMISSION_RATE: { name: "Hoa hồng tài xế", kind: "percentage", unit: "%" },
+      RESTAURANT_COMMISSION_RATE: { name: "Store commission", kind: "percentage", unit: "%" },
+      DRIVER_COMMISSION_RATE: { name: "Driver commission", kind: "percentage", unit: "%" },
     },
   },
   {
     id: "delivery",
-    title: "Giao hàng",
+    title: "Delivery",
     icon: Truck,
     parts: {
-      DELIVERY_BASE_FEE: { name: "Phí giao cơ bản", kind: "currency", unit: "đ" },
-      DELIVERY_BASE_DISTANCE: { name: "Quãng đường cơ bản", kind: "number", unit: "km" },
-      DELIVERY_PER_KM_FEE: { name: "Phí mỗi km thêm", kind: "currency", unit: "đ" },
-      DELIVERY_MIN_FEE: { name: "Phí giao tối thiểu", kind: "currency", unit: "đ" },
+      DELIVERY_BASE_FEE: { name: "Base delivery fee", kind: "currency", unit: "đ" },
+      DELIVERY_BASE_DISTANCE: { name: "Base distance", kind: "number", unit: "km" },
+      DELIVERY_PER_KM_FEE: { name: "Fee per extra km", kind: "currency", unit: "đ" },
+      DELIVERY_MIN_FEE: { name: "Minimum delivery fee", kind: "currency", unit: "đ" },
     },
   },
   {
     id: "operational",
-    title: "Vận hành",
+    title: "Operations",
     icon: Activity,
     parts: {
-      DRIVER_SEARCH_RADIUS_KM: { name: "Bán kính tìm tài xế", kind: "number", unit: "km" },
-      DRIVER_ACCEPT_TIMEOUT_SEC: { name: "Thời gian tài xế nhận đơn", kind: "number", unit: "giây" },
-      MAX_RESTAURANT_DISTANCE_KM: { name: "Khoảng cách cửa hàng tối đa", kind: "number", unit: "km" },
+      DRIVER_SEARCH_RADIUS_KM: { name: "Driver search radius", kind: "number", unit: "km" },
+      DRIVER_ACCEPT_TIMEOUT_SEC: { name: "Time for a driver to accept", kind: "number", unit: "sec" },
+      MAX_RESTAURANT_DISTANCE_KM: { name: "Maximum store distance", kind: "number", unit: "km" },
     },
   },
   {
     id: "timeouts",
-    title: "Thời gian chờ",
+    title: "Timeouts",
     icon: Clock,
     parts: {
-      RESTAURANT_RESPONSE_TIMEOUT_MINUTES: { name: "Chờ cửa hàng xác nhận", kind: "number", unit: "phút" },
-      DRIVER_ASSIGNMENT_TIMEOUT_MINUTES: { name: "Chờ gán tài xế", kind: "number", unit: "phút" },
+      RESTAURANT_RESPONSE_TIMEOUT_MINUTES: { name: "Wait for the store to confirm", kind: "number", unit: "min" },
+      DRIVER_ASSIGNMENT_TIMEOUT_MINUTES: { name: "Wait for a driver", kind: "number", unit: "min" },
     },
   },
   {
     id: "general",
-    title: "Chung",
+    title: "General",
     icon: Settings,
     parts: {
-      SUPPORT_HOTLINE: { name: "Hotline hỗ trợ", kind: "text" },
-      MAINTENANCE_MODE: { name: "Chế độ bảo trì", kind: "boolean" },
+      SUPPORT_HOTLINE: { name: "Support hotline", kind: "text" },
+      MAINTENANCE_MODE: { name: "Maintenance mode", kind: "boolean" },
     },
   },
 ];
@@ -82,20 +82,20 @@ export function groupsOf(configs: SystemParameter[]) {
 
 export function valueOf(key: string, value: string) {
   const { kind, unit } = aboutOf(key);
-  if (kind === "boolean") return value === "true" ? "Đang bật" : "Đang tắt";
+  if (kind === "boolean") return value === "true" ? "On" : "Off";
   if (!value) return "--";
   if (kind === "currency") return Number.isNaN(Number(value)) ? value : vnd(Number(value));
-  if (kind === "percentage") return `${value.replace(".", ",")}%`;
-  return kind === "number" ? `${value.replace(".", ",")} ${unit}` : value;
+  if (kind === "percentage") return `${value}%`;
+  return kind === "number" ? `${value} ${unit}` : value;
 }
 
 /** What is wrong with a value, before it is sent. */
 export function errorOf(key: string, value: string) {
   const { kind } = aboutOf(key);
   const text = value.trim();
-  if (!text) return "Nhập giá trị";
+  if (!text) return "Enter a value";
   if (kind === "text" || kind === "boolean") return undefined;
   const number = Number(text);
-  if (!/^\d+(\.\d+)?$/.test(text) || Number.isNaN(number)) return "Chỉ nhập số";
-  return kind === "percentage" && number > 100 ? "Từ 0 đến 100" : undefined;
+  if (!/^\d+(\.\d+)?$/.test(text) || Number.isNaN(number)) return "Numbers only";
+  return kind === "percentage" && number > 100 ? "From 0 to 100" : undefined;
 }

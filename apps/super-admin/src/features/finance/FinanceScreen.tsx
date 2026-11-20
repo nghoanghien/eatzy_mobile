@@ -14,15 +14,15 @@ import { TransactionDetails } from "./TransactionDetails";
 import { TYPE_OPTIONS } from "./transaction";
 
 const GROUPS: FilterGroup[] = [
-  { id: "status", label: "Trạng thái", options: TRANSACTION_OPTIONS },
-  { id: "type", label: "Loại giao dịch", options: TYPE_OPTIONS },
+  { id: "status", label: "Status", options: TRANSACTION_OPTIONS },
+  { id: "type", label: "Type", options: TYPE_OPTIONS },
 ];
 
 const SORTS = [
-  { value: "createdAt", label: "Thời gian" },
-  { value: "amount", label: "Số tiền" },
-  { value: "balanceAfter", label: "Số dư" },
-  { value: "id", label: "Mã giao dịch" },
+  { value: "createdAt", label: "Time" },
+  { value: "amount", label: "Amount" },
+  { value: "balanceAfter", label: "Balance" },
+  { value: "id", label: "Transaction ID" },
 ];
 
 const load = (params: ListParams) => walletApi.getAllTransactions(params);
@@ -49,8 +49,8 @@ export function FinanceScreen() {
   return (
     <>
       <ListPage
-        title="Tài chính"
-        noun="giao dịch"
+        title="Finance"
+        noun="transaction"
         icon={Wallet}
         isFlat
         shimmer={<TransactionShimmer />}
@@ -58,10 +58,10 @@ export function FinanceScreen() {
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Tìm mã, chủ ví, nội dung"
+        searchPlaceholder="Search ID, owner or description"
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
-        actions={[{ icon: Download, label: "Xuất CSV", onPress: () => exporting.open({ id: 0 }), isMain: true }]}
+        actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open({ id: 0 }), isMain: true }]}
       />
       <TransactionDetails sheet={details} row={details.item} />
       {exporting.isInUse ? <ExportSheet key={exporting.session} sheet={exporting} query={query} /> : null}

@@ -47,7 +47,7 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
   return (
     <Sheet
       sheet={sheet}
-      title="Bộ lọc"
+      title="Filters"
       icon={Filter}
       height={filters.groups.length > 1 || sort ? "78%" : "56%"}
       isForm
@@ -56,7 +56,7 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
           {hasFilters ? (
             <Button
               look="plain"
-              label="Đặt lại"
+              label="Reset"
               isWide={false}
               onPress={() => {
                 filters.reset();
@@ -65,7 +65,7 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
             />
           ) : null}
           <Button
-            label="Áp dụng"
+            label="Apply"
             icon={Check}
             onPress={() => {
               filters.apply(draft);
@@ -77,7 +77,7 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
       }
     >
       {sort ? (
-        <Card title="Sắp xếp theo">
+        <Card title="Sort by">
           <View className="flex-row flex-wrap gap-2">
             {sort.fields.map(({ value, label }) => {
               const isOn = value === sortField;
@@ -98,7 +98,7 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
         <Card key={group.id} title={group.label}>
           {group.kind === "amount" ? (
             <AmountField
-              label="Số tiền"
+              label="Amount"
               value={Number(draft[group.id]?.[0] ?? 0)}
               onChange={(amount) => setDraft((all) => ({ ...all, [group.id]: amount > 0 ? [String(amount)] : [] }))}
             />

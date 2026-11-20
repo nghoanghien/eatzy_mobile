@@ -64,35 +64,35 @@ const DISTRICTS = ["Quận 1", "Quận 3", "Quận 5", "Quận 7", "Bình Thạn
 const HOMETOWNS = ["Hà Nội", "Đà Nẵng", "Cần Thơ", "Huế", "Nghệ An", "Đồng Nai", "Bến Tre", "Lâm Đồng", "Khánh Hòa"];
 
 const STORES: [name: string, type: string, avatar: string, cover: string][] = [
-  ["Phở Hà Nội", "Phở & Bún", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
-  ["Cơm Tấm Ba Ghiền", "Cơm Tấm", "1546069901-ba9599a7e63c", "1544025162-d76694265947"],
-  ["Sushi Sakura", "Nhật Bản", "1611143669185-af224c5e3252", "1579871494447-9811cf80d66c"],
+  ["Phở Hà Nội", "Pho & Noodles", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
+  ["Cơm Tấm Ba Ghiền", "Broken Rice", "1546069901-ba9599a7e63c", "1544025162-d76694265947"],
+  ["Sushi Sakura", "Japanese", "1611143669185-af224c5e3252", "1579871494447-9811cf80d66c"],
   ["Pizza Bella Italia", "Pizza & Pasta", "1571091718767-18b5b1457add", "1621996346565-e3dbc646d9a9"],
-  ["Bún Bò Huế Cô Ba", "Phở & Bún", "1569058242253-92a9c755a0ec", "1555939594-58d7cb561ad1"],
-  ["Café De Paris", "Cà Phê", "1544787219-7f47ccb76574", "1559339352-11d035aa65de"],
-  ["Seoul BBQ House", "Hàn Quốc", "1555396273-367ea4eb4db5", "1555939594-58d7cb561ad1"],
-  ["Thai Spice Kitchen", "Thái Lan", "1569058242253-92a9c755a0ec", "1533089860892-a7c6f0a88666"],
+  ["Bún Bò Huế Cô Ba", "Pho & Noodles", "1569058242253-92a9c755a0ec", "1555939594-58d7cb561ad1"],
+  ["Café De Paris", "Coffee", "1544787219-7f47ccb76574", "1559339352-11d035aa65de"],
+  ["Seoul BBQ House", "Korean", "1555396273-367ea4eb4db5", "1555939594-58d7cb561ad1"],
+  ["Thai Spice Kitchen", "Thai", "1569058242253-92a9c755a0ec", "1533089860892-a7c6f0a88666"],
   ["Burger Brothers", "Burger", "1550547660-d9450f859349", "1568901346375-23c9450c58cd"],
   ["Dim Sum Palace", "Trung Hoa", "1556761223-4c4282c73f77", "1559339352-11d035aa65de"],
-  ["Bếp Địa Trung Hải", "Âu", "1546069901-ba9599a7e63c", "1533089860892-a7c6f0a88666"],
-  ["Bánh Mì Hòa Mã", "Bánh Mì", "1571091718767-18b5b1457add", "1568901346375-23c9450c58cd"],
-  ["Lẩu Tom Yum", "Thái Lan", "1555396273-367ea4eb4db5", "1591814468924-caf88d1232e1"],
-  ["Gà Rán Giòn Rụm", "Gà Rán", "1550547660-d9450f859349", "1568901346375-23c9450c58cd"],
-  ["Trà Sữa Nhà Mây", "Trà Sữa", "1544787219-7f47ccb76574", "1563805042-7684c019e1cb"],
-  ["Hải Sản Bé Mặn", "Hải Sản", "1615141982883-c7ad0e69fd62", "1579871494447-9811cf80d66c"],
-  ["Tiệm Bánh Hoa Sữa", "Bánh Ngọt", "1587314168485-3236d6710814", "1563805042-7684c019e1cb"],
-  ["Bún Đậu Mẹt Tre", "Phở & Bún", "1569058242253-92a9c755a0ec", "1544025162-d76694265947"],
-  ["Mì Quảng Bà Vị", "Phở & Bún", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
-  ["Ốc Đào Đêm", "Hải Sản", "1615141982883-c7ad0e69fd62", "1555939594-58d7cb561ad1"],
-  ["Chay An Lạc", "Món Chay", "1546069901-ba9599a7e63c", "1533089860892-a7c6f0a88666"],
-  ["Bò Né Lệ Hồng", "Món Việt", "1555396273-367ea4eb4db5", "1544025162-d76694265947"],
-  ["Kem Tươi Bạch Đằng", "Tráng Miệng", "1587314168485-3236d6710814", "1563805042-7684c019e1cb"],
-  ["Cháo Lòng Cô Út", "Món Việt", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
+  ["Bếp Địa Trung Hải", "European", "1546069901-ba9599a7e63c", "1533089860892-a7c6f0a88666"],
+  ["Bánh Mì Hòa Mã", "Banh Mi", "1571091718767-18b5b1457add", "1568901346375-23c9450c58cd"],
+  ["Lẩu Tom Yum", "Thai", "1555396273-367ea4eb4db5", "1591814468924-caf88d1232e1"],
+  ["Gà Rán Giòn Rụm", "Fried Chicken", "1550547660-d9450f859349", "1568901346375-23c9450c58cd"],
+  ["Trà Sữa Nhà Mây", "Milk Tea", "1544787219-7f47ccb76574", "1563805042-7684c019e1cb"],
+  ["Hải Sản Bé Mặn", "Seafood", "1615141982883-c7ad0e69fd62", "1579871494447-9811cf80d66c"],
+  ["Tiệm Bánh Hoa Sữa", "Bakery", "1587314168485-3236d6710814", "1563805042-7684c019e1cb"],
+  ["Bún Đậu Mẹt Tre", "Pho & Noodles", "1569058242253-92a9c755a0ec", "1544025162-d76694265947"],
+  ["Mì Quảng Bà Vị", "Pho & Noodles", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
+  ["Ốc Đào Đêm", "Seafood", "1615141982883-c7ad0e69fd62", "1555939594-58d7cb561ad1"],
+  ["Chay An Lạc", "Vegetarian", "1546069901-ba9599a7e63c", "1533089860892-a7c6f0a88666"],
+  ["Bò Né Lệ Hồng", "Vietnamese", "1555396273-367ea4eb4db5", "1544025162-d76694265947"],
+  ["Kem Tươi Bạch Đằng", "Dessert", "1587314168485-3236d6710814", "1563805042-7684c019e1cb"],
+  ["Cháo Lòng Cô Út", "Vietnamese", "1582878826629-29b7ad1cdc43", "1591814468924-caf88d1232e1"],
 ];
 
-const DISHES = ["Phần đặc biệt", "Combo gia đình", "Món gọi thêm", "Nước ép theo mùa", "Phần thường", "Tráng miệng"];
+const DISHES = ["Special set", "Family combo", "Side dish", "Seasonal juice", "Regular set", "Dessert"];
 
-const SCHEDULE = ["Thứ 2 - Thứ 6: 07:00 - 22:00", "Thứ 7: 07:00 - 23:00", "Chủ nhật: 08:00 - 22:30"].join("\n");
+const SCHEDULE = ["Mon - Fri: 07:00 - 22:00", "Sat: 07:00 - 23:00", "Sun: 08:00 - 22:30"].join("\n");
 
 export interface AdminUser {
   id: number;
@@ -122,19 +122,19 @@ export interface AdminSeed {
 }
 
 const CONFIGS: [key: string, value: string, description: string][] = [
-  ["RESTAURANT_COMMISSION_RATE", "15", "Phần trăm hoa hồng thu trên mỗi đơn hàng của quán"],
-  ["DRIVER_COMMISSION_RATE", "20", "Phần trăm hoa hồng thu trên phí giao hàng của tài xế"],
-  ["DELIVERY_BASE_FEE", "15000", "Phí giao hàng cho quãng đường cơ bản"],
-  ["DELIVERY_BASE_DISTANCE", "2", "Quãng đường đã gồm trong phí cơ bản"],
-  ["DELIVERY_PER_KM_FEE", "5000", "Phí cộng thêm cho mỗi km vượt quãng đường cơ bản"],
-  ["DELIVERY_MIN_FEE", "12000", "Phí giao hàng thấp nhất của một đơn"],
-  ["DRIVER_SEARCH_RADIUS_KM", "5", "Bán kính tìm tài xế quanh quán"],
-  ["DRIVER_ACCEPT_TIMEOUT_SEC", "30", "Thời gian tài xế phải nhận đơn trước khi chuyển người khác"],
-  ["MAX_RESTAURANT_DISTANCE_KM", "20", "Khoảng cách xa nhất từ quán đến khách"],
-  ["RESTAURANT_RESPONSE_TIMEOUT_MINUTES", "10", "Thời gian quán phải xác nhận đơn"],
-  ["DRIVER_ASSIGNMENT_TIMEOUT_MINUTES", "15", "Thời gian tìm tài xế trước khi hủy đơn"],
-  ["SUPPORT_HOTLINE", "1900 1234", "Số tổng đài hiển thị trong các ứng dụng"],
-  ["MAINTENANCE_MODE", "false", "Tạm dừng nhận đơn trên toàn hệ thống để bảo trì"],
+  ["RESTAURANT_COMMISSION_RATE", "15", "Share of every order that the platform takes from the store"],
+  ["DRIVER_COMMISSION_RATE", "20", "Share of the delivery fee that the platform takes from the driver"],
+  ["DELIVERY_BASE_FEE", "15000", "Delivery fee for the base distance"],
+  ["DELIVERY_BASE_DISTANCE", "2", "Distance included in the base fee"],
+  ["DELIVERY_PER_KM_FEE", "5000", "Added for every km beyond the base distance"],
+  ["DELIVERY_MIN_FEE", "12000", "Lowest delivery fee of an order"],
+  ["DRIVER_SEARCH_RADIUS_KM", "5", "How far around the store drivers are searched for"],
+  ["DRIVER_ACCEPT_TIMEOUT_SEC", "30", "Time to accept an order before it goes to another driver"],
+  ["MAX_RESTAURANT_DISTANCE_KM", "20", "Longest distance from the store to the customer"],
+  ["RESTAURANT_RESPONSE_TIMEOUT_MINUTES", "10", "Time the store has to confirm an order"],
+  ["DRIVER_ASSIGNMENT_TIMEOUT_MINUTES", "15", "Time to find a driver before the order is cancelled"],
+  ["SUPPORT_HOTLINE", "1900 1234", "Support number shown in the apps"],
+  ["MAINTENANCE_MODE", "false", "Stops all new orders during maintenance"],
 ];
 
 export function createAdminSeed(now = Date.now()): AdminSeed {
@@ -187,7 +187,7 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-"),
       address: `${between(1, 400)} ${pick(STREETS)}, ${pick(DISTRICTS)}, TP. Hồ Chí Minh`,
-      description: `${type} nấu mới mỗi ngày, giao nóng trong bán kính 5 km.`,
+      description: `${type}, made fresh every day and delivered hot within 5 km.`,
       latitude: 10.762622 + (random() - 0.5) / 12,
       longitude: 106.660172 + (random() - 0.5) / 12,
       contactPhone: `028${digits(8)}`,
@@ -358,10 +358,10 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
 
   const vouchers: Voucher[] = (
     [
-      ["EATZYNEW", "Giảm 50% cho đơn đầu tiên", DiscountType.PERCENTAGE, 50, 60_000, 40_000, 1, 10_000, 8_450, true, 0],
+      ["EATZYNEW", "50% off the first order", DiscountType.PERCENTAGE, 50, 60_000, 40_000, 1, 10_000, 8_450, true, 0],
       [
         "FREESHIP",
-        "Miễn phí giao hàng cho đơn từ 100.000đ",
+        "Free shipping on orders from 100.000đ",
         DiscountType.FREESHIP,
         20_000,
         100_000,
@@ -374,7 +374,7 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
       ],
       [
         "BAGHIEN30",
-        "Giảm 30.000đ tại Cơm Tấm Ba Ghiền",
+        "30.000đ off at Cơm Tấm Ba Ghiền",
         DiscountType.FIXED,
         30_000,
         120_000,
@@ -385,26 +385,14 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
         true,
         1,
       ],
-      [
-        "TRUANO20",
-        "Giảm 20% bữa trưa các ngày trong tuần",
-        DiscountType.PERCENTAGE,
-        20,
-        80_000,
-        35_000,
-        3,
-        3_000,
-        2_210,
-        true,
-        0,
-      ],
-      ["CUOITUAN", "Cuối tuần giảm ngay 25.000đ", DiscountType.FIXED, 25_000, 150_000, 25_000, 2, 2_000, 640, true, 4],
-      ["TRASUA15", "Trà sữa giảm 15%", DiscountType.PERCENTAGE, 15, 50_000, 20_000, 4, 1_500, 0, false, 2],
-      ["TET2027", "Lì xì đầu năm 50.000đ", DiscountType.FIXED, 50_000, 200_000, 50_000, 1, 5_000, 5_000, false, 0],
-      ["SHIP0D", "Freeship khung giờ đêm", DiscountType.FREESHIP, 15_000, 70_000, 15_000, 3, 4_000, 1_873, true, 0],
+      ["TRUANO20", "20% off weekday lunches", DiscountType.PERCENTAGE, 20, 80_000, 35_000, 3, 3_000, 2_210, true, 0],
+      ["CUOITUAN", "25.000đ off at the weekend", DiscountType.FIXED, 25_000, 150_000, 25_000, 2, 2_000, 640, true, 4],
+      ["TRASUA15", "15% off milk tea", DiscountType.PERCENTAGE, 15, 50_000, 20_000, 4, 1_500, 0, false, 2],
+      ["TET2027", "New Year gift of 50.000đ", DiscountType.FIXED, 50_000, 200_000, 50_000, 1, 5_000, 5_000, false, 0],
+      ["SHIP0D", "Free shipping at night", DiscountType.FREESHIP, 15_000, 70_000, 15_000, 3, 4_000, 1_873, true, 0],
       [
         "BANMOI10",
-        "Giảm 10% cho khách quay lại",
+        "10% off for returning customers",
         DiscountType.PERCENTAGE,
         10,
         40_000,
@@ -415,13 +403,49 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
         true,
         0,
       ],
-      ["HAISAN40", "Tiệc hải sản giảm 40.000đ", DiscountType.FIXED, 40_000, 250_000, 40_000, 1, 300, 88, true, 2],
-      ["CHAYRAM", "Ngày rằm ăn chay giảm 25%", DiscountType.PERCENTAGE, 25, 60_000, 30_000, 2, 800, 412, false, 1],
-      ["DEMKHUYA", "Đơn sau 22 giờ giảm 20.000đ", DiscountType.FIXED, 20_000, 90_000, 20_000, 5, 2_500, 1_320, true, 0],
-      ["VIP100", "Khách thân thiết giảm 100.000đ", DiscountType.FIXED, 100_000, 500_000, 100_000, 1, 200, 47, true, 0],
-      ["COMBO35", "Combo gia đình giảm 35%", DiscountType.PERCENTAGE, 35, 180_000, 80_000, 1, 1_000, 734, true, 3],
-      ["KHAITRUONG", "Mừng cửa hàng mới giảm 30%", DiscountType.PERCENTAGE, 30, 50_000, 45_000, 2, 600, 59, true, 1],
-      ["SINHNHAT", "Quà sinh nhật 60.000đ", DiscountType.FIXED, 60_000, 160_000, 60_000, 1, 9_999, 9_120, true, 0],
+      ["HAISAN40", "40.000đ off a seafood feast", DiscountType.FIXED, 40_000, 250_000, 40_000, 1, 300, 88, true, 2],
+      [
+        "CHAYRAM",
+        "25% off vegetarian food at full moon",
+        DiscountType.PERCENTAGE,
+        25,
+        60_000,
+        30_000,
+        2,
+        800,
+        412,
+        false,
+        1,
+      ],
+      [
+        "DEMKHUYA",
+        "20.000đ off orders after 22:00",
+        DiscountType.FIXED,
+        20_000,
+        90_000,
+        20_000,
+        5,
+        2_500,
+        1_320,
+        true,
+        0,
+      ],
+      [
+        "VIP100",
+        "100.000đ off for loyal customers",
+        DiscountType.FIXED,
+        100_000,
+        500_000,
+        100_000,
+        1,
+        200,
+        47,
+        true,
+        0,
+      ],
+      ["COMBO35", "35% off family combos", DiscountType.PERCENTAGE, 35, 180_000, 80_000, 1, 1_000, 734, true, 3],
+      ["KHAITRUONG", "30% off to welcome new stores", DiscountType.PERCENTAGE, 30, 50_000, 45_000, 2, 600, 59, true, 1],
+      ["SINHNHAT", "Birthday gift of 60.000đ", DiscountType.FIXED, 60_000, 160_000, 60_000, 1, 9_999, 9_120, true, 0],
     ] as const
   ).map(([code, description, discountType, value, min, max, perUser, total, left, active, stores], i) => ({
     id: i + 1,
@@ -495,7 +519,7 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
       deliveryLatitude: 10.7725,
       deliveryLongitude: 106.698,
       distance: between(8, 74) / 10,
-      specialInstructions: i % 9 === 0 ? "Gọi trước khi đến giúp mình nhé" : undefined,
+      specialInstructions: i % 9 === 0 ? "Please call before you arrive" : undefined,
       subtotal,
       restaurantCommissionAmount: commission,
       restaurantNetEarning: subtotal - commission,
@@ -546,24 +570,24 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
     const owner = restaurants.find((r) => r.id === order.restaurant.id)!.owner;
     const customer = customers.find((c) => c.id === order.customer.id)!.user;
     if (order.orderStatus !== "DELIVERED") {
-      post(customer.id, "REFUND", order.totalAmount, `Hoàn tiền đơn #${order.id}`, at, order.id);
+      post(customer.id, "REFUND", order.totalAmount, `Refund of order #${order.id}`, at, order.id);
       continue;
     }
     if (order.paymentMethod !== "COD") {
-      post(customer.id, "PAYMENT", -order.totalAmount, `Thanh toán đơn #${order.id}`, at, order.id);
+      post(customer.id, "PAYMENT", -order.totalAmount, `Payment of order #${order.id}`, at, order.id);
     }
-    post(owner.id, "RESTAURANT_EARNING", order.restaurantNetEarning!, `Doanh thu đơn #${order.id}`, at, order.id);
+    post(owner.id, "RESTAURANT_EARNING", order.restaurantNetEarning!, `Earnings of order #${order.id}`, at, order.id);
     const driver = drivers.find((d) => d.id === order.driver?.id);
     if (driver) {
       const type = order.paymentMethod === "COD" ? "COD_RECEIVED" : "DELIVERY_EARNING";
-      post(driver.user.id, type, order.driverNetEarning!, `Tiền giao đơn #${order.id}`, at, order.id);
+      post(driver.user.id, type, order.driverNetEarning!, `Delivery of order #${order.id}`, at, order.id);
     }
     if (order.id % 5 === 0) {
       const state = order.id % 25 === 0 ? "PENDING" : order.id % 35 === 0 ? "FAILED" : "SUCCESS";
-      post(owner.id, "WITHDRAWAL", -between(4, 30) * 50_000, "Rút tiền về ngân hàng", at, undefined, state);
+      post(owner.id, "WITHDRAWAL", -between(4, 30) * 50_000, "Withdrawal to the bank", at, undefined, state);
     }
     if (order.id % 7 === 0) {
-      post(customer.id, "DEPOSIT_VNPAY", between(2, 20) * 50_000, "Nạp ví qua VNPay", at);
+      post(customer.id, "DEPOSIT_VNPAY", between(2, 20) * 50_000, "Wallet top-up through VNPay", at);
     }
   }
 

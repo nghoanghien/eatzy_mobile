@@ -46,7 +46,7 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
   });
   const { run: create, isPending } = useAdminMutation((data: NewDriver) => driverApi.createDriverProfile(data), {
     refreshes: ["admin-drivers"],
-    success: { title: "Đã thêm tài xế", description: user?.name },
+    success: { title: "Driver added", description: user?.name },
   });
 
   const submit = async () => {
@@ -64,17 +64,22 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
   return (
     <Sheet
       sheet={sheet}
-      title="Thêm tài xế"
+      title="Add Driver"
       isForm
       footer={
         isLast ? (
           <>
-            <Button look="plain" label="Quay lại" isWide={false} onPress={() => setIsLast(false)} />
-            <Button label="Tạo hồ sơ" isLoading={isPending} disabled={!plate.trim()} onPress={() => void submit()} />
+            <Button look="plain" label="Back" isWide={false} onPress={() => setIsLast(false)} />
+            <Button
+              label="Create profile"
+              isLoading={isPending}
+              disabled={!plate.trim()}
+              onPress={() => void submit()}
+            />
           </>
         ) : (
           <>
-            <Button label="Tiếp tục" icon={ArrowRight} disabled={!user} onPress={() => setIsLast(true)} />
+            <Button label="Continue" icon={ArrowRight} disabled={!user} onPress={() => setIsLast(true)} />
           </>
         )
       }
@@ -85,11 +90,11 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
         ))}
       </View>
       {isLast ? (
-        <Card title="Phương tiện và hạn mức" icon={Bike}>
+        <Card title="Vehicle and Limit" icon={Bike}>
           <View className="gap-5">
-            <ChoiceField label="Loại xe" options={VEHICLE_TYPES} value={vehicleType} onChange={setVehicleType} />
+            <ChoiceField label="Vehicle type" options={VEHICLE_TYPES} value={vehicleType} onChange={setVehicleType} />
             <TextField
-              label="Biển số"
+              label="License plate"
               isRequired
               value={plate}
               onChangeText={setPlate}
@@ -97,24 +102,24 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
               autoCapitalize="characters"
             />
             <SliderField
-              label="Hạn mức COD"
+              label="COD limit"
               value={codLimit}
               onChange={setCodLimit}
               max={MAX_COD}
               step={COD_STEP}
               format={vnd}
-              hint="Tổng tiền thu hộ tối đa mà tài xế được giữ cùng lúc."
+              hint="The most cash the driver may hold at one time."
             />
           </View>
         </Card>
       ) : (
         <>
-          <Card title="Tìm tài khoản" icon={UserSearch}>
+          <Card title="Find an Account" icon={UserSearch}>
             <TextField
-              label="Tên hoặc email"
+              label="Name or email"
               value={text}
               onChangeText={setText}
-              placeholder="Nhập ít nhất 2 ký tự"
+              placeholder="Enter at least 2 characters"
               autoCapitalize="none"
               autoCorrect={false}
             />
@@ -156,7 +161,7 @@ export function DriverOnboard({ sheet }: { sheet: SheetState }) {
           {found.data?.length === 0 ? (
             <View className="items-center gap-2 py-8">
               <UserSearch size={28} color="#9CA3AF" />
-              <Text className="text-sm font-semibold text-gray-400">Không tìm thấy tài khoản nào</Text>
+              <Text className="text-sm font-semibold text-gray-400">No accounts found</Text>
             </View>
           ) : null}
         </>

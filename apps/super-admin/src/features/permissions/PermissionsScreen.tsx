@@ -11,10 +11,10 @@ export function PermissionsScreen() {
       <EmptyState
         className="px-8 pb-16"
         icon={ShieldCheck}
-        title="Quản lý phân quyền"
-        description="Phân vai trò và quyền hạn truy cập cho các tài khoản quản trị viên."
+        title="Role management"
+        description="Give administrators their roles and access rights."
       />
-      <PageHeader title="Phân quyền" />
+      <PageHeader title="Roles" />
     </View>
   );
 }

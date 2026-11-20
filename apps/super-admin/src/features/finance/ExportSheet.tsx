@@ -45,11 +45,11 @@ export function ExportSheet({ sheet, query }: ExportSheetProps) {
   return (
     <Sheet
       sheet={sheet}
-      title="Xuất sổ giao dịch"
+      title="Export Transactions"
       height="82%"
       footer={
         <Button
-          label={isPending ? "Đang xuất..." : "Xuất CSV"}
+          label={isPending ? "Exporting..." : "Export CSV"}
           icon={Download}
           isLoading={isPending}
           disabled={!columns.length}
@@ -57,20 +57,20 @@ export function ExportSheet({ sheet, query }: ExportSheetProps) {
         />
       }
     >
-      <Card title="Phạm vi" icon={Filter}>
+      <Card title="Range" icon={Filter}>
         <ChoiceField
-          label="Lấy những giao dịch nào"
+          label="Which transactions"
           options={[
-            { value: "current", label: "Theo bộ lọc hiện tại" },
-            { value: "all", label: "Tất cả" },
+            { value: "current", label: "Current filters" },
+            { value: "all", label: "All" },
           ]}
           value={scope}
           onChange={setScope}
           disabled={isPending}
-          hint={`Tối đa ${FINANCE_EXPORT_LIMIT} dòng. Nhiều hơn thì hãy lọc bớt trước.`}
+          hint={`At most ${FINANCE_EXPORT_LIMIT} rows. Narrow it down with filters when there are more.`}
         />
       </Card>
-      <Card title="Các cột" icon={Table2}>
+      <Card title="Columns" icon={Table2}>
         <View className="gap-1">
           {ALL_COLUMNS.map((key) => {
             const isOn = columns.includes(key);

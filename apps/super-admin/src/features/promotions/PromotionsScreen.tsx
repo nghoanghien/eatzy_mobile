@@ -18,20 +18,20 @@ import { DISCOUNT_OPTIONS } from "./voucher";
 const GROUPS: FilterGroup[] = [
   {
     id: "active",
-    label: "Trạng thái",
+    label: "Status",
     kind: "one",
     options: [
-      { value: "true", label: "Đang chạy" },
-      { value: "false", label: "Tạm dừng" },
+      { value: "true", label: "Active" },
+      { value: "false", label: "Paused" },
     ],
   },
-  { id: "type", label: "Loại giảm giá", options: DISCOUNT_OPTIONS },
+  { id: "type", label: "Discount type", options: DISCOUNT_OPTIONS },
   {
     id: "minOrder",
-    label: "Đơn tối thiểu từ",
+    label: "Minimum order from",
     kind: "amount",
     options: [],
-    describe: (value) => `Đơn từ ${vnd(Number(value))}`,
+    describe: (value) => `Orders from ${vnd(Number(value))}`,
   },
 ];
 
@@ -60,11 +60,11 @@ export function PromotionsScreen() {
   const { confirm } = useSwipeConfirmation();
   const { run: toggle } = useAdminMutation((id: number) => voucherApi.toggleVoucherActive(id), {
     refreshes: ["admin-vouchers"],
-    success: { title: "Đã đổi trạng thái chiến dịch" },
+    success: { title: "Campaign status changed" },
   });
   const { run: remove } = useAdminMutation((id: number) => voucherApi.deleteVoucher(id), {
     refreshes: ["admin-vouchers"],
-    success: { title: "Đã ngừng chiến dịch", description: "Lịch sử sử dụng vẫn được giữ lại." },
+    success: { title: "Campaign ended", description: "Its usage history is kept." },
   });
 
   const voucher = latest(actions.item);
@@ -75,16 +75,18 @@ export function PromotionsScreen() {
     if (!voucher) return [];
     const { id, code, active: isActive } = voucher;
     return [
-      { icon: Eye, label: "Xem chi tiết", onPress: () => openDetails(voucher) },
-      { icon: Pencil, label: "Chỉnh sửa", onPress: () => openForm(voucher) },
+      { icon: Eye, label: "View details", onPress: () => openDetails(voucher) },
+      { icon: Pencil, label: "Edit", onPress: () => openForm(voucher) },
       {
         icon: isActive ? Pause : Play,
-        label: isActive ? "Tạm dừng" : "Chạy lại",
+        label: isActive ? "Pause" : "Resume",
         onPress: () =>
           confirm({
-            title: isActive ? "Tạm dừng chiến dịch?" : "Chạy lại chiến dịch?",
-            description: isActive ? `Khách sẽ không dùng được mã ${code} nữa.` : `Khách sẽ dùng được mã ${code} ngay.`,
-            confirmText: isActive ? "Trượt để tạm dừng" : "Trượt để chạy lại",
+            title: isActive ? "Pause the campaign?" : "Resume the campaign?",
+            description: isActive
+              ? `Customers will no longer be able to use ${code}.`
+              : `Customers can use ${code} right away.`,
+            confirmText: isActive ? "Slide to pause" : "Slide to resume",
             type: isActive ? "danger" : "success",
             onConfirm: async () => {
               await toggle(id);
@@ -93,13 +95,13 @@ export function PromotionsScreen() {
       },
       {
         icon: Trash2,
-        label: "Ngừng hẳn",
+        label: "End for good",
         isDanger: true,
         onPress: () =>
           confirm({
-            title: "Ngừng hẳn chiến dịch?",
-            description: `Mã ${code} sẽ ngừng hoạt động. Lịch sử sử dụng vẫn được giữ lại.`,
-            confirmText: "Trượt để ngừng",
+            title: "End the campaign for good?",
+            description: `${code} will stop working. Its usage history is kept.`,
+            confirmText: "Slide to end",
             type: "danger",
             onConfirm: async () => {
               await remove(id);
@@ -117,17 +119,17 @@ export function PromotionsScreen() {
   return (
     <>
       <ListPage
-        title="Khuyến mãi"
-        noun="chiến dịch"
+        title="Promotions"
+        noun="campaign"
         icon={Ticket}
         shimmer={<VoucherShimmer />}
         list={list}
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Tìm mã, mô tả"
+        searchPlaceholder="Search code or description"
         filters={filters}
-        actions={[{ icon: Plus, label: "Tạo chiến dịch", onPress: () => openForm(NEW_VOUCHER), isMain: true }]}
+        actions={[{ icon: Plus, label: "Create campaign", onPress: () => openForm(NEW_VOUCHER), isMain: true }]}
       />
       <ActionSheet sheet={actions} title={voucher?.code ?? ""} actions={rowActions} />
       <VoucherDetails sheet={details} voucher={latest(details.item)} onEdit={openForm} />

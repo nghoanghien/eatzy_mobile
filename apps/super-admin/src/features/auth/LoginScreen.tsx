@@ -7,8 +7,15 @@ import { loginSchema } from "@repo/lib";
 import { AlertCircle, Key, KeyboardAwareScreen, MotiView, Pressable, Shield, ShieldCheck } from "@repo/ui";
 import { useLogin } from "./session";
 
+const WRONG: Record<string, string> = {
+  email: "Enter a valid email address",
+  password: "The password has at least 6 characters",
+};
+
 const getIssues = (values: { email: string; password: string }) =>
-  loginSchema.safeParse({ ...values, email: values.email.trim() }).error?.issues;
+  loginSchema
+    .safeParse({ ...values, email: values.email.trim() })
+    .error?.issues.map(({ path, message }) => ({ path, message: WRONG[String(path[0])] ?? message }));
 
 /** Any address with "admin" in it opens the sample data. */
 const SAMPLE = { email: "superadmin@eatzy.vn", password: "eatzy123" };
@@ -44,11 +51,11 @@ export function LoginScreen() {
               Eatzy Admin
             </Text>
             <Text className="mt-1 text-center text-sm font-medium text-white/50">
-              Quản trị và giám sát toàn hệ thống
+              Manage and monitor the whole system
             </Text>
             <View className="mt-5 mb-8 flex-row items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
               <ShieldCheck size={14} color="#A3E635" />
-              <Text className="text-[11px] font-bold text-white/60">Mọi thao tác đều được ghi lại</Text>
+              <Text className="text-[11px] font-bold text-white/60">Every action is recorded</Text>
             </View>
           </MotiView>
 
@@ -59,12 +66,8 @@ export function LoginScreen() {
             className="rounded-t-[40px] bg-white px-6 pt-8"
             style={{ paddingBottom: insets.bottom + 32 }}
           >
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
-              Dành cho quản trị viên
-            </Text>
-            <Text className="mt-1 mb-6 text-4xl leading-[48px] font-black tracking-tighter text-gray-900">
-              Đăng nhập
-            </Text>
+            <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">For administrators</Text>
+            <Text className="mt-1 mb-6 text-4xl leading-[48px] font-black tracking-tighter text-gray-900">Log In</Text>
 
             {error ? (
               <MotiView
@@ -82,7 +85,7 @@ export function LoginScreen() {
               <AuthField
                 size={64}
                 icon={<Text className="text-sm font-extrabold text-gray-400">@</Text>}
-                placeholder="Email quản trị"
+                placeholder="Admin email"
                 keyboardType="email-address"
                 autoComplete="email"
                 returnKeyType="next"
@@ -94,10 +97,10 @@ export function LoginScreen() {
                 size={64}
                 inputRef={passwordRef}
                 icon={<Key size={16} color="#9CA3AF" strokeWidth={3} />}
-                placeholder="Mật khẩu"
+                placeholder="Password"
                 secureTextEntry
                 canReveal
-                revealLabels={["Hiện mật khẩu", "Ẩn mật khẩu"]}
+                revealLabels={["Show password", "Hide password"]}
                 autoComplete="current-password"
                 returnKeyType="done"
                 onSubmitEditing={submit}
@@ -106,8 +109,8 @@ export function LoginScreen() {
             </View>
             <View className="gap-6 pt-7">
               <AuthButton
-                label="Vào trang quản trị"
-                loadingLabel="Đang xác thực..."
+                label="Open admin"
+                loadingLabel="Signing in..."
                 isLoading={isLoading}
                 disabled={!form.isValid}
                 onPress={submit}
@@ -119,7 +122,7 @@ export function LoginScreen() {
                   accessibilityRole="button"
                   className="self-center active:opacity-60"
                 >
-                  <Text className="text-xs font-bold text-gray-400 underline">Điền tài khoản mẫu</Text>
+                  <Text className="text-xs font-bold text-gray-400 underline">Use the sample account</Text>
                 </Pressable>
               ) : null}
             </View>

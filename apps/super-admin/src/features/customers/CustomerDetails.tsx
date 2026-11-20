@@ -22,10 +22,10 @@ export function CustomerDetails({ sheet, customer, onEdit }: CustomerDetailsProp
   return (
     <Sheet
       sheet={sheet}
-      title="Hồ sơ khách hàng"
+      title="Customer Profile"
       footer={
         <Button
-          label="Chỉnh sửa"
+          label="Edit"
           icon={Pencil}
           onPress={() => {
             sheet.close();
@@ -43,16 +43,16 @@ export function CustomerDetails({ sheet, customer, onEdit }: CustomerDetailsProp
           <Pill {...accountState(user.isActive)} />
         </View>
       </View>
-      <Card title="Liên hệ" icon={Phone}>
-        <InfoRow icon={Phone} label="Số điện thoại" value={user.phoneNumber} canCopy />
+      <Card title="Contact" icon={Phone}>
+        <InfoRow icon={Phone} label="Phone number" value={user.phoneNumber} canCopy />
         <InfoRow icon={Mail} label="Email" value={user.email} canCopy />
       </Card>
-      <Card title="Thông tin cá nhân" icon={User}>
-        <InfoRow icon={Cake} label="Ngày sinh" value={dateOf(customer.date_of_birth)} />
-        <InfoRow icon={MapPin} label="Quê quán" value={customer.hometown ?? ""} />
-        <InfoRow icon={CalendarDays} label="Thành viên từ" value={dateOf(customer.createdAt)} />
+      <Card title="Personal Info" icon={User}>
+        <InfoRow icon={Cake} label="Date of birth" value={dateOf(customer.date_of_birth)} />
+        <InfoRow icon={MapPin} label="Hometown" value={customer.hometown ?? ""} />
+        <InfoRow icon={CalendarDays} label="Member since" value={dateOf(customer.createdAt)} />
       </Card>
-      <Note icon={ShieldCheck}>Thông tin của khách được bảo vệ, chỉ dùng để hỗ trợ và vận hành.</Note>
+      <Note icon={ShieldCheck}>Customer data is protected. Use it for support and operations only.</Note>
     </Sheet>
   );
 }

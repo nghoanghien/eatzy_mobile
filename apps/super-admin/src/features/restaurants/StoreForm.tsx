@@ -51,10 +51,10 @@ const valuesOf = (store: StoreRow) =>
 type Values = ReturnType<typeof valuesOf>;
 
 const errorsOf = ({ name, address, contactPhone, commissionRate }: Values) => ({
-  name: name.trim() ? undefined : "Nhập tên cửa hàng",
-  contactPhone: contactPhone.trim() ? undefined : "Nhập số điện thoại",
-  address: address.trim() ? undefined : "Nhập địa chỉ",
-  commissionRate: commissionRate >= 0 && commissionRate <= 100 ? undefined : "Từ 0 đến 100",
+  name: name.trim() ? undefined : "Enter the store name",
+  contactPhone: contactPhone.trim() ? undefined : "Enter the phone number",
+  address: address.trim() ? undefined : "Enter the address",
+  commissionRate: commissionRate >= 0 && commissionRate <= 100 ? undefined : "From 0 to 100",
 });
 
 /** New store, or changes to one. The pictures are sent when it is saved. */
@@ -86,7 +86,7 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
     },
     {
       refreshes: ["admin-restaurants", "admin-dashboard"],
-      success: { title: isNew ? "Đã tạo cửa hàng" : "Đã lưu cửa hàng", description: values.name },
+      success: { title: isNew ? "Store created" : "Store saved", description: values.name },
     },
   );
 
@@ -100,11 +100,11 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
   return (
     <Sheet
       sheet={sheet}
-      title={isNew ? "Thêm cửa hàng" : "Sửa cửa hàng"}
+      title={isNew ? "Add Store" : "Edit Store"}
       isForm
       footer={
         <Button
-          label={isNew ? "Tạo cửa hàng" : "Lưu thay đổi"}
+          label={isNew ? "Create store" : "Save changes"}
           icon={Save}
           isLoading={isPending}
           onPress={() => void submit()}
@@ -120,10 +120,10 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
           />
         </View>
         <View className="flex-row items-center gap-3 p-4">
-          <Avatar name={values.name || "Cửa hàng"} uri={values.avatarUrl} />
+          <Avatar name={values.name || "Store"} uri={values.avatarUrl} />
           <View className="flex-1 gap-1.5">
             <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">
-              {values.name || "Tên cửa hàng"}
+              {values.name || "Store name"}
             </Text>
             <Pill {...storeStatus(values.status)} />
           </View>
@@ -131,26 +131,26 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
         </View>
       </View>
 
-      <Card title="Trạng thái" icon={CircleDot}>
+      <Card title="Status" icon={CircleDot}>
         <ChoiceField
-          label="Cửa hàng đang"
+          label="The store is"
           options={STATUSES}
           value={values.status}
           onChange={(status) => set({ status })}
         />
       </Card>
-      <Card title="Thông tin cơ bản" icon={Info}>
+      <Card title="Basic Info" icon={Info}>
         <View className="gap-5">
           <TextField
-            label="Tên cửa hàng"
+            label="Store name"
             isRequired
             value={values.name}
             onChangeText={(name) => set({ name })}
-            placeholder="Ví dụ: Cơm Tấm Ba Ghiền"
+            placeholder="For example: Pizza Corner"
             error={shown.name}
           />
           <TextField
-            label="Số điện thoại"
+            label="Phone number"
             isRequired
             value={values.contactPhone}
             onChangeText={(contactPhone) => set({ contactPhone })}
@@ -159,37 +159,37 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
             error={shown.contactPhone}
           />
           <DecimalField
-            label="Hoa hồng"
+            label="Commission"
             value={values.commissionRate}
             onChange={(commissionRate) => set({ commissionRate })}
             unit="%"
             error={shown.commissionRate}
           />
           <TextField
-            label="Địa chỉ"
+            label="Address"
             isRequired
             value={values.address}
             onChangeText={(address) => set({ address })}
-            placeholder="Số nhà, đường, quận, thành phố"
+            placeholder="Number, street, district, city"
             multiline
             error={shown.address}
           />
           <TextField
-            label="Giới thiệu"
+            label="About"
             value={values.description}
             onChangeText={(description) => set({ description })}
-            placeholder="Món chính, phong cách, câu chuyện của quán"
+            placeholder="Main dishes, style, the story of the store"
             multiline
           />
         </View>
       </Card>
-      <Card title="Hình ảnh" icon={ImageIcon}>
+      <Card title="Photos" icon={ImageIcon}>
         <View className="gap-5">
           <View className="w-36">
             <ImageField label="Logo" uri={values.avatarUrl} onChange={(avatarUrl) => set({ avatarUrl })} />
           </View>
           <ImageField
-            label="Ảnh bìa"
+            label="Cover photo"
             uri={values.coverImageUrl}
             onChange={(coverImageUrl) => set({ coverImageUrl })}
             ratio={16 / 9}

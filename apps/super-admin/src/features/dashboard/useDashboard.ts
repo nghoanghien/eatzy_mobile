@@ -15,7 +15,7 @@ export function useDashboard() {
     queryFn: async () => {
       const { data } = await orderApi.getAdminDashboard();
       // The days of the charts only mean something in the time of the stores
-      if (!data?.stats || data.timezone !== "Asia/Ho_Chi_Minh") throw new Error("Dữ liệu tổng quan không hợp lệ");
+      if (!data?.stats || data.timezone !== "Asia/Ho_Chi_Minh") throw new Error("The overview data is not valid");
       return data;
     },
     staleTime: FRESH_MS,

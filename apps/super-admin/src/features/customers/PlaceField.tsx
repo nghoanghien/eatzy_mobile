@@ -43,10 +43,10 @@ export function PlaceField({ label, value, onChange }: PlaceFieldProps) {
   const wardsHere = district ? (wards[district.code] ?? []) : [];
 
   return (
-    <Labelled label={label} hint={value ? `Đang lưu: ${value}` : "Chưa có quê quán"}>
+    <Labelled label={label} hint={value ? `Saved: ${value}` : "No hometown yet"}>
       <View className="gap-2">
         <PlacePicker
-          title="Tỉnh, thành phố"
+          title="Province or city"
           places={provinces}
           chosen={province}
           onChoose={(next) => {
@@ -58,7 +58,7 @@ export function PlaceField({ label, value, onChange }: PlaceFieldProps) {
         />
         {districtsHere.length > 0 ? (
           <PlacePicker
-            title="Quận, huyện"
+            title="District"
             places={districtsHere}
             chosen={district}
             onChoose={(next) => {
@@ -70,7 +70,7 @@ export function PlaceField({ label, value, onChange }: PlaceFieldProps) {
         ) : null}
         {wardsHere.length > 0 ? (
           <PlacePicker
-            title="Phường, xã"
+            title="Ward"
             places={wardsHere}
             chosen={ward}
             onChoose={(next) => {
@@ -119,7 +119,7 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder={`Tìm ${title.toLowerCase()}`}
+              placeholder={`Search ${title.toLowerCase()}`}
               placeholderTextColor="#9CA3AF"
               autoCorrect={false}
               className="h-full flex-1 text-[15px] font-semibold text-gray-900"
@@ -127,7 +127,7 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
           </View>
           <Pressable
             onPress={close}
-            accessibilityLabel="Đóng"
+            accessibilityLabel="Close"
             className="h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 active:scale-95"
           >
             <X size={18} color="#1A1A1A" />
@@ -151,7 +151,7 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
             </Pressable>
           )}
           ListEmptyComponent={
-            <Text className="py-10 text-center text-sm font-semibold text-gray-400">Không tìm thấy</Text>
+            <Text className="py-10 text-center text-sm font-semibold text-gray-400">Nothing found</Text>
           }
         />
       </AppModal>

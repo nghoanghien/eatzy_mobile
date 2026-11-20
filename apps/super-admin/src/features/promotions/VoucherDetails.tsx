@@ -23,10 +23,10 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
   return (
     <Sheet
       sheet={sheet}
-      title="Chi tiết chiến dịch"
+      title="Campaign Details"
       footer={
         <Button
-          label="Chỉnh sửa"
+          label="Edit"
           icon={Pencil}
           onPress={() => {
             sheet.close();
@@ -37,25 +37,25 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
     >
       <Ticket {...voucher} />
       <Card
-        title="Lượt sử dụng"
+        title="Usage"
         icon={Ticket2}
-        aside={<Pill label={active ? "Đang chạy" : "Tạm dừng"} tone={active ? "green" : "gray"} />}
+        aside={<Pill label={active ? "Active" : "Paused"} tone={active ? "green" : "gray"} />}
       >
         {voucher.discountType === DiscountType.PERCENTAGE ? (
           <View className="flex-row">
             <Figure
-              label="Giảm tối đa"
-              value={voucher.maxDiscountAmount ? vnd(voucher.maxDiscountAmount) : "Không giới hạn"}
+              label="Maximum discount"
+              value={voucher.maxDiscountAmount ? vnd(voucher.maxDiscountAmount) : "No limit"}
             />
           </View>
         ) : null}
         <Usage {...usageOf(voucher)} />
       </Card>
-      <Card title="Thời gian" icon={CalendarDays}>
+      <Card title="Time" icon={CalendarDays}>
         <View className="gap-2">
           {[
-            ["Bắt đầu", voucher.startDate],
-            ["Kết thúc", voucher.endDate],
+            ["Start", voucher.startDate],
+            ["End", voucher.endDate],
           ].map(([label, value]) => (
             <View key={label} className="flex-row justify-between">
               <Text className="text-sm font-medium text-gray-500">{label}</Text>
@@ -64,7 +64,7 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
           ))}
         </View>
       </Card>
-      <Card title={`Áp dụng: ${scopeOf(voucher).toLowerCase()}`} icon={Store}>
+      <Card title={`Valid at ${scopeOf(voucher).toLowerCase()}`} icon={Store}>
         {restaurants.length ? (
           <View className="flex-row flex-wrap gap-2">
             {restaurants.map(({ id, name }) => (
@@ -72,7 +72,7 @@ export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) 
             ))}
           </View>
         ) : (
-          <Text className="text-sm font-medium text-gray-500">Mọi cửa hàng trên Eatzy đều dùng được mã này.</Text>
+          <Text className="text-sm font-medium text-gray-500">Every store on Eatzy accepts this code.</Text>
         )}
       </Card>
     </Sheet>

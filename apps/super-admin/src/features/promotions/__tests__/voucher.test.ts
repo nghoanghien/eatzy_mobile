@@ -29,8 +29,8 @@ describe("campaigns", () => {
   });
 
   it("says what a campaign gives", () => {
-    assert.equal(discountOf({ discountType: DiscountType.PERCENTAGE, discountValue: 20 }), "Giảm 20%");
-    assert.equal(discountOf({ discountType: DiscountType.FIXED, discountValue: 50000 }), "Giảm 50k");
-    assert.equal(discountOf({ discountType: DiscountType.FREESHIP, discountValue: 0 }), "Freeship");
+    assert.equal(discountOf({ discountType: DiscountType.PERCENTAGE, discountValue: 20 }), "20% off");
+    assert.equal(discountOf({ discountType: DiscountType.FIXED, discountValue: 50000 }), "50k off");
+    assert.equal(discountOf({ discountType: DiscountType.FREESHIP, discountValue: 0 }), "Free shipping");
   });
 });

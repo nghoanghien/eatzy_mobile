@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
-import { dateOf, thousands } from "@/shared/format";
+import { count, dateOf } from "@/shared/format";
 import { discountOf, minOrderOf } from "./voucher";
 
 type TicketProps = Pick<
@@ -27,10 +27,10 @@ export function Ticket(voucher: TicketProps) {
           adjustsFontSizeToFit
           className="mt-1 font-anton text-[34px] font-bold uppercase leading-[48px] tracking-tight text-white"
         >
-          {voucher.code || "MÃ CỦA BẠN"}
+          {voucher.code || "YOUR CODE"}
         </Text>
         <Text numberOfLines={2} className="text-[13px] font-medium leading-5 text-white/60">
-          {voucher.description || "Chưa có mô tả"}
+          {voucher.description || "No description yet"}
         </Text>
       </View>
       <View className="flex-row items-center">
@@ -40,10 +40,10 @@ export function Ticket(voucher: TicketProps) {
       </View>
       <View className="flex-row flex-wrap gap-y-4 p-6 pt-4">
         {[
-          ["Điều kiện", minOrderOf(voucher.minOrderValue)],
-          ["Số lượng", `${thousands(voucher.totalQuantity || 0)} lượt`],
-          ["Mỗi người dùng", `${voucher.usageLimitPerUser || 1} lần`],
-          ["Hết hạn", dateOf(voucher.endDate)],
+          ["Condition", minOrderOf(voucher.minOrderValue)],
+          ["Quantity", count(voucher.totalQuantity || 0, "use")],
+          ["Per customer", count(voucher.usageLimitPerUser || 1, "use")],
+          ["Expires", dateOf(voucher.endDate)],
         ].map(([label, value]) => (
           <View key={label} className="w-1/2 pr-3">
             <Text className="text-[10px] font-bold uppercase tracking-wider text-white/45">{label}</Text>

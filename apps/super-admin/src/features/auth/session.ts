@@ -30,7 +30,7 @@ export function useLogin() {
   const { mutate, isPending, error } = useMutation({
     mutationFn: async (input: { email: string; password: string }) => {
       const { data } = await authApi.login({ username: input.email.trim(), password: input.password });
-      if (!data?.access_token || !data.user) throw new Error("Dữ liệu đăng nhập không hợp lệ");
+      if (!data?.access_token || !data.user) throw new Error("The login data is not valid");
       return data;
     },
     onSuccess: ({ access_token, refresh_token, user }) => {
@@ -38,7 +38,7 @@ export function useLogin() {
       queryClient.clear();
       setAccessToken(access_token);
       setLogin(access_token, user, refresh_token);
-      sileo.success({ title: "Đăng nhập thành công", description: `Xin chào ${user.name}` });
+      sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
       tabTarget.set(FIRST_TAB);
       router.replace("/dashboard");
     },

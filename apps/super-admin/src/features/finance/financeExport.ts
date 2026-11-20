@@ -4,14 +4,14 @@ export const FINANCE_EXPORT_LIMIT = 500;
 const PAGE = 100;
 
 export const FINANCE_EXPORT_COLUMNS = {
-  id: "Mã giao dịch",
-  createdAt: "Thời gian",
-  transactionType: "Loại giao dịch",
-  status: "Trạng thái",
-  userName: "Chủ ví",
-  description: "Nội dung",
-  amount: "Số tiền (VND)",
-  balanceAfter: "Số dư sau (VND)",
+  id: "Transaction ID",
+  createdAt: "Time",
+  transactionType: "Type",
+  status: "Status",
+  userName: "Wallet Owner",
+  description: "Description",
+  amount: "Amount (VND)",
+  balanceAfter: "Balance After (VND)",
 } as const;
 
 export type FinanceExportColumn = keyof typeof FINANCE_EXPORT_COLUMNS;
@@ -20,8 +20,8 @@ export const ALL_COLUMNS = Object.keys(FINANCE_EXPORT_COLUMNS) as FinanceExportC
 type Query = { search?: string; filter?: string; sort?: string };
 type FetchPage = (params: Query & { page: number; size: number }) => Promise<WalletTransactionsBackendRes>;
 
-const CHANGED = "Sổ giao dịch vừa thay đổi trong lúc xuất. Vui lòng thử lại.";
-const INCOMPLETE = "Dữ liệu tải về chưa đủ. Vui lòng thử lại.";
+const CHANGED = "The transactions just changed during the export. Please try again.";
+const INCOMPLETE = "The download is incomplete. Please try again.";
 
 /** The whole ledger, or nothing: the pages are not one snapshot, so any sign of a change in between ends it. */
 export async function loadFinanceExport(fetchPage: FetchPage, query: Query) {
@@ -34,7 +34,9 @@ export async function loadFinanceExport(fetchPage: FetchPage, query: Query) {
     const { total } = data.meta;
     if (!Number.isSafeInteger(total) || total < 0 || data.meta.page !== page) throw new Error(INCOMPLETE);
     if (total > FINANCE_EXPORT_LIMIT) {
-      throw new Error(`Chỉ xuất được tối đa ${FINANCE_EXPORT_LIMIT} dòng, đang có ${total}. Hãy lọc bớt.`);
+      throw new Error(
+        `At most ${FINANCE_EXPORT_LIMIT} rows can be exported, and there are ${total}. Add a filter first.`,
+      );
     }
     if (expectedTotal !== undefined && total !== expectedTotal) throw new Error(CHANGED);
     expectedTotal = total;
@@ -63,7 +65,7 @@ export function financeCsv(rows: WalletTransactionResponse[], columns: readonly 
     new Set(columns).size !== columns.length ||
     columns.some((key) => !ALL_COLUMNS.includes(key))
   ) {
-    throw new Error("Chọn ít nhất một cột hợp lệ.");
+    throw new Error("Choose at least one valid column.");
   }
   const lines = [
     columns.map((key) => cell(FINANCE_EXPORT_COLUMNS[key])),
@@ -77,4 +79,4 @@ export function financeCsv(rows: WalletTransactionResponse[], columns: readonly 
 }
 
 export const financeFileName = (now = new Date()) =>
-  `eatzy-so-giao-dich-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+  `eatzy-transactions-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;

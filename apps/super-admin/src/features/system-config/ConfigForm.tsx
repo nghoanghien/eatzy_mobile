@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { systemConfigApi } from "@repo/api";
 import type { SystemParameter } from "@repo/types";
 import { Info, Save, Settings, useSwipeConfirmation } from "@repo/ui";
@@ -17,17 +17,17 @@ export function ConfigForm({ sheet, config }: { sheet: SheetState; config: Syste
   const [value, setValue] = useState(configValue ?? "");
   const { confirm } = useSwipeConfirmation();
   const error = errorOf(configKey, value);
-  const common = { label: "Giá trị mới", unit, error };
+  const common = { label: "New value", unit, error };
 
   const { run: save, isPending } = useAdminMutation(
     (next: string) => systemConfigApi.updateConfig({ id: config.id, configKey, configValue: next, description }),
-    { refreshes: ["admin-configs"], success: { title: "Đã lưu cấu hình", description: name } },
+    { refreshes: ["admin-configs"], success: { title: "Setting saved", description: name } },
   );
   const submit = () =>
     confirm({
-      title: `Đổi ${name.toLowerCase()}?`,
-      description: `${valueOf(configKey, configValue)} → ${valueOf(configKey, value.trim())}. Áp dụng cho toàn hệ thống.`,
-      confirmText: "Trượt để lưu",
+      title: `Change ${name.toLowerCase()}?`,
+      description: `${valueOf(configKey, configValue)} → ${valueOf(configKey, value.trim())}. It applies to the whole system.`,
+      confirmText: "Slide to save",
       type: configKey === "MAINTENANCE_MODE" && value === "true" ? "danger" : "success",
       onConfirm: async () => {
         if (await save(value.trim())) sheet.close();
@@ -37,12 +37,12 @@ export function ConfigForm({ sheet, config }: { sheet: SheetState; config: Syste
   return (
     <Sheet
       sheet={sheet}
-      title="Sửa cấu hình"
+      title="Edit Setting"
       height="70%"
       isForm
       footer={
         <Button
-          label="Lưu cấu hình"
+          label="Save setting"
           icon={Save}
           isLoading={isPending}
           disabled={!!error || value.trim() === configValue}
@@ -53,15 +53,15 @@ export function ConfigForm({ sheet, config }: { sheet: SheetState; config: Syste
       <Card title={name} icon={Settings}>
         <View className="gap-5">
           <View className="flex-row gap-3">
-            <Figure label="Hiện tại" value={valueOf(configKey, configValue)} />
-            <Figure label="Cập nhật" value={dateOf(updatedAt)} />
+            <Figure label="Current" value={valueOf(configKey, configValue)} />
+            <Figure label="Updated" value={dateOf(updatedAt)} />
           </View>
           {kind === "boolean" ? (
             <ChoiceField
               label={common.label}
               options={[
-                { value: "true", label: "Bật" },
-                { value: "false", label: "Tắt" },
+                { value: "true", label: "On" },
+                { value: "false", label: "Off" },
               ]}
               value={value}
               onChange={setValue}
@@ -71,7 +71,7 @@ export function ConfigForm({ sheet, config }: { sheet: SheetState; config: Syste
           ) : (
             <TextField
               {...common}
-              value={kind === "text" ? value : value.replace(".", ",")}
+              value={value}
               onChangeText={(text) => setValue(kind === "text" ? text : text.replace(",", "."))}
               keyboardType={kind === "text" ? "default" : "decimal-pad"}
             />

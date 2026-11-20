@@ -14,14 +14,14 @@ export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"]
   return (
     <View className="mx-4 rounded-[32px] border border-gray-100/50 bg-white py-5" style={SHADOW}>
       <View className="mb-4 flex-row items-center justify-between px-5">
-        <Text className="text-base font-bold tracking-tight text-[#1A1A1A]">Cửa hàng bán chạy</Text>
+        <Text className="text-base font-bold tracking-tight text-[#1A1A1A]">Top Stores</Text>
         <Pressable
           onPress={() => openTab("restaurants")}
           hitSlop={12}
           accessibilityRole="button"
           className="flex-row items-center gap-1 active:opacity-60"
         >
-          <Text className="text-[13px] font-bold text-gray-500">Xem tất cả</Text>
+          <Text className="text-[13px] font-bold text-gray-500">View all</Text>
           <ChevronRight size={15} color="#6B7280" strokeWidth={2.5} />
         </Pressable>
       </View>
@@ -37,7 +37,7 @@ export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"]
           <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-gray-300">
             <Plus size={24} color="#9CA3AF" />
           </View>
-          <Text className="text-xs font-bold text-gray-500">Thêm mới</Text>
+          <Text className="text-xs font-bold text-gray-500">Add new</Text>
         </Pressable>
         {stores.map(({ id, name, type, revenue, image }) => (
           <View key={id} className="w-[96px] items-center">

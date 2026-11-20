@@ -27,7 +27,7 @@ export function ImageViewer({ image, onClose }: ImageViewerProps) {
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Đóng ảnh"
+              accessibilityLabel="Close photo"
               className="h-11 w-11 items-center justify-center rounded-2xl bg-white/15 active:scale-95"
             >
               <X size={20} color="#FFFFFF" />

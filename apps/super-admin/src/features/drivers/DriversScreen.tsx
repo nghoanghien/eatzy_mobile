@@ -19,34 +19,34 @@ import { KycQueue } from "./KycQueue";
 import { VEHICLE_TYPES } from "./driver";
 
 const GROUPS: FilterGroup[] = [
-  { id: "status", label: "Trạng thái hoạt động", options: DRIVER_OPTIONS },
+  { id: "status", label: "Availability", options: DRIVER_OPTIONS },
   {
     id: "account",
-    label: "Tài khoản",
+    label: "Account",
     kind: "one",
     options: [
-      { value: "true", label: "Hoạt động" },
-      { value: "false", label: "Đã khóa" },
+      { value: "true", label: "Active" },
+      { value: "false", label: "Locked" },
     ],
   },
   {
     id: "approved",
-    label: "Giấy tờ đã duyệt",
+    label: "Approved papers",
     options: [
       { value: "national_id_status", label: "CCCD" },
-      { value: "driver_license_status", label: "Giấy phép lái xe" },
-      { value: "bank_account_status", label: "Tài khoản ngân hàng" },
+      { value: "driver_license_status", label: "Driver's license" },
+      { value: "bank_account_status", label: "Bank account" },
     ],
   },
-  { id: "vehicle", label: "Loại xe", options: VEHICLE_TYPES },
+  { id: "vehicle", label: "Vehicle type", options: VEHICLE_TYPES },
 ];
 
 const SORTS = [
-  { value: "id", label: "Mới nhất" },
-  { value: "user.name", label: "Tên" },
-  { value: "vehicle_license_plate", label: "Biển số" },
-  { value: "averageRating", label: "Đánh giá" },
-  { value: "user.isActive", label: "Tài khoản" },
+  { value: "id", label: "Newest" },
+  { value: "user.name", label: "Name" },
+  { value: "vehicle_license_plate", label: "License plate" },
+  { value: "averageRating", label: "Rating" },
+  { value: "user.isActive", label: "Account" },
 ];
 
 const load = (params: ListParams) => driverApi.getAllDriverProfiles(params);
@@ -76,10 +76,10 @@ export function DriversScreen() {
   const latest = (item: DriverProfile | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
-  const lock = useAccountLock([...REFRESHES], "tài xế");
+  const lock = useAccountLock([...REFRESHES], "driver");
   const { run: remove } = useAdminMutation((id: number) => driverApi.deleteDriverProfile(id), {
     refreshes: [...REFRESHES],
-    success: { title: "Đã xóa hồ sơ tài xế" },
+    success: { title: "Driver profile deleted" },
   });
 
   const driver = latest(actions.item);
@@ -90,22 +90,22 @@ export function DriversScreen() {
     if (!driver) return [];
     const isActive = driver.user.isActive !== false;
     return [
-      { icon: Eye, label: "Xem hồ sơ", onPress: () => openDetails(driver) },
-      { icon: ClipboardCheck, label: "Kiểm duyệt và chỉnh sửa", onPress: () => openAudit(driver) },
+      { icon: Eye, label: "View profile", onPress: () => openDetails(driver) },
+      { icon: ClipboardCheck, label: "Review and edit", onPress: () => openAudit(driver) },
       {
         icon: isActive ? Lock : LockOpen,
-        label: isActive ? "Khóa tài khoản" : "Mở khóa tài khoản",
+        label: isActive ? "Lock account" : "Unlock account",
         onPress: () => lock({ id: driver.user.id, name: driver.user.name, isActive }),
       },
       {
         icon: Trash2,
-        label: "Xóa hồ sơ",
+        label: "Delete profile",
         isDanger: true,
         onPress: () =>
           confirm({
-            title: "Xóa hồ sơ tài xế?",
-            description: `Hồ sơ của ${driver.user.name} sẽ bị xóa vĩnh viễn. Thao tác này không hoàn tác được.`,
-            confirmText: "Trượt để xóa",
+            title: "Delete the driver profile?",
+            description: `The profile of ${driver.user.name} will be deleted for good. This cannot be undone.`,
+            confirmText: "Slide to delete",
             type: "danger",
             onConfirm: async () => {
               await remove(driver.id);
@@ -123,18 +123,18 @@ export function DriversScreen() {
   return (
     <>
       <ListPage
-        title="Tài xế"
-        noun="tài xế"
+        title="Drivers"
+        noun="driver"
         icon={Truck}
         list={list}
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Tìm tên, email, số CCCD"
+        searchPlaceholder="Search name, email or ID number"
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
         header={<KycQueue onOpen={openAudit} />}
-        actions={[{ icon: UserPlus, label: "Thêm tài xế", onPress: () => onboard.open({ id: 0 }), isMain: true }]}
+        actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => onboard.open({ id: 0 }), isMain: true }]}
       />
       <ActionSheet sheet={actions} title={driver?.user.name ?? ""} actions={rowActions} />
       <DriverDetails sheet={details} driver={latest(details.item)} onEdit={openAudit} />

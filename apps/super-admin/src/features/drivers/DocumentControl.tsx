@@ -54,7 +54,7 @@ export function DocumentControl({ document, values, onChange, onView }: Document
         <Pressable
           onPress={() => onView(uri, label)}
           accessibilityRole="imagebutton"
-          accessibilityLabel={`Xem ảnh ${label}`}
+          accessibilityLabel={`View photo of ${label}`}
           className="h-44 overflow-hidden rounded-[18px] bg-gray-100 active:scale-[0.98]"
         >
           <ImageWithFallback source={uri} placeholderMode="horizontal" containerClassName="w-full h-full" />
@@ -64,19 +64,19 @@ export function DocumentControl({ document, values, onChange, onView }: Document
         </Pressable>
       ) : (
         <View className="h-16 items-center justify-center rounded-[18px] bg-gray-50">
-          <Text className="text-xs font-semibold text-gray-400">Chưa có ảnh</Text>
+          <Text className="text-xs font-semibold text-gray-400">No photo yet</Text>
         </View>
       )}
       <View className="flex-row gap-2">
-        {button(X, "REJECTED", "Từ chối", "bg-red-600", "#DC2626")}
-        {button(Check, "APPROVED", "Duyệt", "bg-lime-500", "#65A30D")}
+        {button(X, "REJECTED", "Reject", "bg-red-600", "#DC2626")}
+        {button(Check, "APPROVED", "Approve", "bg-lime-500", "#65A30D")}
       </View>
       {status === "REJECTED" && reason ? (
         <TextField
-          label="Lý do từ chối"
+          label="Reason for rejection"
           value={(values[reason] as string | undefined) ?? ""}
           onChangeText={(text) => onChange({ [reason]: text })}
-          placeholder="Ví dụ: ảnh mờ, giấy tờ hết hạn, tên không khớp"
+          placeholder="For example: blurry photo, expired papers, name does not match"
           multiline
         />
       ) : null}

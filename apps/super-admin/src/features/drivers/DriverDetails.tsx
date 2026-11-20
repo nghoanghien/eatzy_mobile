@@ -36,10 +36,10 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
   return (
     <Sheet
       sheet={sheet}
-      title="Hồ sơ tài xế"
+      title="Driver Profile"
       footer={
         <Button
-          label="Kiểm duyệt"
+          label="Review"
           icon={Pencil}
           onPress={() => {
             sheet.close();
@@ -58,12 +58,12 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
           <Pill {...accountState(user.isActive)} />
         </View>
         <View className="mt-5 flex-row gap-3">
-          <Figure label="Đánh giá" value={`${(driver.averageRating ?? 0).toFixed(1).replace(".", ",")} ★`} />
-          <Figure label="Chuyến đã chạy" value={thousands(driver.completedTrips ?? 0)} />
+          <Figure label="Rating" value={`${(driver.averageRating ?? 0).toFixed(1)} ★`} />
+          <Figure label="Trips" value={thousands(driver.completedTrips ?? 0)} />
         </View>
       </View>
 
-      <Card title="Hồ sơ pháp lý" icon={FileCheck2}>
+      <Card title="Legal Papers" icon={FileCheck2}>
         <View className="gap-3">
           {COMPLIANCE.map((document) => (
             <View key={document.status} className="flex-row items-center justify-between gap-3">
@@ -74,40 +74,40 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
         </View>
       </Card>
 
-      <Card title="Năng lực tài chính" icon={Wallet}>
+      <Card title="Financial Capacity" icon={Wallet}>
         <View className="flex-row gap-3">
-          <Figure label="Hạn mức nhận COD" value={vnd(driver.codLimit)} tone="bg-lime-50" />
-          <Figure label="Mã số thuế" value={driver.tax_code || "--"} />
+          <Figure label="COD limit" value={vnd(driver.codLimit)} tone="bg-lime-50" />
+          <Figure label="Tax code" value={driver.tax_code || "--"} />
         </View>
       </Card>
 
-      <Card title="Thông tin nhận tiền" icon={CreditCard}>
-        <InfoRow icon={Building2} label="Ngân hàng" value={driver.bank_name} />
-        <InfoRow icon={MapPin} label="Chi nhánh" value={driver.bank_branch} />
-        <InfoRow icon={User} label="Chủ tài khoản" value={driver.bank_account_holder} />
-        <InfoRow icon={CreditCard} label="Số tài khoản" value={driver.bank_account_number} canCopy />
+      <Card title="Payout Details" icon={CreditCard}>
+        <InfoRow icon={Building2} label="Bank" value={driver.bank_name} />
+        <InfoRow icon={MapPin} label="Branch" value={driver.bank_branch} />
+        <InfoRow icon={User} label="Account holder" value={driver.bank_account_holder} />
+        <InfoRow icon={CreditCard} label="Account number" value={driver.bank_account_number} canCopy />
       </Card>
 
-      <Card title="Phương tiện" icon={Bike}>
-        <InfoRow icon={Bike} label="Biển số" value={driver.vehicle_license_plate} canCopy />
+      <Card title="Vehicle" icon={Bike}>
+        <InfoRow icon={Bike} label="License plate" value={driver.vehicle_license_plate} canCopy />
         <View className="mt-2 flex-row gap-3">
-          <Figure label="Hãng" value={driver.vehicle_brand || "--"} />
-          <Figure label="Dòng xe" value={driver.vehicle_model || "--"} />
+          <Figure label="Brand" value={driver.vehicle_brand || "--"} />
+          <Figure label="Model" value={driver.vehicle_model || "--"} />
         </View>
         <View className="mt-3 flex-row gap-3">
-          <Figure label="Năm" value={driver.vehicle_year ? String(driver.vehicle_year) : "--"} />
-          <Figure label="Loại" value={vehicleTypeOf(driver.vehicle_type)} />
+          <Figure label="Year" value={driver.vehicle_year ? String(driver.vehicle_year) : "--"} />
+          <Figure label="Type" value={vehicleTypeOf(driver.vehicle_type)} />
         </View>
       </Card>
 
-      <Card title="Nhân thân" icon={User}>
+      <Card title="Identity" icon={User}>
         <InfoRow icon={Mail} label="Email" value={user.email} canCopy />
-        <InfoRow icon={Phone} label="Số điện thoại" value={user.phoneNumber} canCopy />
-        <InfoRow icon={IdCard} label="Số CCCD" value={driver.national_id_number} canCopy />
-        <InfoRow icon={IdCard} label="Hạng GPLX" value={driver.driver_license_class} />
+        <InfoRow icon={Phone} label="Phone number" value={user.phoneNumber} canCopy />
+        <InfoRow icon={IdCard} label="ID card number" value={driver.national_id_number} canCopy />
+        <InfoRow icon={IdCard} label="License class" value={driver.driver_license_class} />
       </Card>
 
-      <Note icon={ShieldCheck}>Hãy đối chiếu từng giấy tờ với dữ liệu chính thức trước khi duyệt.</Note>
+      <Note icon={ShieldCheck}>Check each paper against official records before you approve it.</Note>
     </Sheet>
   );
 }

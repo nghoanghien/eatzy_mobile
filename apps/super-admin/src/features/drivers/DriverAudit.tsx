@@ -10,17 +10,17 @@ import { ImageViewer } from "@/components/ImageViewer";
 import { Sheet, type SheetState } from "@/components/Sheet";
 import { Tabs } from "@/components/Tabs";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { vnd } from "@/shared/format";
+import { count, vnd } from "@/shared/format";
 import { DRIVER_OPTIONS } from "@/shared/labels";
 import { DocumentControl } from "./DocumentControl";
 import { KycReview } from "./KycReview";
 import { COD_STEP, DOCUMENTS, MAX_COD, VEHICLE_TYPES } from "./driver";
 
 const PARTS = [
-  { id: "identity", label: "Nhân thân", icon: User },
-  { id: "vehicle", label: "Phương tiện", icon: Bike },
-  { id: "finance", label: "Tài chính", icon: Wallet },
-  { id: "system", label: "Hệ thống", icon: ShieldCheck },
+  { id: "identity", label: "Identity", icon: User },
+  { id: "vehicle", label: "Vehicle", icon: Bike },
+  { id: "finance", label: "Finance", icon: Wallet },
+  { id: "system", label: "System", icon: ShieldCheck },
 ] as const;
 
 const STATUSES = DRIVER_OPTIONS as { value: DriverStatus; label: string }[];
@@ -38,8 +38,8 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
   const { run: save, isPending } = useAdminMutation((data: typeof patch) => driverApi.updateDriverProfile(data), {
     refreshes: ["admin-drivers", "admin-kyc"],
     success: {
-      title: "Đã lưu hồ sơ tài xế",
-      description: "Thay đổi giấy tờ của hồ sơ đã duyệt sẽ vào hàng chờ duyệt.",
+      title: "Driver profile saved",
+      description: "New papers of an approved profile go to the review queue.",
     },
   });
 
@@ -56,11 +56,11 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
   return (
     <Sheet
       sheet={sheet}
-      title="Kiểm duyệt tài xế"
+      title="Review Driver"
       isForm
       footer={
         <Button
-          label="Lưu kiểm duyệt"
+          label="Save review"
           icon={Save}
           isLoading={isPending}
           disabled={!hasChanges}
@@ -86,77 +86,77 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
       </Card>
 
       {part === "identity" ? (
-        <Card title="Chi tiết nhân thân" icon={IdCard}>
+        <Card title="Identity Details" icon={IdCard}>
           <View className="gap-5">
-            <TextField label="Họ và tên" value={driver.user.name} editable={false} />
+            <TextField label="Full name" value={driver.user.name} editable={false} />
             <TextField label="Email" value={driver.user.email} editable={false} />
-            {text("Số CCCD", "national_id_number", "12 chữ số", true)}
+            {text("ID card number", "national_id_number", "12 digits", true)}
           </View>
         </Card>
       ) : null}
 
       {part === "vehicle" ? (
-        <Card title="Thông số xe" icon={Settings}>
+        <Card title="Vehicle Details" icon={Settings}>
           <View className="gap-5">
-            {text("Biển số", "vehicle_license_plate", "59X1-123.45")}
+            {text("License plate", "vehicle_license_plate", "59X1-123.45")}
             <ChoiceField
-              label="Loại xe"
+              label="Vehicle type"
               options={VEHICLE_TYPES}
               value={values.vehicle_type ?? ""}
               onChange={(vehicle_type) => change({ vehicle_type })}
             />
-            {text("Hãng xe", "vehicle_brand", "Honda")}
-            {text("Dòng xe", "vehicle_model", "Wave Alpha")}
+            {text("Brand", "vehicle_brand", "Honda")}
+            {text("Model", "vehicle_model", "Wave Alpha")}
           </View>
         </Card>
       ) : null}
 
       {part === "finance" ? (
         <>
-          <Card title="Tài khoản nhận tiền" icon={CreditCard}>
+          <Card title="Payout Account" icon={CreditCard}>
             <View className="gap-5">
-              {text("Ngân hàng", "bank_name", "Vietcombank")}
-              {text("Chi nhánh", "bank_branch")}
-              {text("Chủ tài khoản", "bank_account_holder")}
-              {text("Số tài khoản", "bank_account_number", undefined, true)}
+              {text("Bank", "bank_name", "Vietcombank")}
+              {text("Branch", "bank_branch")}
+              {text("Account holder", "bank_account_holder")}
+              {text("Account number", "bank_account_number", undefined, true)}
             </View>
           </Card>
-          <Card title="Doanh thu và vận hành" icon={Wallet}>
+          <Card title="Revenue and Operations" icon={Wallet}>
             <View className="gap-5">
               <SliderField
-                label="Hạn mức COD"
+                label="COD limit"
                 value={values.codLimit ?? 0}
                 onChange={(codLimit) => change({ codLimit })}
                 max={MAX_COD}
                 step={COD_STEP}
                 format={vnd}
-                hint="Tổng tiền thu hộ tối đa mà tài xế được giữ cùng lúc."
+                hint="The most cash the driver may hold at one time."
               />
-              {text("Mã số thuế", "tax_code", "MST-000000000")}
+              {text("Tax code", "tax_code", "MST-000000000")}
             </View>
           </Card>
         </>
       ) : null}
 
       {part === "system" ? (
-        <Card title="Điều chỉnh của quản trị" icon={Settings}>
+        <Card title="Admin Adjustments" icon={Settings}>
           <View className="gap-5">
             <ChoiceField
-              label="Trạng thái hoạt động"
+              label="Availability"
               options={STATUSES}
               value={values.status}
               onChange={(status) => change({ status })}
             />
             <SliderField
-              label="Điểm đánh giá"
+              label="Rating"
               value={values.averageRating ?? 0}
               onChange={(averageRating) => change({ averageRating })}
               max={5}
               step={0.1}
-              format={(value) => value.toFixed(1).replace(".", ",")}
+              format={(value) => value.toFixed(1)}
             />
             <StepperField
-              label="Số chuyến đã hoàn thành"
+              label="Completed trips"
               value={values.completedTrips ?? 0}
               onChange={(completedTrips) => change({ completedTrips })}
             />
@@ -165,7 +165,7 @@ export function DriverAudit({ sheet, driver }: { sheet: SheetState; driver: Driv
       ) : null}
       {hasChanges ? (
         <Text className="text-center text-xs font-semibold text-gray-400">
-          Có {Object.keys(patch).length - 1} thay đổi chưa lưu
+          {count(Object.keys(patch).length - 1, "unsaved change")}
         </Text>
       ) : null}
       <ImageViewer image={image} onClose={() => setImage(null)} />

@@ -13,15 +13,15 @@ export function useAccountLock(refreshes: `admin-${string}`[], whose: string) {
   const { confirm } = useSwipeConfirmation();
   const { run } = useAdminMutation(
     ({ id, isActive }: { id: number; isActive: boolean }) => userApi.updateUserStatus(id, isActive),
-    { refreshes, success: { title: "Đã cập nhật trạng thái tài khoản" } },
+    { refreshes, success: { title: "Account status updated" } },
   );
   return ({ id, name, isActive = true }: Account) =>
     confirm({
-      title: isActive ? `Khóa tài khoản ${whose}?` : `Mở khóa tài khoản ${whose}?`,
+      title: isActive ? `Lock this ${whose} account?` : `Unlock this ${whose} account?`,
       description: isActive
-        ? `${name} sẽ không đăng nhập và sử dụng dịch vụ được cho đến khi được mở khóa.`
-        : `${name} sẽ đăng nhập và sử dụng dịch vụ trở lại bình thường.`,
-      confirmText: isActive ? "Trượt để khóa" : "Trượt để mở khóa",
+        ? `${name} will not be able to log in or use the service until the account is unlocked.`
+        : `${name} will be able to log in and use the service again.`,
+      confirmText: isActive ? "Slide to lock" : "Slide to unlock",
       type: isActive ? "danger" : "success",
       onConfirm: async () => {
         await run({ id, isActive: !isActive });

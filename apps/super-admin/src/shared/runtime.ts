@@ -1,7 +1,7 @@
 import { setAppRole, setMockMode, setRefreshTokenHandler } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { getEnv } from "@repo/config";
-import { setGlobalErrorNotifier } from "@repo/lib";
+import { setErrorLanguage, setGlobalErrorNotifier } from "@repo/lib";
 import { secureStorage } from "@repo/store";
 
 /**
@@ -16,5 +16,6 @@ export function configureApiRuntime(): void {
     set: (token) => secureStorage.setRefreshToken(token),
     clear: () => secureStorage.clearRefreshToken(),
   });
-  setGlobalErrorNotifier((message) => sileo.error({ title: "Không thực hiện được", description: message }));
+  setErrorLanguage("en");
+  setGlobalErrorNotifier((message) => sileo.error({ title: "That did not work", description: message }));
 }

@@ -27,6 +27,7 @@ import {
   OfflineBanner,
   OverlayHost,
   SwipeConfirmationProvider,
+  type SwipeConfirmationSheetProps,
   ThemeProvider,
   configureHaptics,
   configureOverlayTransition,
@@ -48,6 +49,8 @@ configureUiSound((name) => {
 });
 tabTarget.set(FIRST_TAB);
 
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;
+
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
   if (!fontsLoaded && !fontError) return null;
@@ -61,9 +64,9 @@ export default function RootLayout() {
               <BottomSheetModalProvider>
                 <NotificationProvider renderToaster={false}>
                   <LoadingProvider>
-                    <SwipeConfirmationProvider Sheet={SwipeConfirmSheet} minProcessingMs={600}>
+                    <SwipeConfirmationProvider Sheet={ConfirmSheet} minProcessingMs={600}>
                       <StatusBar style="light" />
-                      <OfflineBanner />
+                      <OfflineBanner message="No internet connection" />
                       <GlassTarget>
                         <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
                           <Stack.Screen name="index" />

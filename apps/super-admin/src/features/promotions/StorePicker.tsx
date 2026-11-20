@@ -30,17 +30,17 @@ export function StorePicker({ ids, onChange }: StorePickerProps) {
   return (
     <View className="gap-3">
       <TextField
-        label="Chọn cửa hàng"
+        label="Choose stores"
         value={text}
         onChangeText={setText}
-        placeholder="Tìm theo tên"
+        placeholder="Search by name"
         autoCorrect={false}
       />
       <View className="flex-row items-center justify-between px-1">
-        <Text className="text-[13px] font-bold text-gray-700">{ids.length} đã chọn</Text>
+        <Text className="text-[13px] font-bold text-gray-700">{ids.length} selected</Text>
         {ids.length ? (
           <Pressable onPress={() => onChange([])} hitSlop={10} accessibilityRole="button">
-            <Text className="text-[13px] font-bold text-red-600">Bỏ chọn hết</Text>
+            <Text className="text-[13px] font-bold text-red-600">Clear selection</Text>
           </Pressable>
         ) : null}
       </View>
@@ -77,11 +77,11 @@ export function StorePicker({ ids, onChange }: StorePickerProps) {
             );
           })}
       {!list.isLoading && list.rows.length === 0 ? (
-        <Text className="py-6 text-center text-sm font-semibold text-gray-400">Không tìm thấy cửa hàng nào</Text>
+        <Text className="py-6 text-center text-sm font-semibold text-gray-400">No stores found</Text>
       ) : null}
       {list.hasMore ? (
         <View className="flex-row">
-          <Button look="plain" label="Xem thêm" isLoading={list.isLoadingMore} onPress={list.loadMore} />
+          <Button look="plain" label="Show more" isLoading={list.isLoadingMore} onPress={list.loadMore} />
         </View>
       ) : null}
     </View>

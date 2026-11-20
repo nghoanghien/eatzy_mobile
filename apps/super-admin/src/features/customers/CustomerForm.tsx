@@ -24,14 +24,14 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
       await userApi.updateUser({ id: user.id, name: name.trim() });
       await customerApi.updateCustomer({ id: customer.id, dateOfBirth: dateOfBirth || null, hometown });
     },
-    { refreshes: ["admin-customers"], success: { title: "Đã cập nhật khách hàng", description: name.trim() } },
+    { refreshes: ["admin-customers"], success: { title: "Customer updated", description: name.trim() } },
   );
 
   const submit = () =>
     confirm({
-      title: "Cập nhật thông tin?",
-      description: `Hồ sơ của ${user.name} sẽ được thay bằng thông tin vừa nhập.`,
-      confirmText: "Trượt để cập nhật",
+      title: "Update the profile?",
+      description: `The profile of ${user.name} will be replaced with what you entered.`,
+      confirmText: "Slide to update",
       type: "success",
       onConfirm: async () => {
         if (await save(undefined)) sheet.close();
@@ -41,11 +41,11 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
   return (
     <Sheet
       sheet={sheet}
-      title="Sửa khách hàng"
+      title="Edit Customer"
       isForm
       footer={
         <Button
-          label="Lưu thay đổi"
+          label="Save changes"
           icon={Save}
           isLoading={isPending}
           disabled={!name.trim() || isFuture}
@@ -53,34 +53,34 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
         />
       }
     >
-      <Card title="Thông tin cá nhân" icon={User}>
+      <Card title="Personal Info" icon={User}>
         <View className="gap-5">
           <TextField
-            label="Họ và tên"
+            label="Full name"
             isRequired
             value={name}
             onChangeText={setName}
             autoCapitalize="words"
-            error={name.trim() ? undefined : "Nhập họ và tên"}
+            error={name.trim() ? undefined : "Enter the full name"}
           />
           <DateField
-            label="Ngày sinh"
+            label="Date of birth"
             value={dateOfBirth}
             onChange={setDateOfBirth}
             canClear
-            error={isFuture ? "Ngày sinh không thể ở tương lai" : undefined}
+            error={isFuture ? "The date of birth cannot be in the future" : undefined}
           />
-          <PlaceField label="Quê quán" value={hometown} onChange={setHometown} />
+          <PlaceField label="Hometown" value={hometown} onChange={setHometown} />
         </View>
       </Card>
-      <Card title="Tài khoản" icon={Lock}>
+      <Card title="Account" icon={Lock}>
         <View className="gap-5">
-          <TextField label="Số điện thoại" value={user.phoneNumber ?? ""} editable={false} />
+          <TextField label="Phone number" value={user.phoneNumber ?? ""} editable={false} />
           <TextField
             label="Email"
             value={user.email ?? ""}
             editable={false}
-            hint="Số điện thoại và email chỉ khách hàng tự đổi được."
+            hint="Only the customer can change the phone number and the email."
           />
         </View>
       </Card>

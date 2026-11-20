@@ -30,11 +30,11 @@ export function Pager({ page, pages, onChange, isBusy }: PagerProps) {
   };
   return (
     <View className="mt-4 flex-row items-center justify-center gap-4">
-      {button(ChevronLeft, page - 1, "Trang trước")}
+      {button(ChevronLeft, page - 1, "Previous page")}
       <Text className="text-sm font-bold text-gray-600">
         {page + 1} / {pages}
       </Text>
-      {button(ChevronRight, page + 1, "Trang sau")}
+      {button(ChevronRight, page + 1, "Next page")}
     </View>
   );
 }

@@ -15,12 +15,12 @@ export function ActivityList({ activities }: { activities: AdminDashboard["recen
   return (
     <View className="px-4">
       <Card
-        title="Hoạt động gần đây"
+        title="Recent Activity"
         icon={Activity}
         aside={
           activities.length > FIRST ? (
             <Pressable onPress={() => setIsLong(!isLong)} hitSlop={12} className="active:opacity-60">
-              <Text className="text-[13px] font-bold text-gray-500">{isLong ? "Thu gọn" : "Xem tất cả"}</Text>
+              <Text className="text-[13px] font-bold text-gray-500">{isLong ? "Show less" : "View all"}</Text>
             </Pressable>
           ) : null
         }
@@ -48,7 +48,7 @@ export function ActivityList({ activities }: { activities: AdminDashboard["recen
             );
           })}
           {shown.length === 0 ? (
-            <Text className="py-4 text-center text-[13px] font-medium text-gray-400">Chưa có hoạt động nào</Text>
+            <Text className="py-4 text-center text-[13px] font-medium text-gray-400">No activity yet</Text>
           ) : null}
         </View>
       </Card>

@@ -1,22 +1,24 @@
 import { DiscountType, type Voucher } from "@repo/types";
-import { shortVnd, thousands, vnd } from "@/shared/format";
+import { count, shortVnd, thousands, vnd } from "@/shared/format";
 
 export const DISCOUNT_OPTIONS = [
-  { value: DiscountType.PERCENTAGE, label: "Phần trăm" },
-  { value: DiscountType.FIXED, label: "Số tiền" },
-  { value: DiscountType.FREESHIP, label: "Miễn phí giao" },
+  { value: DiscountType.PERCENTAGE, label: "Percentage" },
+  { value: DiscountType.FIXED, label: "Amount" },
+  { value: DiscountType.FREESHIP, label: "Free shipping" },
 ];
 
 type Discount = Pick<Voucher, "discountType" | "discountValue">;
 
-export const discountOf = ({ discountType, discountValue }: Discount) =>
+/** What a campaign gives, in large and in small letters. */
+export const discountParts = ({ discountType, discountValue }: Discount): [big: string, small: string] =>
   discountType === DiscountType.FREESHIP
-    ? "Freeship"
-    : discountType === DiscountType.PERCENTAGE
-      ? `Giảm ${discountValue || 0}%`
-      : `Giảm ${shortVnd(discountValue)}`;
+    ? ["FREE", "Shipping"]
+    : [discountType === DiscountType.PERCENTAGE ? `${discountValue || 0}%` : shortVnd(discountValue), "off"];
 
-export const minOrderOf = (value?: number) => (value ? `Đơn từ ${vnd(value)}` : "Mọi giá trị đơn");
+export const discountOf = (discount: Discount) =>
+  discount.discountType === DiscountType.FREESHIP ? "Free shipping" : discountParts(discount).join(" ");
+
+export const minOrderOf = (value?: number) => (value ? `From ${vnd(value)}` : "Any order");
 
 /** Out of `total`; the backend only keeps what is left. */
 export function usageOf({ totalQuantity, remainingQuantity }: Pick<Voucher, "totalQuantity" | "remainingQuantity">) {
@@ -27,7 +29,7 @@ export function usageOf({ totalQuantity, remainingQuantity }: Pick<Voucher, "tot
 
 /** For no store in particular: for all of them. */
 export const scopeOf = ({ restaurants }: Pick<Voucher, "restaurants">) =>
-  restaurants?.length ? `${restaurants.length} cửa hàng` : "Toàn hệ thống";
+  restaurants?.length ? count(restaurants.length, "store") : "All stores";
 
 const MINUTE = 60_000;
 const pad = (n: number) => String(n).padStart(2, "0");

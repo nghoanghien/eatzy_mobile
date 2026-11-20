@@ -11,7 +11,7 @@ export interface FilterGroup {
   options: FilterOption[];
   /** `many`: any number of them; `one`: at most one; `amount`: a sum of money that is typed in. */
   kind?: "many" | "one" | "amount";
-  /** Badge of a sum: `Từ 50.000đ`. */
+  /** Badge of a sum: `From 50.000đ`. */
   describe?: (value: string) => string;
 }
 

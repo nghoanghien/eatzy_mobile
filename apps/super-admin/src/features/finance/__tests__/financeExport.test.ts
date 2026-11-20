@@ -10,7 +10,7 @@ const row = (id: number, change: Partial<WalletTransactionResponse> = {}) =>
     balanceAfter: 5000,
     transactionType: "PAYMENT",
     status: "SUCCESS",
-    description: "Thanh toán",
+    description: "Payment",
     createdAt: "2026-12-26T00:00:00Z",
     wallet: { user: { id: 7, name: "Hà" } },
     ...change,
@@ -48,23 +48,23 @@ describe("loadFinanceExport", () => {
     const total = FINANCE_EXPORT_LIMIT + 1;
     await assert.rejects(
       loadFinanceExport(async () => page(range(1, 100), total, 1), {}),
-      /tối đa 500/,
+      /At most 500/,
     );
   });
 
   it("gives up when the ledger changes in between", async () => {
     const load = (second: WalletTransactionsBackendRes) =>
       loadFinanceExport(async (params) => (params.page === 1 ? page(range(1, 100), 130, 1) : second), {});
-    await assert.rejects(load(page(range(101, 31), 131, 2)), /vừa thay đổi/);
-    await assert.rejects(load(page(range(100, 30), 130, 2)), /vừa thay đổi/);
-    await assert.rejects(load(page([], 130, 2)), /chưa đủ/);
+    await assert.rejects(load(page(range(101, 31), 131, 2)), /just changed/);
+    await assert.rejects(load(page(range(100, 30), 130, 2)), /just changed/);
+    await assert.rejects(load(page([], 130, 2)), /incomplete/);
   });
 });
 
 describe("financeCsv", () => {
   it("starts with a mark for Excel and quotes every text", () => {
     const csv = financeCsv([row(1, { description: 'Nói "cảm ơn", hẹn gặp' })], ["id", "userName", "description"]);
-    assert.equal(csv, '\uFEFF"Mã giao dịch","Chủ ví","Nội dung"\r\n"1","Hà","Nói ""cảm ơn"", hẹn gặp"\r\n');
+    assert.equal(csv, '\uFEFF"Transaction ID","Wallet Owner","Description"\r\n"1","Hà","Nói ""cảm ơn"", hẹn gặp"\r\n');
   });
 
   it("never lets a text run as a formula, and leaves numbers alone", () => {
@@ -82,6 +82,6 @@ describe("financeCsv", () => {
   });
 
   it("has a file name every phone accepts", () => {
-    assert.equal(financeFileName(new Date("2026-12-26T08:09:10Z")), "eatzy-so-giao-dich-2026-12-26-08-09-10.csv");
+    assert.equal(financeFileName(new Date("2026-12-26T08:09:10Z")), "eatzy-transactions-2026-12-26-08-09-10.csv");
   });
 });

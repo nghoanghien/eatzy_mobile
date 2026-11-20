@@ -41,7 +41,7 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
     queryKey: ["admin-kyc", "profile", profileId],
     queryFn: async () => {
       const { data } = await driverApi.getDriverProfileById(profileId);
-      if (!data) throw new Error("Không tải được hồ sơ");
+      if (!data) throw new Error("Could not load the profile");
       return data;
     },
     // A decision is made about the version on screen: never an old one
@@ -60,7 +60,7 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
     mutationFn: ({ revision, decision }: { revision: DriverKycRevision; decision: Decision }) =>
       driverApi.reviewKycRevision(profileId, revision.id, revision.lockVersion, decision, reason.trim() || undefined),
     onSuccess: (_, { decision }) => {
-      sileo.success({ title: decision === "APPROVE" ? "Đã duyệt giấy tờ" : "Đã từ chối giấy tờ" });
+      sileo.success({ title: decision === "APPROVE" ? "Papers approved" : "Papers rejected" });
       void queryClient.invalidateQueries({ queryKey: ["admin-drivers"] });
       void queryClient.invalidateQueries({ queryKey: ["admin-kyc"] });
       onReviewed();
@@ -81,9 +81,11 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
 
   return (
     <Card
-      title="Duyệt giấy tờ mới"
+      title="Review New Papers"
       icon={FileClock}
-      aside={<RoundButton icon={RefreshCw} label="Tải lại bản mới nhất" onPress={reload} isBusy={profile.isFetching} />}
+      aside={
+        <RoundButton icon={RefreshCw} label="Reload the latest version" onPress={reload} isBusy={profile.isFetching} />
+      }
     >
       {isLoading ? (
         <View className="gap-2">
@@ -92,41 +94,41 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
         </View>
       ) : hasFailed ? (
         <Text className="text-sm font-semibold text-red-600">
-          Không tải được hồ sơ và lịch sử mới nhất. Hãy tải lại trước khi duyệt.
+          Could not load the latest papers and history. Reload them before you review.
         </Text>
       ) : !pending ? (
-        <Text className="text-sm font-medium text-gray-500">Không có giấy tờ nào chờ duyệt.</Text>
+        <Text className="text-sm font-medium text-gray-500">There are no papers to review.</Text>
       ) : (
         <View className="gap-4">
           <Text className="text-[13px] font-medium leading-5 text-gray-500">
-            Bản {pending.revisionNumber}. Hồ sơ cũ vẫn dùng cho đến khi bản này được duyệt.
+            Version {pending.revisionNumber}. The old papers stay in use until this version is approved.
           </Text>
           <Differences profile={profile.data!} revision={pending} onView={onView} />
           <TextField
-            label="Ghi chú"
+            label="Note"
             value={reason}
             onChangeText={setReason}
             maxLength={1000}
             multiline
-            placeholder="Bắt buộc khi từ chối"
+            placeholder="Required when you reject"
             editable={!review.isPending}
           />
           {failure ? (
             <Text className="text-[13px] font-semibold text-red-600">
               {failure.conflict
-                ? "Bản này vừa thay đổi hoặc đã được duyệt. Hãy tải lại và xem bản mới nhất."
+                ? "This version just changed or was already reviewed. Reload to see the latest one."
                 : failure.message}
             </Text>
           ) : null}
           <View className="flex-row gap-3">
             <Button
               look="danger"
-              label="Từ chối"
+              label="Reject"
               disabled={!reason.trim() || review.isPending}
               onPress={() => review.mutate({ revision: pending, decision: "REJECT" })}
             />
             <Button
-              label="Duyệt"
+              label="Approve"
               isLoading={review.isPending}
               onPress={() => review.mutate({ revision: pending, decision: "APPROVE" })}
             />
@@ -136,14 +138,14 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
 
       {rows.length > 0 ? (
         <View className="mt-5 gap-3 border-t border-gray-100 pt-4">
-          <Text className="text-[13px] font-bold text-gray-900">Lịch sử</Text>
+          <Text className="text-[13px] font-bold text-gray-900">History</Text>
           {rows.map((row) => (
             <View key={row.id} className="flex-row items-start justify-between gap-3">
               <View className="flex-1">
-                <Text className="text-[13px] font-bold text-gray-700">Bản {row.revisionNumber}</Text>
+                <Text className="text-[13px] font-bold text-gray-700">Version {row.revisionNumber}</Text>
                 <Text className="text-xs font-medium leading-[18px] text-gray-400">
                   {row.reviewSource === "LEGACY_BASELINE"
-                    ? "Duyệt từ trước, không rõ người duyệt"
+                    ? "Approved earlier, reviewer unknown"
                     : dateTimeOf(row.submittedAt)}
                   {row.reason ? `\n${row.reason}` : ""}
                 </Text>
@@ -170,10 +172,10 @@ function Differences({
 }) {
   const fields = driverKycFields.filter((field) => (profile[field] ?? null) !== (revision.documents[field] ?? null));
   if (fields.length === 0) {
-    return <Text className="text-sm font-medium text-gray-500">Bản mới giống hệt hồ sơ đang dùng.</Text>;
+    return <Text className="text-sm font-medium text-gray-500">The new version is the same as the one in use.</Text>;
   }
   const side = (field: string, value: unknown, isNew: boolean) => {
-    const name = `${FIELD_NAMES[field] ?? field} (${isNew ? "mới" : "đang dùng"})`;
+    const name = `${FIELD_NAMES[field] ?? field} (${isNew ? "new" : "in use"})`;
     const uri = isImageField(field) && value ? String(value) : null;
     return uri ? (
       <Pressable
@@ -197,8 +199,8 @@ function Differences({
   return (
     <View className="gap-3">
       <View className="flex-row justify-between px-1">
-        <Text className="text-[11px] font-bold uppercase text-gray-400">Đang dùng</Text>
-        <Text className="text-[11px] font-bold uppercase text-amber-700">Bản mới</Text>
+        <Text className="text-[11px] font-bold uppercase text-gray-400">In use</Text>
+        <Text className="text-[11px] font-bold uppercase text-amber-700">New version</Text>
       </View>
       {fields.map((field) => (
         <View key={field} className="gap-1.5">

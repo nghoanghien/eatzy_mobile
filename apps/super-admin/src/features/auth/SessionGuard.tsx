@@ -18,7 +18,7 @@ export function SessionGuard() {
 
   useEffect(() => {
     if (!isError) return;
-    sileo.error({ title: "Phiên đăng nhập đã hết hạn", description: "Vui lòng đăng nhập lại." });
+    sileo.error({ title: "Your session has expired", description: "Please log in again." });
     clearAuth();
     router.replace("/login");
   }, [clearAuth, isError]);

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { AdminDashboardStats } from "@repo/api";
 import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type LucideIcon } from "@repo/ui";
-import { shortVnd, thousands } from "@/shared/format";
+import { count, shortVnd, thousands } from "@/shared/format";
 
 const GAP = 12;
 const SIDE = 16;
@@ -51,25 +51,25 @@ const GRAY: Look = {
 
 const metricsOf = (stats: AdminDashboardStats): Metric[] => [
   {
-    label: "GMV đã quyết toán",
+    label: "Settled GMV",
     value: shortVnd(stats.totalRevenue),
-    note: "Toàn thời gian",
+    note: "All time",
     trend: stats.revenueGrowth,
     icon: BadgeDollarSign,
     look: BLACK,
   },
   {
-    label: "Tổng đơn hàng",
+    label: "Total orders",
     value: thousands(stats.totalOrders),
-    note: `${thousands(stats.todayOrders)} đơn hôm nay`,
+    note: `${count(stats.todayOrders, "order")} today`,
     trend: stats.orderGrowth,
     icon: ShoppingBag,
     look: GREEN,
   },
   {
-    label: "Khách hàng",
+    label: "Customers",
     value: thousands(stats.totalCustomers),
-    note: "Đã từng đặt đơn",
+    note: "Have placed an order",
     trend: stats.userGrowth,
     icon: Users,
     look: GRAY,
@@ -135,16 +135,16 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
 
 function Trend({ value, look }: { value: number; look: Look }) {
   const Icon = value < 0 ? TrendingDown : TrendingUp;
-  const text = `${value > 0 ? "+" : ""}${String(value).replace(".", ",")}%`;
+  const text = `${value > 0 ? "+" : ""}${value}%`;
   return (
     <View
       accessible
-      accessibilityLabel={`${text} so với hôm qua`}
+      accessibilityLabel={`${text} compared to yesterday`}
       className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 ${look.chip}`}
     >
       <Icon size={13} color={look.ink} strokeWidth={2.6} />
       <Text className="text-[11px] font-bold" style={{ color: look.ink }}>
-        {text} so hôm qua
+        {text} vs yesterday
       </Text>
     </View>
   );

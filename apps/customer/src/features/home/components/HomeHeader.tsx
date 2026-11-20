@@ -1,33 +1,129 @@
-import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BellRing, Glass, MotiView, Search, ShoppingCart } from "@repo/ui";
+import { useCart } from "@/features/cart/hooks/useCart";
+import { useUnreadMessageCount } from "@/features/messages/hooks/useUnreadMessageCount";
 
-export const HomeHeader: React.FC<{ user: any; onLogout: () => void }> = ({ user, onLogout }) => {
-  const router = useRouter();
+interface HomeHeaderProps {
+  onSearchPress?: () => void;
+  onCartPress?: () => void;
+  onMessagesPress?: () => void;
+  onLogoPress?: () => void;
+  /** Light variant (grey buttons, dark text) used on white pages. */
+  hideSearchIcon?: boolean;
+  hideCart?: boolean;
+  /** Slide the header out of view (scroll-to-hide). */
+  visible?: boolean;
+}
+
+const BADGE =
+  "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border border-white";
+
+/**
+ * Floating top bar: messages bell · my.Eatzy logo · search · cart.
+ * Mobile branch of the web `HomeHeader` (the menu button is replaced by the bell on phones).
+ */
+export default function HomeHeader({
+  onSearchPress,
+  onCartPress,
+  onMessagesPress,
+  onLogoPress,
+  hideSearchIcon = false,
+  hideCart = false,
+  visible = true,
+}: HomeHeaderProps) {
+  const insets = useSafeAreaInsets();
+  const { unreadCount } = useUnreadMessageCount();
+  const isLight = hideSearchIcon;
+
+  const buttonClass = isLight
+    ? "bg-gray-100 border border-gray-200"
+    : "bg-white/10 border border-white/20";
+  const iconColor = isLight ? "#111827" : "#FFFFFF";
 
   return (
-    <View className="flex-row items-center justify-between px-4 pt-3 pb-2">
-      <View className="flex-row items-center gap-3">
-        <View className="w-10 h-10 rounded-2xl bg-lime-500 items-center justify-center shadow-md shadow-lime-500/20">
-          <Text className="text-black font-extrabold text-lg">E</Text>
+    <MotiView
+      animate={{ translateY: visible ? 0 : -140 }}
+      transition={{ type: "timing", duration: 300 }}
+      className="absolute top-0 left-0 right-0 z-50 px-3 pb-3"
+      style={{ paddingTop: insets.top + 12 }}
+      pointerEvents="box-none"
+    >
+      <View className="flex-row items-center justify-between">
+        {/* Left: bell + logo */}
+        <View className="flex-row items-center gap-2">
+          <Pressable onPress={onMessagesPress} className="active:scale-95">
+            <Glass
+              className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}
+            >
+              <BellRing size={20} strokeWidth={2.3} color={iconColor} />
+              {unreadCount > 0 && (
+                <MotiView
+                  from={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className={`${BADGE} -top-2 -left-2`}
+                >
+                  <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
+                </MotiView>
+              )}
+            </Glass>
+          </Pressable>
+
+          <Pressable onPress={onLogoPress} className="active:scale-95">
+            <Text className={`text-2xl font-black font-anton tracking-tight ${isLight ? "text-gray-900" : "text-white"}`}>
+              my.<Text className={isLight ? "text-gray-700" : "text-white/90"}>Eatzy</Text>
+            </Text>
+          </Pressable>
         </View>
-        <View>
-          <Text className="text-gray-400 text-xs">Xin chào,</Text>
-          <Text className="text-white text-base font-bold">{user?.name || "Thực khách Eatzy"}</Text>
+
+        {/* Right: search + cart */}
+        <View className="flex-row items-center gap-2">
+          {!hideSearchIcon && (
+            <Pressable onPress={onSearchPress} className="active:scale-95">
+              <Glass className={`w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center ${buttonClass}`}>
+                <Search size={20} strokeWidth={2.3} color="#FFFFFF" />
+              </Glass>
+            </Pressable>
+          )}
+
+          {!hideCart && (
+            <Pressable onPress={onCartPress} className="active:scale-95">
+              <CartButton buttonClass={buttonClass} iconColor={iconColor} />
+            </Pressable>
+          )}
         </View>
       </View>
-
-      <TouchableOpacity
-        onPress={() => {
-          onLogout();
-          router.replace("/(public)/login");
-        }}
-        className="bg-dark-card border border-dark-border px-3 py-1.5 rounded-full"
-      >
-        <Text className="text-gray-400 text-xs font-semibold">Đăng xuất</Text>
-      </TouchableOpacity>
-    </View>
+    </MotiView>
   );
-};
+}
 
-export default HomeHeader;
+function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor: string }) {
+  const { carts } = useCart();
+  const cartCount = carts.length;
+  const [pulse, setPulse] = useState(false);
+
+  useEffect(() => {
+    setPulse(true);
+    const t = setTimeout(() => setPulse(false), 300);
+    return () => clearTimeout(t);
+  }, [cartCount]);
+
+  return (
+    <Glass className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}>
+      <MotiView animate={{ scale: pulse ? 1.15 : 1 }} transition={{ type: "timing", duration: 150 }}>
+        <ShoppingCart size={20} strokeWidth={2.3} color={iconColor} />
+      </MotiView>
+      {cartCount > 0 && (
+        <MotiView
+          key={cartCount}
+          from={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className={`${BADGE} -top-2 -right-2`}
+        >
+          <Text className="text-black text-[10px] font-bold">{cartCount}</Text>
+        </MotiView>
+      )}
+    </Glass>
+  );
+}

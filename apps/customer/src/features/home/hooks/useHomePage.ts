@@ -1,50 +1,218 @@
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { restaurantApi } from "@repo/api";
-import { useUserLocation } from "@repo/hooks";
-import { useAuthStore } from "@repo/store";
-import { formatVnd } from "@repo/lib";
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { restaurantApi } from '@repo/api';
+import type { RestaurantMagazine } from '@repo/types';
+import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
+import { DEFAULT_LOCATION_HCMC } from '@repo/hooks';
+import { mapMagazineToRestaurantWithMenu } from '@/features/search/utils/mappers';
+import { useRestaurantTypes } from '@/features/restaurant/hooks/useRestaurantTypes';
 
-export const CATEGORIES = [
-  { id: "all", name: "Tất cả", icon: "✨" },
-  { id: "pho", name: "Phở & Bún", icon: "🍜" },
-  { id: "rice", name: "Cơm tấm", icon: "🍚" },
-  { id: "drink", name: "Trà sữa & Cafe", icon: "🧋" },
-  { id: "fastfood", name: "Gà rán & Burger", icon: "🍔" },
-  { id: "healthy", name: "Healthy & Salad", icon: "🥗" },
-];
+// Helper to get category background (still static or needs DB field)
+const getCategoryBackgroundImage = (slug: string) => {
+  // Mapping from static data or fallback
+  const backgrounds: Record<string, string> = {
+    'pho': 'https://images.unsplash.com/photo-1582878826629-297527132b04?w=1200&q=75',
+    'sushi': 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200&q=75',
+    'barbecue': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&q=75',
+    'burger': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=75',
+    'pasta': 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=1200&q=75',
+    'breakfast': 'https://images.unsplash.com/photo-1533089862017-5614ec45e25a?w=1200&q=75',
+  };
+  return backgrounds[slug] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=75';
+};
+
+const PAGE_SIZE = 10;
 
 export function useHomePage() {
-  const { user, logout } = useAuthStore();
-  const { location } = useUserLocation();
-  const address = location?.address || "Khu Công Nghệ Cao, TP. Thủ Đức, TP. Hồ Chí Minh";
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const queryClient = useQueryClient();
+  const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
+  const [activeRestaurantIndex, setActiveRestaurantIndex] = useState(0);
+  const [filter, setFilter] = useState('All recipes');
 
-  const { data: restaurants = [], isLoading, refetch } = useQuery({
-    queryKey: ["restaurants", selectedCategory],
-    queryFn: async () => {
-      const res = await restaurantApi.getAllRestaurants();
-      return res.data?.result || [];
+  // 1. Get Categories
+  const {
+    data: categoriesData,
+    isLoading: isCategoriesLoading,
+    isError: isCategoriesError,
+    refetch: refetchCategories
+  } = useRestaurantTypes();
+
+  const categories = categoriesData || [];
+  const activeCategory = categories[activeCategoryIndex];
+
+  // 2. Get Delivery Location from store (selected location or GPS fallback)
+  const selectedLocation = useDeliveryLocationStore((state) => state.selectedLocation);
+  const locationCoords = selectedLocation
+    ? { latitude: selectedLocation.latitude, longitude: selectedLocation.longitude }
+    : DEFAULT_LOCATION_HCMC;
+
+  // 3. Get Restaurants for Active Category with Infinite Scroll
+  const {
+    data: restaurantsPages,
+    isLoading: isRestaurantsLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['restaurants', 'by-category', activeCategory?.id, locationCoords.latitude, locationCoords.longitude],
+    queryFn: async ({ pageParam = 1 }) => {
+      if (!activeCategory) return { result: [], meta: { page: 1, pages: 1, total: 0 } };
+
+      const res = await restaurantApi.getNearbyRestaurants({
+        latitude: locationCoords.latitude,
+        longitude: locationCoords.longitude,
+        typeId: Number(activeCategory.id), // Filter by category
+        page: pageParam,
+        size: PAGE_SIZE,
+      });
+
+      if (res.statusCode === 200 && res.data) {
+        return {
+          result: res.data.result || [],
+          meta: res.data.meta || { page: pageParam, pages: 1, total: 0 },
+        };
+      }
+      return { result: [], meta: { page: pageParam, pages: 1, total: 0 } };
     },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.meta.page < lastPage.meta.pages) {
+        return lastPage.meta.page + 1;
+      }
+      return undefined;
+    },
+    initialPageParam: 1,
+    enabled: !!activeCategory,
   });
 
-  const featuredRestaurants = useMemo(() => {
-    return restaurants.slice(0, 5);
-  }, [restaurants]);
+  // Flatten all pages into single array
+  const allRestaurantMagazines = useMemo(() => {
+    if (!restaurantsPages) return [];
+    return restaurantsPages.pages.flatMap(page => page.result);
+  }, [restaurantsPages]);
+
+  // Create a stable random seed for this session/mount
+  const sessionSeed = useMemo(() => Math.floor(Math.random() * 1000000), []);
+
+  // Map to Restaurant type for slider
+  const mappedRestaurants = useMemo(() => {
+    return allRestaurantMagazines.map((magazine, index) =>
+      mapMagazineToRestaurantWithMenu(
+        magazine as RestaurantMagazine,
+        index,
+        `${sessionSeed}-${activeCategory?.id || 'home'}`
+      ).restaurant
+    );
+  }, [allRestaurantMagazines, sessionSeed, activeCategory?.id]);
+
+  const restaurantsInCategory = mappedRestaurants;
+  const activeRestaurant = restaurantsInCategory[activeRestaurantIndex];
+
+  const backgroundImage = getCategoryBackgroundImage(activeCategory?.slug || '');
+
+  // Reset restaurant index when category changes
+  useEffect(() => {
+    setActiveRestaurantIndex(0);
+  }, [activeCategoryIndex]);
+
+  const handleCategoryChange = useCallback((index: number) => {
+    if (index >= 0 && index < categories.length) {
+      setActiveCategoryIndex(index);
+    }
+  }, [categories.length]);
+
+  // Load more restaurants when approaching end of list
+  const handleRestaurantChange = useCallback((index: number) => {
+    if (index >= 0 && index < restaurantsInCategory.length) {
+      setActiveRestaurantIndex(index);
+
+      // Trigger load more when reaching near the end (within last 3 items)
+      if (index >= restaurantsInCategory.length - 3 && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    }
+  }, [restaurantsInCategory.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const handleFilterChange = useCallback((newFilter: string) => {
+    setFilter(newFilter);
+  }, []);
+
+  // Navigation methods
+  const goToNextCategory = useCallback(() => {
+    if (activeCategoryIndex < categories.length - 1) {
+      handleCategoryChange(activeCategoryIndex + 1);
+    }
+  }, [activeCategoryIndex, categories.length, handleCategoryChange]);
+
+  const goToPreviousCategory = useCallback(() => {
+    if (activeCategoryIndex > 0) {
+      handleCategoryChange(activeCategoryIndex - 1);
+    }
+  }, [activeCategoryIndex, handleCategoryChange]);
+
+  // Next restaurant with load more and loop back only when NO more data
+  const goToNextRestaurant = useCallback(() => {
+    if (activeRestaurantIndex < restaurantsInCategory.length - 1) {
+      handleRestaurantChange(activeRestaurantIndex + 1);
+    } else if (hasNextPage && !isFetchingNextPage) {
+      // At end but more pages available - load next page
+      fetchNextPage();
+    } else if (!hasNextPage) {
+      // At end and no more pages - loop back to start
+      handleRestaurantChange(0);
+    }
+  }, [activeRestaurantIndex, restaurantsInCategory.length, hasNextPage, isFetchingNextPage, fetchNextPage, handleRestaurantChange]);
+
+  const goToPreviousRestaurant = useCallback(() => {
+    if (activeRestaurantIndex > 0) {
+      handleRestaurantChange(activeRestaurantIndex - 1);
+    } else {
+      // At start - loop to end
+      handleRestaurantChange(restaurantsInCategory.length - 1);
+    }
+  }, [activeRestaurantIndex, handleRestaurantChange, restaurantsInCategory.length]);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      queryClient.resetQueries({ queryKey: ['restaurant-types', 'all'] }),
+      queryClient.resetQueries({ queryKey: ['restaurants', 'by-category'] }),
+      // Small delay to ensure UI feels like it's refreshing
+      new Promise(resolve => setTimeout(resolve, 800))
+    ]);
+  }, [queryClient]);
 
   return {
-    user,
-    logout,
-    address,
-    selectedCategory,
-    setSelectedCategory,
-    restaurants,
-    featuredRestaurants,
-    isLoading,
-    refetch,
-    formatVnd,
+    // State
+    categories,
+    activeCategoryIndex,
+    activeCategory,
+    restaurantsInCategory,
+    activeRestaurantIndex,
+    activeRestaurant,
+    backgroundImage,
+    filter,
+
+    // Handlers
+    handleCategoryChange,
+    handleRestaurantChange,
+    handleFilterChange,
+    refresh,
+
+    // Navigation
+    goToNextCategory,
+    goToPreviousCategory,
+    goToNextRestaurant,
+    goToPreviousRestaurant,
+
+    // Status
+    isCategoriesLoading,
+    isCategoriesError,
+    refetchCategories,
+    isRestaurantsLoading,
+    isFetchingNextPage,
+    hasNextPage: hasNextPage || false,
+    canGoToNextCategory: activeCategoryIndex < categories.length - 1,
+    canGoToPreviousCategory: activeCategoryIndex > 0,
+    canGoToNextRestaurant: activeRestaurantIndex < restaurantsInCategory.length - 1 || hasNextPage,
+    canGoToPreviousRestaurant: activeRestaurantIndex > 0,
   };
 }
-
-export const useHomeData = useHomePage;
-export default useHomePage;

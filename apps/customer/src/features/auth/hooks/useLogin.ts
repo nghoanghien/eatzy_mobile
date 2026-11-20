@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { authApi } from "@repo/api";
-import { setAccessToken } from "@repo/api/http";
+import { setAccessToken } from "@repo/api";
 import { useAuthStore } from "@repo/store";
 import { LoginFormData } from "@repo/lib";
 

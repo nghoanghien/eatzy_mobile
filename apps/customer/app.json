@@ -40,6 +40,9 @@
         "backgroundColor": "#84CC16"
       },
       "package": "com.eatzy.customer"
+    },
+    "experiments": {
+      "tsconfigPaths": true
     }
   }
 }

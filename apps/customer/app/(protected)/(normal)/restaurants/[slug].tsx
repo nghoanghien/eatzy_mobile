@@ -20,6 +20,7 @@ import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal"
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { useUIStore } from "@/store/uiStore";
 import { sileo } from "@/components/DynamicIslandToast";
+import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 
 const TOP_BAR_HEIGHT = 56;
 
@@ -132,7 +133,7 @@ export default function RestaurantDetailPage() {
     setDrawerOpen(true);
   };
 
-  const handleConfirmDish = async (payload: DishCustomizePayload) => {
+  const handleConfirmDish = async (payload: DishCustomizePayload, startRect?: Rect) => {
     if (!drawerDish || !restaurant) return;
     if (handleRestrictedAction()) return;
 
@@ -155,6 +156,8 @@ export default function RestaurantDetailPage() {
         dishOptions: [...(payload.variant ? [payload.variant.name] : []), ...payload.addons.map((a) => a.name)],
       });
       setDrawerOpen(false);
+      // Let the drawer start closing, then fly the dish photo into the cart
+      if (startRect) setTimeout(() => void flyToCart({ start: startRect, imageUrl: drawerDish.imageUrl }), 150);
     }
   };
 

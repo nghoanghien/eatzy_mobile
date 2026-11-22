@@ -1,0 +1,73 @@
+package com.eatzy.backdropblur
+
+import android.os.Handler
+import android.os.Looper
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.math.roundToInt
+
+class BackdropSourceModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyBackdropSource")
+    View(BackdropSourceView::class) {}
+  }
+}
+
+class BackdropBlurModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyBackdropBlur")
+    View(BackdropBlurView::class) {
+      Prop("radius") { view: BackdropBlurView, radius: Float -> view.radius = radius }
+      Prop("page") { view: BackdropBlurView, page: Float -> view.page = page.roundToInt() }
+    }
+  }
+}
+
+class MorphModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyMorph")
+    View(MorphView::class) {
+      Events("onRest")
+      Prop("closedBox") { view: MorphView, box: List<Float> -> view.setClosedBox(box) }
+      Prop("openBox") { view: MorphView, box: List<Float> -> view.setOpenBox(box) }
+      Prop("name") { view: MorphView, name: String -> view.state.name = name }
+      Prop("isOpen") { view: MorphView, isOpen: Boolean -> view.state.ask(isOpen) }
+    }
+  }
+}
+
+class CoverableModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyCoverable")
+    View(CoverableView::class) {
+      Prop("coveredBy") { view: CoverableView, name: String -> view.coveredBy = name }
+    }
+  }
+}
+
+class TransitionModule : Module() {
+  private val uiThread = Handler(Looper.getMainLooper())
+
+  override fun definition() = ModuleDefinition {
+    Name("EatzyTransition")
+    Function("tell") { name: String, isOpen: Boolean ->
+      uiThread.post {
+        if (!isOpen) CoverableView.uncover(name)
+        OpenState.tell(name, isOpen)
+      }
+      Unit
+    }
+    View(TransitionView::class) {
+      Events("onRest")
+      Prop("kind") { view: TransitionView, kind: String -> view.kind = kind }
+      Prop("closedOpacity") { view: TransitionView, opacity: Float -> view.closedOpacity = opacity }
+      Prop("shift") { view: TransitionView, shift: Float -> view.shift = shift }
+      Prop("stiffness") { view: TransitionView, stiffness: Float -> view.stiffness = stiffness }
+      Prop("damping") { view: TransitionView, damping: Float -> view.damping = damping }
+      Prop("duration") { view: TransitionView, duration: Float -> view.duration = duration }
+      Prop("isEager") { view: TransitionView, isEager: Boolean -> view.isEager = isEager }
+      Prop("name") { view: TransitionView, name: String -> view.state.name = name }
+      Prop("isOpen") { view: TransitionView, isOpen: Boolean -> view.state.ask(isOpen) }
+    }
+  }
+}

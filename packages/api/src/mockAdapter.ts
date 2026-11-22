@@ -4,6 +4,10 @@ import {
   getMockAuthByRole,
 } from "@repo/mock";
 import type { IBackendRes } from "@repo/types";
+import { createAdminMock } from "./adminMock";
+
+/** Made on the first request: the other apps never need it. */
+let adminMock: ReturnType<typeof createAdminMock> | null = null;
 
 let currentAppRole: "customer" | "restaurant" | "driver" | "superAdmin" = "customer";
 
@@ -50,6 +54,12 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   // Simulated slight latency (40ms) to ensure smooth realistic UI transitions
   await new Promise((r) => setTimeout(r, 40));
+
+  if (role === "superAdmin") {
+    adminMock ??= createAdminMock();
+    const found = adminMock(url, normalizedMethod, data, params);
+    if (found !== undefined) return found;
+  }
 
   // ===================== AUTH =====================
   if (cleanUrl.includes("/auth/account")) {
@@ -494,7 +504,16 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
       mockDb.replyReview(data?.id || 1, data?.reply || "Cảm ơn quý khách đã ủng hộ quán!");
       return wrapRes(null, "Đã phản hồi đánh giá");
     }
+    if (normalizedMethod === "PUT") {
+      mockDb.replyReview(data?.id, data?.reply);
+      return wrapRes(mockDb.getReviews().find((r) => r.id === data?.id) ?? null, "Đã phản hồi đánh giá");
+    }
+    if (normalizedMethod === "POST") return wrapRes(mockDb.addReview(data), "Đã gửi đánh giá");
+
     const reviews = mockDb.getReviews();
+    // This one returns a plain list, the others a page
+    const orderMatch = cleanUrl.match(/\/reviews\/order\/(\d+)/);
+    if (orderMatch) return wrapRes(reviews.filter((r) => String(r.order.id) === orderMatch[1]));
     return wrapRes({
       meta: { page: 1, pageSize: reviews.length, pages: 1, total: reviews.length },
       result: reviews,

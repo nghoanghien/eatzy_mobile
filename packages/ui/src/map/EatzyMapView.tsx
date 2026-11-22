@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Text, type StyleProp, type ViewStyle } from "react-native";
 import Mapbox, { isMapboxNativeAvailable } from "./mapboxModule";
+import { useMapboxReady } from "./useMapboxReady";
 import { getEnv, MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
 import { MapFallback, type MapFallbackProps } from "./MapFallback";
 import { calculateCameraBounds, type CameraPadding, type LngLat } from "./utils/mapUtils";
@@ -9,6 +10,10 @@ import { LocateFixed } from "../icons";
 export { isMapboxNativeAvailable };
 
 export interface EatzyMapViewProps {
+  /**
+   * Shown instead of the default `MapFallback` when the native map cannot be used
+   */
+  fallback?: React.ReactNode;
   /**
    * Children components (Markers, RouteLines, Callouts)
    */
@@ -60,6 +65,7 @@ export interface EatzyMapViewProps {
 }
 
 export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
+  fallback,
   children,
   styleURL,
   initialCenter = [
@@ -77,28 +83,11 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
   showRecenterButton = true,
 }) => {
   const env = getEnv();
-  const token = accessToken || env.EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN || "";
   const isMock = Boolean(env.EXPO_PUBLIC_ENABLE_MOCK);
   const isNativeAvailable = isMapboxNativeAvailable();
 
-  // Determine whether to use fallback
-  const isTokenMissing = !token || token.length < 15 || token.includes("YOUR_") || token.includes("demo");
-  const shouldUseFallback =
-    forceFallback ||
-    !isNativeAvailable ||
-    (isTokenMissing && isMock) ||
-    isTokenMissing;
-
-  // Initialize Mapbox access token if available
-  useEffect(() => {
-    if (isNativeAvailable && token && !isTokenMissing) {
-      try {
-        Mapbox.setAccessToken(token);
-      } catch (err) {
-        console.warn("Mapbox.setAccessToken failed:", err);
-      }
-    }
-  }, [token, isNativeAvailable, isTokenMissing]);
+  const mapStatus = useMapboxReady(accessToken);
+  const shouldUseFallback = forceFallback || mapStatus === "unavailable";
 
   // Try to determine theme without crashing if outside ThemeProvider
   // Defaults to dark style for immersive driver/delivery tracking
@@ -120,6 +109,14 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
   }, [fitCoordinates, cameraPadding, isUserPanning]);
 
   // Handle fallback rendering
+  if (shouldUseFallback && fallback) {
+    return (
+      <View style={[styles.container, style]} className={className}>
+        {fallback}
+      </View>
+    );
+  }
+
   if (shouldUseFallback) {
     const fallbackReason = !isNativeAvailable
       ? "expo_go"
@@ -141,6 +138,9 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
       </View>
     );
   }
+
+  // The token is still being handed to the native module
+  if (mapStatus === "loading") return <View style={[styles.container, style]} className={className} />;
 
   const handleRecenter = () => {
     setIsUserPanning(false);

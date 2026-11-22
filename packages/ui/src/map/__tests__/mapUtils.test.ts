@@ -6,6 +6,7 @@ import {
   calculateCameraBounds,
   formatDistance,
   formatDuration,
+  isMapboxToken,
   type LngLat,
 } from "../utils/mapUtils";
 
@@ -101,6 +102,15 @@ describe("Map Mathematical Utilities & Pure Helpers (@repo/ui/map/mapUtils)", ()
       assert.strictEqual(bounds.sw[1], 10.75);
       assert.strictEqual(bounds.paddingBottom, 150);
       assert.strictEqual(bounds.paddingTop, 80);
+    });
+  });
+
+  describe("isMapboxToken", () => {
+    it("accepts a public token and rejects placeholders", () => {
+      assert.strictEqual(isMapboxToken(`pk.${"a1_-".repeat(12)}.${"b2".repeat(11)}`), true);
+      for (const token of ["", "pk.your_mapbox_public_token_here", "YOUR_TOKEN", `sk.${"a".repeat(40)}.${"b".repeat(22)}`]) {
+        assert.strictEqual(isMapboxToken(token), false, token);
+      }
     });
   });
 

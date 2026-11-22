@@ -12,6 +12,9 @@ process.env.EXPO_ROUTER_APP_ROOT = path.resolve(projectRoot, "app");
 
 const config = getDefaultConfig(projectRoot);
 
+// Transformed files hold the page folder of their app (EXPO_ROUTER_APP_ROOT), so the apps must not share them
+config.cacheVersion = "restaurant";
+
 config.watchFolders = [monorepoRoot];
 // Gradle renames temporary directories mid-build; watching them can crash the
 // Windows Metro watcher. Preserve Expo defaults and keep application TS visible.

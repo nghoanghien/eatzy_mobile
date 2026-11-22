@@ -101,11 +101,13 @@ class NativeMMKVInstance implements EatzyStorageInstance {
   }
 
   remove(key: string): boolean {
-    return this.mmkv.remove(key);
+    const existed = this.mmkv.contains(key);
+    this.mmkv.delete(key);
+    return existed;
   }
 
   delete(key: string): boolean {
-    return this.mmkv.remove(key);
+    return this.remove(key);
   }
 
   clearAll(): void {
@@ -121,8 +123,9 @@ class NativeMMKVInstance implements EatzyStorageInstance {
   }
 }
 
-// Safely resolve native createMMKV function across Metro bundler and Test environments
-type MMKVFactoryFn = typeof import("react-native-mmkv").createMMKV;
+// react-native-mmkv 3.x: the last line without Nitro (4.x needs a Nitro release that dropped RN 0.76).
+// Safely resolve the native MMKV factory across Metro bundler and Test environments
+type MMKVFactoryFn = (config?: { id?: string; path?: string; encryptionKey?: string }) => MMKV;
 
 let nativeCreateMMKV: MMKVFactoryFn | null = null;
 let nativeResolveError: unknown = null;
@@ -133,13 +136,10 @@ const isNodeTestEnv =
 
 if (!isNodeTestEnv) {
   try {
+    // Must stay a literal: Metro only bundles modules whose name it can read here
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    // Metro must see a literal require to include the native module in its graph.
-    // Keep the Node-test guard so storage tests can inject a factory without RN.
-    const mmkvModule: typeof import("react-native-mmkv") = require("react-native-mmkv");
-    if (typeof mmkvModule?.createMMKV === "function") {
-      nativeCreateMMKV = mmkvModule.createMMKV;
-    }
+    const mmkvModule = require("react-native-mmkv") as typeof import("react-native-mmkv");
+    nativeCreateMMKV = (config) => new mmkvModule.MMKV(config?.id ? { ...config, id: config.id } : undefined);
   } catch (err) {
     nativeResolveError = err;
   }

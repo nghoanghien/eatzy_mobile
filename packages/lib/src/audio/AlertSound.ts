@@ -92,6 +92,7 @@ function getExpoAudioModule() {
     return null;
   }
   try {
+    // Must stay a literal `require`: Metro only bundles modules whose name it can read here
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     return require("expo-audio");
   } catch (err: unknown) {

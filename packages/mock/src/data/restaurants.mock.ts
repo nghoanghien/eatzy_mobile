@@ -149,7 +149,7 @@ export const MOCK_RESTAURANTS: MockFullRestaurant[] = [
       name: "Barbecue & Đồ Nướng",
       slug: "barbecue",
     },
-    status: "OPEN",
+    status: "CLOSED",
     imageUrl: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
     avatarUrl: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=200&q=80",
     coverImageUrl: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&q=80",
@@ -236,7 +236,7 @@ export const MOCK_RESTAURANTS: MockFullRestaurant[] = [
       name: "Hải Sản Tươi Sống",
       slug: "fish-seafood",
     },
-    status: "OPEN",
+    status: "CLOSED",
     imageUrl: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800&q=80",
     avatarUrl: "https://images.unsplash.com/photo-1615141982883-c7ad0e69fd62?w=200&q=80",
     coverImageUrl: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=1200&q=80",
@@ -294,7 +294,7 @@ export const MOCK_RESTAURANTS: MockFullRestaurant[] = [
       name: "Bánh Ngọt & Tráng Miệng",
       slug: "desserts",
     },
-    status: "OPEN",
+    status: "LOCKED",
     imageUrl: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=800&q=80",
     avatarUrl: "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=200&q=80",
     coverImageUrl: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=1200&q=80",
@@ -489,8 +489,9 @@ export function toBackendRestaurantMenuDTO(
         name: cat.name,
         dishes: activeDishes
           .filter((d) => d.menuCategoryId === cat.id || d.menuCategoryId === String(numericCatId))
-          .map((dish) => ({
-            id: Number(dish.id.replace(/\D/g, "")) || 100,
+          .map((dish) => ({ dish, dishId: Number(dish.id.replace(/\D/g, "")) || 100 }))
+          .map(({ dish, dishId }) => ({
+            id: dishId,
             name: dish.name,
             description: dish.description || "",
             price: dish.price,
@@ -498,12 +499,13 @@ export function toBackendRestaurantMenuDTO(
             imageUrl: dish.imageUrl || "",
             menuOptionGroupCount: dish.optionGroups?.length || 0,
             menuOptionGroups: (dish.optionGroups || []).map((og, ogIdx) => ({
-              id: Number(og.id.replace(/\D/g, "")) || ogIdx + 1,
+              // Id phải duy nhất trong món: "og-rice-1" và "og-addon-1" đều rút gọn thành 1 nếu chỉ lấy chữ số.
+              id: dishId * 100 + ogIdx + 1,
               name: og.title,
               minChoices: og.minSelect || 0,
               maxChoices: og.maxSelect || 1,
               menuOptions: (og.options || []).map((opt, optIdx) => ({
-                id: Number(opt.id.replace(/\D/g, "")) || optIdx + 1,
+                id: (dishId * 100 + ogIdx + 1) * 100 + optIdx + 1,
                 name: opt.name,
                 priceAdjustment: opt.price,
                 isAvailable: true,

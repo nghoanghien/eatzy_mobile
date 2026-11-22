@@ -1,5 +1,12 @@
-import { Stack } from "expo-router";
+import React from "react";
+import { Slot } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 
 export default function PublicLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <>
+      <StatusBar style="light" />
+      <Slot />
+    </>
+  );
 }

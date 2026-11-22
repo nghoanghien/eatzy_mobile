@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import * as Location from "expo-location";
+import type * as ExpoLocation from "expo-location";
 import { Linking } from "react-native";
+
+/** Loaded on first use: the package throws when it is loaded in an app that does not have it, such as the admin app. */
+const loadLocation = () => require("expo-location") as typeof ExpoLocation;
 
 // Global __DEV__ declaration for React Native environment
 declare const __DEV__: boolean;
@@ -153,7 +156,7 @@ function getDevMockLocation(): UserLocation | null {
 }
 
 /** Format expo-location geocoded address into human-readable address and city */
-function formatGeocodedAddress(geo: Location.LocationGeocodedAddress): {
+function formatGeocodedAddress(geo: ExpoLocation.LocationGeocodedAddress): {
   address?: string;
   city?: string;
 } {
@@ -242,6 +245,7 @@ export async function requestLocationResolution(
   // 4. Create new deduplicated fetch promise
   inFlightFetchPromise = (async (): Promise<LocationResolution> => {
     try {
+      const Location = loadLocation();
       // Step A: Check device location services status
       try {
         const providerStatus = await Location.getProviderStatusAsync();

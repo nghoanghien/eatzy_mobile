@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAuthStore } from "@repo/store";
-import { authApi } from "@repo/api";
-import { toast } from "@repo/ui";
+import { authApi, setAccessToken } from "@repo/api";
+import { sileo } from "@repo/app-ui";
 
 export function useCustomerAuth() {
   const { setLogin } = useAuthStore();
@@ -35,14 +35,16 @@ export function useCustomerAuth() {
     try {
       const response = await authApi.login({ username: targetEmail, password: targetPassword });
       if (response && response.data) {
-        setLogin(response.data.access_token, response.data.user);
-        toast.success("Đăng nhập thành công!", {
+        setAccessToken(response.data.access_token);
+        setLogin(response.data.access_token, response.data.user, response.data.refresh_token);
+        sileo.success({
+          title: "Đăng nhập thành công!",
           description: "Đang chuyển hướng về trang chủ...",
         });
         if (onSuccess) {
           onSuccess();
         } else {
-          router.replace("/(protected)/home");
+          router.replace("/home");
         }
         return true;
       } else {
@@ -55,7 +57,7 @@ export function useCustomerAuth() {
         apiErr?.message ||
         "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin!";
       setError(msg);
-      toast.error(msg);
+      sileo.error({ title: "Đăng nhập không thành công", description: msg });
       return false;
     } finally {
       setIsLoading(false);

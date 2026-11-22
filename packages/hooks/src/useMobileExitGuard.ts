@@ -1,8 +1,11 @@
 import { useEffect, useRef } from "react";
 import { BackHandler, ToastAndroid, Platform } from "react-native";
 
-export function useMobileExitGuard(enabled: boolean = true) {
+/** Double back to exit. `onFirstPress` replaces the system toast with the app's own message. */
+export function useMobileExitGuard(enabled: boolean = true, onFirstPress?: () => void) {
   const lastPressRef = useRef<number>(0);
+  const onFirstPressRef = useRef(onFirstPress);
+  onFirstPressRef.current = onFirstPress;
 
   useEffect(() => {
     if (!enabled || Platform.OS !== "android") return;
@@ -14,7 +17,8 @@ export function useMobileExitGuard(enabled: boolean = true) {
         return true;
       }
       lastPressRef.current = now;
-      ToastAndroid.show("Nhấn lần nữa để thoát ứng dụng", ToastAndroid.SHORT);
+      if (onFirstPressRef.current) onFirstPressRef.current();
+      else ToastAndroid.show("Nhấn lần nữa để thoát ứng dụng", ToastAndroid.SHORT);
       return true;
     };
 

@@ -3,9 +3,7 @@ import { Text, View } from "react-native";
 import { restaurantApi } from "@repo/api";
 import { ShimmerBox } from "@repo/app-ui";
 import { Check, Pressable } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { TextField } from "@/components/Fields";
+import { Avatar, Button, TextField } from "@repo/app-ui/kit";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { contains } from "@/shared/query";
 

@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { ChartArea, Pressable, Table2 } from "@repo/ui";
-import { AreaChart, type ChartPoint } from "@/components/AreaChart";
-import { Card } from "@/components/Details";
+import { AreaChart, Card, type ChartPoint } from "@repo/app-ui/kit";
 
 interface ChartCardProps {
   id: string;

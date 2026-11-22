@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from "react-native-svg";
 import { runOnJS } from "react-native-reanimated";
 import { haptic } from "@repo/ui";
-import { areaOf, curveOf, niceMax } from "@/shared/chart";
+import { areaOf, curveOf, niceMax } from "./chart";
 
 export interface ChartPoint {
   label: string;

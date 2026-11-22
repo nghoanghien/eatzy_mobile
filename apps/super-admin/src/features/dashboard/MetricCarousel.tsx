@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import type { AdminDashboardStats } from "@repo/api";
 import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type LucideIcon } from "@repo/ui";
-import { count, shortVnd, thousands } from "@/shared/format";
+import { count, shortVnd, thousands } from "@repo/app-ui/kit";
 
 const GAP = 12;
 const SIDE = 16;

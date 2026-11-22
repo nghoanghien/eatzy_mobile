@@ -4,10 +4,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, PullToRefresh, ShimmerBox, webTiming } from "@repo/app-ui";
 import type { AdminDashboard, AdminDashboardStats } from "@repo/api";
 import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon } from "@repo/ui";
-import { NAV_SPACE } from "@/components/ListPage";
-import { PageHeader, useHeaderHeight } from "@/components/PageHeader";
-import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { count, shortVnd, thousands, vnd } from "@/shared/format";
+import {
+  count,
+  NAV_SPACE,
+  PageHeader,
+  shortVnd,
+  thousands,
+  useHeaderHeight,
+  useNavOnScroll,
+  vnd,
+} from "@repo/app-ui/kit";
 import { ActivityList } from "./ActivityList";
 import { ChartCard } from "./ChartCard";
 import { CompletionCard } from "./CompletionCard";

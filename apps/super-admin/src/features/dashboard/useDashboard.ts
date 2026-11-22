@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
 import { useAuthStore } from "@repo/store";
-import { useCurrentTab } from "@/features/navigation/useCurrentTab";
+import { useCurrentTab } from "@repo/app-ui/kit";
 
 const FRESH_MS = 5000;
 

@@ -13,6 +13,12 @@ export const TONES = {
 
 export type Tone = keyof typeof TONES;
 
+/** What a state is called, and its color. */
+export interface Label {
+  label: string;
+  tone: Tone;
+}
+
 /** State of something: always in words, the colour only helps. */
 export const Pill = React.memo(function Pill({
   label,

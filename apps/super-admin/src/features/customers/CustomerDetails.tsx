@@ -2,12 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import type { ResCustomerProfileDTO } from "@repo/types";
 import { Cake, CalendarDays, Mail, MapPin, Pencil, Phone, ShieldCheck, User } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { Card, InfoRow, Note } from "@/components/Details";
-import { Pill } from "@/components/Pill";
-import { Sheet, type SheetState } from "@/components/Sheet";
-import { dateOf } from "@/shared/format";
+import { Avatar, Button, Card, dateOf, InfoRow, Note, Pill, Sheet, type SheetState } from "@repo/app-ui/kit";
 import { accountState } from "@/shared/labels";
 
 interface CustomerDetailsProps {

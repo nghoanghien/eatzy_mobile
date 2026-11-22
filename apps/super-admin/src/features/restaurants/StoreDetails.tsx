@@ -16,12 +16,19 @@ import {
   Star,
   Wallet,
 } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { Card, Figure, InfoRow } from "@/components/Details";
-import { Pill } from "@/components/Pill";
-import { Sheet, type SheetState } from "@/components/Sheet";
-import { count, thousands, vnd } from "@/shared/format";
+import {
+  Avatar,
+  Button,
+  Card,
+  count,
+  Figure,
+  InfoRow,
+  Pill,
+  Sheet,
+  type SheetState,
+  thousands,
+  vnd,
+} from "@repo/app-ui/kit";
 import { accountState, storeStatus } from "@/shared/labels";
 
 interface StoreDetailsProps {

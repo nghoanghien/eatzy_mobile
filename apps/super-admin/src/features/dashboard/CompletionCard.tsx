@@ -2,8 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { webTiming } from "@repo/app-ui";
 import { CircleCheck, MotiView } from "@repo/ui";
-import { count, shortVnd, thousands } from "@/shared/format";
-import { Card } from "@/components/Details";
+import { Card, count, shortVnd, thousands } from "@repo/app-ui/kit";
 
 const TARGET = 95;
 

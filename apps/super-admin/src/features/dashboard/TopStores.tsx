@@ -2,9 +2,8 @@ import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { AdminDashboard } from "@repo/api";
 import { ChevronRight, Plus, Pressable } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, shortVnd } from "@repo/app-ui/kit";
 import { openTab } from "@/features/navigation/openTab";
-import { shortVnd } from "@/shared/format";
 import { useUIStore } from "@/store/uiStore";
 
 const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };

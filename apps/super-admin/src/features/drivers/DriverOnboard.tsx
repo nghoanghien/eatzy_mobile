@@ -4,13 +4,18 @@ import { useQuery } from "@tanstack/react-query";
 import { driverApi, userApi } from "@repo/api";
 import type { CreateDriverProfileDto, DriverProfile, UserDriver } from "@repo/types";
 import { ArrowRight, Bike, Check, LoadingSpinner, Pressable, UserSearch } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { ChoiceField, SliderField, TextField } from "@/components/Fields";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import {
+  Avatar,
+  Button,
+  Card,
+  ChoiceField,
+  Sheet,
+  type SheetState,
+  SliderField,
+  TextField,
+  vnd,
+} from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { vnd } from "@/shared/format";
 import { contains } from "@/shared/query";
 import { COD_STEP, MAX_COD, VEHICLE_TYPES } from "./driver";
 

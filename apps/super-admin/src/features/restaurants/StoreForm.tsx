@@ -3,12 +3,18 @@ import { Text, View } from "react-native";
 import { restaurantApi } from "@repo/api";
 import type { RestaurantStatus } from "@repo/types";
 import { CircleDot, ImageIcon, ImageWithFallback, Info, Save } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { ChoiceField, DecimalField, ImageField, TextField } from "@/components/Fields";
-import { Pill } from "@/components/Pill";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import {
+  Avatar,
+  Button,
+  Card,
+  ChoiceField,
+  DecimalField,
+  ImageField,
+  Pill,
+  Sheet,
+  type SheetState,
+  TextField,
+} from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { uploadImage } from "@/shared/images";
 import { STORE_OPTIONS, storeStatus } from "@/shared/labels";

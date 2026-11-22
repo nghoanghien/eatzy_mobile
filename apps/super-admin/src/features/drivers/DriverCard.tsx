@@ -1,8 +1,7 @@
 import React from "react";
 import type { DriverProfile } from "@repo/types";
 import { Bike, IdCard } from "@repo/ui";
-import { RowCard } from "@/components/RowCard";
-import { shortVnd } from "@/shared/format";
+import { RowCard, shortVnd } from "@repo/app-ui/kit";
 import { accountState, documentStatus, driverStatus } from "@/shared/labels";
 import { vehicleTypeOf } from "./driver";
 

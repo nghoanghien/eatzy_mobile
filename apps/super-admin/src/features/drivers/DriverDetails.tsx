@@ -15,12 +15,19 @@ import {
   User,
   Wallet,
 } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { Button } from "@/components/Button";
-import { Card, Figure, InfoRow, Note } from "@/components/Details";
-import { Pill } from "@/components/Pill";
-import { Sheet, type SheetState } from "@/components/Sheet";
-import { thousands, vnd } from "@/shared/format";
+import {
+  Avatar,
+  Button,
+  Card,
+  Figure,
+  InfoRow,
+  Note,
+  Pill,
+  Sheet,
+  type SheetState,
+  thousands,
+  vnd,
+} from "@repo/app-ui/kit";
 import { accountState, documentStatus, driverStatus } from "@/shared/labels";
 import { COMPLIANCE, statusOf, vehicleTypeOf } from "./driver";
 

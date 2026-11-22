@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ago, shortVnd, signedVnd, thousands } from "../format";
+import { ago, shortVnd, signedVnd, thousands } from "@repo/app-ui/format";
 import { all, contains, oneOf } from "../query";
 
 describe("filters for the backend", () => {

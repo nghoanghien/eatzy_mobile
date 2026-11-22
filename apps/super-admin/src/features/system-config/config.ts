@@ -1,6 +1,6 @@
 import type { SystemParameter } from "@repo/types";
 import { Activity, Clock, Settings, Truck, Wallet, type LucideIcon } from "@repo/ui";
-import { vnd } from "@/shared/format";
+import { vnd } from "@repo/app-ui/format";
 
 type Kind = "percentage" | "currency" | "number" | "text" | "boolean";
 interface About {

@@ -1,8 +1,7 @@
 import React from "react";
 import type { ResCustomerProfileDTO } from "@repo/types";
 import { MapPin } from "@repo/ui";
-import { RowCard } from "@/components/RowCard";
-import { dateOf } from "@/shared/format";
+import { dateOf, RowCard } from "@repo/app-ui/kit";
 import { accountState } from "@/shared/labels";
 
 interface CustomerCardProps {

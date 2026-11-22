@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StickyBar, webTiming } from "@repo/app-ui";
+import { StickyBar, webTiming } from "..";
 import { Filter, MotiView, Pressable, Search, X, type LucideIcon } from "@repo/ui";
 
 const ROW = 64;

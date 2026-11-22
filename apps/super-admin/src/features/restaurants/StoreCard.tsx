@@ -1,7 +1,7 @@
 import React from "react";
 import type { Restaurant } from "@repo/types";
 import { MapPin } from "@repo/ui";
-import { RowCard } from "@/components/RowCard";
+import { RowCard } from "@repo/app-ui/kit";
 import { accountState, storeStatus } from "@/shared/labels";
 
 interface StoreCardProps {

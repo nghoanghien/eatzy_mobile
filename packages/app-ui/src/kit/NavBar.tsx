@@ -1,11 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GlassBar, tabTarget } from "@repo/app-ui";
-import { Pressable, playUiSound } from "@repo/ui";
-import { useUIStore } from "@/store/uiStore";
-import { openTab } from "./openTab";
-import { FIRST_TAB, TABS, type AdminTab } from "./tabs";
+import { GlassBar, tabTarget } from "..";
+import { Pressable, playUiSound, type LucideIcon } from "@repo/ui";
+import { useNavStore } from "./navStore";
+
+export interface NavTab {
+  /** The page it opens. */
+  id: string;
+  /** Under its icon. */
+  name: string;
+  icon: LucideIcon;
+}
 
 /** Tailwind `transition-all duration-300` */
 const TRANSITION = { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true };
@@ -18,20 +24,24 @@ const SIDE = 8;
 /** Not a whole number: the tab cut off at the edge says that there are more. */
 const TABS_IN_VIEW = 5.4;
 
-const indexOf = (tab: string) => TABS.findIndex(({ id }) => id === tab);
+interface NavBarProps {
+  tabs: readonly NavTab[];
+  onOpen: (id: string) => void;
+}
 
 /** Floating glass bar with all the pages of the menu. It scrolls sideways, and keeps the open page in its middle. */
-export function AdminBottomNav() {
+export function NavBar({ tabs, onOpen }: NavBarProps) {
+  const indexOf = useCallback((tab: string) => tabs.findIndex(({ id }) => id === tab), [tabs]);
   const bottom = Math.max(useSafeAreaInsets().bottom, 8);
   const barWidth = useWindowDimensions().width - 2 * SIDE;
   const tabWidth = barWidth / TABS_IN_VIEW;
-  const isVisible = useUIStore((s) => s.isNavVisible);
+  const isVisible = useNavStore((s) => s.isNavVisible);
   const scroller = useRef<ScrollView>(null);
 
   // Moves on the tap itself, before the page has been rendered
   const [actives] = useState(
     () =>
-      new Map<string, Animated.Value>(TABS.map(({ id }) => [id, new Animated.Value(id === tabTarget.get() ? 1 : 0)])),
+      new Map<string, Animated.Value>(tabs.map(({ id }) => [id, new Animated.Value(id === tabTarget.get() ? 1 : 0)])),
   );
   /** What the glass has behind it, see `BackdropBlur`. */
   const [page] = useState(() => new Animated.Value(indexOf(tabTarget.get())));
@@ -51,17 +61,17 @@ export function AdminBottomNav() {
     };
     show(tabTarget.get());
     return tabTarget.subscribe(show);
-  }, [actives, barWidth, page, tabWidth]);
+  }, [actives, barWidth, indexOf, page, tabWidth]);
 
   // Follows the store by itself, without waiting for a render
   const [hiddenBy] = useState(() => new Animated.Value(1));
   useEffect(() => {
     const slide = (isUp: boolean) => Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }).start();
     // After signing in again it is still as the last page left it
-    useUIStore.getState().setNavVisible(true);
+    useNavStore.getState().setNavVisible(true);
     let isUp = true;
     slide(isUp);
-    return useUIStore.subscribe(({ isNavVisible }) => {
+    return useNavStore.subscribe(({ isNavVisible }) => {
       if (isNavVisible === isUp) return;
       isUp = isNavVisible;
       slide(isUp);
@@ -91,8 +101,15 @@ export function AdminBottomNav() {
               contentContainerStyle={styles.tabs}
               accessibilityRole="tablist"
             >
-              {TABS.map((tab) => (
-                <NavButton key={tab.id} tab={tab} on={actives.get(tab.id)!} width={tabWidth} />
+              {tabs.map((tab, i) => (
+                <NavButton
+                  key={tab.id}
+                  tab={tab}
+                  isFirst={i === 0}
+                  on={actives.get(tab.id)!}
+                  width={tabWidth}
+                  onOpen={onOpen}
+                />
               ))}
             </ScrollView>
           </View>
@@ -103,14 +120,22 @@ export function AdminBottomNav() {
 }
 
 interface NavButtonProps {
-  tab: AdminTab & { id: (typeof TABS)[number]["id"] };
+  tab: NavTab;
+  /** Larger, and without its name. */
+  isFirst: boolean;
   /** 0 → 1 while it is the open one. */
   on: Animated.Value;
   width: number;
+  onOpen: (id: string) => void;
 }
 
-const NavButton = React.memo(function NavButton({ tab: { id, name, icon: Icon }, on, width }: NavButtonProps) {
-  const isFirst = id === FIRST_TAB;
+const NavButton = React.memo(function NavButton({
+  tab: { id, name, icon: Icon },
+  isFirst,
+  on,
+  width,
+  onOpen,
+}: NavButtonProps) {
   const [motion] = useState(() => ({
     active: { opacity: on },
     inactive: { opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
@@ -125,7 +150,7 @@ const NavButton = React.memo(function NavButton({ tab: { id, name, icon: Icon },
     <Pressable
       onPress={() => {
         if (tabTarget.get() !== id) playUiSound("tap");
-        openTab(id);
+        onOpen(id);
       }}
       pressSpring={TAP_SPRING}
       accessibilityRole="tab"

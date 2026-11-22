@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { tabTarget } from "@repo/app-ui";
+import { tabTarget } from "..";
 
 /** The tab that is on screen, or on its way there. */
 export function useCurrentTab() {

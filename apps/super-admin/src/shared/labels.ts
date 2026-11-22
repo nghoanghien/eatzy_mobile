@@ -1,9 +1,4 @@
-import type { Tone } from "@/components/Pill";
-
-export interface Label {
-  label: string;
-  tone: Tone;
-}
+import type { Label } from "@repo/app-ui/kit";
 
 type Labels = Record<string, Label>;
 

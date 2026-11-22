@@ -7,9 +7,9 @@ import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { SessionGuard } from "@/features/auth/SessionGuard";
-import { AdminBottomNav } from "@/features/navigation/AdminBottomNav";
-import { FIRST_TAB } from "@/features/navigation/tabs";
-import { useCurrentTab } from "@/features/navigation/useCurrentTab";
+import { openTab } from "@/features/navigation/openTab";
+import { FIRST_TAB, TABS, type TabId } from "@/features/navigation/tabs";
+import { NavBar, useCurrentTab } from "@repo/app-ui/kit";
 
 /** Only from the first page: on the others Back leads there. */
 function ExitGuard() {
@@ -32,7 +32,7 @@ export default function ProtectedLayout() {
         <BackdropSource>
           <Slot />
         </BackdropSource>
-        <AdminBottomNav />
+        <NavBar tabs={TABS} onOpen={(id) => openTab(id as TabId)} />
       </OverlayBackground>
       <OverlayHost />
     </View>

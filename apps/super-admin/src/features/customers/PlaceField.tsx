@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { FlatList, Text, TextInput, View } from "react-native";
 import { AppModal } from "@repo/app-ui";
 import { Check, ChevronDown, Pressable, Search, vietnamAdministrative, X, useOverlayState } from "@repo/ui";
-import { Labelled } from "@/components/Fields";
+import { Labelled } from "@repo/app-ui/kit";
 
 /** Without accents and capitals, so that "ha noi" finds "Hà Nội". */
 const plain = (text: string) =>

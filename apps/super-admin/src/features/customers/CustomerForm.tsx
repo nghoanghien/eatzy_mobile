@@ -3,10 +3,7 @@ import { View } from "react-native";
 import { customerApi, userApi } from "@repo/api";
 import type { ResCustomerProfileDTO } from "@repo/types";
 import { Lock, Save, User, useSwipeConfirmation } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { DateField, TextField } from "@/components/Fields";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import { Button, Card, DateField, Sheet, type SheetState, TextField } from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { PlaceField } from "./PlaceField";
 

@@ -5,9 +5,7 @@ import { driverApi } from "@repo/api";
 import { EmptyState, ShimmerBox } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
-import { Pager } from "@/components/Pager";
-import { RoundButton, Sheet, closable } from "@/components/Sheet";
-import { count, ago } from "@/shared/format";
+import { ago, closable, count, Pager, RoundButton, Sheet } from "@repo/app-ui/kit";
 
 const pendingQuery = (page: number) => ({
   queryKey: ["admin-kyc", "pending", page],

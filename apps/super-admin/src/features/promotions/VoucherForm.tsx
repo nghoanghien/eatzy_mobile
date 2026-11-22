@@ -3,12 +3,20 @@ import { View } from "react-native";
 import { toVoucherWriteRequest, voucherApi } from "@repo/api";
 import { DiscountType, type Voucher } from "@repo/types";
 import { BadgePercent, CalendarDays, Info, Save, Store, useSwipeConfirmation } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { AmountField, ChoiceField, DateTimeField, StepperField, TextField } from "@/components/Fields";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import {
+  AmountField,
+  Button,
+  Card,
+  ChoiceField,
+  count,
+  DateTimeField,
+  Sheet,
+  type SheetState,
+  StepperField,
+  TextField,
+  thousands,
+} from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { count, thousands } from "@/shared/format";
 import { tellIncomplete } from "@/shared/tell";
 import { StorePicker } from "./StorePicker";
 import { Ticket } from "./Ticket";

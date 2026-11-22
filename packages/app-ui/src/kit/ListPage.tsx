@@ -2,12 +2,11 @@ import React, { useCallback, useState, type ReactElement, type ReactNode } from 
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { EmptyState, PullToRefresh } from "@repo/app-ui";
+import { EmptyState, PullToRefresh } from "..";
 import { CircleCheck, LoadingSpinner, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
-import type { AdminList } from "@/hooks/useAdminList";
-import type { Filters } from "@/hooks/useFilters";
-import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { count } from "@/shared/format";
+import type { Filters } from "./useFilters";
+import { useNavOnScroll } from "./useNavOnScroll";
+import { count } from "./format";
 import { FilterSheet, type SortOptions } from "./FilterSheet";
 import { PageHeader, useHeaderHeight, type HeaderAction } from "./PageHeader";
 import { RowCardShimmer } from "./RowCard";
@@ -15,11 +14,25 @@ import { RowCardShimmer } from "./RowCard";
 /** Room for the floating bar. */
 export const NAV_SPACE = 116;
 
+/** The rows that were loaded, and how to get more of them. */
+export interface PagedList<T> {
+  rows: T[];
+  total: number;
+  isLoading: boolean;
+  isError: boolean;
+  /** Still the rows of the previous question. */
+  isStale?: boolean;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMore: () => void;
+  refresh: () => Promise<unknown>;
+}
+
 interface ListPageProps<T extends { id: number | string }> {
   title: string;
   /** What is counted at the end: `24 stores`, from `store`. */
   noun: string;
-  list: AdminList<T>;
+  list: PagedList<T>;
   renderItem: (item: T) => ReactElement;
   search: string;
   onSearch: (text: string) => void;
@@ -157,7 +170,7 @@ export function ListPage<T extends { id: number | string }>({
 const Gap = () => <View className="h-3" />;
 const Rule = () => <View className="mx-4 h-px bg-slate-200/70" />;
 
-function EndOfList({ text }: { text: string }) {
+export function EndOfList({ text }: { text: string }) {
   const line = (colors: [string, string]) => (
     <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.line} />
   );

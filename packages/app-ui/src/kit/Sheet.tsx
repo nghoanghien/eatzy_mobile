@@ -1,6 +1,6 @@
 import React, { type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import { AppModal } from "@repo/app-ui";
+import { AppModal } from "..";
 import { KeyboardAwareScreen, LoadingSpinner, Pressable, X, type LucideIcon, type useOverlayState } from "@repo/ui";
 
 export interface SheetState {

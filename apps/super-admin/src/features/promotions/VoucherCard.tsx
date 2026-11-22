@@ -3,9 +3,7 @@ import { Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
 import type { Voucher } from "@repo/types";
 import { CalendarDays, Pressable, Store } from "@repo/ui";
-import { MICRO } from "@/components/Details";
-import { CARD_SHADOW, CardFrame, MoreButton } from "@/components/RowCard";
-import { dateOf } from "@/shared/format";
+import { CARD_SHADOW, CardFrame, dateOf, MICRO, MoreButton } from "@repo/app-ui/kit";
 import { discountParts, minOrderOf, scopeOf, usageOf } from "./voucher";
 
 const HEIGHT = 116;

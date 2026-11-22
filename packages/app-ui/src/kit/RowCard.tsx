@@ -1,10 +1,9 @@
 import React, { type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { ShimmerBox } from "@repo/app-ui";
+import { ShimmerBox } from "..";
 import { ImageWithFallback, MoreVertical, Pressable, Star, type LucideIcon } from "@repo/ui";
-import type { Label } from "@/shared/labels";
 import { initialsOf, toneOf } from "./Avatar";
-import { TONES } from "./Pill";
+import { TONES, type Label } from "./Pill";
 
 const HEIGHT = 148;
 export const CARD_SHADOW = { boxShadow: "0 5px 25px rgba(0,0,0,0.08)" } as const;

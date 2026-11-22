@@ -15,11 +15,8 @@ import {
 } from "@repo/app-ui";
 import { useAppSettingsStore, useAuthStore } from "@repo/store";
 import { LogOut, Mail, MotiView, ShieldCheck, User, Vibrate, Volume2, useSwipeConfirmation } from "@repo/ui";
-import { Avatar } from "@/components/Avatar";
-import { NAV_SPACE } from "@/components/ListPage";
+import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
 import { useLogout } from "@/features/auth/session";
-import { useNavOnScroll } from "@/hooks/useNavOnScroll";
-import { useUIStore } from "@/store/uiStore";
 
 const ROLE = "Super Admin";
 const INK = "#4B5563";
@@ -41,7 +38,7 @@ export function ProfileScreen() {
     slideTo(isOpen ? ["personal"] : []);
     // The bar leaves together with the page that comes in
     requestAnimationFrame(() => {
-      useUIStore.getState().setNavVisible(!isOpen);
+      useNavStore.getState().setNavVisible(!isOpen);
       setIsPersonalOpen(isOpen);
     });
   };

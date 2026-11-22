@@ -3,12 +3,19 @@ import { View } from "react-native";
 import { systemConfigApi } from "@repo/api";
 import type { SystemParameter } from "@repo/types";
 import { Info, Save, Settings, useSwipeConfirmation } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card, Figure, Note } from "@/components/Details";
-import { AmountField, ChoiceField, TextField } from "@/components/Fields";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import {
+  AmountField,
+  Button,
+  Card,
+  ChoiceField,
+  dateOf,
+  Figure,
+  Note,
+  Sheet,
+  type SheetState,
+  TextField,
+} from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { dateOf } from "@/shared/format";
 import { aboutOf, errorOf, valueOf } from "./config";
 
 export function ConfigForm({ sheet, config }: { sheet: SheetState; config: SystemParameter }) {

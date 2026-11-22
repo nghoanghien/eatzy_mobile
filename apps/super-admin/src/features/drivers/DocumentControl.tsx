@@ -2,8 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import type { DriverProfile, VerificationStatus } from "@repo/types";
 import { Check, ImageWithFallback, Maximize2, Pressable, X, type LucideIcon } from "@repo/ui";
-import { TextField } from "@/components/Fields";
-import { Pill } from "@/components/Pill";
+import { Pill, TextField } from "@repo/app-ui/kit";
 import { documentStatus } from "@/shared/labels";
 import { statusOf, type DriverDocument } from "./driver";
 

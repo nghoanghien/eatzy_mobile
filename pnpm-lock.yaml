@@ -726,6 +726,12 @@ importers:
       expo:
         specifier: '*'
         version: 52.0.49(@babel/core@7.29.7)(@babel/preset-env@7.29.7(@babel/core@7.29.7))(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(react-native-webview@13.12.5(react-native@0.76.7(@babel/core@7.29.7)(@babel/preset-env@7.29.7(@babel/core@7.29.7))(@types/react@18.3.31)(react@18.3.1))(react@18.3.1))(react-native@0.76.7(@babel/core@7.29.7)(@babel/preset-env@7.29.7(@babel/core@7.29.7))(@types/react@18.3.31)(react@18.3.1))(react@18.3.1)
+      expo-clipboard:
+        specifier: '*'
+        version: 7.0.1(expo@52.0.49)(react-native@0.76.7(@babel/core@7.29.7)(@babel/preset-env@7.29.7(@babel/core@7.29.7))(@types/react@18.3.31)(react@18.3.1))(react@18.3.1)
+      expo-image-picker:
+        specifier: '*'
+        version: 16.0.6(expo@52.0.49)
       expo-linear-gradient:
         specifier: ~14.0.2
         version: 14.0.2(expo@52.0.49)(react-native@0.76.7(@babel/core@7.29.7)(@babel/preset-env@7.29.7(@babel/core@7.29.7))(@types/react@18.3.31)(react@18.3.1))(react@18.3.1)

@@ -18,9 +18,7 @@ import {
 import { formatVnd } from "@repo/lib";
 import type { OrderResponse, WalletTransactionResponse } from "@repo/types";
 import { Ban, ChevronLeft, MotiView, Phone, Pressable, ShoppingBag, User, Wallet, X } from "@repo/ui";
-import { Card, InfoRow } from "@/components/Details";
-import { Pill } from "@/components/Pill";
-import { RoundButton, SheetHeader, type SheetState } from "@/components/Sheet";
+import { Card, InfoRow, Pill, RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
 import { orderStatus } from "@/shared/labels";
 import { ownerOf, typeOf } from "./transaction";
 

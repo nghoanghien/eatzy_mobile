@@ -3,14 +3,21 @@ import { Text, View } from "react-native";
 import { driverApi, makeDriverProfilePatch } from "@repo/api";
 import type { DriverProfile, DriverStatus } from "@repo/types";
 import { Bike, CreditCard, IdCard, Save, Settings, ShieldCheck, User, Wallet } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { ChoiceField, SliderField, StepperField, TextField } from "@/components/Fields";
-import { ImageViewer } from "@/components/ImageViewer";
-import { Sheet, type SheetState } from "@/components/Sheet";
-import { Tabs } from "@/components/Tabs";
+import {
+  Button,
+  Card,
+  ChoiceField,
+  count,
+  ImageViewer,
+  Sheet,
+  type SheetState,
+  SliderField,
+  StepperField,
+  Tabs,
+  TextField,
+  vnd,
+} from "@repo/app-ui/kit";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
-import { count, vnd } from "@/shared/format";
 import { DRIVER_OPTIONS } from "@/shared/labels";
 import { DocumentControl } from "./DocumentControl";
 import { KycReview } from "./KycReview";

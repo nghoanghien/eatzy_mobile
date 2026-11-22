@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { ArrowDown, ArrowUp, Check, Filter, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
-import type { FilterGroup, Filters, FilterValues } from "@/hooks/useFilters";
+import type { FilterGroup, Filters, FilterValues } from "./useFilters";
 import { Button } from "./Button";
 import { AmountField } from "./Fields";
 import { Card } from "./Details";

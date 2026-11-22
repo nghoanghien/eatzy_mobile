@@ -2,7 +2,7 @@ import React, { useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { DatePickerPopover, FocusRing, type Anchor } from "@repo/app-ui";
+import { DatePickerPopover, FocusRing, type Anchor } from "..";
 import {
   CalendarDays,
   ImagePlus,
@@ -14,8 +14,8 @@ import {
   haptic,
   type LucideIcon,
 } from "@repo/ui";
-import { dateOf, thousands } from "@/shared/format";
-import { pickImage } from "@/shared/images";
+import { dateOf, thousands } from "./format";
+import { pickImage } from "./pickImage";
 import { Choice } from "./FilterSheet";
 
 interface LabelledProps {

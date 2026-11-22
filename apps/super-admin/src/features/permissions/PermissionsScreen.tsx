@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { EmptyState } from "@repo/app-ui";
 import { ShieldCheck } from "@repo/ui";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader } from "@repo/app-ui/kit";
 
 /** Nothing to manage yet: the backend has no endpoints for it, and the web shows the same. */
 export function PermissionsScreen() {

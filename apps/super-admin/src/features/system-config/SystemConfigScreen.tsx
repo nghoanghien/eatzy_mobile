@@ -6,10 +6,7 @@ import { systemConfigApi } from "@repo/api";
 import { EmptyState, PullToRefresh, ShimmerBox, useItemSheet, webTiming } from "@repo/app-ui";
 import type { SystemParameter } from "@repo/types";
 import { MotiView, Pencil, Pressable, RefreshCw } from "@repo/ui";
-import { MICRO } from "@/components/Details";
-import { ListSkeleton, NAV_SPACE } from "@/components/ListPage";
-import { PageHeader, useHeaderHeight } from "@/components/PageHeader";
-import { useNavOnScroll } from "@/hooks/useNavOnScroll";
+import { ListSkeleton, MICRO, NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import { ConfigForm } from "./ConfigForm";
 import { aboutOf, groupsOf, valueOf } from "./config";
 

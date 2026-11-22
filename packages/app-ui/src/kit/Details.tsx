@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { sileo } from "@repo/app-ui";
+import { sileo } from "..";
 import { Copy, Pressable, type LucideIcon } from "@repo/ui";
 
 interface CardProps {

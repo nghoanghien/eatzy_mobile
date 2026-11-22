@@ -3,10 +3,7 @@ import { Text, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 import { walletApi } from "@repo/api";
 import { Check, Download, Filter, Pressable, Table2 } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { ChoiceField } from "@/components/Fields";
-import { Sheet, type SheetState } from "@/components/Sheet";
+import { Button, Card, ChoiceField, Sheet, type SheetState } from "@repo/app-ui/kit";
 import {
   ALL_COLUMNS,
   FINANCE_EXPORT_COLUMNS,

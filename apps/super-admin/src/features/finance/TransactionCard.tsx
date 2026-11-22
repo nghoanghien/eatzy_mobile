@@ -3,8 +3,7 @@ import { Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Pressable } from "@repo/ui";
-import { TONES } from "@/components/Pill";
-import { dateTimeOf, referenceOf, signedVnd, vnd } from "@/shared/format";
+import { dateTimeOf, referenceOf, signedVnd, TONES, vnd } from "@repo/app-ui/kit";
 import { transactionStatus } from "@/shared/labels";
 import { isIncoming, ownerOf, signedAmountOf, typeOf } from "./transaction";
 

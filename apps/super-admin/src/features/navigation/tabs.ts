@@ -1,3 +1,4 @@
+import type { NavTab } from "@repo/app-ui/kit";
 import {
   LayoutDashboard,
   Settings,
@@ -8,16 +9,7 @@ import {
   UserCircle,
   Users,
   Wallet,
-  type LucideIcon,
 } from "@repo/ui";
-
-export interface AdminTab {
-  /** The file in `app/(protected)/(tabs)`. */
-  id: string;
-  /** Under its icon. */
-  name: string;
-  icon: LucideIcon;
-}
 
 /** In the order of the menu on the web. */
 export const TABS = [
@@ -30,7 +22,7 @@ export const TABS = [
   { id: "system-config", name: "Settings", icon: Settings },
   { id: "permissions", name: "Roles", icon: ShieldCheck },
   { id: "profile", name: "Profile", icon: UserCircle },
-] as const satisfies readonly AdminTab[];
+] as const satisfies readonly NavTab[];
 
 export type TabId = (typeof TABS)[number]["id"];
 

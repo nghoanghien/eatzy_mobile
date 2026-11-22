@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import { useUIStore } from "@/store/uiStore";
+import { useNavStore } from "./navStore";
 
 /** Hides the bar on the way down and brings it back on the way up. */
 export function useNavOnScroll() {
@@ -13,6 +13,6 @@ export function useNavOnScroll() {
     lastY.current = y;
     // The bounce at the end is not a way up
     if (y + layoutMeasurement.height > contentSize.height) return;
-    useUIStore.getState().setNavVisible(!(step > 0 && y > 20));
+    useNavStore.getState().setNavVisible(!(step > 0 && y > 20));
   }, []);
 }

@@ -5,13 +5,7 @@ import { driverApi, driverKycFields, driverProfileError } from "@repo/api";
 import { ShimmerBox, sileo } from "@repo/app-ui";
 import type { DriverKycRevision, DriverProfile } from "@repo/types";
 import { ArrowRight, FileClock, ImageWithFallback, RefreshCw, Pressable } from "@repo/ui";
-import { Button } from "@/components/Button";
-import { Card } from "@/components/Details";
-import { TextField } from "@/components/Fields";
-import { Pager } from "@/components/Pager";
-import { Pill } from "@/components/Pill";
-import { RoundButton } from "@/components/Sheet";
-import { dateOf, dateTimeOf } from "@/shared/format";
+import { Button, Card, dateOf, dateTimeOf, Pager, Pill, RoundButton, TextField } from "@repo/app-ui/kit";
 import { documentStatus } from "@/shared/labels";
 import { FIELD_NAMES, isImageField } from "./driver";
 

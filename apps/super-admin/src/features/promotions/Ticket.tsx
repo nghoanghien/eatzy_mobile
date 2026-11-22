@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
-import { count, dateOf } from "@/shared/format";
+import { count, dateOf } from "@repo/app-ui/kit";
 import { discountOf, minOrderOf } from "./voucher";
 
 type TicketProps = Pick<

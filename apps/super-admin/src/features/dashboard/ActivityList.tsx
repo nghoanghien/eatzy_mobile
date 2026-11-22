@@ -2,9 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import type { AdminDashboard } from "@repo/api";
 import { Activity, Pressable, ShoppingBag } from "@repo/ui";
-import { Card } from "@/components/Details";
-import { TONES } from "@/components/Pill";
-import { ago } from "@/shared/format";
+import { ago, Card, TONES } from "@repo/app-ui/kit";
 import { orderStatus } from "@/shared/labels";
 
 const FIRST = 5;

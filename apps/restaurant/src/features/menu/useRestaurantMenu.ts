@@ -1,9 +1,6 @@
 import { useRef, useState } from "react";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  restaurantApi,
-  restaurantSession,
-} from "../../services/restaurant-api";
+import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
 import { RestaurantApiError } from "../../services/restaurant-api/errors";
 import { useRestaurantIdentity, useRestaurantSession } from "../auth";
@@ -14,13 +11,7 @@ export function useRestaurantMenu(dishId?: number) {
   const identity = useRestaurantIdentity();
   const client = useQueryClient();
   const owner = identity.restaurant?.id;
-  const prefix = [
-    "auth-restaurant",
-    session.epoch,
-    session.user?.id,
-    owner,
-    "menu",
-  ] as const;
+  const prefix = ["auth-restaurant", session.epoch, session.user?.id, owner, "menu"] as const;
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
   const assertCurrent = () => {
     if (!current()) throw cancelled();
@@ -68,7 +59,7 @@ export function useRestaurantMenu(dishId?: number) {
           })),
         )
         .find((dish) => dish.id === dishId);
-      if (!dish) throw new RestaurantApiError("Không tìm thấy món.", 404);
+      if (!dish) throw new RestaurantApiError("This dish no longer exists.", 404);
       assertCurrent();
       return dish;
     },
@@ -84,9 +75,7 @@ export function useRestaurantMenu(dishId?: number) {
     };
   const [pending, setPending] = useState(false);
   // Imperative writes cannot be paused and replayed by an offline mutation cache.
-  async function write<T>(
-    operation: (guard: () => void) => Promise<T>,
-  ): Promise<T> {
+  async function write<T>(operation: (guard: () => void) => Promise<T>): Promise<T> {
     return gate.current.run(
       async (guard) => {
         setPending(true);

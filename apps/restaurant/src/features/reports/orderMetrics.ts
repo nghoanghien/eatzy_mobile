@@ -11,13 +11,11 @@ export function orderMetrics(orders: ReportOrder[]) {
   for (const order of orders) {
     if (order.status === "DELIVERED") delivered++;
     if (["CANCELLED", "REJECTED"].includes(order.status)) cancelled++;
-    if (order.status === "DELIVERED" && order.paymentStatus === "PAID")
-      gmv += order.totalAmount;
-    const method = order.paymentMethod || "Chưa xác định";
+    if (order.status === "DELIVERED" && order.paymentStatus === "PAID") gmv += order.totalAmount;
+    const method = order.paymentMethod || "Unknown";
     methods.set(method, (methods.get(method) ?? 0) + 1);
     const date = new Date(Date.parse(order.orderTime) + 7 * 3600000);
-    if (!Number.isFinite(date.getTime()))
-      throw Error("Thời gian đơn không hợp lệ.");
+    if (!Number.isFinite(date.getTime())) throw Error("The time of an order is not valid.");
     hours[date.getUTCHours()]!.count++;
   }
   return {

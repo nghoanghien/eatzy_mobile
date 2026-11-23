@@ -1,8 +1,4 @@
-import {
-  groupsToWrite,
-  type DishDto,
-  type GroupWrite,
-} from "../../services/restaurant-api/menu";
+import { groupsToWrite, type DishDto, type GroupWrite } from "../../services/restaurant-api/menu";
 export type OptionDraft = {
   key: string;
   id: number | null;
@@ -37,7 +33,7 @@ export const emptyDish = (): DishDraft => ({
 });
 export function draftFromDish(dish: DishDto): DishDraft {
   if ((dish.menuOptionGroupCount ?? 0) > (dish.menuOptionGroups?.length ?? 0))
-    throw Error("Chưa tải đủ nhóm tùy chọn. Tải lại chi tiết trước khi sửa.");
+    throw Error("Not all of the options have loaded. Refresh the menu and try again.");
   return {
     name: dish.name,
     description: dish.description,
@@ -62,36 +58,31 @@ export function draftFromDish(dish: DishDto): DishDraft {
   };
 }
 function number(value: string, label: string, integer = false) {
-  if (!/^\d+(?:\.\d+)?$/.test(value.trim()))
-    throw Error(`${label}: nhập số không âm.`);
+  if (!/^\d+(?:\.\d+)?$/.test(value.trim())) throw Error(`${label}: enter a number from 0.`);
   const result = Number(value);
   if (!Number.isFinite(result) || (integer && !Number.isSafeInteger(result)))
-    throw Error(`${label}: số không hợp lệ.`);
+    throw Error(`${label}: this number is not valid.`);
   return result;
 }
 export function fieldsFromDraft(draft: DishDraft) {
   const menuOptionGroups: GroupWrite[] = draft.groups.map((group) => ({
     id: group.id,
     groupName: group.name,
-    ...(group.min.trim() === ""
-      ? {}
-      : { minChoices: number(group.min, "Số chọn tối thiểu", true) }),
-    ...(group.max.trim() === ""
-      ? {}
-      : { maxChoices: number(group.max, "Số chọn tối đa", true) }),
+    ...(group.min.trim() === "" ? {} : { minChoices: number(group.min, "Min", true) }),
+    ...(group.max.trim() === "" ? {} : { maxChoices: number(group.max, "Max", true) }),
     menuOptions: group.options.map((option) => ({
       id: option.id,
       name: option.name,
-      priceAdjustment: number(option.price, "Giá tùy chọn"),
+      priceAdjustment: number(option.price, "Price of the option"),
       isAvailable: option.available,
     })),
   }));
   return {
     name: draft.name,
     description: draft.description,
-    price: number(draft.price, "Giá món"),
+    price: number(draft.price, "Price"),
     imageUrl: draft.imageUrl.trim(),
-    availabilityQuantity: number(draft.quantity, "Tồn kho", true),
+    availabilityQuantity: number(draft.quantity, "Stock", true),
     menuOptionGroups,
   };
 }

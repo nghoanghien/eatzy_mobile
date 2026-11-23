@@ -1,9 +1,6 @@
 import { useRef, useState } from "react";
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import {
-  restaurantApi,
-  restaurantSession,
-} from "../../services/restaurant-api";
+import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
 import { useRestaurantIdentity } from "../auth/hooks/useRestaurantIdentity";
 import { useRestaurantSession } from "../auth/hooks/useRestaurantSession";
@@ -14,12 +11,7 @@ export function useRestaurantStore() {
   const session = useRestaurantSession(),
     identity = useRestaurantIdentity(),
     client = useQueryClient();
-  const key = [
-    "auth-restaurant",
-    session.epoch,
-    session.user?.id,
-    "my-restaurant",
-  ] as const;
+  const key = ["auth-restaurant", session.epoch, session.user?.id, "my-restaurant"] as const;
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
   const guard = () => {
     if (!current()) throw cancelled();
@@ -34,17 +26,10 @@ export function useRestaurantStore() {
       run: createMenuWriteGate(current, () => onlineManager.isOnline()),
     };
   const [pending, setPending] = useState(false);
-  useFocusedReads(
-    session.status === "authenticated",
-    session.epoch,
-    async () => {
-      if (current())
-        await client.refetchQueries(
-          { queryKey: key, exact: true, type: "active" },
-          { cancelRefetch: false },
-        );
-    },
-  );
+  useFocusedReads(session.status === "authenticated", session.epoch, async () => {
+    if (current())
+      await client.refetchQueries({ queryKey: key, exact: true, type: "active" }, { cancelRefetch: false });
+  });
   async function write(operation: () => Promise<unknown>) {
     return gate.current.run(
       async () => {
@@ -70,9 +55,7 @@ export function useRestaurantStore() {
     epoch: session.epoch,
     current,
     pending,
-    save: (patch: StorePatch) =>
-      write(() => restaurantApi.restaurant.updateMine(patch)),
-    setOpen: (open: boolean) =>
-      write(() => restaurantApi.restaurant.setOpen(open)),
+    save: (patch: StorePatch) => write(() => restaurantApi.restaurant.updateMine(patch)),
+    setOpen: (open: boolean) => write(() => restaurantApi.restaurant.setOpen(open)),
   };
 }

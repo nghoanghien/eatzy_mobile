@@ -1,14 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-  onlineManager,
-} from "@tanstack/react-query";
-import {
-  restaurantApi,
-  restaurantSession,
-} from "../../services/restaurant-api";
+import { useInfiniteQuery, useQuery, useQueryClient, onlineManager } from "@tanstack/react-query";
+import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
 import { useRestaurantIdentity, useRestaurantSession } from "../auth";
 import { useFocusedReads } from "../sync/useFocusedReads";
@@ -18,13 +10,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     identity = useRestaurantIdentity(),
     client = useQueryClient();
   const owner = identity.restaurant?.id;
-  const prefix = [
-    "auth-restaurant",
-    session.epoch,
-    session.user?.id,
-    owner,
-    "reviews",
-  ] as const;
+  const prefix = ["auth-restaurant", session.epoch, session.user?.id, owner, "reviews"] as const;
   const enabled = session.status === "authenticated" && Boolean(owner);
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
   const guard = () => {
@@ -79,17 +65,9 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     },
   });
   const reconcile = async () => {
-    if (current())
-      await client.refetchQueries(
-        { queryKey: prefix, type: "active" },
-        { cancelRefetch: false },
-      );
+    if (current()) await client.refetchQueries({ queryKey: prefix, type: "active" }, { cancelRefetch: false });
   };
-  useFocusedReads(
-    enabled && (listMode || detailId !== undefined),
-    session.epoch,
-    reconcile,
-  );
+  useFocusedReads(enabled && (listMode || detailId !== undefined), session.epoch, reconcile);
   const gate = useRef({
     epoch: session.epoch,
     run: createMenuWriteGate(current, () => onlineManager.isOnline()),
@@ -131,9 +109,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     epoch: session.epoch,
     reviews: [
       ...new Map(
-        (query.data?.pages.flatMap((page) => page.result) ?? []).map(
-          (review) => [review.id, review],
-        ),
+        (query.data?.pages.flatMap((page) => page.result) ?? []).map((review) => [review.id, review]),
       ).values(),
     ],
     error: identity.error ?? query.error,
@@ -151,8 +127,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
       }
     },
     loadMore: () => {
-      if (current() && query.hasNextPage && !query.isFetching)
-        void query.fetchNextPage();
+      if (current() && query.hasNextPage && !query.isFetching) void query.fetchNextPage();
     },
   };
 }

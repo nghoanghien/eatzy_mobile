@@ -1,0 +1,166 @@
+import React, { useMemo, useRef, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EmptyState, PullToRefresh, ShimmerBox, sileo } from "@repo/app-ui";
+import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
+import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
+import { HistoryDetails } from "@/features/history/HistoryDetails";
+import { useOrderDetails } from "@/features/orders/useOrderDetails";
+import { restaurantApi } from "@/services/restaurant-api";
+import { reportDays } from "@/services/restaurant-api/reports";
+import { tellFailure } from "@/shared/tell";
+import { prepareOrderCsv } from "./csv";
+import { MenuReport } from "./MenuReport";
+import { OverviewReport, RevenueReport } from "./MoneyReports";
+import { MonthPicker, daysOf, thisMonth } from "./MonthPicker";
+import { OrdersReport } from "./OrdersReport";
+import { ReviewsReport } from "./ReviewsReport";
+import { shareCsv } from "./shareCsv";
+import { useRestaurantReports, type ReportTab } from "./useRestaurantReports";
+
+const REPORTS = [
+  { value: "full", label: "Overview", icon: BarChart3 },
+  { value: "revenue", label: "Revenue", icon: TrendingUp },
+  { value: "orders", label: "Orders", icon: ShoppingBag },
+  { value: "menu", label: "Menu", icon: UtensilsCrossed },
+  { value: "reviews", label: "Reviews", icon: Star },
+] as const satisfies readonly { value: ReportTab; label: string; icon: typeof Star }[];
+
+export function ReportsPage() {
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const onScroll = useNavOnScroll();
+  const [tab, setTab] = useState<ReportTab>("full");
+  const [month, setMonth] = useState(thisMonth);
+  const days = useMemo(() => daysOf(month), [month]);
+  const period = useMemo(() => reportDays(days.from, days.to), [days]);
+  const reports = useRestaurantReports(tab, period);
+  const { sheet: details, openOrder } = useOrderDetails();
+  const report = REPORTS.find(({ value }) => value === tab)!;
+
+  const isExporting = useRef(false);
+  const exportOrders = async () => {
+    if (isExporting.current) return;
+    isExporting.current = true;
+    try {
+      const csv = await prepareOrderCsv(period, restaurantApi.reports.orders, reports.current);
+      await shareCsv(csv, `eatzy-orders-${days.from}-${days.to}.csv`);
+    } catch (error) {
+      tellFailure("Could not export the orders", error);
+    } finally {
+      isExporting.current = false;
+    }
+  };
+
+  const { full, revenue, orders, menu, reviews } = reports;
+  const nothing = (title: string) => (
+    <EmptyState className="py-16" icon={report.icon} title={title} description="Try another month." />
+  );
+  const content =
+    tab === "full" && full.data ? (
+      <OverviewReport data={full.data} />
+    ) : tab === "revenue" && revenue.data ? (
+      revenue.data.length ? (
+        <RevenueReport rows={revenue.data} />
+      ) : (
+        nothing("No revenue in this period")
+      )
+    ) : tab === "orders" && orders.data ? (
+      orders.data.length ? (
+        <OrdersReport orders={orders.data} onOpen={(id) => void openOrder(id)} />
+      ) : (
+        nothing("No orders in this period")
+      )
+    ) : tab === "menu" && menu.data ? (
+      <MenuReport data={menu.data} />
+    ) : tab === "reviews" && reviews.data ? (
+      <ReviewsReport data={reviews.data} />
+    ) : null;
+
+  return (
+    <View className="flex-1">
+      <ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingTop: headerHeight,
+          paddingHorizontal: 16,
+          paddingBottom: NAV_SPACE + insets.bottom,
+        }}
+        refreshControl={<PullToRefresh onRefresh={reports.refresh} />}
+      >
+        <View className="mb-4 flex-row gap-2">
+          <View style={styles.period}>
+            <MonthPicker value={month} onChange={setMonth} />
+          </View>
+          <View style={styles.report}>
+            <PickerButton icon={report.icon} label="Report" value={report.label} align="right" width={190}>
+              {(close) => (
+                <PickerList
+                  options={REPORTS}
+                  value={tab}
+                  onChoose={(next) => {
+                    setTab(next);
+                    close();
+                  }}
+                />
+              )}
+            </PickerButton>
+          </View>
+        </View>
+        {content ? (
+          <MotiView
+            key={`${tab}-${days.from}`}
+            from={{ opacity: 0, translateY: 20 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 300 }}
+          >
+            {content}
+          </MotiView>
+        ) : reports.error ? (
+          <EmptyState
+            className="py-16"
+            icon={RefreshCw}
+            title="Could not load the report"
+            description="Check your connection and try again."
+            buttonText="Try again"
+            onButtonPress={() => void reports.refresh()}
+          />
+        ) : (
+          <ReportShimmer />
+        )}
+      </ScrollView>
+      <PageHeader
+        title="Reports center"
+        actions={[
+          {
+            icon: Download,
+            label: "Export the orders of this month as CSV",
+            onPress: () => {
+              sileo.info({ title: "Preparing the CSV", description: "All orders of the chosen month, at most 500." });
+              void exportOrders();
+            },
+          },
+        ]}
+      />
+      <HistoryDetails sheet={details} order={details.item} />
+    </View>
+  );
+}
+
+const ReportShimmer = () => (
+  <View className="gap-3">
+    {[0, 1].map((row) => (
+      <View key={row} className="flex-row gap-3">
+        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+      </View>
+    ))}
+    <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
+    <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+  </View>
+);
+
+const styles = StyleSheet.create({ period: { flex: 11 }, report: { flex: 9 } });

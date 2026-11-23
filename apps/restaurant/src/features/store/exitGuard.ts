@@ -5,11 +5,7 @@ export class DraftExitGuard {
   allowsExit() {
     return this.bypass;
   }
-  request(
-    action: () => void,
-    dirty: boolean,
-    pending: boolean,
-  ): "ignored" | "confirm" | "left" {
+  request(action: () => void, dirty: boolean, pending: boolean): "ignored" | "confirm" | "left" {
     if (!this.current() || pending) return "ignored";
     if (!dirty || this.bypass) {
       this.next = undefined;

@@ -1,10 +1,7 @@
 import { useCallback } from "react";
 import { useFocusEffect } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  restaurantApi,
-  restaurantSession,
-} from "../../services/restaurant-api";
+import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import type { ReportPeriod } from "../../services/restaurant-api/reports";
 import { cancelled } from "../../services/restaurant-api/errors";
 import { useRestaurantSession } from "../auth/hooks/useRestaurantSession";
@@ -15,13 +12,7 @@ export function useRestaurantReports(tab: ReportTab, period: ReportPeriod) {
     identity = useRestaurantIdentity(),
     client = useQueryClient();
   const owner = identity.restaurant?.id;
-  const prefix = [
-    "auth-restaurant",
-    session.epoch,
-    session.user?.id,
-    owner,
-    "reports",
-  ] as const;
+  const prefix = ["auth-restaurant", session.epoch, session.user?.id, owner, "reports"] as const;
   const enabled = session.status === "authenticated" && Boolean(owner);
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
   const read = async <T>(fn: () => Promise<T>) => {
@@ -38,22 +29,19 @@ export function useRestaurantReports(tab: ReportTab, period: ReportPeriod) {
     ...common,
     queryKey: [...prefix, "full", period],
     enabled: enabled && tab === "full",
-    queryFn: ({ signal }) =>
-      read(() => restaurantApi.reports.full(period, signal)),
+    queryFn: ({ signal }) => read(() => restaurantApi.reports.full(period, signal)),
   });
   const revenue = useQuery({
     ...common,
     queryKey: [...prefix, "revenue", period],
     enabled: enabled && tab === "revenue",
-    queryFn: ({ signal }) =>
-      read(() => restaurantApi.reports.revenue(period, signal)),
+    queryFn: ({ signal }) => read(() => restaurantApi.reports.revenue(period, signal)),
   });
   const orders = useQuery({
     ...common,
     queryKey: [...prefix, "orders", period],
     enabled: enabled && tab === "orders",
-    queryFn: ({ signal }) =>
-      read(() => restaurantApi.reports.orders(period, signal)),
+    queryFn: ({ signal }) => read(() => restaurantApi.reports.orders(period, signal)),
   });
   const menu = useQuery({
     ...common,
@@ -71,10 +59,7 @@ export function useRestaurantReports(tab: ReportTab, period: ReportPeriod) {
   useFocusEffect(
     useCallback(() => {
       if (enabled && restaurantSession.getSnapshot().epoch === session.epoch)
-        void client.refetchQueries(
-          { queryKey: [...prefix, tab], type: "active" },
-          { cancelRefetch: false },
-        );
+        void client.refetchQueries({ queryKey: [...prefix, tab], type: "active" }, { cancelRefetch: false });
     }, [client, enabled, session.epoch, owner, tab]),
   );
   return {
@@ -92,10 +77,7 @@ export function useRestaurantReports(tab: ReportTab, period: ReportPeriod) {
       if (!current()) return;
       await identity.refetch();
       if (current())
-        await client.refetchQueries(
-          { queryKey: [...prefix, tab], type: "active" },
-          { cancelRefetch: false },
-        );
+        await client.refetchQueries({ queryKey: [...prefix, tab], type: "active" }, { cancelRefetch: false });
     },
   };
 }

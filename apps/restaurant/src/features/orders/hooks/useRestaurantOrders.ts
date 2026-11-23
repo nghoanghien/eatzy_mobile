@@ -1,39 +1,33 @@
 import { useRef } from "react";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  onlineManager,
-} from "@tanstack/react-query";
-import { toast } from "@repo/ui";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, onlineManager } from "@tanstack/react-query";
+import { sileo } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
-import {
-  restaurantApi,
-  restaurantSession,
-  RestaurantApiError,
-} from "../../../services/restaurant-api";
+import { restaurantApi, restaurantSession, RestaurantApiError } from "../../../services/restaurant-api";
 import { useRestaurantSession } from "../../auth/hooks/useRestaurantSession";
 import { useRestaurantIdentity } from "../../auth/hooks/useRestaurantIdentity";
 import { mapOrderResponseToRestaurantOrder } from "../utils/order.mappers";
 import { cancelled } from "../../../services/restaurant-api/errors";
 import type { OrderCounts } from "../types/order.types";
 
+/** The orders that are still in the store, or on their way out of it. The others are in the history. */
+const IN_KITCHEN = ["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY"]
+  .map((status) => `orderStatus~'${status}'`)
+  .join(" or ");
+
+const DONE = {
+  accept: { title: "Order confirmed!", description: "Order is now in progress" },
+  ready: { title: "Order is ready!", description: "Ready for delivery/pickup" },
+  reject: { title: "Order rejected!", description: "Order has been cancelled" },
+};
+
 export function useRestaurantOrders(selectedId?: string) {
   const client = useQueryClient();
   const session = useRestaurantSession();
   const identity = useRestaurantIdentity();
   const assertCurrent = () => {
-    if (restaurantSession.getSnapshot().epoch !== session.epoch)
-      throw cancelled();
+    if (restaurantSession.getSnapshot().epoch !== session.epoch) throw cancelled();
   };
-  const prefix = [
-    "auth-restaurant",
-    session.epoch,
-    session.user?.id,
-    identity.restaurant?.id,
-    "kitchen",
-  ] as const;
+  const prefix = ["auth-restaurant", session.epoch, session.user?.id, identity.restaurant?.id, "kitchen"] as const;
   const query = useInfiniteQuery({
     meta: { skipGlobalError: true, persist: false },
     queryKey: [...prefix, "list"],
@@ -41,12 +35,11 @@ export function useRestaurantOrders(selectedId?: string) {
     queryFn: ({ pageParam, signal }) => {
       assertCurrent();
       return restaurantApi.orders.list(
-        { page: pageParam, size: 20, sort: "createdAt,desc" },
+        { page: pageParam, size: 100, sort: "createdAt,desc", filter: IN_KITCHEN },
         signal,
       );
     },
-    getNextPageParam: (page) =>
-      page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined,
+    getNextPageParam: (page) => (page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined),
     enabled: session.status === "authenticated" && Boolean(identity.restaurant),
     retry: false,
   });
@@ -57,10 +50,7 @@ export function useRestaurantOrders(selectedId?: string) {
       assertCurrent();
       return restaurantApi.orders.detail(Number(selectedId), signal);
     },
-    enabled:
-      session.status === "authenticated" &&
-      Boolean(identity.restaurant) &&
-      Boolean(selectedId),
+    enabled: session.status === "authenticated" && Boolean(identity.restaurant) && Boolean(selectedId),
     retry: false,
   });
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
@@ -69,33 +59,17 @@ export function useRestaurantOrders(selectedId?: string) {
     networkMode: "always",
     retry: false,
     meta: { skipGlobalError: true },
-    mutationFn: async (action: {
-      type: "accept" | "ready" | "reject";
-      id: string;
-      reason?: string;
-    }) => {
+    mutationFn: async (action: { type: "accept" | "ready" | "reject"; id: string; reason?: string }) => {
       assertCurrent();
-      if (!onlineManager.isOnline())
-        throw new RestaurantApiError(
-          "Đang ngoại tuyến. Thao tác chưa được gửi.",
-          0,
-          "OFFLINE",
-        );
-      if (
-        !/^[1-9]\d*$/.test(action.id) ||
-        !Number.isSafeInteger(Number(action.id))
-      )
-        throw new RestaurantApiError("ID không hợp lệ.", 400);
+      if (!onlineManager.isOnline()) throw new RestaurantApiError("You are offline. Nothing was sent.", 0, "OFFLINE");
+      if (!/^[1-9]\d*$/.test(action.id) || !Number.isSafeInteger(Number(action.id)))
+        throw new RestaurantApiError("The number of the order is not valid.", 400);
       return action.type === "reject"
         ? restaurantApi.orders.reject(Number(action.id), action.reason ?? "")
         : restaurantApi.orders[action.type](Number(action.id));
     },
   });
-  const run = async (
-    type: "accept" | "ready" | "reject",
-    id: string,
-    reason?: string,
-  ): Promise<boolean> => {
+  const run = async (type: "accept" | "ready" | "reject", id: string, reason?: string): Promise<boolean> => {
     if (locked.current || !current()) return false;
     locked.current = true;
     try {
@@ -103,14 +77,10 @@ export function useRestaurantOrders(selectedId?: string) {
       if (!current()) return false;
       client.setQueryData([...prefix, "detail", id], result);
       await client.invalidateQueries({ queryKey: prefix });
-      if (current()) toast.success("Đã cập nhật đơn hàng.");
+      if (current()) sileo.success(DONE[type]);
       return current();
     } catch (error) {
-      if (
-        !current() ||
-        (error instanceof Error && error.name === "CanceledError")
-      )
-        return false;
+      if (!current() || (error instanceof Error && error.name === "CanceledError")) return false;
       // Read after uncertainty or conflict, never replay the write.
       try {
         const latest = await restaurantApi.orders.detail(Number(id));
@@ -121,38 +91,27 @@ export function useRestaurantOrders(selectedId?: string) {
       if (!current()) return false;
       await client.invalidateQueries({ queryKey: prefix });
       if (current())
-        toast.error(
-          error instanceof RestaurantApiError && error.status === 409
-            ? "Đơn đã thay đổi. Đã tải lại để bạn kiểm tra."
-            : error instanceof RestaurantApiError &&
-                ["ETIMEDOUT", "ERR_NETWORK"].includes(error.code ?? "")
-              ? "Chưa xác định kết quả. Đã yêu cầu tải lại đơn; hãy kiểm tra trước khi thao tác tiếp."
-              : getErrorMessage(error),
-        );
+        sileo.error({
+          title: "Order status error",
+          description:
+            error instanceof RestaurantApiError && error.status === 409
+              ? "This order has changed in the meantime. Here is how it is now."
+              : error instanceof RestaurantApiError && ["ETIMEDOUT", "ERR_NETWORK"].includes(error.code ?? "")
+                ? "No answer from the server. Check the order before you try again."
+                : getErrorMessage(error),
+        });
       return false;
     } finally {
       locked.current = false;
     }
   };
   const orders = [
-    ...new Map(
-      (query.data?.pages.flatMap((page) => page.result) ?? []).map((order) => [
-        order.id,
-        order,
-      ]),
-    ).values(),
+    ...new Map((query.data?.pages.flatMap((page) => page.result) ?? []).map((order) => [order.id, order])).values(),
   ].map(mapOrderResponseToRestaurantOrder);
   const pendingOrders = orders.filter((order) => order.status === "pending");
-  const inProgressOrders = orders.filter(
-    (order) => order.status === "in_progress",
-  );
-  const waitingDriverOrders = orders.filter(
-    (order) => order.status === "waiting_driver",
-  );
-  const otherOrders = orders.filter(
-    (order) =>
-      !["pending", "in_progress", "waiting_driver"].includes(order.status),
-  );
+  const inProgressOrders = orders.filter((order) => order.status === "in_progress");
+  const waitingDriverOrders = orders.filter((order) => order.status === "waiting_driver");
+  const otherOrders = orders.filter((order) => !["pending", "in_progress", "waiting_driver"].includes(order.status));
   const counts: OrderCounts = {
     pending: pendingOrders.length,
     in_progress: inProgressOrders.length,
@@ -168,9 +127,7 @@ export function useRestaurantOrders(selectedId?: string) {
     otherOrders,
     counts,
     total: query.data?.pages[0]?.meta.total,
-    selectedOrder: detail.data
-      ? mapOrderResponseToRestaurantOrder(detail.data)
-      : null,
+    selectedOrder: detail.data ? mapOrderResponseToRestaurantOrder(detail.data) : null,
     detailError: detail.error,
     detailLoading: detail.isLoading,
     isLoading: identity.isLoading || query.isLoading,

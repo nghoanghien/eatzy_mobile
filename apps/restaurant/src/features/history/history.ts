@@ -34,28 +34,21 @@ import { vietnamDay } from "@repo/types/restaurant-contract/time";
 export function historyFilter(filters: HistoryFilters): string | undefined {
   const parts: string[] = [];
   if (filters.status) {
-    if (!orderStates.some((state) => state === filters.status))
-      fail("Trạng thái đơn không hợp lệ.");
+    if (!orderStates.some((state) => state === filters.status)) fail("The order status is not valid.");
     parts.push(`orderStatus:'${filters.status}'`);
   }
   if (filters.payment) {
-    if (!paymentMethods.some((method) => method === filters.payment))
-      fail("Phương thức thanh toán không hợp lệ.");
-    parts.push(
-      `(paymentMethod:'${filters.payment}' or paymentMethod:'${filters.payment.toLowerCase()}')`,
-    );
+    if (!paymentMethods.some((method) => method === filters.payment)) fail("The payment method is not valid.");
+    parts.push(`(paymentMethod:'${filters.payment}' or paymentMethod:'${filters.payment.toLowerCase()}')`);
   }
   if (filters.paymentStatus) {
-    if (
-      !["PENDING", "PAID", "FAILED", "REFUNDED"].includes(filters.paymentStatus)
-    )
-      fail("Trạng thái thanh toán không hợp lệ.");
+    if (!["PENDING", "PAID", "FAILED", "REFUNDED"].includes(filters.paymentStatus))
+      fail("The payment status is not valid.");
     parts.push(`paymentStatus:'${filters.paymentStatus}'`);
   }
   const from = filters.from ? vietnamDay(filters.from) : undefined;
   const to = filters.to ? vietnamDay(filters.to, true) : undefined;
-  if (from && to && from > to)
-    fail("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+  if (from && to && from > to) fail("The first day must not be after the last day.");
   if (from) parts.push(`createdAt>:'${from}'`);
   if (to) parts.push(`createdAt<:'${to}'`);
   return parts.length ? parts.join(" and ") : undefined;
@@ -63,7 +56,7 @@ export function historyFilter(filters: HistoryFilters): string | undefined {
 // Explicit UTC+7 avoids depending on the Android device timezone or Intl support.
 export function vietnamDateTime(iso: string): string {
   const value = new Date(Date.parse(iso) + 7 * 3600000);
-  if (!Number.isFinite(value.getTime())) return "Không có thời gian hợp lệ";
+  if (!Number.isFinite(value.getTime())) return "No valid time";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(value.getUTCHours())}:${pad(value.getUTCMinutes())} ${pad(value.getUTCDate())}/${pad(value.getUTCMonth() + 1)}/${value.getUTCFullYear()}`;
 }

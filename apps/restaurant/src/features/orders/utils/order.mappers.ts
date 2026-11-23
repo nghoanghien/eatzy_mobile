@@ -1,9 +1,7 @@
 import type { RestaurantOrderDto } from "../../../services/restaurant-api/contracts";
 import type { RestaurantOrder } from "../types/order.types";
 
-export function mapApiStatusToRestaurantTab(
-  status: string,
-): RestaurantOrder["status"] {
+export function mapApiStatusToRestaurantTab(status: string): RestaurantOrder["status"] {
   switch (status) {
     case "PENDING":
       return "pending";
@@ -25,9 +23,7 @@ export function mapApiStatusToRestaurantTab(
   }
 }
 
-export function mapOrderResponseToRestaurantOrder(
-  response: RestaurantOrderDto,
-): RestaurantOrder {
+export function mapOrderResponseToRestaurantOrder(response: RestaurantOrderDto): RestaurantOrder {
   return {
     id: String(response.id),
     code: String(response.id),
@@ -36,11 +32,7 @@ export function mapOrderResponseToRestaurantOrder(
     paymentStatus: response.paymentStatus,
     workflowStatus: response.workflowStatus,
     status: mapApiStatusToRestaurantTab(response.orderStatus),
-    driverAcceptance: !response.driver
-      ? "finding"
-      : response.assignedAt
-        ? "pending"
-        : "accepted",
+    driverAcceptance: !response.driver ? "finding" : response.assignedAt ? "pending" : "accepted",
     driverOfferExpiresAt: response.driverOfferExpiresAt,
     customer: {
       id: String(response.customer.id),
@@ -49,8 +41,7 @@ export function mapOrderResponseToRestaurantOrder(
     },
     deliveryLocation: {
       address: response.deliveryAddress,
-      distance:
-        response.distance === undefined ? undefined : `${response.distance} km`,
+      distance: response.distance === undefined ? undefined : `${response.distance} km`,
       lat: response.deliveryLatitude,
       lng: response.deliveryLongitude,
     },
@@ -93,7 +84,7 @@ export function mapOrderResponseToRestaurantOrder(
 }
 
 export const driverLabels = {
-  finding: "Đang tìm tài xế",
-  pending: "Chờ tài xế xác nhận",
-  accepted: "Tài xế đã nhận",
+  finding: "Finding driver",
+  pending: "Awaiting acceptance",
+  accepted: "Driver accepted",
 } as const;

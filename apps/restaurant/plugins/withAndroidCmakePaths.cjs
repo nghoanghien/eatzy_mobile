@@ -3,7 +3,8 @@ const { mergeContents } = require("@expo/config-plugins/build/utils/generateCode
 
 const block = `    externalNativeBuild {
         cmake {
-            if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+            // Reads long paths on Windows; without it the version of React Native is used
+            if (new File(android.sdkDirectory, "cmake/3.31.6").exists()) {
                 version "3.31.6"
             }
         }

@@ -1,39 +1,21 @@
-import React, {
-  useEffect,
-  useRef,
-  useState,
-  type PropsWithChildren,
-} from "react";
+import React, { useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNewOrderAlert, detectNewPendingOrders } from "@repo/hooks";
 import { useAppSettingsStore } from "@repo/store";
-import { toast } from "@repo/ui";
+import { sileo } from "@repo/app-ui";
 import { AlertSound } from "@repo/lib";
-import {
-  restaurantEvents,
-  restaurantSession,
-  restaurantConfig,
-} from "../../services/restaurant-api";
+import { restaurantEvents, restaurantSession, restaurantConfig } from "../../services/restaurant-api";
 import { RestaurantSyncCoordinator } from "../../services/restaurant-sync/coordinator";
 import type { RestaurantOrderDto } from "../../services/restaurant-api/contracts";
 import { useRestaurantSession } from "../auth";
 import { useRestaurantOrders } from "../orders/hooks/useRestaurantOrders";
 import { silenceRestaurantAlerts } from "./alerts";
 import { useRestaurantInbox } from "../notifications/useRestaurantInbox";
-import {
-  arrivalBaseline,
-  pendingArrivals,
-} from "../../services/restaurant-sync/arrivals";
+import { arrivalBaseline, pendingArrivals } from "../../services/restaurant-sync/arrivals";
 
-function OrderAlerts({
-  orders,
-  active,
-}: {
-  orders: RestaurantOrderDto[];
-  active: boolean;
-}) {
+function OrderAlerts({ orders, active }: { orders: RestaurantOrderDto[]; active: boolean }) {
   const baseline = useRef(arrivalBaseline(orders)).current;
   // Observe first-page arrivals only. Loading an old page, an existing order
   // changing status, or mounting another screen cannot replay its alert.
@@ -42,15 +24,14 @@ function OrderAlerts({
   const initial = useRef(true);
   const seen = useRef(new Set<string | number>());
   useEffect(() => {
-    const result = detectNewPendingOrders(
-      pending,
-      seen.current,
-      initial.current,
-    );
+    const result = detectNewPendingOrders(pending, seen.current, initial.current);
     initial.current = false;
     seen.current = result.updatedSeenIds;
     if (active && result.hasNewOrders)
-      toast.info(`Có ${result.newlyDetectedIds.length} đơn mới cần xác nhận.`);
+      sileo.info({
+        title: result.newlyDetectedIds.length === 1 ? "New order!" : `${result.newlyDetectedIds.length} new orders!`,
+        description: "Waiting for your confirmation.",
+      });
   }, [pending, active]);
   return null;
 }
@@ -92,9 +73,7 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
           predicate: (query) =>
             query.queryKey[0] === "auth-restaurant" &&
             query.queryKey[1] === epoch &&
-            query.queryKey.some((part) =>
-              ["kitchen", "inbox", "my-restaurant"].includes(String(part)),
-            ),
+            query.queryKey.some((part) => ["kitchen", "inbox", "my-restaurant"].includes(String(part))),
         });
       },
       silenceRestaurantAlerts,
@@ -107,8 +86,7 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
       controller.setEnvironment(foreground, online);
     });
     const net = NetInfo.addEventListener((state) => {
-      online =
-        state.isConnected !== false && state.isInternetReachable !== false;
+      online = state.isConnected !== false && state.isInternetReachable !== false;
       controller.setEnvironment(foreground, online);
     });
     return () => {
@@ -119,9 +97,7 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
   }, [client, epoch]);
   return (
     <>
-      {alertsStarted && firstPageOrders && (
-        <OrderAlerts orders={firstPageOrders} active={active} />
-      )}
+      {alertsStarted && firstPageOrders && <OrderAlerts orders={firstPageOrders} active={active} />}
       {children}
     </>
   );

@@ -1,74 +1,58 @@
 import React, { useEffect, useState } from "react";
-import { View, AppState } from "react-native";
-import { Stack, Redirect } from "expo-router";
+import { AppState, View } from "react-native";
+import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { BackdropSource, sileo } from "@repo/app-ui";
+import { NavBar, openPage, useCurrentTab } from "@repo/app-ui/kit";
+import { SCREEN_AWAKE_TAGS, useMobileExitGuard, useScreenAwake } from "@repo/hooks";
 import { useAppSettingsStore } from "@repo/store";
-import {
-  useRestaurantSession,
-  useRestaurantIdentity,
-} from "../../src/features/auth";
-import { useScreenAwake, SCREEN_AWAKE_TAGS } from "@repo/hooks";
-import { BottomNavProvider } from "../../src/features/navigation";
-import { RestaurantSyncBoundary } from "../../src/features/sync/RestaurantSyncBoundary";
-import { RestaurantConnectivityBanner } from "../../src/features/sync/RestaurantConnectivityBanner";
+import { OverlayBackground, OverlayHost } from "@repo/ui";
+import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
+import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
+import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
+import { InboxSheet } from "@/features/notifications/InboxSheet";
+import { RestaurantSyncBoundary } from "@/features/sync/RestaurantSyncBoundary";
 
-export default function ProtectedLayout() {
-  const { status, user, epoch } = useRestaurantSession();
-  const isAuthenticated =
-    status === "authenticated" && user?.role.name === "RESTAURANT";
+/** Only from the first page: on the others Back leads there. */
+function ExitGuard() {
+  const tab = useCurrentTab();
+  useMobileExitGuard(tab === FIRST_TAB, () => sileo.warning({ title: "Press back again to exit", duration: 2000 }));
+  return null;
+}
+
+/** The phone on the counter stays on while the store is open. */
+function KeepAwake() {
   const { isStoreOpen } = useRestaurantIdentity();
-  const [foreground, setForeground] = useState(
-    AppState.currentState === "active",
-  );
+  const isWanted = useAppSettingsStore((s) => s.keepAwakeWhenOnline);
+  const [isInFront, setIsInFront] = useState(AppState.currentState === "active");
   useEffect(() => {
-    const listener = AppState.addEventListener("change", (state) =>
-      setForeground(state === "active"),
-    );
+    const listener = AppState.addEventListener("change", (state) => setIsInFront(state === "active"));
     return () => listener.remove();
   }, []);
-  const keepAwakeWhenOnline = useAppSettingsStore(
-    (state) => state.keepAwakeWhenOnline,
-  );
+  useScreenAwake(isInFront && isStoreOpen && isWanted, SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN);
+  return null;
+}
 
-  // Keep screen awake while restaurant is OPEN (KDS mode) and setting is enabled
-  useScreenAwake(
-    isAuthenticated && foreground && isStoreOpen && keepAwakeWhenOnline,
-    SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN,
-  );
-
-  if (!isAuthenticated) {
-    return <Redirect href="/(public)/login" />;
-  }
+/** Everything behind the sign in: the pages, and the bar that floats over them. */
+export default function ProtectedLayout() {
+  const { status, user, epoch } = useRestaurantSession();
+  if (status !== "authenticated" || user?.role.name !== "RESTAURANT") return <Redirect href="/login" />;
 
   return (
     <RestaurantSyncBoundary key={epoch}>
-      <BottomNavProvider>
-        <View style={{ flex: 1 }}>
-          <StatusBar style="dark" />
-          <RestaurantConnectivityBanner />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              animation: "none",
-              contentStyle: { backgroundColor: "#F7F7F7" },
-            }}
-          >
-            <Stack.Screen name="orders" />
-            <Stack.Screen name="menu" />
-            <Stack.Screen name="menu-dish" />
-            <Stack.Screen name="menu-categories" />
-            <Stack.Screen name="history" />
-            <Stack.Screen name="reviews" />
-            <Stack.Screen name="review-detail" />
-            <Stack.Screen name="store" />
-            <Stack.Screen name="store-edit" />
-            <Stack.Screen name="reports" />
-            <Stack.Screen name="wallet" />
-            <Stack.Screen name="profile" />
-            <Stack.Screen name="notifications" />
-          </Stack>
-        </View>
-      </BottomNavProvider>
+      <View className="flex-1 bg-[#F7F7F7]">
+        <StatusBar style="dark" />
+        <KeepAwake />
+        <ExitGuard />
+        <OverlayBackground>
+          <BackdropSource>
+            <Slot />
+          </BackdropSource>
+          <NavBar tabs={TABS} onOpen={openPage} />
+          <InboxSheet />
+        </OverlayBackground>
+        <OverlayHost />
+      </View>
     </RestaurantSyncBoundary>
   );
 }

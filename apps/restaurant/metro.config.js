@@ -20,11 +20,7 @@ config.watchFolders = [monorepoRoot];
 // Windows Metro watcher. Preserve Expo defaults and keep application TS visible.
 const defaultBlockList = config.resolver.blockList;
 config.resolver.blockList = [
-  ...(Array.isArray(defaultBlockList)
-    ? defaultBlockList
-    : defaultBlockList
-      ? [defaultBlockList]
-      : []),
+  ...(Array.isArray(defaultBlockList) ? defaultBlockList : defaultBlockList ? [defaultBlockList] : []),
   /[\\/]apps[\\/]restaurant[\\/](android|ios)[\\/].*/,
   /[\\/]apps[\\/]restaurant[\\/]\.expo[\\/]baseline[\\/].*/,
 ];
@@ -37,6 +33,11 @@ config.resolver.nodeModulesPaths = [
 // Resolve only the declared, platform-independent validation entry through Node.
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // The `@/*` -> `src/*` alias of tsconfig, so that Metro and tsc agree
+  if (moduleName.startsWith("@/")) {
+    const target = path.resolve(projectRoot, "src", moduleName.slice(2));
+    return (defaultResolveRequest ?? context.resolveRequest)(context, target, platform);
+  }
   if (
     moduleName === "@repo/api/restaurant" ||
     moduleName.startsWith("@repo/api/restaurant/") ||
@@ -44,11 +45,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     moduleName.startsWith("@repo/mock/restaurant/") ||
     moduleName.startsWith("@repo/types/restaurant-contract/")
   ) {
-    return context.resolveRequest(
-      context,
-      require.resolve(moduleName),
-      platform,
-    );
+    return context.resolveRequest(context, require.resolve(moduleName), platform);
   }
   if (moduleName === "@repo/lib/zod") {
     return { type: "sourceFile", filePath: require.resolve("@repo/lib/zod") };
@@ -58,4 +55,5 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     : context.resolveRequest(context, moduleName, platform);
 };
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+// 1rem = 16px like the browser (NativeWind defaults to 14 on native, which shrinks every size by 12.5%)
+module.exports = withNativeWind(config, { input: "./global.css", inlineRem: 16 });

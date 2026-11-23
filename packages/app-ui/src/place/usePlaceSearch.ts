@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Location from "expo-location";
-import { MAPBOX_TOKEN } from "@/shared/config/mapbox";
+import { getEnv } from "@repo/config";
+
+/** The public one, for the search on the web service of the map. */
+const MAPBOX_TOKEN = getEnv().EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN;
 
 export interface PlaceSuggestion {
   id: string;
@@ -50,7 +53,7 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
     () => () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     },
-    []
+    [],
   );
 
   const reset = useCallback((position?: MapPosition, address?: string) => {
@@ -76,7 +79,7 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
           text: f.text,
           place_name: f.place_name,
           center: f.center,
-        }))
+        })),
       );
     } catch (error) {
       console.error("Search error:", error);
@@ -92,7 +95,7 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => void searchPlaces(value), 300);
     },
-    [searchPlaces]
+    [searchPlaces],
   );
 
   const reverseGeocode = useCallback(async (lng: number, lat: number): Promise<string> => {
@@ -132,7 +135,7 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
       setCurrentAddress(address);
       setSelectedPlace(null);
     },
-    [reverseGeocode]
+    [reverseGeocode],
   );
 
   const handleLocateUser = useCallback(async () => {

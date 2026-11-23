@@ -15,12 +15,14 @@ import {
   Pressable,
   useOverlaySettled,
 } from "@repo/ui";
-import { FocusRing, SheetEntrance, useSheetAway } from "@repo/app-ui";
-import MapViewForPicker from "./MapViewForPicker";
-import type { usePlaceSearch } from "../hooks/usePlaceSearch";
+import { FocusRing } from "../ui/FocusRing";
+import { SheetEntrance, useSheetAway } from "../ui/SheetAway";
+import { PlaceMap, type PlaceLanguage } from "./PlaceMap";
+import type { usePlaceSearch } from "./usePlaceSearch";
 
 interface PlacePickerViewProps {
   search: ReturnType<typeof usePlaceSearch>;
+  language?: PlaceLanguage;
   title: string;
   subtitle: string;
   confirmText: string;
@@ -40,7 +42,11 @@ const FROM_ABOVE = { translateY: -50, opacity: 0 };
 const FROM_BELOW = { translateY: 50, opacity: 0 };
 
 /** The native map is heavy: it comes when the sheet has stopped, and goes once that is out of sight. */
-function PickerMap({ search, bottomInset }: { search: PlacePickerViewProps["search"]; bottomInset: number }) {
+function PickerMap({
+  search,
+  bottomInset,
+  language,
+}: Pick<PlacePickerViewProps, "search" | "language"> & { bottomInset: number }) {
   const isSettled = useOverlaySettled();
   const isAway = useSheetAway();
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -50,7 +56,8 @@ function PickerMap({ search, bottomInset }: { search: PlacePickerViewProps["sear
   }, [isSettled, isAway]);
 
   return isMapVisible ? (
-    <MapViewForPicker
+    <PlaceMap
+      language={language}
       pickupPos={search.mapPosition}
       onPickupChange={search.handleMapPositionChange}
       flyVersion={search.flyVersion}
@@ -68,8 +75,9 @@ function PickerMap({ search, bottomInset }: { search: PlacePickerViewProps["sear
  * Full-screen "map behind two glass drawers" picker (mobile branch of the web
  * `LocationPickerModal` / `AddressFormModal`): header + search on top, address + confirm at the bottom.
  */
-export default function PlacePickerView({
+export function PlacePickerView({
   search,
+  language,
   title,
   subtitle,
   confirmText,
@@ -89,7 +97,7 @@ export default function PlacePickerView({
   return (
     <View className="flex-1 bg-white">
       <View className="absolute inset-0">
-        <PickerMap search={search} bottomInset={footerHeight / 2} />
+        <PickerMap search={search} language={language} bottomInset={footerHeight / 2} />
       </View>
 
       {/* Locate-me button */}

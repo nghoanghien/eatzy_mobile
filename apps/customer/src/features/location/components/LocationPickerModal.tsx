@@ -1,8 +1,7 @@
 import React, { memo } from "react";
 import { Overlay } from "@repo/ui";
 import { OnSheetAway } from "@repo/app-ui";
-import PlacePickerView from "./PlacePickerView";
-import { usePlaceSearch } from "../hooks/usePlaceSearch";
+import { PlacePickerView, usePlaceSearch } from "@repo/app-ui/place";
 
 export interface PickedLocation {
   latitude: number;

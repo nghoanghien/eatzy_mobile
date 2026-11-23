@@ -8,7 +8,7 @@ export const thousands = (value: number) =>
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 /** `1 store`, `24 stores` */
-export const count = (n: number, noun: string) => `${thousands(n)} ${noun}${n === 1 ? "" : "s"}`;
+export const count = (n: number, noun: string, plural = `${noun}s`) => `${thousands(n)} ${n === 1 ? noun : plural}`;
 
 export const vnd = (value?: number | null) => `${thousands(value ?? 0)}đ`;
 

@@ -89,6 +89,7 @@ export function Figure({ label, value, tone = "bg-gray-50" }: { label: string; v
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
+        minimumFontScale={0.6}
         className="mt-0.5 font-anton text-xl font-bold leading-[30px] text-[#1A1A1A]"
       >
         {value}

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { ArrowDown, ArrowUp, Check, Filter, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
-import type { FilterGroup, Filters, FilterValues } from "./useFilters";
+import { endsOf, type FilterGroup, type Filters, type FilterValues } from "./useFilters";
 import { Button } from "./Button";
-import { AmountField } from "./Fields";
+import { AmountField, DateField } from "./Fields";
 import { Card } from "./Details";
 import { Sheet, closable } from "./Sheet";
 
@@ -102,9 +102,15 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
               value={Number(draft[group.id]?.[0] ?? 0)}
               onChange={(amount) => setDraft((all) => ({ ...all, [group.id]: amount > 0 ? [String(amount)] : [] }))}
             />
+          ) : group.kind === "amounts" || group.kind === "days" ? (
+            <Ends
+              kind={group.kind}
+              value={draft[group.id]?.[0]}
+              onChange={(ends) => setDraft((all) => ({ ...all, [group.id]: ends === "|" ? [] : [ends] }))}
+            />
           ) : (
             <View className="flex-row flex-wrap gap-2">
-              {group.options.map(({ value, label }) => (
+              {group.options?.map(({ value, label }) => (
                 <Choice
                   key={value}
                   label={label}
@@ -118,6 +124,34 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
         </Card>
       ))}
     </Sheet>
+  );
+}
+
+interface EndsProps {
+  kind: "amounts" | "days";
+  value?: string;
+  onChange: (value: string) => void;
+}
+
+function Ends({ kind, value, onChange }: EndsProps) {
+  const [from, to] = endsOf(value);
+  const set = { from: (next: string) => onChange(`${next}|${to}`), to: (next: string) => onChange(`${from}|${next}`) };
+  if (kind === "days")
+    return (
+      <View className="gap-3">
+        <DateField label="From" value={from} onChange={set.from} canClear />
+        <DateField label="To" value={to} onChange={set.to} canClear />
+      </View>
+    );
+  return (
+    <View className="flex-row gap-3">
+      <View className="flex-1">
+        <AmountField label="From" value={Number(from)} onChange={(n) => set.from(n ? String(n) : "")} />
+      </View>
+      <View className="flex-1">
+        <AmountField label="To" value={Number(to)} onChange={(n) => set.to(n ? String(n) : "")} placeholder="Any" />
+      </View>
+    </View>
   );
 }
 

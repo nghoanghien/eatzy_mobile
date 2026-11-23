@@ -10,6 +10,7 @@
   "dependencies": {
     "@react-native-masked-view/masked-view": "0.3.2",
     "@react-navigation/native": "^7.5.1",
+    "@repo/config": "workspace:*",
     "@repo/lib": "workspace:*",
     "@repo/toast-page": "workspace:*",
     "@repo/types": "workspace:*",
@@ -24,6 +25,7 @@
     "expo": "*",
     "expo-clipboard": "*",
     "expo-image-picker": "*",
+    "expo-location": "*",
     "expo-router": "*",
     "react": "*",
     "react-native": "*",
@@ -40,6 +42,9 @@
       "optional": true
     },
     "expo-image-picker": {
+      "optional": true
+    },
+    "expo-location": {
       "optional": true
     }
   }

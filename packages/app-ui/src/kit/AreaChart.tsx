@@ -20,6 +20,10 @@ interface AreaChartProps {
   formatAxis: (value: number) => string;
   /** In the bubble over the day under the finger. */
   formatValue: (value: number) => string;
+  /** What the points are. Needed next to another line. */
+  name?: string;
+  /** Another measure of the same days, as a dashed line. */
+  other?: { name: string; color: string; values: number[] };
 }
 
 const AXIS = 40;
@@ -30,12 +34,12 @@ const STEPS = 4;
 const BUBBLE = 132;
 
 /** One measure over time. A finger on it shows the day below, and the value of that day. */
-export function AreaChart({ id, points, color, height = 220, formatAxis, formatValue }: AreaChartProps) {
+export function AreaChart({ id, points, color, height = 220, formatAxis, formatValue, name, other }: AreaChartProps) {
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
 
   const plot = useMemo(() => {
-    const max = niceMax(Math.max(0, ...points.map((p) => p.value)), STEPS);
+    const max = niceMax(Math.max(0, ...points.map((p) => p.value), ...(other?.values ?? [])), STEPS);
     const inner = Math.max(0, width - AXIS - RIGHT);
     const floor = height - BOTTOM;
     const xOf = (i: number) => AXIS + (points.length > 1 ? (i / (points.length - 1)) * inner : inner / 2);
@@ -43,13 +47,14 @@ export function AreaChart({ id, points, color, height = 220, formatAxis, formatV
     const spots = points.map((p, i) => ({ x: xOf(i), y: yOf(p.value) }));
     return {
       spots,
+      dashes: curveOf((other?.values ?? []).map((value, i) => ({ x: xOf(i), y: yOf(value) }))),
       floor,
       line: curveOf(spots),
       area: areaOf(spots, floor),
       grid: Array.from({ length: STEPS + 1 }, (_, i) => ({ value: (max / STEPS) * i, y: yOf((max / STEPS) * i) })),
       step: points.length > 1 ? inner / (points.length - 1) : inner,
     };
-  }, [height, points, width]);
+  }, [height, other, points, width]);
 
   const gesture = useMemo(() => {
     const pick = (x: number) => {
@@ -76,7 +81,7 @@ export function AreaChart({ id, points, color, height = 220, formatAxis, formatV
   // As many days as fit without touching each other, the last one always among them
   const every = Math.max(1, Math.ceil(points.length / Math.max(1, Math.floor((width - AXIS) / 52))));
 
-  return (
+  const chart = (
     <GestureDetector gesture={gesture}>
       <View
         style={{ height }}
@@ -97,6 +102,9 @@ export function AreaChart({ id, points, color, height = 220, formatAxis, formatV
                 <Line key={value} x1={AXIS} x2={width - RIGHT} y1={y} y2={y} stroke="#F0F1F3" strokeWidth={1} />
               ))}
               <Path d={plot.area} fill={`url(#${id})`} />
+              {other ? (
+                <Path d={plot.dashes} stroke={other.color} strokeWidth={1.5} strokeDasharray="5 5" fill="none" />
+              ) : null}
               <Path d={plot.line} stroke={color} strokeWidth={2} strokeLinecap="round" fill="none" />
               {spot ? (
                 <>
@@ -135,6 +143,11 @@ export function AreaChart({ id, points, color, height = 220, formatAxis, formatV
                 ]}
               >
                 <Text className="text-[15px] font-bold text-white">{formatValue(point.value)}</Text>
+                {other ? (
+                  <Text className="text-[11px] font-semibold text-white/80">
+                    {other.name}: {formatValue(other.values[picked!] ?? 0)}
+                  </Text>
+                ) : null}
                 <Text className="text-[11px] font-medium text-white/60">{point.label}</Text>
               </View>
             ) : null}
@@ -142,6 +155,23 @@ export function AreaChart({ id, points, color, height = 220, formatAxis, formatV
         ) : null}
       </View>
     </GestureDetector>
+  );
+  if (!other || !name) return chart;
+  return (
+    <View className="gap-3">
+      <View className="flex-row gap-5">
+        {[
+          { text: name, ink: color },
+          { text: other.name, ink: other.color },
+        ].map(({ text, ink }) => (
+          <View key={text} className="flex-row items-center gap-1.5">
+            <View className="h-[3px] w-4 rounded-full" style={{ backgroundColor: ink }} />
+            <Text className="text-xs font-semibold text-gray-500">{text}</Text>
+          </View>
+        ))}
+      </View>
+      {chart}
+    </View>
   );
 }
 

@@ -45,6 +45,8 @@ interface ListPageProps<T extends { id: number | string }> {
   icon: LucideIcon;
   /** Lines with a rule in between, instead of cards. */
   isFlat?: boolean;
+  /** Something on the page itself, above the rows, that leaves some of them out. */
+  isNarrowed?: boolean;
   /** One row while the first ones are loading. */
   shimmer?: ReactElement;
 }
@@ -65,12 +67,13 @@ export function ListPage<T extends { id: number | string }>({
   icon,
   isFlat,
   shimmer,
+  isNarrowed: isNarrowedAbove,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
   const filterSheet = useOverlayState();
   const onScroll = useNavOnScroll();
   const headerHeight = useHeaderHeight(filters.badges.length > 0);
-  const isNarrowed = !!search || filters.badges.length > 0;
+  const isNarrowed = !!search || filters.badges.length > 0 || !!isNarrowedAbove;
   const [resetCount, setResetCount] = useState(0);
 
   const render = useCallback(({ item }: { item: T }) => renderItem(item), [renderItem]);

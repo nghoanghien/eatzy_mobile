@@ -2,9 +2,26 @@ import React, { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Mapbox, MapPin, Hand, useMapboxReady } from "@repo/ui";
 import { MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
-import type { MapPosition } from "../hooks/usePlaceSearch";
+import type { MapPosition } from "./usePlaceSearch";
 
-interface MapViewForPickerProps {
+const WORDS = {
+  vi: {
+    failed: "Chưa mở được bản đồ. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.",
+    still: "Chưa mở được bản đồ",
+    hint: "Kéo bản đồ để chọn vị trí",
+  },
+  en: {
+    failed: "The map did not open. Search for the address or use your current location.",
+    still: "The map could not be opened",
+    hint: "Move the map to choose the place",
+  },
+};
+export type PlaceLanguage = keyof typeof WORDS;
+
+interface PlaceMapProps {
+  language?: PlaceLanguage;
+  /** Only shows the place: no gestures, no hint. */
+  isStill?: boolean;
   /** Current pin position. */
   pickupPos?: MapPosition;
   /** Fired once the user stops moving the map (idle) — the pin stays fixed at the map centre. */
@@ -19,12 +36,14 @@ interface MapViewForPickerProps {
  * Map for the delivery-location picker. On mobile we use the "fixed centre pin" pattern
  * (pan the map under the pin) instead of web's draggable marker — far more usable with a thumb.
  */
-export default function MapViewForPicker({
+export function PlaceMap({
+  language = "vi",
+  isStill,
   pickupPos,
   onPickupChange,
   flyVersion,
   bottomInset = 0,
-}: MapViewForPickerProps) {
+}: PlaceMapProps) {
   const cameraRef = useRef<{ setCamera: (config: Record<string, unknown>) => void } | null>(null);
   const lastFlyVersion = useRef(flyVersion);
   const mapStatus = useMapboxReady();
@@ -53,9 +72,7 @@ export default function MapViewForPicker({
         <View className="w-16 h-16 rounded-3xl bg-white items-center justify-center shadow-sm">
           <MapPin size={28} color="#78C841" />
         </View>
-        <Text className="text-sm font-bold text-gray-500 text-center">
-          Chưa mở được bản đồ. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.
-        </Text>
+        <Text className="text-sm font-bold text-gray-500 text-center">{WORDS[language][isStill ? "still" : "failed"]}</Text>
       </View>
     );
   }
@@ -65,6 +82,10 @@ export default function MapViewForPicker({
       <Mapbox.MapView
         style={StyleSheet.absoluteFill}
         styleURL={MAPBOX_CONFIG.STYLES.LIGHT ?? "mapbox://styles/mapbox/streets-v12"}
+        scrollEnabled={!isStill}
+        zoomEnabled={!isStill}
+        rotateEnabled={!isStill}
+        pitchEnabled={!isStill}
         compassEnabled={false}
         scaleBarEnabled={false}
         logoEnabled={false}
@@ -82,7 +103,11 @@ export default function MapViewForPicker({
       </Mapbox.MapView>
 
       {/* Fixed centre pin */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { paddingBottom: bottomInset }]} className="items-center justify-center">
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { paddingBottom: bottomInset }]}
+        className="items-center justify-center"
+      >
         <View className="items-center" style={{ marginBottom: 36 }}>
           <View className="w-11 h-11 rounded-full bg-primary items-center justify-center border-4 border-white shadow-lg">
             <MapPin size={20} color="#fff" strokeWidth={2.5} />
@@ -92,10 +117,15 @@ export default function MapViewForPicker({
         </View>
       </View>
 
-      <View pointerEvents="none" className="absolute top-44 self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80">
-        <Hand size={12} color="#6B7280" />
-        <Text className="text-[10px] font-bold text-gray-500">Kéo bản đồ để chọn vị trí</Text>
-      </View>
+      {isStill ? null : (
+        <View
+          pointerEvents="none"
+          className="absolute top-44 self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80"
+        >
+          <Hand size={12} color="#6B7280" />
+          <Text className="text-[10px] font-bold text-gray-500">{WORDS[language].hint}</Text>
+        </View>
+      )}
     </View>
   );
 }

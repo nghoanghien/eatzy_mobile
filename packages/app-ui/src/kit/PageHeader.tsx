@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StickyBar, webTiming } from "..";
@@ -29,6 +29,8 @@ interface PageHeaderProps {
   actions?: HeaderAction[];
   badges?: HeaderBadge[];
   onReset?: () => void;
+  /** Another row below the title, for what the page can jump to. */
+  below?: ReactNode;
 }
 
 /** Height of the header, for the space at the top of what scrolls under it. */
@@ -40,7 +42,7 @@ export function useHeaderHeight(hasBadges = false) {
  * Title on the left and small buttons on the right, over the scrolling page. The search takes the place of the whole
  * row; the filters in use hang below it and are taken off with a tap.
  */
-export function PageHeader({ title, search, filter, actions = [], badges = [], onReset }: PageHeaderProps) {
+export function PageHeader({ title, search, filter, actions = [], badges = [], onReset, below }: PageHeaderProps) {
   const insets = useSafeAreaInsets();
   const [isSearching, setIsSearching] = useState(false);
   const [text, setText] = useState("");
@@ -167,6 +169,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
           ) : null}
         </ScrollView>
       ) : null}
+      {below}
     </StickyBar>
   );
 }

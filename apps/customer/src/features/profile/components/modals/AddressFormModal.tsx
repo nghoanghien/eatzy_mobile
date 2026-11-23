@@ -3,8 +3,7 @@ import { Overlay } from "@repo/ui";
 import { TextInput, View } from "react-native";
 import type { IAddress } from "@repo/types";
 import { FocusRing } from "@repo/app-ui";
-import PlacePickerView from "@/features/location/components/PlacePickerView";
-import { usePlaceSearch } from "@/features/location/hooks/usePlaceSearch";
+import { PlacePickerView, usePlaceSearch } from "@repo/app-ui/place";
 
 interface AddressFormModalProps {
   isOpen: boolean;

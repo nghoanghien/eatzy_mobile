@@ -125,14 +125,14 @@ export class RestaurantSession {
   private validateIdentity(result: LoginResult, expectedUserId?: number): void {
     if (result.user.role.name !== "RESTAURANT") {
       throw new RestaurantApiError(
-        "Tài khoản không có quyền truy cập ứng dụng nhà hàng.",
+        "This account does not belong to a store.",
         403,
         "ROLE_FORBIDDEN",
       );
     }
     if (expectedUserId !== undefined && result.user.id !== expectedUserId) {
       throw new RestaurantApiError(
-        "Phiên đăng nhập đã thay đổi. Vui lòng đăng nhập lại.",
+        "Your session has changed. Please log in again.",
         401,
       );
     }
@@ -173,7 +173,7 @@ export class RestaurantSession {
     if (this.refreshPromise) return this.refreshPromise;
     const { epoch, user } = this.snapshot;
     if (!user || !this.accessToken)
-      throw new RestaurantApiError("Vui lòng đăng nhập lại.", 401);
+      throw new RestaurantApiError("Please log in again.", 401);
     const pending = (async () => {
       try {
         const result = unwrap(
@@ -202,14 +202,14 @@ export class RestaurantSession {
   async request<T>(request: ResourceRequest<T>): Promise<T> {
     const { epoch, user, status } = this.snapshot;
     if (status !== "authenticated" || !user || !this.accessToken) {
-      throw new RestaurantApiError("Vui lòng đăng nhập để tiếp tục.", 401);
+      throw new RestaurantApiError("Please log in to go on.", 401);
     }
     if (
       request.path.startsWith("/api/v1/auth/") &&
       request.path !== "/api/v1/auth/account"
     ) {
       throw new RestaurantApiError(
-        "Credential endpoint phải dùng API phiên đăng nhập.",
+        "This address can only be used by the session itself.",
         400,
       );
     }
@@ -229,12 +229,12 @@ export class RestaurantSession {
       if (this.accessToken === sentToken) await this.refresh();
       this.assertCurrent(epoch);
       if (!this.accessToken)
-        throw new RestaurantApiError("Phiên đăng nhập đã hết hạn.", 401);
+        throw new RestaurantApiError("Your session has expired.", 401);
       response = await dispatch(this.accessToken);
       if (response.status === 401) {
         this.changeIdentity();
         throw new RestaurantApiError(
-          "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+          "Your session has expired. Please log in again.",
           401,
         );
       }
@@ -256,7 +256,7 @@ export class RestaurantSession {
       result.user.id !== this.snapshot.user?.id
     ) {
       this.changeIdentity();
-      throw new RestaurantApiError("Phiên đăng nhập không hợp lệ.", 401);
+      throw new RestaurantApiError("Your session is not valid.", 401);
     }
     this.publish("authenticated", result.user);
     return result;

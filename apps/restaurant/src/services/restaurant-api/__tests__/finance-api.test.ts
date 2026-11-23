@@ -198,7 +198,7 @@ test("wallet responses from another owner are rejected before entering query cac
   });
   await assert.rejects(
     api.wallet.mine(),
-    (error) => error instanceof Error && error.message.includes("hợp đồng"),
+    (error) => error instanceof Error && error.message.includes("unexpected answer"),
   );
   const page = pageLedger(walletSeed(102, 1, []).entries, {});
   server.enqueueFault({
@@ -208,7 +208,7 @@ test("wallet responses from another owner are rejected before entering query cac
   });
   await assert.rejects(
     api.wallet.transactions(),
-    (error) => error instanceof Error && error.message.includes("hợp đồng"),
+    (error) => error instanceof Error && error.message.includes("unexpected answer"),
   );
 });
 

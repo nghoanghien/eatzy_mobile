@@ -10,7 +10,7 @@ export function readRestaurantConfig(
     !["true", "false", "1", "0"].includes(mockValue)
   ) {
     throw new RestaurantApiError(
-      "EXPO_PUBLIC_ENABLE_MOCK không hợp lệ.",
+      "EXPO_PUBLIC_ENABLE_MOCK is not valid.",
       0,
       "CONFIG_ERROR",
     );
@@ -19,7 +19,7 @@ export function readRestaurantConfig(
     mockValue === undefined ? isDev : mockValue === "true" || mockValue === "1";
   if (!isMock && !apiUrl)
     throw new RestaurantApiError(
-      "Chưa cấu hình EXPO_PUBLIC_API_URL.",
+      "EXPO_PUBLIC_API_URL is not set.",
       0,
       "CONFIG_ERROR",
     );

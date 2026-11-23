@@ -8,6 +8,7 @@ import {
   list,
   bool,
   fail,
+  isPicture,
 } from "./schema";
 import { invalidResponse, isRecord } from "./errors";
 import { positiveId } from "./decoders";
@@ -89,7 +90,7 @@ const moneyValue = (value: unknown) => {
 };
 const imageValue = (value: unknown) => {
   const s = text(value);
-  if (s && !/^https?:\/\/\S+$/.test(s)) fail("Image must use HTTP/HTTPS.");
+  if (s && !isPicture(s)) fail("The photo has no valid address.");
   return s;
 };
 function groupValue(input: unknown): GroupWrite {

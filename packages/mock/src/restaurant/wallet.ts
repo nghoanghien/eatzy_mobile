@@ -102,7 +102,7 @@ function predicate(filter: string): (row: LedgerEntry) => boolean {
     throw new RestaurantApiError("Filter quá dài.", 400);
   const tokens =
     filter.match(
-      /transactionType|description|status|id|'[^']*'|\band\b|\bor\b|[():~]|\S+/g,
+      /transactionType|description|status|createdAt|amount|id|'[^']*'|\band\b|\bor\b|[<>][:=]|-?\d+|[():~]|\S+/g,
     ) ?? [];
   let index = 0;
   const fail = (): never => {
@@ -119,6 +119,14 @@ function predicate(filter: string): (row: LedgerEntry) => boolean {
     const field = tokens[index++],
       op = tokens[index++],
       value = tokens[index++];
+    if ((field === "createdAt" || field === "amount") && /^[<>][:=]$/.test(op ?? "") && value) {
+      const edge = field === "amount" ? Number(value) : Date.parse(value.slice(1, -1));
+      if (!Number.isFinite(edge)) return fail();
+      return (row) => {
+        const actual = field === "amount" ? row.amount : Date.parse(row.createdAt);
+        return op!.startsWith(">") ? actual >= edge : actual <= edge;
+      };
+    }
     if (
       !["transactionType", "status", "id", "description"].includes(
         field ?? "",

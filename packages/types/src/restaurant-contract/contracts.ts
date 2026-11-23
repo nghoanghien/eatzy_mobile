@@ -37,6 +37,8 @@ export type HttpRequest = {
   path: string;
   query?: Record<string, string | number | undefined>;
   body?: unknown;
+  /** Each field of the body as one of a form, for files. */
+  isForm?: boolean;
   headers?: Record<string, string>;
   signal?: AbortSignal;
 };

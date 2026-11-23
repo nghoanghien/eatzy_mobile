@@ -429,7 +429,7 @@ test("503 and malformed success stay failures without falling back or clearing a
     path: "/api/v1/orders/my-restaurant",
     response: { status: 200, headers: {}, body: { data: [] } },
   });
-  await assert.rejects(api.orders.list(), /hợp đồng/);
+  await assert.rejects(api.orders.list(), /unexpected answer/);
   assert.equal((await api.orders.list()).meta.total, 5);
 });
 

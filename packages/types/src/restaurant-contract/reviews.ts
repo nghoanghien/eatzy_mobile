@@ -127,11 +127,11 @@ export const decodeReviewSummary: Decoder<ReviewSummary> = (value) => {
 };
 export function reviewPaging(page = 1, size = 20) {
   if (!positiveId(page) || !positiveId(size))
-    throw new RestaurantApiError("Phân trang đánh giá không hợp lệ.", 400);
+    throw new RestaurantApiError("This page of reviews is not valid.", 400);
   return { page, size: Math.min(size, 100) };
 }
 export function reviewReply(value: string): string {
   if (!value.trim())
-    throw new RestaurantApiError("Nhập nội dung phản hồi.", 400);
+    throw new RestaurantApiError("Enter a response.", 400);
   return value.trim();
 }

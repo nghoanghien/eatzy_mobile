@@ -42,6 +42,14 @@ export function unwrap<T>(response: HttpResponse, decode: Decoder<T>): T {
   return decode(envelope.data);
 }
 
+function formOf(body: unknown): FormData {
+  const form = new FormData();
+  if (isRecord(body))
+    for (const [key, value] of Object.entries(body))
+      form.append(key, value as string | Blob);
+  return form;
+}
+
 export function createFetchTransport(
   baseUrl: string,
   fetcher: typeof fetch = fetch,
@@ -49,7 +57,7 @@ export function createFetchTransport(
 ): Transport {
   if (!/^https?:\/\//.test(baseUrl) || /[?#]/.test(baseUrl)) {
     throw new RestaurantApiError(
-      "Chưa cấu hình địa chỉ Gateway hợp lệ.",
+      "The address of the server is not set.",
       0,
       "CONFIG_ERROR",
     );
@@ -70,12 +78,14 @@ export function createFetchTransport(
           method: request.method,
           headers: {
             Accept: "application/json",
-            "Content-Type": "application/json",
+            // The boundary of a form is only known to the network layer
+            ...(request.isForm ? {} : { "Content-Type": "application/json" }),
             ...request.headers,
           },
           credentials: "include",
-          body:
-            request.body === undefined
+          body: request.isForm
+            ? formOf(request.body)
+            : request.body === undefined
               ? undefined
               : JSON.stringify(request.body),
           signal: controller.signal,
@@ -98,13 +108,13 @@ export function createFetchTransport(
         if (request.signal?.aborted) throw cancelled();
         if (timedOut)
           throw new RestaurantApiError(
-            "Kết nối quá thời gian chờ.",
+            "The server took too long to answer.",
             0,
             "ETIMEDOUT",
           );
         if (error instanceof RestaurantApiError) throw error;
         throw new RestaurantApiError(
-          "Không thể kết nối máy chủ.",
+          "Could not reach the server.",
           0,
           "ERR_NETWORK",
         );

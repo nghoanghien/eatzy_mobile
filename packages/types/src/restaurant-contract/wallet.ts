@@ -100,11 +100,11 @@ export function ledgerParams(params: LedgerParams = {}): LedgerParams {
         params.transactionId < 1)) ||
     (params.search !== undefined && params.search.length > 100)
   )
-    throw new RestaurantApiError("Tham số lịch sử ví không hợp lệ.", 400);
+    throw new RestaurantApiError("This page of transactions is not valid.", 400);
   const search = params.search?.trim();
   if (search && /['\\\u0000-\u001f]/.test(search))
     throw new RestaurantApiError(
-      "Nội dung tìm kiếm có ký tự chưa được hỗ trợ bởi bộ lọc.",
+      "The search has a character that cannot be used.",
       400,
     );
   const terms = [
@@ -127,11 +127,11 @@ export type WalletFilters = {
 };
 export function walletFilters(input: WalletFilters): LedgerParams {
   if (!["ALL", "IN", "OUT"].includes(input.direction))
-    throw new RestaurantApiError("Chiều giao dịch không hợp lệ.", 400);
+    throw new RestaurantApiError("The direction of the transaction is not valid.", 400);
   if (input.transactionId && !/^[1-9]\d*$/.test(input.transactionId))
-    throw new RestaurantApiError("ID giao dịch phải là số nguyên dương.", 400);
+    throw new RestaurantApiError("The id of a transaction is a positive number.", 400);
   if (input.status && !["SUCCESS", "PENDING", "FAILED"].includes(input.status))
-    throw new RestaurantApiError("Trạng thái giao dịch không hợp lệ.", 400);
+    throw new RestaurantApiError("The status of the transaction is not valid.", 400);
   const types =
     input.direction === "IN"
       ? creditTypes

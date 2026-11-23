@@ -9,7 +9,7 @@ export class ContractValidationError extends Error {
   }
 }
 export function fail(
-  message = "Dữ liệu không hợp lệ.",
+  message = "The data is not valid.",
   path: (string | number)[] = [],
 ): never {
   throw new ContractValidationError(message, path);
@@ -33,7 +33,7 @@ export function schema<T>(parse: (input: unknown) => T) {
               : new ContractValidationError(
                   error instanceof Error
                     ? error.message
-                    : "Dữ liệu không hợp lệ.",
+                    : "The data is not valid.",
                 ),
         };
       }
@@ -49,30 +49,30 @@ export function record(input: unknown): Record<string, unknown> {
 export function strict(input: unknown, keys: string[]) {
   const value = record(input);
   if (Object.keys(value).some((key) => !keys.includes(key)))
-    fail("Trường không được hỗ trợ.");
+    fail("This field is not supported.");
   return value;
 }
 export function text(input: unknown): string {
-  if (typeof input !== "string") fail("Cần chuỗi ký tự.");
+  if (typeof input !== "string") fail("A text is needed.");
   return input;
 }
 export function numeric(input: unknown): number {
   if (typeof input !== "number" || !Number.isFinite(input))
-    fail("Cần số hữu hạn.");
+    fail("A number is needed.");
   return input;
 }
 export function integer(input: unknown, min = 0): number {
   const value = numeric(input);
   if (!Number.isSafeInteger(value) || value < min)
-    fail("Số nguyên không hợp lệ.");
+    fail("A whole number is needed.");
   return value;
 }
 export function list(input: unknown): unknown[] {
-  if (!Array.isArray(input)) fail("Cần danh sách.");
+  if (!Array.isArray(input)) fail("A list is needed.");
   return input;
 }
 export function bool(input: unknown): boolean {
-  if (typeof input !== "boolean") fail("Cần giá trị boolean.");
+  if (typeof input !== "boolean") fail("Yes or no is needed.");
   return input;
 }
 export function instant(input: unknown): string {
@@ -83,6 +83,9 @@ export function instant(input: unknown): string {
     ) ||
     !Number.isFinite(Date.parse(value))
   )
-    fail("Thời gian ISO cần timezone.");
+    fail("The time needs a time zone.");
   return value;
 }
+
+/** On the server, or on the phone itself while the app runs on sample data. */
+export const isPicture = (address: string) => /^(?:https?|file):\/\/\S+$/.test(address);

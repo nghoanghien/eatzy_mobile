@@ -4,7 +4,7 @@ const fail = (message: string): never => {
 };
 export function vietnamDay(value: string, end = false): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return fail("Ngày phải theo định dạng YYYY-MM-DD.");
+  if (!match) return fail("A date is written YYYY-MM-DD.");
   const year = Number(match[1]),
     month = Number(match[2]),
     day = Number(match[3]);
@@ -16,7 +16,7 @@ export function vietnamDay(value: string, end = false): string {
     check.getUTCMonth() !== month - 1 ||
     check.getUTCDate() !== day
   )
-    return fail("Ngày không tồn tại.");
+    return fail("This date does not exist.");
   return new Date(
     check.getTime() - 7 * 3600000 + (end ? 86400000 - 1 : 0),
   ).toISOString();

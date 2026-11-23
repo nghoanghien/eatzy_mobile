@@ -19,7 +19,7 @@ export class RestaurantApiError extends Error {
 
 export function cancelled(): RestaurantApiError {
   return new RestaurantApiError(
-    "Yêu cầu của phiên cũ đã bị hủy.",
+    "This request belongs to an older session.",
     0,
     "ERR_CANCELED",
   );
@@ -27,7 +27,7 @@ export function cancelled(): RestaurantApiError {
 
 export function invalidResponse(): never {
   throw new RestaurantApiError(
-    "Dữ liệu phản hồi không đúng hợp đồng.",
+    "The server sent an unexpected answer.",
     0,
     "INVALID_RESPONSE",
   );
@@ -44,7 +44,7 @@ export function httpError(status: number, body: unknown): RestaurantApiError {
             .join(". ")
         : "";
   return new RestaurantApiError(
-    text || `Yêu cầu thất bại (HTTP ${status}).`,
+    text || `The request failed (HTTP ${status}).`,
     status,
   );
 }

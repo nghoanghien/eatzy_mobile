@@ -72,12 +72,12 @@ test("envelope unwraps exactly once; invalid success is rejected and optional JS
   ]) {
     assert.throws(
       () => unwrap({ status: 200, headers: {}, body }, decodeLogin),
-      /hợp đồng/,
+      /unexpected answer/,
     );
   }
   assert.throws(
     () => unwrap(envelope(envelope(login).body), decodeLogin),
-    /hợp đồng/,
+    /unexpected answer/,
   );
   assert.deepEqual(
     unwrap(envelope({ ...login, refresh_token: "not-retained" }), decodeLogin),
@@ -86,7 +86,7 @@ test("envelope unwraps exactly once; invalid success is rejected and optional JS
   assert.throws(
     () =>
       unwrap(envelope({ user: { ...login.user, id: "101" } }), decodeAccount),
-    /hợp đồng/,
+    /unexpected answer/,
   );
 });
 
@@ -223,7 +223,7 @@ test("fetch handles bodyless 204, malformed JSON and bounded abort/timeout", asy
       method: "GET",
       path: "/api/v1/auth/account",
     }),
-    /hợp đồng/,
+    /unexpected answer/,
   );
   const hanging: typeof fetch = async (_, options) =>
     new Promise((_, reject) => {

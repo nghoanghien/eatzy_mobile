@@ -6,7 +6,7 @@ export function buildUrl(baseUrl: string, request: HttpRequest): string {
     request.path.includes("?") ||
     request.path.includes("#")
   ) {
-    throw new RestaurantApiError("Đường dẫn API không hợp lệ.", 400);
+    throw new RestaurantApiError("The address of this request is not valid.", 400);
   }
   const query = Object.entries(request.query ?? {})
     .filter(

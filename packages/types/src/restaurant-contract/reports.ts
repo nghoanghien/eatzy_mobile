@@ -245,7 +245,7 @@ export function validateReportPeriod(period: ReportPeriod): ReportPeriod {
     instant(period.endDate);
     if (Date.parse(period.startDate) > Date.parse(period.endDate)) fail();
   } catch {
-    throw new RestaurantApiError("Khoảng thời gian báo cáo không hợp lệ.", 400);
+    throw new RestaurantApiError("The period of the report is not valid.", 400);
   }
   return { startDate: period.startDate, endDate: period.endDate };
 }
@@ -261,7 +261,7 @@ export function validateCsvPeriod(period: ReportPeriod) {
     Date.parse(period.endDate) - Date.parse(period.startDate) + 1 >
     31 * 86400000
   )
-    throw new RestaurantApiError("CSV giới hạn tối đa 31 ngày.", 400);
+    throw new RestaurantApiError("A CSV covers 31 days at most.", 400);
 }
 export function currentReportDays(now = Date.now()) {
   const day = new Date(now + 7 * 3600000).toISOString().slice(0, 10);

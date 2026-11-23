@@ -499,6 +499,13 @@ export class RestaurantMockServer {
         account.restaurantId,
       );
       if (reviewResponse) return this.reply(200, reviewResponse.data);
+      if (url.pathname === "/api/v1/files" && request.method === "POST") {
+        const file = isRecord(request.body) ? request.body.file : undefined;
+        // Pictures stay where they are on the phone
+        return this.reply(200, {
+          fileName: isRecord(file) ? file.uri : undefined,
+        });
+      }
       const menuResponse = this.menu.handle(
         request,
         url.pathname,

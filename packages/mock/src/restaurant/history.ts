@@ -24,6 +24,12 @@ export function filterHistory(
           ? Date.parse(order.createdAt) >= time
           : Date.parse(order.createdAt) <= time;
     }
+    const search = /^id ~ '([^']*)' or customer\.name ~ '([^']*)'$/.exec(text);
+    if (search) {
+      const plain = (value: string) => value.replace(/^\*|\*$/g, "").toLowerCase();
+      return (order: RestaurantOrderDto) =>
+        String(order.id) === plain(search[1]!) || order.customer.name.toLowerCase().includes(plain(search[2]!));
+    }
     const clauses = text.split(/\s+or\s+/).map((clause) => {
       const match =
         /^(orderStatus|paymentMethod|paymentStatus)\s*[:~]\s*'([A-Za-z_]+)'$/.exec(

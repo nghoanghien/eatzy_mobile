@@ -1,4 +1,4 @@
-import { schema, strict, text, numeric, fail } from "./schema";
+import { schema, strict, text, numeric, fail, isPicture } from "./schema";
 import { parseSchedule } from "./schedule";
 import { RestaurantApiError } from "./errors";
 export type StorePatch = Partial<{
@@ -37,11 +37,11 @@ export const storePatchSchema = schema<StorePatch>((input) => {
     if (value[key] !== undefined) patch[key] = text(value[key]);
   if (patch.name !== undefined) {
     patch.name = patch.name.trim();
-    if (patch.name.length < 2) fail("Tên quán tối thiểu 2 ký tự.");
+    if (patch.name.length < 2) fail("The store name needs at least 2 letters.");
   }
   if (patch.address !== undefined) {
     patch.address = patch.address.trim();
-    if (!patch.address) fail("Nhập địa chỉ quán.");
+    if (!patch.address) fail("Enter the address of the store.");
   }
   if (patch.contactPhone !== undefined) {
     patch.contactPhone = patch.contactPhone.trim();
@@ -50,27 +50,27 @@ export const storePatchSchema = schema<StorePatch>((input) => {
       (!/^\+?[\d ()-]{6,25}$/.test(patch.contactPhone) ||
         patch.contactPhone.replace(/\D/g, "").length < 6)
     )
-      fail("Số liên hệ không hợp lệ.");
+      fail("The phone number is not valid.");
   }
   for (const key of ["avatarUrl", "coverImageUrl"] as const)
-    if (patch[key] && !/^https?:\/\/\S+$/.test(patch[key]!))
-      fail("Ảnh cần URL http/https.");
+    if (patch[key] && !isPicture(patch[key]!))
+      fail("The photo has no valid address.");
   if (value.latitude !== undefined) {
     patch.latitude = numeric(value.latitude);
-    if (Math.abs(patch.latitude) > 90) fail("Vĩ độ không hợp lệ.");
+    if (Math.abs(patch.latitude) > 90) fail("The latitude is not valid.");
   }
   if (value.longitude !== undefined) {
     patch.longitude = numeric(value.longitude);
-    if (Math.abs(patch.longitude) > 180) fail("Kinh độ không hợp lệ.");
+    if (Math.abs(patch.longitude) > 180) fail("The longitude is not valid.");
   }
   if ((patch.latitude === undefined) !== (patch.longitude === undefined))
-    fail("Cần nhập cả vĩ độ và kinh độ.");
+    fail("Both the latitude and the longitude are needed.");
   if (
     patch.schedule !== undefined &&
     parseSchedule(patch.schedule).kind !== "valid"
   )
-    fail("Lịch hoạt động không hợp lệ.");
-  if (!Object.keys(patch).length) fail("Chưa có thay đổi để lưu.");
+    fail("The opening hours are not valid.");
+  if (!Object.keys(patch).length) fail("There is nothing to save.");
   return patch;
 });
 export function validateStorePatch(input: unknown): StorePatch {

@@ -50,12 +50,35 @@ import {
 
 export function createRestaurantApi(session: RestaurantSession) {
   const validId = (id: number) => {
-    if (!positiveId(id)) throw new RestaurantApiError("ID không hợp lệ.", 400);
+    if (!positiveId(id)) throw new RestaurantApiError("This id is not valid.", 400);
     return id;
   };
   return {
     capabilities: { inbox: false, ownerReviewPaging: false } as const,
     auth: session,
+    files: {
+      /** Gives back the address of the picture on the server. */
+      upload: (
+        file: { uri: string; name: string; type: string },
+        folder: string,
+      ) =>
+        session.request({
+          method: "POST",
+          path: "/api/v1/files",
+          body: { file, folder },
+          isForm: true,
+          decode: (value) => {
+            if (
+              !value ||
+              typeof value !== "object" ||
+              !("fileName" in value) ||
+              typeof value.fileName !== "string"
+            )
+              invalidResponse();
+            return value.fileName;
+          },
+        }),
+    },
     reports: {
       full: (period: ReportPeriod, signal?: AbortSignal) =>
         session.request({
@@ -133,7 +156,7 @@ export function createRestaurantApi(session: RestaurantSession) {
         reviewPaging(page, size);
         if (page !== 1)
           throw new RestaurantApiError(
-            "Owner review wrapper không hỗ trợ trang tiếp theo.",
+            "Reviews come in one page only.",
             400,
           );
         const owner = await session.request({
@@ -143,7 +166,7 @@ export function createRestaurantApi(session: RestaurantSession) {
           decode: decodeRestaurant,
         });
         if (owner.id !== restaurantId)
-          throw new RestaurantApiError("Không có quyền xem quán khác.", 403);
+          throw new RestaurantApiError("This store belongs to someone else.", 403);
         const result = await session.request({
           method: "GET",
           path: "/api/v1/reviews/my-restaurant",

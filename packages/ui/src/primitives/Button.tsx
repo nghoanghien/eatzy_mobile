@@ -1,11 +1,36 @@
 import React from "react";
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from "react-native";
+import {
+  TouchableOpacity,
+  Text,
+  ActivityIndicator,
+  ViewStyle,
+  TextStyle,
+  StyleSheet,
+} from "react-native";
 import { cn } from "../tailwind";
 import { haptic } from "../utils/haptics";
+import type { AccessibilityState } from "react-native";
 
-export type ButtonVariant = "primary" | "secondary" | "warning" | "danger" | "outline" | "ghost" | "glass";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "warning"
+  | "danger"
+  | "outline"
+  | "ghost"
+  | "glass";
 export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonHaptic = "none" | "selection" | "light" | "medium";
+
+const shadows = StyleSheet.create({
+  primary: {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+});
 
 export interface ButtonProps {
   children: React.ReactNode;
@@ -18,6 +43,7 @@ export interface ButtonProps {
   style?: ViewStyle;
   textStyle?: TextStyle;
   haptic?: ButtonHaptic;
+  accessibilityState?: AccessibilityState;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -31,12 +57,13 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   textStyle,
   haptic: hapticProp = "none",
+  accessibilityState,
 }) => {
   const getVariantClasses = () => {
     switch (variant) {
       case "primary":
         return {
-          container: "bg-lime-500 shadow-md",
+          container: "bg-lime-500",
           text: "text-black font-bold",
         };
       case "secondary":
@@ -116,18 +143,27 @@ export const Button: React.FC<ButtonProps> = ({
     <TouchableOpacity
       activeOpacity={0.8}
       disabled={disabled || isLoading}
+      accessibilityRole="button"
+      accessibilityState={{
+        ...accessibilityState,
+        disabled: disabled || isLoading,
+        busy: isLoading,
+      }}
       onPress={handlePress}
       className={cn(
         "items-center justify-center flex-row gap-2",
         sClass.container,
         vClass.container,
         disabled && "opacity-50",
-        className
+        className,
       )}
-      style={style}
+      style={[variant === "primary" ? shadows.primary : undefined, style]}
     >
       {isLoading ? (
-        <ActivityIndicator size="small" color={variant === "primary" ? "#000000" : "#FFFFFF"} />
+        <ActivityIndicator
+          size="small"
+          color={variant === "primary" ? "#000000" : "#FFFFFF"}
+        />
       ) : typeof children === "string" ? (
         <Text className={cn(vClass.text, sClass.text)} style={textStyle}>
           {children}

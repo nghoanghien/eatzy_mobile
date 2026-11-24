@@ -1,4 +1,12 @@
 import { create } from "zustand";
+import { tellOverlay } from "@repo/ui";
+
+/** The drawers move at once; the pages that follow this store take their time to render. */
+export const CART_OVERLAY = "cart";
+export const ORDERS_OVERLAY = "orders";
+export const SEARCH_OVERLAY = "search";
+export const LOCATION_OVERLAY = "location";
+export const SAVED_ADDRESSES_OVERLAY = "saved-addresses";
 
 interface UIState {
   isCartOpen: boolean;
@@ -49,13 +57,28 @@ export const useUIStore = create<UIState>((set) => ({
 
   setReopenOrders: (reopen) => set({ reopenOrders: reopen }),
   setHomePhoto: (url) => set({ homePhoto: url }),
-  setCartOpen: (open) => set({ isCartOpen: open }),
-  setOrdersDrawerOpen: (open) => set({ isOrdersDrawerOpen: open }),
-  setLocationPickerOpen: (open) => set({ isLocationPickerOpen: open }),
-  setSavedAddressesOpen: (open) => set({ isSavedAddressesOpen: open }),
+  setCartOpen: (open) => {
+    tellOverlay(CART_OVERLAY, open);
+    set({ isCartOpen: open });
+  },
+  setOrdersDrawerOpen: (open) => {
+    tellOverlay(ORDERS_OVERLAY, open);
+    set({ isOrdersDrawerOpen: open });
+  },
+  setLocationPickerOpen: (open) => {
+    tellOverlay(LOCATION_OVERLAY, open);
+    set({ isLocationPickerOpen: open });
+  },
+  setSavedAddressesOpen: (open) => {
+    tellOverlay(SAVED_ADDRESSES_OVERLAY, open);
+    set({ isSavedAddressesOpen: open });
+  },
   setMenuOpen: (open) => set({ isMenuOpen: open }),
   setRecommendedMode: (active) => set({ isRecommendedMode: active }),
-  setSearchOpen: (open) => set({ isSearchOpen: open }),
+  setSearchOpen: (open) => {
+    tellOverlay(SEARCH_OVERLAY, open);
+    set({ isSearchOpen: open });
+  },
   setHeaderVisible: (visible) => set({ isHeaderVisible: visible }),
   setBottomNavVisible: (visible) => set({ isBottomNavVisible: visible }),
   setActiveChatOrderId: (orderId) => set({ activeChatOrderId: orderId }),

@@ -1,0 +1,71 @@
+diff --git a/lib/commonjs/hooks/useAnimatedLayout.js b/lib/commonjs/hooks/useAnimatedLayout.js
+index 973d05c300911867ad6e91df2b4d4aefe5c2771e..4082ec3cab5f3a855d7af5e3b2b8abafb98fe2f1 100644
+--- a/lib/commonjs/hooks/useAnimatedLayout.js
++++ b/lib/commonjs/hooks/useAnimatedLayout.js
+@@ -86,16 +86,17 @@ function useAnimatedLayout(containerLayoutState, topInset, bottomInset, modal, s
+     });
+   }, [state, verticalInset, modal]);
+   (0, _react.useEffect)(() => {
+-    _reactNative.Dimensions.addEventListener('change', ({
+-      window
++    const subscription = _reactNative.Dimensions.addEventListener('change', ({
++      window: windowDimensions
+     }) => {
+       state.modify(_state => {
+         'worklet';
+ 
+-        _state.window = window;
++        _state.window = windowDimensions;
+         return _state;
+       });
+     });
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 
+diff --git a/lib/module/hooks/useAnimatedLayout.js b/lib/module/hooks/useAnimatedLayout.js
+index b0eec9361af936659c777ea9d967981c03ad92c6..de1645f10d3caeb5062b87c9872f6097e1a55c20 100644
+--- a/lib/module/hooks/useAnimatedLayout.js
++++ b/lib/module/hooks/useAnimatedLayout.js
+@@ -82,16 +82,17 @@ export function useAnimatedLayout(containerLayoutState, topInset, bottomInset, m
+     });
+   }, [state, verticalInset, modal]);
+   useEffect(() => {
+-    Dimensions.addEventListener('change', ({
+-      window
++    const subscription = Dimensions.addEventListener('change', ({
++      window: windowDimensions
+     }) => {
+       state.modify(_state => {
+         'worklet';
+ 
+-        _state.window = window;
++        _state.window = windowDimensions;
+         return _state;
+       });
+     });
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 
+diff --git a/src/hooks/useAnimatedLayout.ts b/src/hooks/useAnimatedLayout.ts
+index 68c674de6287b89a97be778f7e5273f6b6b1c929..96dcfa0dcb46053a5f9b6e3f4e96ccf889c5812d 100644
+--- a/src/hooks/useAnimatedLayout.ts
++++ b/src/hooks/useAnimatedLayout.ts
+@@ -106,13 +106,14 @@ export function useAnimatedLayout(
+     [state, verticalInset, modal]
+   );
+   useEffect(() => {
+-    Dimensions.addEventListener('change', ({ window }) => {
++    const subscription = Dimensions.addEventListener('change', ({ window: windowDimensions }) => {
+       state.modify(_state => {
+         'worklet';
+-        _state.window = window;
++        _state.window = windowDimensions;
+         return _state;
+       });
+     });
++    return () => subscription.remove();
+   }, [state]);
+   //#endregion
+ 

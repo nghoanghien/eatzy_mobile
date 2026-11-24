@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { reviewApi } from "@repo/api";
 import { useSwipeConfirmation } from "@repo/ui";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import type { CreateReviewRequest, ReviewDTO } from "@repo/types";
 
 // ======== Query Keys ========

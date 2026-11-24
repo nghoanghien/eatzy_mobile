@@ -3,5 +3,6 @@ packages:
   - packages/*
 
 patchedDependencies:
+  '@gorhom/bottom-sheet@5.2.14': apps/restaurant/patches/@gorhom__bottom-sheet@5.2.14.patch
   react-native-css-interop@0.2.7: patches/react-native-css-interop@0.2.7.patch
   react-native-reanimated@3.16.7: patches/react-native-reanimated@3.16.7.patch

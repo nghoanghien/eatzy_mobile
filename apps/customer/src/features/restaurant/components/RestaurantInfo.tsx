@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { formatVnd } from "@repo/lib";
 import type { Restaurant } from "@repo/types";
-import { ChevronRight, MapPin, Navigation, Star, TextShimmer } from "@repo/ui";
+import { ChevronRight, MapPin, Navigation, Star, Pressable } from "@repo/ui";
+import { TextShimmer } from "@/components/shimmer";
 
 /** Title, description and address block (web `RestaurantHeader`). */
 export function RestaurantHeader({ restaurant, children }: { restaurant: Restaurant; children?: React.ReactNode }) {
@@ -12,14 +13,16 @@ export function RestaurantHeader({ restaurant, children }: { restaurant: Restaur
         {restaurant.name.toUpperCase()}
       </Text>
       {restaurant.description ? (
-        <Text numberOfLines={2} className="text-[13px] text-[#555555] leading-[18px]">
+        <Text numberOfLines={2} className="text-[14px] leading-[21px] text-[#525252]">
           {restaurant.description}
         </Text>
       ) : null}
       {restaurant.address ? (
-        <View className="flex-row items-start gap-1.5">
-          <MapPin size={14} color="#555555" style={{ marginTop: 2 }} />
-          <Text numberOfLines={2} className="flex-1 text-[12px] text-[#555555] leading-4">
+        <View className="flex-row items-start gap-2">
+          <View className="w-[22px] h-[22px] rounded-full bg-[#1A1A1A]/[0.06] items-center justify-center">
+            <MapPin size={12} color="#1A1A1A" strokeWidth={2.25} />
+          </View>
+          <Text numberOfLines={2} className="flex-1 pt-[2px] text-[13px] leading-[18px] font-medium text-[#1A1A1A]">
             {restaurant.address}
           </Text>
         </View>
@@ -74,7 +77,7 @@ export function RestaurantShipping({
       <Navigation size={12} color="#1A1A1A" />
       <View className="flex-row items-baseline gap-1.5">
         {isLoading ? (
-          <TextShimmer height={16} className="w-[70px]" />
+          <TextShimmer width={70} height={16} />
         ) : isOverDistance ? (
           <Text className="text-[13px] font-anton font-bold text-gray-400 uppercase tracking-tight">Out of range</Text>
         ) : hasFreeship && finalFee < baseFee ? (

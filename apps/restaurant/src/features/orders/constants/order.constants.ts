@@ -1,12 +1,9 @@
-/**
- * Predefined reasons for rejecting an order (used by kitchen reject sheet)
- */
+/** Why an order cannot be made. The customer reads it. */
 export const REJECTION_REASONS = [
-  "Hết món / Hết nguyên liệu chế biến",
-  "Quán đang quá tải đơn bếp",
-  "Không thể liên hệ với khách hàng",
-  "Địa chỉ giao hàng quá xa phạm vi phục vụ",
-  "Quán sắp đến giờ đóng cửa",
-  "Yêu cầu đặc biệt của khách không đáp ứng được",
-  "Lý do khác",
+  "Out of stock",
+  "Restaurant overloaded",
+  "Cannot contact customer",
+  "Delivery address too far",
+  "Item unavailable",
+  "Other reasons",
 ];

@@ -1,42 +1,58 @@
-import React from "react";
-import { Stack, Redirect } from "expo-router";
-import { useAuthStore, useRestaurantStore, useAppSettingsStore } from "@repo/store";
-import { useScreenAwake, SCREEN_AWAKE_TAGS } from "@repo/hooks";
-import { BottomNavProvider } from "../../src/features/navigation";
+import React, { useEffect, useState } from "react";
+import { AppState, View } from "react-native";
+import { Redirect, Slot } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { BackdropSource, sileo } from "@repo/app-ui";
+import { NavBar, openPage, useCurrentTab } from "@repo/app-ui/kit";
+import { SCREEN_AWAKE_TAGS, useMobileExitGuard, useScreenAwake } from "@repo/hooks";
+import { useAppSettingsStore } from "@repo/store";
+import { OverlayBackground, OverlayHost } from "@repo/ui";
+import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
+import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
+import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
+import { InboxSheet } from "@/features/notifications/InboxSheet";
+import { RestaurantSyncBoundary } from "@/features/sync/RestaurantSyncBoundary";
 
+/** Only from the first page: on the others Back leads there. */
+function ExitGuard() {
+  const tab = useCurrentTab();
+  useMobileExitGuard(tab === FIRST_TAB, () => sileo.warning({ title: "Press back again to exit", duration: 2000 }));
+  return null;
+}
+
+/** The phone on the counter stays on while the store is open. */
+function KeepAwake() {
+  const { isStoreOpen } = useRestaurantIdentity();
+  const isWanted = useAppSettingsStore((s) => s.keepAwakeWhenOnline);
+  const [isInFront, setIsInFront] = useState(AppState.currentState === "active");
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => setIsInFront(state === "active"));
+    return () => listener.remove();
+  }, []);
+  useScreenAwake(isInFront && isStoreOpen && isWanted, SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN);
+  return null;
+}
+
+/** Everything behind the sign in: the pages, and the bar that floats over them. */
 export default function ProtectedLayout() {
-  const { isAuthenticated } = useAuthStore();
-  const isStoreOpen = useRestaurantStore((state) => state.isStoreOpen);
-  const keepAwakeWhenOnline = useAppSettingsStore((state) => state.keepAwakeWhenOnline);
-
-  // Keep screen awake while restaurant is OPEN (KDS mode) and setting is enabled
-  useScreenAwake(
-    isAuthenticated && isStoreOpen && keepAwakeWhenOnline,
-    SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN
-  );
-
-  if (!isAuthenticated) {
-    return <Redirect href="/(public)/login" />;
-  }
+  const { status, user, epoch } = useRestaurantSession();
+  if (status !== "authenticated" || user?.role.name !== "RESTAURANT") return <Redirect href="/login" />;
 
   return (
-    <BottomNavProvider>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "none",
-          contentStyle: { backgroundColor: "#F7F7F7" },
-        }}
-      >
-        <Stack.Screen name="orders" />
-        <Stack.Screen name="menu" />
-        <Stack.Screen name="history" />
-        <Stack.Screen name="reviews" />
-        <Stack.Screen name="store" />
-        <Stack.Screen name="reports" />
-        <Stack.Screen name="wallet" />
-        <Stack.Screen name="profile" />
-      </Stack>
-    </BottomNavProvider>
+    <RestaurantSyncBoundary key={epoch}>
+      <View className="flex-1 bg-[#F7F7F7]">
+        <StatusBar style="dark" />
+        <KeepAwake />
+        <ExitGuard />
+        <OverlayBackground>
+          <BackdropSource>
+            <Slot />
+          </BackdropSource>
+          <NavBar tabs={TABS} onOpen={openPage} />
+          <InboxSheet />
+        </OverlayBackground>
+        <OverlayHost />
+      </View>
+    </RestaurantSyncBoundary>
   );
 }

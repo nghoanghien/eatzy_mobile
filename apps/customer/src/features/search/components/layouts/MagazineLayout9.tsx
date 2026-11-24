@@ -1,8 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { ImageWithFallback } from "@repo/ui";
-import { Reveal } from "@/components/ui/Reveal";
-import { TapRipple } from "@/components/ui/TapRipple";
+import { Reveal, TapRipple } from "@repo/app-ui";
 import { useOpenRestaurant } from "./useOpenRestaurant";
 import { formatK } from "./MagazineHeader";
 import type { MagazineLayoutProps } from "./MagazineLayout1";

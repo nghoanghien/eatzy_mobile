@@ -1,10 +1,12 @@
 import React from "react";
-import { Pressable, Text, View, type DimensionValue } from "react-native";
+import { Text, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Overlay, OverlayPanel, X } from "@repo/ui";
+import { Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface GreenSheetProps {
   visible: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   /** Big uppercase title in the pale-green header. */
   title: string;
@@ -14,28 +16,44 @@ interface GreenSheetProps {
   children: React.ReactNode;
   /** Sheet max height (default 85%). */
   maxHeight?: DimensionValue;
+  /** Build it before it is opened. */
+  keepMounted?: boolean;
 }
 
 /**
  * The recurring "pale green header + white body" bottom sheet used by the cart,
  * delivery-limit warning and similar confirmation dialogs in the web customer app.
  */
-export function GreenSheet({ visible, onClose, title, badge, subtitle, children, maxHeight = "85%" }: GreenSheetProps) {
+export function GreenSheet({
+  visible,
+  name,
+  onClose,
+  title,
+  badge,
+  subtitle,
+  children,
+  maxHeight = "85%",
+  keepMounted,
+}: GreenSheetProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <Overlay visible={visible} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/40">
-        <Pressable className="flex-1" onPress={onClose} />
+    <Overlay visible={visible} name={name} keepMounted={keepMounted} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/40" onPress={onClose} />
         <OverlayPanel
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ maxHeight, paddingBottom: insets.bottom }}
         >
-          <View className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"
+          <View
+            className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"
             style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >
             <View className="gap-1 flex-1 pr-3">
-              <Text numberOfLines={1} className="text-2xl font-anton font-bold uppercase tracking-tight leading-6 text-[#154D1B]">
+              <Text
+                numberOfLines={1}
+                className="text-2xl font-anton font-bold uppercase tracking-tight leading-6 text-[#154D1B]"
+              >
                 {title}
               </Text>
               {(badge || subtitle) && (
@@ -46,12 +64,17 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
                     </View>
                   ) : null}
                   {subtitle ? (
-                    <Text className="text-[9px] text-[#154D1B]/50 font-bold uppercase tracking-widest">• {subtitle}</Text>
+                    <Text className="text-[9px] text-[#154D1B]/50 font-bold uppercase tracking-widest">
+                      • {subtitle}
+                    </Text>
                   ) : null}
                 </View>
               )}
             </View>
-            <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95">
+            <Pressable
+              onPress={onClose}
+              className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95"
+            >
               <X size={20} color="#154D1B" strokeWidth={3} />
             </Pressable>
           </View>

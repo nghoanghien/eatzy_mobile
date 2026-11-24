@@ -1,12 +1,11 @@
 import React, { useRef } from "react";
+import { useAuthForm, AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "@repo/app-ui";
 import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { Key, Phone, User } from "@repo/ui";
 import { userInfoSchema } from "@repo/lib";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
-import { useAuthForm } from "../hooks/useAuthForm";
 import { useEmailCodeSteps } from "../hooks/useEmailCodeSteps";
-import { AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "./AuthParts";
 import { AuthSuccess } from "./AuthSuccess";
 import { BirthDateField } from "./BirthDateField";
 

@@ -1,6 +1,6 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
-import { AlertTriangle, ChevronRight, MapPin } from "@repo/ui";
+import { Text, View } from "react-native";
+import { AlertTriangle, ChevronRight, MapPin, Pressable } from "@repo/ui";
 import { GreenSheet } from "@/components/ui/GreenSheet";
 
 interface DistanceWarningModalProps {
@@ -51,7 +51,9 @@ export default function DistanceWarningModal({
             style={{ boxShadow: "0 12px 30px rgba(0,0,0,0.1)" }}
           >
             <MapPin size={20} color="#154D1B" strokeWidth={2.5} />
-            <Text className="text-xl font-anton font-black tracking-tight uppercase text-[#154D1B]">Choose another location</Text>
+            <Text className="text-xl font-anton font-black tracking-tight uppercase text-[#154D1B]">
+              Choose another location
+            </Text>
             <ChevronRight size={20} color="#154D1B" strokeWidth={3} />
           </Pressable>
         </View>

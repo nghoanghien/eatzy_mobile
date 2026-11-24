@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IAddress } from "@repo/types";
-import { MapPin, MotiView, Plus, useSwipeConfirmation } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { MapPin, MotiView, Plus, useSwipeConfirmation, Pressable } from "@repo/ui";
+import { SavedAddressesShimmer } from "@/components/shimmer";
+import { EmptyState, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "../modals/AddressFormModal";
-import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 import SavedAddressCard from "../SavedAddressCard";
 
 /** Profile → Saved Addresses: manage the customer's delivery locations. */
@@ -64,7 +64,7 @@ export default function SavedAddressesSection({ shell }: { shell: SubPageShell }
         className="gap-2"
       >
         {isLoading ? (
-          [0, 1, 2].map((n) => <View key={n} className="h-[120px] rounded-[36px] bg-gray-200/60" />)
+          <SavedAddressesShimmer />
         ) : addresses.length === 0 ? (
           <EmptyState
             icon={MapPin}

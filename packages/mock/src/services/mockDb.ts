@@ -173,6 +173,68 @@ class MockDatabase {
         restaurantTypes: [{ id: 4, name: "Pizza & Món Âu" }],
       },
     },
+    // Closed for the day
+    {
+      id: 6,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 104,
+        name: "Smokey Texas BBQ Grill",
+        slug: "smokey-texas-bbq",
+        address: "38 Xuân Thủy, Thảo Điền, TP. Thủ Đức, TP.HCM",
+        description: "Sườn heo xông khói 12 tiếng mềm tan, sốt BBQ phong cách Texas hảo hạng.",
+        averageRating: 4.8,
+        imageUrl: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600",
+        status: "CLOSED",
+        restaurantTypes: [{ id: 4, name: "Barbecue & Đồ Nướng" }],
+      },
+    },
+    // New on Eatzy: no rating yet
+    {
+      id: 7,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 108,
+        name: "Burger Craft & Crispy Chicken",
+        slug: "burger-craft-chicken",
+        address: "68 Hàm Nghi, Bến Nghé, Quận 1, TP.HCM",
+        description: "Burger bò Wagyu đẫm phô mai Cheddar nướng chảy, gà giòn sốt cay mật ong thơm lừng.",
+        averageRating: 0,
+        imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600",
+        status: "OPEN",
+        restaurantTypes: [{ id: 5, name: "Burger & Gà Rán" }],
+      },
+    },
+    {
+      id: 8,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 107,
+        name: "Ocean Pearl Seafood Bistro",
+        slug: "ocean-pearl-seafood",
+        address: "105 Tôn Dật Tiên, Tân Phong, Quận 7, TP.HCM",
+        description: "Hải sản tươi sống bơi tại hồ, tôm hùm sốt bơ tỏi, cua Cà Mau sốt me cay bùng nổ vị giác.",
+        averageRating: 4.9,
+        imageUrl: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=600",
+        status: "CLOSED",
+        restaurantTypes: [{ id: 9, name: "Hải Sản Tươi Sống" }],
+      },
+    },
+    // Locked by Eatzy, and without a photo
+    {
+      id: 9,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 109,
+        name: "Sweet Dreams Patisserie & Gelato",
+        slug: "sweet-dreams-patisserie",
+        address: "42 Ngô Đức Kế, Bến Nghé, Quận 1, TP.HCM",
+        description: "Bánh croissant ngàn lớp giòn tan, tiramisu rượu rum thơm ngát và kem gelato Ý tự nhiên.",
+        averageRating: 4.8,
+        status: "LOCKED",
+        restaurantTypes: [{ id: 7, name: "Bánh Ngọt & Tráng Miệng" }],
+      },
+    },
   ];
 
   // Carts store
@@ -336,6 +398,124 @@ class MockDatabase {
           },
           quantity: 1,
           totalPrice: 165000,
+        },
+      ],
+    },
+
+    // Cart 5: Smokey Texas BBQ Grill (104) - closed
+    {
+      id: 5,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 104,
+        name: "Smokey Texas BBQ Grill",
+        address: "38 Xuân Thủy, Thảo Điền, TP. Thủ Đức, TP.HCM",
+        status: "CLOSED",
+      },
+      cartItems: [
+        {
+          id: 8,
+          dish: {
+            id: 501,
+            name: "Sườn Heo Xông Khói Texas BBQ (Nửa Tảng)",
+            price: 245000,
+            image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80",
+          },
+          quantity: 1,
+          totalPrice: 245000,
+        },
+      ],
+    },
+
+    // Cart 6: Burger Craft & Crispy Chicken (108) - many dishes, six figures
+    {
+      id: 6,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 108,
+        name: "Burger Craft & Crispy Chicken",
+        address: "68 Hàm Nghi, Bến Nghé, Quận 1, TP.HCM",
+        status: "OPEN",
+      },
+      cartItems: [
+        {
+          id: 9,
+          dish: {
+            id: 601,
+            name: "Burger Bò Wagyu Phô Mai Nướng Cheddar",
+            price: 129000,
+            image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80",
+          },
+          quantity: 6,
+          totalPrice: 774000,
+        },
+        {
+          id: 10,
+          dish: {
+            id: 602,
+            name: "Khoai Tây Lắc Phô Mai",
+            price: 45000,
+          },
+          quantity: 4,
+          totalPrice: 180000,
+        },
+        {
+          id: 11,
+          dish: {
+            id: 603,
+            name: "Gà Giòn Sốt Cay Mật Ong",
+            price: 89000,
+          },
+          quantity: 3,
+          totalPrice: 267000,
+        },
+      ],
+    },
+
+    // Cart 7: Pizza 4P's - Pizza Kiểu Nhật (105) - open, dish without a photo
+    {
+      id: 7,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 105,
+        name: "Pizza 4P's - Pizza Kiểu Nhật",
+        address: "8/15 Lê Thánh Tôn, Bến Nghé, Quận 1, TP.HCM",
+        status: "OPEN",
+      },
+      cartItems: [
+        {
+          id: 12,
+          dish: {
+            id: 701,
+            name: "Pizza Burrata Xông Khói Parma Ham",
+            price: 268000,
+          },
+          quantity: 1,
+          totalPrice: 268000,
+        },
+      ],
+    },
+
+    // Cart 8: Sweet Dreams Patisserie & Gelato (109) - locked, dish without a photo
+    {
+      id: 8,
+      customer: { id: 1, name: "Nguyễn Văn Nam" },
+      restaurant: {
+        id: 109,
+        name: "Sweet Dreams Patisserie & Gelato",
+        address: "42 Ngô Đức Kế, Bến Nghé, Quận 1, TP.HCM",
+        status: "LOCKED",
+      },
+      cartItems: [
+        {
+          id: 13,
+          dish: {
+            id: 801,
+            name: "Tiramisu Rượu Rum",
+            price: 65000,
+          },
+          quantity: 2,
+          totalPrice: 130000,
         },
       ],
     },
@@ -748,44 +928,60 @@ class MockDatabase {
     return this.carts;
   }
 
-  saveOrUpdateCart(req: AddToCartRequest): Cart {
+  /** Like the real service: the items sent replace the cart, and an empty list removes it. */
+  saveOrUpdateCart(req: AddToCartRequest): Cart | null {
     const restId = req.restaurant.id;
-    let existingCart = this.carts.find((c) => c.restaurant.id === restId);
+    const oldCart = this.carts.find((c) => c.restaurant.id === restId);
 
-    if (!existingCart) {
-      const rest = this.restaurants.find((r) => r.id === restId) || this.restaurants[0]!;
-      existingCart = {
-        id: this.carts.length + 1,
-        customer: { id: req.customer.id, name: "Nguyễn Văn Nam" },
-        restaurant: { id: rest.id, name: rest.name, address: rest.address, status: rest.status },
-        cartItems: [],
-      };
-      this.carts.push(existingCart);
+    if (req.cartItems.length === 0) {
+      if (oldCart) this.deleteCart(oldCart.id);
+      return null;
     }
 
-    req.cartItems.forEach((reqItem) => {
-      const dish = this.dishes.find((d) => Number(d.id.replace(/\D/g, "")) === reqItem.dish.id) || this.dishes[0]!;
-      const existingItem = existingCart!.cartItems.find((ci) => ci.dish.id === reqItem.dish.id);
-
-      if (existingItem) {
-        existingItem.quantity += reqItem.quantity;
-        existingItem.totalPrice = existingItem.quantity * existingItem.dish.price;
-      } else {
-        existingCart!.cartItems.push({
-          id: existingCart!.cartItems.length + 1,
-          dish: {
-            id: reqItem.dish.id,
-            name: dish.name,
-            price: dish.price,
-            image: dish.imageUrl,
-          },
-          quantity: reqItem.quantity,
-          totalPrice: dish.price * reqItem.quantity,
-        });
+    const oldItems = oldCart?.cartItems ?? [];
+    let lastItemId = Math.max(0, ...oldItems.map((ci) => ci.id));
+    const cartItems = req.cartItems.map((reqItem) => {
+      const oldItem = oldItems.find((ci) => ci.dish.id === reqItem.dish.id);
+      if (oldItem) {
+        // From the old total: the price of its options is in there
+        const unitPrice = oldItem.totalPrice / oldItem.quantity;
+        return { ...oldItem, quantity: reqItem.quantity, totalPrice: unitPrice * reqItem.quantity };
       }
+      const dish = this.dishes.find((d) => Number(d.id.replace(/\D/g, "")) === reqItem.dish.id) || this.dishes[0]!;
+      // The ids that `toBackendRestaurantMenuDTO` gives to the options
+      const options = (dish.optionGroups ?? []).flatMap((group, g) =>
+        group.options.map((option, o) => ({
+          id: (reqItem.dish.id * 100 + g + 1) * 100 + o + 1,
+          name: option.name,
+          priceAdjustment: option.price,
+        })),
+      );
+      const chosen = options.filter((option) => reqItem.cartItemOptions?.some((c) => c.menuOption.id === option.id));
+      const unitPrice = dish.price + chosen.reduce((sum, option) => sum + option.priceAdjustment, 0);
+      return {
+        id: ++lastItemId,
+        dish: { id: reqItem.dish.id, name: dish.name, price: dish.price, image: dish.imageUrl },
+        quantity: reqItem.quantity,
+        totalPrice: unitPrice * reqItem.quantity,
+        cartItemOptions: chosen.map((menuOption, i) => ({ id: i + 1, menuOption })),
+      };
     });
 
-    return existingCart;
+    // New objects each time: the app compares them with the ones it has to see that something changed
+    if (oldCart) {
+      const cart = { ...oldCart, cartItems };
+      this.carts = this.carts.map((c) => (c === oldCart ? cart : c));
+      return cart;
+    }
+    const rest = this.restaurants.find((r) => r.id === restId) || this.restaurants[0]!;
+    const cart: Cart = {
+      id: Math.max(0, ...this.carts.map((c) => c.id)) + 1,
+      customer: { id: req.customer.id, name: "Nguyễn Văn Nam" },
+      restaurant: { id: rest.id, name: rest.name, address: rest.address, status: rest.status },
+      cartItems,
+    };
+    this.carts = [...this.carts, cart];
+    return cart;
   }
 
   deleteCart(cartId: number): boolean {

@@ -1,20 +1,30 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { IAddress } from "@repo/types";
-import { MapPin, MotiView, Plus, X, useSwipeConfirmation } from "@repo/ui";
-import { AppModal } from "@/components/ui/AppModal";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { MapPin, MotiView, Plus, X, useSwipeConfirmation, Pressable } from "@repo/ui";
+import { AppModal, EmptyState } from "@repo/app-ui";
+import { SavedAddressesShimmer } from "@/components/shimmer";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "./AddressFormModal";
 import SavedAddressCard from "../SavedAddressCard";
 
 interface SavedAddressesModalProps {
   isOpen: boolean;
+  /** For `tellOverlay`, so that the sheet moves at the tap. */
+  name?: string;
+  /** Build it before it is opened. */
+  keepMounted?: boolean;
   onClose: () => void;
   onSelect?: (address: IAddress) => void;
 }
 
-export default function SavedAddressesModal({ isOpen, onClose, onSelect }: SavedAddressesModalProps) {
+export default function SavedAddressesModal({
+  isOpen,
+  name,
+  keepMounted,
+  onClose,
+  onSelect,
+}: SavedAddressesModalProps) {
   const { addresses, isLoading, createAddress, updateAddress, deleteAddress, isCreating, isUpdating, isDeleting } =
     useCustomerAddresses();
   const { confirm } = useSwipeConfirmation();
@@ -52,7 +62,7 @@ export default function SavedAddressesModal({ isOpen, onClose, onSelect }: Saved
 
   return (
     <>
-      <AppModal visible={isOpen} onClose={onClose} height="85%">
+      <AppModal visible={isOpen} name={name} keepMounted={keepMounted} onClose={onClose} height="85%">
         {/* Header */}
         <View className="bg-white px-6 py-6 border-b border-gray-100 flex-row items-center justify-between">
           <View className="flex-1 pr-3">
@@ -67,7 +77,7 @@ export default function SavedAddressesModal({ isOpen, onClose, onSelect }: Saved
         {/* List */}
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
           {isLoading ? (
-            [0, 1, 2, 3].map((i) => <View key={i} className="h-[120px] rounded-[36px] bg-gray-200/60" />)
+            <SavedAddressesShimmer count={4} />
           ) : addresses.length === 0 ? (
             <EmptyState
               icon={MapPin}

@@ -1,0 +1,65 @@
+import React, { type ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { MICRO } from "@repo/app-ui/kit";
+
+const LOOKS = {
+  gray: { back: "bg-gray-200/60", label: "text-gray-500", value: "text-[#1A1A1A]", note: "text-gray-400" },
+  black: { back: "bg-[#1A1A1A]", label: "text-gray-400", value: "text-lime-400", note: "text-gray-400" },
+  lime: {
+    back: "border border-lime-500/20 bg-lime-500/10",
+    label: "text-lime-700",
+    value: "text-lime-600",
+    note: "text-lime-700/60",
+  },
+};
+
+interface TileProps {
+  label: string;
+  value: string;
+  note?: string;
+  look?: keyof typeof LOOKS;
+  children?: ReactNode;
+}
+
+/** One figure. */
+export function Tile({ label, value, note, look = "gray", children }: TileProps) {
+  const tone = LOOKS[look];
+  return (
+    <View className={`flex-1 rounded-[32px] p-5 ${tone.back}`}>
+      <Text numberOfLines={1} className={`${MICRO} ${tone.label}`}>
+        {label}
+      </Text>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+        className={`mt-1 font-anton text-2xl font-black leading-[36px] tracking-tighter ${tone.value}`}
+      >
+        {value}
+      </Text>
+      {note ? (
+        <Text numberOfLines={1} className={`mt-0.5 text-xs font-medium tracking-tight ${tone.note}`}>
+          {note}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+export const Row = ({ children }: { children: ReactNode }) => <View className="flex-row gap-3">{children}</View>;
+
+/** White card around a chart or a list. */
+export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <View className="gap-4 rounded-[32px] border border-gray-100/60 bg-white p-5" style={styles.panel}>
+      <View className="flex-row items-center justify-between gap-3">
+        <Text className="flex-1 text-base font-bold tracking-tight text-gray-500">{title}</Text>
+        {aside}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ panel: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" } });

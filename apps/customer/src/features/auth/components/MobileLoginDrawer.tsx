@@ -1,14 +1,12 @@
 import React, { useRef } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronRight, Key, MotiView } from "@repo/ui";
+import { ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
 import { loginSchema } from "@repo/lib";
-import { toast } from "@/components/toast";
+import { sileo, useAuthForm, AuthButton, AuthField, AuthSheetHeader } from "@repo/app-ui";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
-import { useAuthForm } from "../hooks/useAuthForm";
 import { useCustomerAuth } from "../hooks/useCustomerAuth";
-import { AuthButton, AuthField, AuthSheetHeader } from "./AuthParts";
 
 const getIssues = (values: { email: string; password: string }) =>
   loginSchema.safeParse({ ...values, email: values.email.trim() }).error?.issues;
@@ -27,7 +25,7 @@ export function MobileLoginDrawer() {
   const fillSample = () => {
     form.setValue("email", DEMO_CREDENTIALS.customer.email);
     form.setValue("password", DEMO_CREDENTIALS.customer.password);
-    toast.info(`Đã điền tài khoản mẫu: ${DEMO_CREDENTIALS.customer.email}`);
+    sileo.info({ title: "Đã điền tài khoản mẫu", description: DEMO_CREDENTIALS.customer.email });
   };
 
   return (

@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Overlay } from "@repo/ui";
 import { TextInput, View } from "react-native";
 import type { IAddress } from "@repo/types";
-import PlacePickerView from "@/features/location/components/PlacePickerView";
-import { usePlaceSearch } from "@/features/location/hooks/usePlaceSearch";
+import { FocusRing } from "@repo/app-ui";
+import { PlacePickerView, usePlaceSearch } from "@repo/app-ui/place";
 
 interface AddressFormModalProps {
   isOpen: boolean;
@@ -21,6 +21,7 @@ export default function AddressFormModal({
   initialData,
   isProcessing = false,
 }: AddressFormModalProps) {
+  const [isLabelFocused, setIsLabelFocused] = useState(false);
   const [label, setLabel] = useState("");
 
   const initialPosition =
@@ -66,8 +67,11 @@ export default function AddressFormModal({
           confirmDisabled={!canConfirm}
           isProcessing={isProcessing}
           headerExtra={
-            <View className="px-3 pt-3">
+            <View className="mx-3 mt-3">
+              <FocusRing isFocused={isLabelFocused} radius={16} />
               <TextInput
+                onFocus={() => setIsLabelFocused(true)}
+                onBlur={() => setIsLabelFocused(false)}
                 value={label}
                 onChangeText={setLabel}
                 placeholder="Label: Home, Office..."

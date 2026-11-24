@@ -4,6 +4,7 @@
     "slug": "eatzy-restaurant",
     "scheme": "eatzy-restaurant",
     "plugins": [
+      "./plugins/withAndroidCmakePaths.cjs",
       [
         "expo-router",
         {
@@ -13,7 +14,19 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý địa chỉ cửa hàng."
+          "locationWhenInUsePermission": "Allow Eatzy Restaurant to use your location to set the address of the store."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Eatzy Restaurant to choose photos of your store and dishes."
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsDownloadToken": ""
         }
       ]
     ],
@@ -30,10 +43,16 @@
       "bundleIdentifier": "com.eatzy.restaurant"
     },
     "android": {
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#84CC16"
       },
-      "package": "com.eatzy.restaurant"
+      "package": "com.eatzy.restaurant",
+      "backgroundColor": "#0B0C0E",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ]
     }
   }
 }

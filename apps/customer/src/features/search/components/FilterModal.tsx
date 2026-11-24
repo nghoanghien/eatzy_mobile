@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Check,
   Flame,
   MapPin,
   Overlay,
+  OverlayBackdrop,
   OverlayPanel,
   SlidersHorizontal,
   Sparkles,
@@ -13,8 +14,9 @@ import {
   Tag,
   X,
   type LucideIcon,
+  Pressable,
 } from "@repo/ui";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { useRestaurantTypes } from "@/features/restaurant/hooks/useRestaurantTypes";
 import PriceRangeFilter from "./PriceRangeFilter";
 
@@ -27,6 +29,8 @@ export interface SearchFilterValues {
 
 interface FilterModalProps {
   open: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   filters: SearchFilterValues;
   onApply: (filters: SearchFilterValues) => void;
@@ -47,7 +51,7 @@ const SORT_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
 const rangeOf = (f: SearchFilterValues): [number, number] => [f.minPrice || MIN_PRICE, f.maxPrice || MAX_PRICE];
 
 /** Search filters sheet: price range, sort order and category. */
-export default function FilterModal({ open, onClose, filters, onApply }: FilterModalProps) {
+export default function FilterModal({ open, name, onClose, filters, onApply }: FilterModalProps) {
   const insets = useSafeAreaInsets();
   const [priceRange, setPriceRange] = useState(() => rangeOf(filters));
   const [sort, setSort] = useState(filters.sort || "recommended");
@@ -90,9 +94,9 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
   };
 
   return (
-    <Overlay visible={open} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60">
-        <Pressable className="absolute inset-0" onPress={onClose} />
+    <Overlay visible={open} name={name} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/60" onPress={onClose} />
         <OverlayPanel
           damping={18}
           className="bg-white rounded-t-[32px] overflow-hidden"
@@ -149,6 +153,7 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
                     return (
                       <Pressable
                         key={cat.id}
+                        sound="tap"
                         onPress={() => setCategory(isOn ? null : String(cat.id))}
                         className={`px-5 py-2.5 rounded-2xl border ${
                           isOn ? "bg-primary border-primary" : "bg-white border-gray-200 active:bg-gray-50"
@@ -203,6 +208,7 @@ function SortOption({
 }) {
   return (
     <Pressable
+      sound="tap"
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: isOn }}

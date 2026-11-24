@@ -1,6 +1,1 @@
-import React from "react";
-import { RestaurantLoginDrawer } from "../../src/features/auth";
-
-export default function RestaurantLoginRoute() {
-  return <RestaurantLoginDrawer />;
-}
+export { LoginScreen as default } from "@/features/auth/LoginScreen";

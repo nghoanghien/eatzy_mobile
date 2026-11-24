@@ -2,9 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import type { Dish, MenuCategory, Restaurant } from "@repo/types";
 import { ImageWithFallback, Star } from "@repo/ui";
-import { Reveal } from "@/components/ui/Reveal";
-import { TapRipple } from "@/components/ui/TapRipple";
-import { TwoColumns } from "@/components/ui/TwoColumns";
+import { Reveal, TapRipple, TwoColumns } from "@repo/app-ui";
 import { useOpenRestaurant } from "./useOpenRestaurant";
 import { MagazineHeader, formatK } from "./MagazineHeader";
 

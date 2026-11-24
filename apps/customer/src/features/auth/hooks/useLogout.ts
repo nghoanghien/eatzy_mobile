@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 
 export const useLogout = () => {
   const queryClient = useQueryClient();
-  const { clearAuth } = useAuthStore();
+  const clearAuth = useAuthStore((s) => s.clearAuth);
   const router = useRouter();
 
   const mutation = useMutation({

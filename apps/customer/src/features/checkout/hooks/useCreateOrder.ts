@@ -1,7 +1,8 @@
+import { playUiSound } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
-import { sileo } from "@/components/DynamicIslandToast";
-import { useRouter } from "expo-router";
+import { sileo } from "@repo/app-ui";
+import { useGoHome } from "@/hooks/useGoHome";
 import { Linking } from "react-native";
 import { useUIStore } from "@/store/uiStore";
 import type { CreateOrderRequest, OrderResponse } from "@repo/types";
@@ -15,7 +16,7 @@ interface UseCreateOrderOptions {
 
 export function useCreateOrder(options: UseCreateOrderOptions = {}) {
   const queryClient = useQueryClient();
-  const router = useRouter();
+  const goHome = useGoHome();
 
   const mutation = useMutation({
     mutationFn: async (request: CreateOrderRequest) => {
@@ -29,6 +30,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
+      playUiSound("success");
       sileo.success({
         title: options.restaurantName || "Đặt hàng thành công",
         description: `Mã đơn hàng: #ORD-${data?.id || "001"}`,
@@ -46,7 +48,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       }
 
       // Redirect to home page after successful order
-      router.replace('/home');
+      goHome();
 
       options.onSuccess?.(data!);
     },

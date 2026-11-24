@@ -1,8 +1,8 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { CartItem } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ImageWithFallback, Minus, Plus, Trash } from "@repo/ui";
+import { ImageWithFallback, Minus, Plus, Trash, Pressable } from "@repo/ui";
 
 interface CartItemRowProps {
   item: CartItem;
@@ -31,7 +31,10 @@ export default function CartItemRow({ item, disabled, isFirst, isLast, onIncreme
         </View>
 
         {optionNames.length > 0 && (
-          <Text numberOfLines={2} className="text-[11px] text-gray-400 font-semibold mb-2 border-l-2 border-gray-100 pl-2">
+          <Text
+            numberOfLines={2}
+            className="text-[11px] text-gray-400 font-semibold mb-2 border-l-2 border-gray-100 pl-2"
+          >
             {optionNames.join(", ")}
           </Text>
         )}

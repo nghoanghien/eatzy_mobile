@@ -4,6 +4,10 @@ import {
   getMockAuthByRole,
 } from "@repo/mock";
 import type { IBackendRes } from "@repo/types";
+import { createAdminMock } from "./adminMock";
+
+/** Made on the first request: the other apps never need it. */
+let adminMock: ReturnType<typeof createAdminMock> | null = null;
 
 let currentAppRole: "customer" | "restaurant" | "driver" | "superAdmin" = "customer";
 
@@ -50,6 +54,12 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   // Simulated slight latency (40ms) to ensure smooth realistic UI transitions
   await new Promise((r) => setTimeout(r, 40));
+
+  if (role === "superAdmin") {
+    adminMock ??= createAdminMock();
+    const found = adminMock(url, normalizedMethod, data, params);
+    if (found !== undefined) return found;
+  }
 
   // ===================== AUTH =====================
   if (cleanUrl.includes("/auth/account")) {

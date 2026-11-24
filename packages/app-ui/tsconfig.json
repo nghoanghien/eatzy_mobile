@@ -1,0 +1,4 @@
+{
+  "extends": "@repo/typescript-config/react-native.json",
+  "include": ["src", "modules/*/*.ts", "modules/*/*.tsx", "nativewind-env.d.ts"]
+}

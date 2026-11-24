@@ -1,12 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import type { ICustomerProfileDisplay } from "@repo/types";
-import { Calendar, Check, Edit3, Home, MapPin, MotiView, Phone, User, X, type LucideIcon } from "@repo/ui";
+import { Calendar, Check, Edit3, Home, MapPin, MotiView, Phone, User, X, type LucideIcon, Pressable } from "@repo/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { sileo } from "@/components/DynamicIslandToast";
-import { DatePickerPopover, parseDate, type Anchor } from "@/components/ui/DatePickerPopover";
+import {
+  sileo,
+  DatePickerPopover,
+  parseDate,
+  type Anchor,
+  FocusRing,
+  ProfileSubPage,
+  type SubPageShell,
+  ProfileValue,
+} from "@repo/app-ui";
 import { useCustomerProfile } from "../../hooks/useCustomerProfile";
-import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 
 type FormState = {
   name: string;
@@ -137,7 +144,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={User} value={form.name} onChangeText={(v) => set("name", v)} />
           ) : (
-            <Value icon={User} text={profile.name} />
+            <ProfileValue icon={User} text={profile.name} />
           )}
         </Field>
 
@@ -145,7 +152,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={Phone} value={form.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" />
           ) : (
-            <Value icon={Phone} text={profile.phone || "Not updated"} />
+            <ProfileValue icon={Phone} text={profile.phone || "Not updated"} />
           )}
         </Field>
 
@@ -174,7 +181,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
               onPress={() =>
                 dateRef.current?.measureInWindow((x, y, width, height) => setDateAnchor({ x, y, width, height }))
               }
-              style={[styles.edit, dateAnchor ? styles.focused : INSET_SHADOW]}
+              style={[styles.edit, INSET_SHADOW]}
               className="h-[60px] flex-row items-center pl-12 pr-6"
             >
               <View style={styles.icon}>
@@ -188,7 +195,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
               {dateAnchor && formDate ? <X size={14} color="#9CA3AF" /> : null}
             </Pressable>
           ) : (
-            <Value
+            <ProfileValue
               icon={Calendar}
               text={shownDate ? `${shownDate.month + 1}/${shownDate.day}/${shownDate.year}` : "Not updated"}
             />
@@ -199,7 +206,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
           {isEditing ? (
             <Input icon={Home} value={form.hometown} onChangeText={(v) => set("hometown", v)} />
           ) : (
-            <Value icon={Home} text={profile.hometown || "Not updated"} />
+            <ProfileValue icon={Home} text={profile.hometown || "Not updated"} />
           )}
         </Field>
 
@@ -249,35 +256,27 @@ function Field({ label, isEditing, children }: { label: string; isEditing: boole
   );
 }
 
-function Value({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <View style={[styles.view, INSET_SHADOW]} className="h-14 flex-row items-center gap-4 px-5">
-      <Icon size={20} color="#9CA3AF" />
-      <Text numberOfLines={1} className="flex-1 text-[#1A1A1A] font-bold text-base">
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 function Input({ icon: Icon, multiline, ...props }: TextInputProps & { icon: LucideIcon }) {
   const [isFocused, setIsFocused] = useState(false);
   return (
-    <View
-      style={[styles.edit, isFocused ? styles.focused : INSET_SHADOW, multiline && styles.multiline]}
-      className={multiline ? undefined : "h-[60px] justify-center"}
-    >
-      <View style={[styles.icon, multiline && styles.iconTop]}>
-        <Icon size={18} color="#9CA3AF" />
+    <View>
+      <FocusRing isFocused={isFocused} radius={multiline ? 28 : 24} />
+      <View
+        style={[styles.edit, INSET_SHADOW, multiline && styles.multiline]}
+        className={multiline ? undefined : "h-[60px] justify-center"}
+      >
+        <View style={[styles.icon, multiline && styles.iconTop]}>
+          <Icon size={18} color="#9CA3AF" />
+        </View>
+        <TextInput
+          {...props}
+          multiline={multiline}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          textAlignVertical={multiline ? "top" : "center"}
+          className={`text-base font-bold text-[#1A1A1A] pl-12 pr-6 ${multiline ? "py-5 min-h-[112px]" : "h-full"}`}
+        />
       </View>
-      <TextInput
-        {...props}
-        multiline={multiline}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        textAlignVertical={multiline ? "top" : "center"}
-        className={`text-base font-bold text-[#1A1A1A] pl-12 pr-6 ${multiline ? "py-5 min-h-[112px]" : "h-full"}`}
-      />
     </View>
   );
 }
@@ -311,7 +310,6 @@ function GenderSwitch({ value, onChange }: { value: string; onChange: (value: st
 const styles = StyleSheet.create({
   view: { backgroundColor: "#F8FAFC", borderRadius: 24 },
   edit: { backgroundColor: "#F8FAFC", borderRadius: 24, borderWidth: 2, borderStyle: "dashed", borderColor: "#E5E7EB" },
-  focused: { borderColor: "rgba(120,200,65,0.3)", boxShadow: "0 0 0 4px rgba(120,200,65,0.05)" },
   multiline: { borderRadius: 28 },
   icon: { position: "absolute", left: 18, top: 0, bottom: 0, justifyContent: "center" },
   iconTop: { top: 22, bottom: undefined },

@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useHeaderShift } from "@/hooks/useHeaderShift";
+import { useTabShown } from "@repo/app-ui";
 import { useFlyTarget } from "@/components/fly/flyToCart";
-import { Pressable, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BellRing, Glass, MotiView, Search, ShoppingCart } from "@repo/ui";
+import { BellRing, Glass, MotiView, Search, ShoppingCart, Pressable } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useUnreadMessageCount } from "@/features/messages/hooks/useUnreadMessageCount";
 
@@ -14,9 +16,13 @@ interface HomeHeaderProps {
   onLogoPress?: () => void;
   /** Light variant (grey buttons, dark text) used on white pages. */
   hideSearchIcon?: boolean;
-  hideCart?: boolean;
-  /** Slide the header out of view (scroll-to-hide). */
-  visible?: boolean;
+  /** The page it belongs to. It stays mounted: building it again made it come in long after the page. */
+  tab: "home" | "profile";
+  isActive: boolean;
+  /** Another page lies on top of the tabs. */
+  isCovered: boolean;
+  /** The page has its own search bar in this place. */
+  isAway?: boolean;
 }
 
 const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
@@ -25,32 +31,50 @@ const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items
  * Floating top bar: messages bell · my.Eatzy logo · search · cart.
  * Mobile branch of the web `HomeHeader` (the menu button is replaced by the bell on phones).
  */
-export default function HomeHeader({
+function HomeHeader({
   onSearchPress,
   onCartPress,
   onMessagesPress,
   onLogoPress,
   hideSearchIcon = false,
-  hideCart = false,
-  visible = true,
+  tab,
+  isActive,
+  isCovered,
+  isAway = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
   const { unreadCount } = useUnreadMessageCount();
   const isLight = hideSearchIcon;
+  const shown = useTabShown(tab, isCovered);
+  const hiddenBy = useHeaderShift(300);
+  const [present] = useState(() => new Animated.Value(isAway ? 0 : 1));
+  useEffect(() => {
+    Animated.timing(present, { toValue: isAway ? 0 : 1, duration: 200, useNativeDriver: true }).start();
+  }, [present, isAway]);
+  const canTouch = isActive && !isAway;
   const cartRef = useFlyTarget("header-cart-button");
 
   const buttonClass = isLight ? "bg-gray-100 border border-gray-200" : "bg-white/10 border border-white/20";
   const iconColor = isLight ? "#111827" : "#FFFFFF";
 
   return (
-    <MotiView
-      animate={{ translateY: visible ? 0 : -140 }}
-      transition={{ type: "timing", duration: 300 }}
-      className="absolute top-0 left-0 right-0 z-50 px-3 pb-3"
-      style={{ paddingTop: insets.top + 12 }}
+    <Animated.View
+      style={[
+        styles.header,
+        {
+          opacity: Animated.multiply(shown, present),
+          transform: [{ translateY: hiddenBy.interpolate({ inputRange: [0, 1], outputRange: [0, -140] }) }],
+        },
+      ]}
       pointerEvents="box-none"
     >
-      <View className="flex-row items-center justify-between">
+      <View
+        collapsable={false}
+        className="flex-row items-center justify-between"
+        style={{ paddingTop: insets.top + 12 }}
+        pointerEvents={canTouch ? "box-none" : "none"}
+        importantForAccessibility={canTouch ? "auto" : "no-hide-descendants"}
+      >
         {/* Left: bell + logo */}
         <View className="flex-row items-center gap-2">
           <Pressable onPress={onMessagesPress} className="active:scale-95">
@@ -102,43 +126,45 @@ export default function HomeHeader({
             </Pressable>
           )}
 
-          {!hideCart && (
-            <Pressable ref={cartRef} collapsable={false} onPress={onCartPress} className="active:scale-95">
-              <CartButton buttonClass={buttonClass} iconColor={iconColor} />
-            </Pressable>
-          )}
+          <Pressable ref={cartRef} collapsable={false} onPress={onCartPress} className="active:scale-95">
+            <CartButton buttonClass={buttonClass} iconColor={iconColor} />
+          </Pressable>
         </MotiView>
       </View>
-    </MotiView>
+    </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 50, paddingHorizontal: 12, paddingBottom: 12 },
+  solid: { backgroundColor: "#F7F7F7" },
+  fade: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 },
+});
 
 /**
  * What scrolls under the header dissolves (web: a strip masked from 70% on). The part behind the status bar
  * stays when the header slides away, so that the clock remains readable.
  */
-export function HeaderFade({ visible }: { visible: boolean }) {
+export function HeaderFade({ tab, isHidden }: { tab: HomeHeaderProps["tab"]; isHidden: boolean }) {
+  const shown = useTabShown(tab, isHidden);
   const insets = useSafeAreaInsets();
+  const hiddenBy = useHeaderShift(250);
   return (
     <>
-      <View
+      <Animated.View pointerEvents="none" style={[styles.fade, styles.solid, { height: insets.top, opacity: shown }]} />
+      <Animated.View
         pointerEvents="none"
-        className="absolute top-0 left-0 right-0 z-20 bg-[#F7F7F7]"
-        style={{ height: insets.top }}
-      />
-      <MotiView
-        pointerEvents="none"
-        animate={{ opacity: visible ? 1 : 0 }}
-        transition={{ type: "timing", duration: 250 }}
-        className="absolute top-0 left-0 right-0 z-20"
-        style={{ height: insets.top + 64 }}
+        style={[
+          styles.fade,
+          { height: insets.top + 64, opacity: Animated.multiply(shown, Animated.subtract(1, hiddenBy)) },
+        ]}
       >
         <LinearGradient
           colors={["#F7F7F7", "#F7F7F7", "rgba(247,247,247,0)"]}
           locations={[0, 0.7, 1]}
           style={{ flex: 1 }}
         />
-      </MotiView>
+      </Animated.View>
     </>
   );
 }
@@ -176,3 +202,6 @@ function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor
     </Glass>
   );
 }
+
+/** The shell renders on every page change; without `memo` this would be built again each time. */
+export default React.memo(HomeHeader);

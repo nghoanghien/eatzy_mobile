@@ -1,0 +1,29 @@
+import type { NavTab } from "@repo/app-ui/kit";
+import {
+  LayoutDashboard,
+  Settings,
+  ShieldCheck,
+  Store,
+  TicketPercent,
+  Truck,
+  UserCircle,
+  Users,
+  Wallet,
+} from "@repo/ui";
+
+/** In the order of the menu on the web. */
+export const TABS = [
+  { id: "dashboard", name: "Overview", icon: LayoutDashboard },
+  { id: "restaurants", name: "Stores", icon: Store },
+  { id: "drivers", name: "Drivers", icon: Truck },
+  { id: "customers", name: "Customers", icon: Users },
+  { id: "finance", name: "Finance", icon: Wallet },
+  { id: "promotions", name: "Promos", icon: TicketPercent },
+  { id: "system-config", name: "Settings", icon: Settings },
+  { id: "permissions", name: "Roles", icon: ShieldCheck },
+  { id: "profile", name: "Profile", icon: UserCircle },
+] as const satisfies readonly NavTab[];
+
+export type TabId = (typeof TABS)[number]["id"];
+
+export const FIRST_TAB: TabId = "dashboard";

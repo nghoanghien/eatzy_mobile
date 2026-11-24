@@ -3,8 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { AnimatePresence, ImageWithFallback, MotiView } from "@repo/ui";
-import { Scrim } from "@/components/ui/Scrim";
-import { webTiming } from "@/shared/motion";
+import { Scrim, webTiming } from "@repo/app-ui";
 
 interface BackgroundTransitionProps {
   imageUrl: string;

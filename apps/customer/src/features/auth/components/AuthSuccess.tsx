@@ -1,7 +1,7 @@
 import React from "react";
+import { AuthButton } from "@repo/app-ui";
 import { Text, View } from "react-native";
 import { CheckCircle, MotiView } from "@repo/ui";
-import { AuthButton } from "./AuthParts";
 
 /** Last step of the register and recovery sheets. */
 export function AuthSuccess({

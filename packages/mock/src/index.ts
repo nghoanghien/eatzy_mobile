@@ -15,3 +15,8 @@ export * from "./data/chats.mock";
 
 // Export Mock Database
 export { mockDb } from "./services/mockDb";
+export { RestaurantMockServer, createMockTransport } from "./restaurant";
+
+// Super admin: made up data and the backend's filter language
+export { createAdminSeed, type AdminSeed, type AdminUser } from "./data/adminSeed";
+export { compileFilter, compareBy, plain } from "./services/filter";

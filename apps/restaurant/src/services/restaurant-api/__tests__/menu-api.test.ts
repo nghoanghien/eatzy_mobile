@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { setupMenu, status } from "./menu.helpers";
+test("menu reads arrays/tree and fetches full detail; enforces owner and missing IDs", async () => {
+  const { api } = await setupMenu();
+  const dishes = await api.menu.dishes(1);
+  assert.equal(dishes.length, 2);
+  assert.equal(dishes[0]?.menuOptionGroupCount, 1);
+  assert.equal(dishes[0]?.menuOptionGroups?.length, 1);
+  assert.equal(
+    (await api.menu.dish(101)).menuOptionGroups?.[0]?.menuOptions[1]?.available,
+    true,
+  );
+  assert.equal(
+    (await api.menu.mine()).dishes[0]?.dishes[0]?.menuOptionGroups?.[0]
+      ?.menuOptions[1]?.available,
+    false,
+  );
+  assert.equal((await api.menu.tree(1)).dishes[0]?.dishes.length, 2);
+  assert.equal((await api.menu.categories(1)).length, 2);
+  await assert.rejects(api.menu.dishes(2), status(403));
+  await assert.rejects(api.menu.dish(201), status(403));
+  await assert.rejects(api.menu.dish(999), status(404));
+  await assert.rejects(api.menu.dish(NaN), status(400));
+});

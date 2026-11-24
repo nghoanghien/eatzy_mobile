@@ -1,9 +1,10 @@
+import { playCountSound } from "@repo/ui";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cartApi } from '@repo/api';
 import type { Cart, CartItem, AddToCartRequest } from '@repo/types';
 import { useMemo, useCallback } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 // ======== Query Keys ========
 
@@ -232,7 +233,6 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: cartKeys.all });
-      sileo.success({ title: 'Added to cart!', description: "Item added to cart successfully" });
     },
     onError: (error: Error) => {
       sileo.error({ title: "Error", description: `${error.message}` });
@@ -303,6 +303,7 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
   }, [addToCartMutation]);
 
   const updateItemQuantity = useCallback(async (itemId: number, quantity: number) => {
+    playCountSound(quantity);
     try {
       return await updateQuantityMutation.mutateAsync({ itemId, quantity }) || null;
     } catch {

@@ -1,20 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Keyboard, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { AndroidSoftInputModes, KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 import { usePathname } from "expo-router";
-import { ImageWithFallback, isExpoGo, useLoading } from "@repo/ui";
-import { black, Scrim } from "@/components/ui/Scrim";
+import { ImageWithFallback, isExpoGo, useLoading, Pressable } from "@repo/ui";
+import { black, Scrim } from "@repo/app-ui";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;
@@ -152,7 +143,11 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               style={styles.scroll}
-              contentContainerStyle={{ padding: 40, paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom }}
+              contentContainerStyle={{
+                paddingHorizontal: 24,
+                paddingTop: 40,
+                paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom,
+              }}
             >
               <View ref={contentRef} collapsable={false}>
                 {children}

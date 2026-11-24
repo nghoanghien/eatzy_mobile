@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
 import { MotiView, Search, Sparkles } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@repo/app-ui";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
 import { HighlightLine } from "./HighlightLine";
 import MagazineFeed from "./MagazineFeed";

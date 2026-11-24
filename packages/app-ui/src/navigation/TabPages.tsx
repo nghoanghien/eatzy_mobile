@@ -1,0 +1,94 @@
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, StyleSheet, View } from "react-native";
+import { createNavigatorFactory, TabRouter, useNavigationBuilder } from "@react-navigation/native";
+import { withLayoutContext } from "expo-router";
+import { PageVisibleContext } from "../ui/pageVisibility";
+import { tabTarget } from "./tabTarget";
+
+/**
+ * A new page is first drawn while it is as good as invisible: the very first drawing takes a quarter of a second, which
+ * would otherwise come at the tap and leave the old page on screen for that long.
+ */
+const WARM_UP_MS = 1000;
+const BARELY = 0.01;
+
+interface TabNavigatorProps {
+  initialRouteName?: string;
+  /** Pages that are built although they have not been opened yet. */
+  readyPages: readonly string[];
+  children: ReactNode;
+}
+
+/**
+ * Tab navigator that keeps every page in the view tree and only changes its opacity. The one of React Navigation
+ * hides a page with `display: "none"`, which removes its native views: each switch created them all again and left
+ * an empty screen for up to three seconds.
+ */
+function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorProps) {
+  const { state, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, {
+    children,
+    initialRouteName,
+    backBehavior: "firstRoute",
+  });
+  const focused = state.routes[state.index].name;
+  const opened = useRef(new Set<string>()).current;
+  opened.add(focused);
+
+  // Reached in another way than through the bar: Back, a link, the logo
+  useEffect(() => {
+    tabTarget.set(focused);
+  }, [focused]);
+
+  return (
+    <NavigationContent>
+      <View style={styles.pages}>
+        {state.routes.map((route) =>
+          opened.has(route.name) || readyPages.includes(route.name) ? (
+            <TabPage key={route.key} name={route.name} isFocused={route.name === focused}>
+              {descriptors[route.key].render()}
+            </TabPage>
+          ) : null,
+        )}
+      </View>
+    </NavigationContent>
+  );
+}
+
+function TabPage({ name, isFocused, children }: { name: string; isFocused: boolean; children: ReactNode }) {
+  // One page takes the place of the other within a single frame, as on the web. No `zIndex`: changing it makes the
+  // renderer take the page out of the view tree and put it back.
+  const [opacity] = useState(() => new Animated.Value(tabTarget.get() === name ? 1 : BARELY));
+  useEffect(() => {
+    const show = (target: string) =>
+      Animated.timing(opacity, { toValue: target === name ? 1 : 0, duration: 0, useNativeDriver: true }).start();
+    if (tabTarget.get() === name) show(name);
+    const warmUp = setTimeout(() => show(tabTarget.get()), WARM_UP_MS);
+    const unsubscribe = tabTarget.subscribe(show);
+    return () => {
+      clearTimeout(warmUp);
+      unsubscribe();
+    };
+  }, [name, opacity]);
+  return (
+    // Nothing but the opacity on this view: any other change would also send the opacity it had before
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="box-none">
+      {/* Not collapsable: with the props below React Native would take the whole page out and put it back in */}
+      <View
+        collapsable={false}
+        style={styles.page}
+        pointerEvents={isFocused ? "auto" : "none"}
+        accessibilityElementsHidden={!isFocused}
+        importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
+      >
+        <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pages: { flex: 1, overflow: "hidden", backgroundColor: "#F7F7F7" },
+  page: { ...StyleSheet.absoluteFillObject, backgroundColor: "#F7F7F7" },
+});
+
+export const TabPages = withLayoutContext(createNavigatorFactory(TabNavigator)().Navigator);

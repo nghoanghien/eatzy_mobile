@@ -1,12 +1,13 @@
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { memo, useCallback, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
-import { CheckCircle2, Eye, EyeOff, History, MotiView, Plus, Receipt, TextShimmer, Wallet } from "@repo/ui";
+import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
+import { ProfileSubPage, type SubPageShell } from "@repo/app-ui";
+import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
-import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 import { formatTxDate, getTransactionIcon, isCredit } from "../transactions";
-import TransactionDetailDrawer from "../modals/TransactionDetailDrawer";
+import TransactionDetailDrawer, { type TransactionDetailHandle } from "../modals/TransactionDetailDrawer";
 
 const STATUS: Record<string, { label: string; color: string }> = {
   [WalletTransactionStatus.SUCCESS]: { label: "Success", color: "text-lime-500" },
@@ -26,8 +27,8 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
   const { wallet, transactions, isLoading, isFetchingTransactions, hasNextPage, fetchMoreTransactions } =
     useCustomerWalletTransactions();
   const [showBalance, setShowBalance] = useState(false);
-  const [selected, setSelected] = useState<WalletTransactionResponse | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const detail = useRef<TransactionDetailHandle>(null);
+  const openDetail = useCallback((tx: WalletTransactionResponse) => detail.current?.open(tx), []);
 
   return (
     <ProfileSubPage
@@ -55,7 +56,9 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
 
           <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-[2px] mb-2">Current Balance</Text>
           {isLoading ? (
-            <TextShimmer height={40} className="w-[150px]" />
+            <View className="w-[150px] h-10 rounded-xl bg-white/10 overflow-hidden">
+              <SweepLight width={150} />
+            </View>
           ) : (
             <View className="flex-row items-center gap-3">
               <View className="flex-row items-baseline gap-3">
@@ -103,10 +106,7 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
                   tx={tx}
                   showBalance={showBalance}
                   hasLine={i < transactions.length - 1}
-                  onPress={() => {
-                    setSelected(tx);
-                    setIsDetailOpen(true);
-                  }}
+                  onPress={openDetail}
                 />
               ))}
               {hasNextPage ? (
@@ -128,7 +128,7 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
         </View>
       </View>
 
-      <TransactionDetailDrawer transaction={selected} isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} />
+      <TransactionDetailDrawer ref={detail} first={transactions[0]} />
     </ProfileSubPage>
   );
 }
@@ -148,17 +148,17 @@ interface RowProps {
   tx: WalletTransactionResponse;
   showBalance: boolean;
   hasLine: boolean;
-  onPress: () => void;
+  onPress: (tx: WalletTransactionResponse) => void;
 }
 
-function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
+const Row = memo(function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
   const Icon = getTransactionIcon(tx.transactionType, tx.status);
   const credit = isCredit(tx.transactionType);
   const status = STATUS[tx.status] ?? PENDING;
   return (
     <>
       <Pressable
-        onPress={onPress}
+        onPress={() => onPress(tx)}
         className="flex-row items-center gap-3 py-4 px-1 rounded-[32px] active:scale-[0.98] active:bg-slate-100/70"
       >
         <View
@@ -198,28 +198,14 @@ function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
       {hasLine && <View className="h-px bg-slate-100 mx-10" />}
     </>
   );
-}
+});
 
 function RowShimmer({ index, hasLine }: { index: number; hasLine: boolean }) {
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 10 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: "timing", duration: 400, delay: index * 50 }}
-    >
-      <View className="flex-row items-center gap-3 py-4 px-1">
-        <View className="w-10 h-10 rounded-2xl bg-gray-200" />
-        <View className="flex-1 gap-2">
-          <TextShimmer height={18} className="w-40" />
-          <TextShimmer height={12} className="w-24" />
-        </View>
-        <View className="items-end gap-2">
-          <TextShimmer height={18} className="w-20" />
-          <TextShimmer height={12} className="w-14" />
-        </View>
-      </View>
+    <View>
+      <TransactionRowShimmer index={index} />
       {hasLine && <View className="h-px bg-slate-100 mx-4" />}
-    </MotiView>
+    </View>
   );
 }
 

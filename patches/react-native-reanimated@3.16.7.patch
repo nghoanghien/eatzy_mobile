@@ -1,3 +1,350 @@
+diff --git a/Common/cpp/reanimated/Fabric/PropsRegistry.cpp b/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
+index b5346f59a9e0d87457bfc8c8a2d8752cec348952..dbeefc6b9392c926221ffbd608b6350ed79ce12f 100644
+--- a/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
++++ b/Common/cpp/reanimated/Fabric/PropsRegistry.cpp
+@@ -2,6 +2,10 @@
+ 
+ #include <reanimated/Fabric/PropsRegistry.h>
+ 
++#include <react/renderer/components/view/YogaLayoutableShadowNode.h>
++#include <react/renderer/core/ComponentDescriptor.h>
++#include <react/renderer/core/PropsParserContext.h>
++
+ namespace reanimated {
+ 
+ std::lock_guard<std::mutex> PropsRegistry::createLock() const {
+@@ -16,24 +20,193 @@ void PropsRegistry::update(
+   if (it == map_.cend()) {
+     // we need to store ShadowNode because `ShadowNode::getFamily`
+     // returns `ShadowNodeFamily const &` which is non-owning
+-    map_[tag] = std::make_pair(shadowNode, props);
++    map_.emplace(tag, Entry{shadowNode, std::move(props), nullptr, nullptr});
+   } else {
+-    // no need to update `.first` because ShadowNode's family never changes
++    // no need to update `shadowNode` because its family never changes
+     // merge new props with old props
+-    it->second.second.update(props);
++    it->second.props.update(props);
++    it->second.sourceProps = nullptr;
++    it->second.appliedProps = nullptr;
++  }
++  staleTags_.insert(tag);
++}
++
++void PropsRegistry::remove(const Tag tag) {
++  map_.erase(tag);
++  staleTags_.erase(tag);
++}
++
++RootShadowNode::Unshared PropsRegistry::applyTo(
++    const RootShadowNode &oldRootNode,
++    const RootShadowNode::Unshared &newRootNode) {
++  // Everything else is either as it is on screen, or on the way to something
++  // React has changed
++  Families familiesToVisit;
++  for (const auto tag : staleTags_) {
++    const auto it = map_.find(tag);
++    if (it == map_.cend()) {
++      continue;
++    }
++    const auto &family = it->second.shadowNode->getFamily();
++    const auto ancestors = family.getAncestors(*newRootNode);
++    if (ancestors.empty()) {
++      continue;
++    }
++    familiesToVisit.insert(&family);
++    for (const auto &[parentNode, _] : ancestors) {
++      familiesToVisit.insert(&parentNode.get().getFamily());
++    }
+   }
++
++  auto hasChanged = false;
++  auto isSameAsOld = true;
++  auto children = applyToChildren(
++      *newRootNode, &oldRootNode, familiesToVisit, hasChanged, isSameAsOld);
++  if (!hasChanged) {
++    return newRootNode;
++  }
++
++  // This cast is safe, because this is a clone of `newRootNode`, which is an
++  // instance of RootShadowNode
++  auto rootNode = std::static_pointer_cast<RootShadowNode>(
++      newRootNode->ShadowNode::clone(
++          {ShadowNodeFragment::propsPlaceholder(),
++           std::make_shared<const ShadowNode::ListOfShared>(
++               std::move(children)),
++           newRootNode->getState()}));
++  rootNode->dirtyLayout();
++  return rootNode;
+ }
+ 
+-void PropsRegistry::for_each(std::function<void(
+-                                 const ShadowNodeFamily &family,
+-                                 const folly::dynamic &props)> callback) const {
+-  for (const auto &[_, value] : map_) {
+-    callback(value.first->getFamily(), value.second);
++Props::Shared PropsRegistry::getAppliedProps(
++    const ShadowNode &shadowNode,
++    Entry &entry) {
++  const auto &props = shadowNode.getProps();
++  if (entry.appliedProps != nullptr &&
++      (props == entry.sourceProps || props == entry.appliedProps)) {
++    return entry.appliedProps;
+   }
++  PropsParserContext propsParserContext{
++      shadowNode.getSurfaceId(), *shadowNode.getContextContainer()};
++  entry.appliedProps = shadowNode.getComponentDescriptor().cloneProps(
++      propsParserContext, props, RawProps(entry.props));
++  entry.sourceProps = props;
++  return entry.appliedProps;
+ }
+ 
+-void PropsRegistry::remove(const Tag tag) {
+-  map_.erase(tag);
++ShadowNode::Shared PropsRegistry::applyToNode(
++    const ShadowNode::Shared &shadowNode,
++    const ShadowNode::Shared &oldShadowNode,
++    const Families &familiesToVisit) {
++  if (shadowNode == oldShadowNode &&
++      !familiesToVisit.contains(&shadowNode->getFamily())) {
++    return shadowNode;
++  }
++
++  auto hasChanged = false;
++  auto isSameAsOld = oldShadowNode != nullptr;
++  auto children = applyToChildren(
++      *shadowNode,
++      oldShadowNode.get(),
++      familiesToVisit,
++      hasChanged,
++      isSameAsOld);
++
++  auto props = shadowNode->getProps();
++  const auto it = map_.find(shadowNode->getTag());
++  if (it != map_.end()) {
++    props = getAppliedProps(*shadowNode, it->second);
++    if (oldShadowNode != nullptr && oldShadowNode->getProps() == props) {
++      // The tree on screen has them, and so will all that come from it
++      staleTags_.erase(shadowNode->getTag());
++    }
++  }
++
++  const auto hasOldValues = oldShadowNode != nullptr &&
++      oldShadowNode->getProps() == props &&
++      oldShadowNode->getState() == shadowNode->getState();
++  if (hasOldValues && isSameAsOld) {
++    return oldShadowNode;
++  }
++
++  const auto hasNewProps = props != shadowNode->getProps();
++  if (!hasChanged && !hasNewProps) {
++    return shadowNode;
++  }
++
++  // With the values it has on screen it is cloned from there: on Android,
++  // cloning `shadowNode` with `props` would write to them, and they may be in
++  // use by another thread
++  const auto newChildren = hasChanged
++      ? std::make_shared<const ShadowNode::ListOfShared>(std::move(children))
++      : std::make_shared<const ShadowNode::ListOfShared>(
++            shadowNode->getChildren());
++  const auto result = hasOldValues
++      ? oldShadowNode->clone(
++            {ShadowNodeFragment::propsPlaceholder(),
++             newChildren,
++             oldShadowNode->getState()})
++      : shadowNode->clone(
++            {hasNewProps ? props : ShadowNodeFragment::propsPlaceholder(),
++             newChildren,
++             shadowNode->getState()});
++
++  // What it was cloned from may have a layout without these changes
++  if (const auto layoutableNode =
++          std::dynamic_pointer_cast<YogaLayoutableShadowNode>(result)) {
++    layoutableNode->dirtyLayout();
++  }
++
++  return result;
++}
++
++ShadowNode::ListOfShared PropsRegistry::applyToChildren(
++    const ShadowNode &shadowNode,
++    const ShadowNode *oldShadowNode,
++    const Families &familiesToVisit,
++    bool &hasChanged,
++    bool &isSameAsOld) {
++  static const ShadowNode::ListOfShared noChildren{};
++  static const ShadowNode::Shared noNode{};
++  const auto &children = shadowNode.getChildren();
++  const auto &oldChildren =
++      oldShadowNode != nullptr ? oldShadowNode->getChildren() : noChildren;
++  if (children.size() != oldChildren.size()) {
++    isSameAsOld = false;
++  }
++
++  ShadowNode::ListOfShared newChildren;
++  // Where the next child is among the old ones, unless React has moved it
++  size_t oldIndex = 0;
++  for (size_t index = 0; index < children.size(); index++) {
++    const auto &child = children[index];
++    auto foundIndex = oldIndex;
++    while (foundIndex < oldChildren.size() &&
++           !ShadowNode::sameFamily(*oldChildren[foundIndex], *child)) {
++      foundIndex++;
++    }
++    const auto isFound = foundIndex < oldChildren.size();
++    const auto &oldChild = isFound ? oldChildren[foundIndex] : noNode;
++    if (isFound) {
++      oldIndex = foundIndex + 1;
++    }
++    if (foundIndex != index) {
++      isSameAsOld = false;
++    }
++
++    const auto newChild = applyToNode(child, oldChild, familiesToVisit);
++    if (newChild != oldChild) {
++      isSameAsOld = false;
++    }
++    if (newChild != child) {
++      if (!hasChanged) {
++        newChildren = children;
++        hasChanged = true;
++      }
++      newChildren[index] = newChild;
++    }
++  }
++  return newChildren;
+ }
+ 
+ } // namespace reanimated
+diff --git a/Common/cpp/reanimated/Fabric/PropsRegistry.h b/Common/cpp/reanimated/Fabric/PropsRegistry.h
+index 2722a6f994a68d20ff76a3bfb200c86290bc1033..17a70adc0b659050c1698d91b57624f49dc00bf9 100644
+--- a/Common/cpp/reanimated/Fabric/PropsRegistry.h
++++ b/Common/cpp/reanimated/Fabric/PropsRegistry.h
+@@ -5,6 +5,7 @@
+ #include <react/renderer/core/ShadowNode.h>
+ 
+ #include <unordered_map>
++#include <unordered_set>
+ #include <utility>
+ 
+ using namespace facebook;
+@@ -19,9 +20,12 @@ class PropsRegistry {
+ 
+   void update(const ShadowNode::Shared &shadowNode, folly::dynamic &&props);
+ 
+-  void for_each(std::function<void(
+-                    const ShadowNodeFamily &family,
+-                    const folly::dynamic &props)> callback) const;
++  // Returns `newRootNode` with the animated props applied. Whatever came out
++  // the same as in `oldRootNode`, the tree on screen, is taken from there: it
++  // has its layout already, and there is nothing in it to mount.
++  RootShadowNode::Unshared applyTo(
++      const RootShadowNode &oldRootNode,
++      const RootShadowNode::Unshared &newRootNode);
+ 
+   void remove(const Tag tag);
+ 
+@@ -46,9 +50,36 @@ class PropsRegistry {
+   }
+ 
+  private:
+-  std::unordered_map<Tag, std::pair<ShadowNode::Shared, folly::dynamic>> map_;
++  struct Entry {
++    ShadowNode::Shared shadowNode;
++    folly::dynamic props;
++    // `appliedProps` is what `props` made of `sourceProps`
++    Props::Shared sourceProps;
++    Props::Shared appliedProps;
++  };
+ 
+-  mutable std::mutex mutex_; // Protects `map_`.
++  using Families = std::unordered_set<const ShadowNodeFamily *>;
++
++  Props::Shared getAppliedProps(const ShadowNode &shadowNode, Entry &entry);
++
++  ShadowNode::Shared applyToNode(
++      const ShadowNode::Shared &shadowNode,
++      const ShadowNode::Shared &oldShadowNode,
++      const Families &familiesToVisit);
++
++  ShadowNode::ListOfShared applyToChildren(
++      const ShadowNode &shadowNode,
++      const ShadowNode *oldShadowNode,
++      const Families &familiesToVisit,
++      bool &hasChanged,
++      bool &isSameAsOld);
++
++  std::unordered_map<Tag, Entry> map_;
++
++  // Updated since the last tree that is known to have their props
++  std::unordered_set<Tag> staleTags_;
++
++  mutable std::mutex mutex_; // Protects `map_` and `staleTags_`.
+ 
+   std::atomic<bool> isPaused_;
+   std::atomic<bool> shouldCommitAfterPause_;
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
+index 4ad84635f203bad14a6dd6bf35e24fd38ae6a3db..ce0159a2b0cff0807ad441717d0b1f1f16c83ecf 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedCommitHook.cpp
+@@ -49,7 +49,7 @@ void ReanimatedCommitHook::maybeInitializeLayoutAnimations(
+ 
+ RootShadowNode::Unshared ReanimatedCommitHook::shadowTreeWillCommit(
+     ShadowTree const &,
+-    RootShadowNode::Shared const &,
++    RootShadowNode::Shared const &oldRootShadowNode,
+     RootShadowNode::Unshared const &newRootShadowNode) noexcept {
+   maybeInitializeLayoutAnimations(newRootShadowNode->getSurfaceId());
+ 
+@@ -67,18 +67,12 @@ RootShadowNode::Unshared ReanimatedCommitHook::shadowTreeWillCommit(
+ 
+   // ShadowTree not commited by Reanimated, apply updates from PropsRegistry
+   reaShadowNode->unsetReanimatedMountTrait();
+-  RootShadowNode::Unshared rootNode = newRootShadowNode;
+-  PropsMap propsMap;
++  RootShadowNode::Unshared rootNode;
+ 
+   {
+     auto lock = propsRegistry_->createLock();
+ 
+-    propsRegistry_->for_each(
+-        [&](const ShadowNodeFamily &family, const folly::dynamic &props) {
+-          propsMap[&family].emplace_back(props);
+-        });
+-
+-    rootNode = cloneShadowTreeWithNewProps(*rootNode, propsMap);
++    rootNode = propsRegistry_->applyTo(*oldRootShadowNode, newRootShadowNode);
+ 
+     // If the commit comes from React Native then pause commits from
+     // Reanimated since the ShadowTree to be committed by Reanimated may not
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+index fc5050cf5ac3aee5436498c683f749b128e633dc..298cf28d0e10c17f7d1dbd400743b941a9316033 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+@@ -45,21 +45,13 @@ void ReanimatedMountHook::shadowTreeDidMount(
+         shadowTree.commit(
+             [&](RootShadowNode const &oldRootShadowNode)
+                 -> RootShadowNode::Unshared {
+-              PropsMap propsMap;
+-
+               RootShadowNode::Unshared rootNode =
+                   std::static_pointer_cast<RootShadowNode>(
+                       oldRootShadowNode.ShadowNode::clone({}));
+               {
+                 auto lock = propsRegistry_->createLock();
+ 
+-                propsRegistry_->for_each([&](const ShadowNodeFamily &family,
+-                                             const folly::dynamic &props) {
+-                  propsMap[&family].emplace_back(props);
+-                });
+-
+-                rootNode =
+-                    cloneShadowTreeWithNewProps(oldRootShadowNode, propsMap);
++                rootNode = propsRegistry_->applyTo(oldRootShadowNode, rootNode);
+               }
+ 
+               // Mark the commit as Reanimated commit so that we can
 diff --git a/src/createAnimatedComponent/createAnimatedComponent.tsx b/src/createAnimatedComponent/createAnimatedComponent.tsx
 index e101e03897f792a8b5fb09a6b8aa2e46a7ce20e0..d44f6ea3dbdd37a98ac3166ddb163cc3813a2dbe 100644
 --- a/src/createAnimatedComponent/createAnimatedComponent.tsx

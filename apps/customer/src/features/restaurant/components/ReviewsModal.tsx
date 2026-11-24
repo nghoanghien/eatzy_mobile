@@ -1,45 +1,49 @@
-import React, { useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import React, { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { FlatList, ScrollView, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
 import {
   AlertCircle,
   AnimatePresence,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChefHat,
   ChevronDown,
+  Clock,
   ImageWithFallback,
+  type LucideIcon,
   MessageSquare,
   MotiView,
   Overlay,
   OverlayPanel,
   Search,
+  Sparkles,
   Star,
+  Pressable,
+  TrendingDown,
+  TrendingUp,
+  useOverlayState,
 } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { LoopView } from "@/components/ui/LoopView";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { SearchField } from "@/components/ui/SearchField";
-import { StickyBar } from "@/components/ui/StickyBar";
+import { EmptyState, OnSheetAway, PullToRefresh, SearchField, StickyBar, useIdleReady } from "@repo/app-ui";
+import { ReviewItemShimmer } from "@/components/shimmer";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 
-interface ReviewsModalProps {
-  restaurant: Restaurant;
-  isOpen: boolean;
-  onClose: () => void;
+export interface ReviewsHandle {
+  open: () => void;
 }
 
-const SORT_OPTIONS = [
-  { value: "relevant", label: "Most Relevant" },
-  { value: "recent", label: "Most Recent" },
-  { value: "highest", label: "Highest Rated" },
-  { value: "lowest", label: "Lowest Rated" },
+const SORT_OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "relevant", label: "Most Relevant", icon: Sparkles },
+  { value: "recent", label: "Most Recent", icon: Clock },
+  { value: "highest", label: "Highest Rated", icon: TrendingUp },
+  { value: "lowest", label: "Lowest Rated", icon: TrendingDown },
 ];
 
 const RATINGS = [null, 5, 4, 3, 2, 1] as const;
 const STICKY_TITLE = [0];
-const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.15)" } as const;
+const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.25)", transformOrigin: "top right" } as const;
 
 function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
   return (
@@ -60,8 +64,8 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           />
         </View>
         <View className="flex-1 min-w-0">
-          <Text className="font-bold text-gray-900 text-sm">{review.authorName}</Text>
-          <Text className="text-xs text-gray-500 font-medium">Eatzy Customer</Text>
+          <Text className="font-bold text-[#1A1A1A] text-sm leading-[18px] tracking-tight">{review.authorName}</Text>
+          <Text className="text-xs text-gray-500 font-medium mt-0.5">Eatzy Customer</Text>
         </View>
       </View>
 
@@ -70,89 +74,94 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           {[0, 1, 2, 3, 4].map((i) => {
             const isOn = i < review.rating;
             return (
-              <Star key={i} size={12} color={isOn ? "#FACC15" : "#E5E7EB"} fill={isOn ? "#FACC15" : "transparent"} />
+              <Star key={i} size={12} color={isOn ? "#78C841" : "#E5E7EB"} fill={isOn ? "#78C841" : "transparent"} />
             );
           })}
         </View>
         <Text className="text-xs text-gray-300">·</Text>
-        <Text className="text-xs text-gray-500 font-medium">{review.date}</Text>
+        <Text className="text-xs text-gray-400 font-medium tracking-tight">{review.date}</Text>
       </View>
 
-      <Text className="text-gray-700 text-[15px] leading-[24px] font-medium">{review.content}</Text>
+      <Text className="text-[#1A1A1A] text-[15px] leading-[24px] font-medium tracking-tight">{review.content}</Text>
 
       {review.reply ? (
-        <View className="mt-2 p-4 bg-gray-50 rounded-2xl border-l-4 border-primary">
-          <View className="flex-row items-center gap-2">
-            <View className="w-5 h-5 rounded-full bg-primary items-center justify-center">
-              <ChefHat size={12} color="#fff" />
+        <View className="mt-2 pl-2 gap-2">
+          <View className="flex-row items-center gap-2.5">
+            <View className="w-8 h-8 rounded-full bg-gray-50 border border-gray-200/60 items-center justify-center">
+              <ChefHat size={16} color="#6B7280" />
             </View>
-            <Text className="text-xs font-bold text-gray-900">Response from host</Text>
+            <View className="flex-1 min-w-0">
+              <Text className="text-xs leading-[15px] font-bold text-[#1A1A1A] tracking-tight">Response from host</Text>
+              <Text className="text-[10px] leading-[15px] text-gray-400 font-medium tracking-tight mt-0.5">
+                {review.date}
+              </Text>
+            </View>
           </View>
-          <Text className="text-gray-600 text-sm leading-[23px] italic">&quot;{review.reply}&quot;</Text>
+          <Text className="font-medium text-[#1A1A1A] text-[14px] leading-[23px] pl-[42px] tracking-tight">
+            {review.reply}
+          </Text>
         </View>
       ) : null}
     </MotiView>
   );
 }
 
-function ReviewShimmer() {
-  return (
-    <LoopView
-      from={{ opacity: 1 }}
-      to={{ opacity: 0.5 }}
-      duration={900}
-      reverse
-      style={{ paddingHorizontal: 24, gap: 16 }}
-    >
-      {[0, 1, 2].map((i) => (
-        <View key={i} className={`gap-3 pb-6 ${i < 2 ? "border-b border-gray-100" : ""}`}>
-          <View className="flex-row items-start gap-3">
-            <View className="w-10 h-10 rounded-full bg-gray-200" />
-            <View className="flex-1 gap-1">
-              <View className="h-4 w-32 rounded bg-gray-200" />
-              <View className="h-3 w-40 rounded bg-gray-200/70" />
-            </View>
-          </View>
-          <View className="h-3 w-24 rounded bg-gray-200/70" />
-          <View className="gap-2">
-            <View className="h-3.5 w-full rounded bg-gray-200/70" />
-            <View className="h-3.5 w-5/6 rounded bg-gray-200/70" />
-            <View className="h-3.5 w-3/4 rounded bg-gray-200/70" />
-          </View>
-        </View>
-      ))}
-    </LoopView>
-  );
-}
-
-/** Full-screen reviews browser: star filter, sort menu, text search and the list. */
-export const ReviewsModal = (props: ReviewsModalProps) => (
-  <Overlay visible={props.isOpen} onRequestClose={props.onClose}>
-    <ReviewsSheet {...props} />
-  </Overlay>
+/**
+ * Full-screen reviews browser: star filter, sort menu, text search and the list. Keeps to itself whether it is open:
+ * the restaurant page takes long to render, and does not change by it.
+ */
+export const ReviewsModal = memo(
+  forwardRef<ReviewsHandle, { restaurant: Restaurant }>(function ReviewsModal({ restaurant }, ref) {
+    const { name, isOpen, setIsOpen } = useOverlayState();
+    const close = useCallback(() => setIsOpen(false), [setIsOpen]);
+    useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
+    // The reviews are fetched and drawn before they are asked for
+    const isPrepared = useIdleReady(2200);
+    return (
+      <>
+        {isOpen && <StatusBar style="dark" animated />}
+        <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
+          <ReviewsSheet restaurant={restaurant} onClose={close} />
+        </Overlay>
+      </>
+    );
+  }),
 );
 
-function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
+/** Does not know whether it is open, so that opening and closing leave the list alone. */
+const ReviewsSheet = memo(function ReviewsSheet({
+  restaurant,
+  onClose,
+}: {
+  restaurant: Restaurant;
+  onClose: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [sortBy, setSortBy] = useState("relevant");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
+  const list = useRef<FlatList>(null);
   const sortButton = useRef<View>(null);
+  const page = useRef<View>(null);
   /** Where the sort menu opens, `null` while it is closed. */
   const [sortMenuTop, setSortMenuTop] = useState<number | null>(null);
   const isSortOpen = sortMenuTop !== null;
+  const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label;
 
-  // The menu is drawn over the list, so it has to be told where its button is
+  // The menu is drawn over the list, so it has to be told where its button is. Both are measured, for the window of
+  // Android starts below the status bar and the page above it
   const openSort = () => {
-    sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 12));
+    page.current?.measureInWindow((_pageX, pageY) =>
+      sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y - pageY + height + 8)),
+    );
   };
 
-  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(
-    restaurant.name || null,
-    { search: activeSearch, rating: selectedRating, sort: sortBy },
-    { enabled: isOpen },
-  );
+  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(restaurant.name || null, {
+    search: activeSearch,
+    rating: selectedRating,
+    sort: sortBy,
+  });
 
   const rating = Number(restaurant.averageRating || restaurant.rating || 0);
   const counts = useMemo<Record<number, number>>(
@@ -210,6 +219,7 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
           return (
             <Pressable
               key={String(stars)}
+              sound="tap"
               onPress={() => setSelectedRating(isActive ? null : stars)}
               className={`items-center justify-center px-4 py-2.5 rounded-2xl border-2 ${
                 isActive ? "bg-primary border-primary" : "bg-white border-gray-100"
@@ -245,7 +255,9 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
         <Pressable
           ref={sortButton}
           collapsable={false}
+          sound="open"
           onPress={openSort}
+          accessibilityLabel={`Sort by: ${sortLabel}`}
           className="min-w-[140px] flex-row items-center gap-2 px-4 py-2.5 bg-slate-50 border-2 border-white rounded-[20px]"
           style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
         >
@@ -253,9 +265,7 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
             <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
           </MotiView>
           <View className="w-px h-3 bg-gray-200" />
-          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">
-            {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
-          </Text>
+          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">{sortLabel}</Text>
         </Pressable>
       </View>
 
@@ -274,7 +284,9 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
   );
 
   const empty = isFetching ? (
-    <ReviewShimmer />
+    <View className="px-6">
+      <ReviewItemShimmer />
+    </View>
   ) : isError ? (
     <EmptyState
       icon={AlertCircle}
@@ -300,8 +312,15 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <OverlayPanel distance={900} damping={18} className="flex-1 bg-[#F7F7F7]">
+    <OverlayPanel damping={18} className="flex-1 bg-[#F7F7F7]">
+      <OnSheetAway
+        onAway={() => {
+          setSortMenuTop(null);
+          list.current?.scrollToOffset({ offset: 0, animated: false });
+        }}
+      />
       <FlatList
+        ref={list}
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
         renderItem={({ item, index }) => {
@@ -313,7 +332,7 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
         stickyHeaderIndices={STICKY_TITLE}
         ListFooterComponent={
           isListed && reviews.length >= 3 ? (
-            <View className="py-8 flex-row items-center justify-center gap-4 opacity-30">
+            <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
               <View className="h-px bg-gray-400 w-16" />
               <View className="items-center gap-2">
                 <CheckCircle2 size={16} color="#9CA3AF" />
@@ -338,33 +357,52 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
         showsVerticalScrollIndicator={false}
       />
 
-      {isSortOpen && <Pressable className="absolute inset-0" onPress={() => setSortMenuTop(null)} />}
+      <View ref={page} collapsable={false} pointerEvents="none" className="absolute inset-0" />
+      {isSortOpen && <Pressable className="absolute inset-0" sound="close" onPress={() => setSortMenuTop(null)} />}
       <AnimatePresence>
         {isSortOpen && (
           <MotiView
             key="sort-menu"
-            from={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            from={{ opacity: 0, translateY: -8, scale: 0.92 }}
             animate={{ opacity: 1, translateY: 0, scale: 1 }}
-            exit={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            exit={{ opacity: 0, translateY: -8, scale: 0.92 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="absolute right-4 w-64 p-3 bg-white rounded-[28px]"
+            className="absolute right-4 w-60 p-2 gap-1.5 bg-white rounded-[28px] border border-gray-100"
             style={[MENU_SHADOW, { top: sortMenuTop }]}
           >
             {SORT_OPTIONS.map((option) => {
               const isActive = sortBy === option.value;
+              const Icon = option.icon;
               return (
+                // Same rows as "Sort by" in the search filters
                 <Pressable
                   key={option.value}
+                  sound="tap"
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isActive }}
                   onPress={() => {
                     setSortBy(option.value);
                     setSortMenuTop(null);
                   }}
-                  className={`flex-row items-center justify-between px-5 py-4 mb-1 rounded-2xl active:bg-slate-50 ${isActive ? "bg-primary/10" : ""}`}
+                  className={`p-2 rounded-[20px] border-2 flex-row items-center gap-2.5 ${
+                    isActive ? "bg-lime-50 border-lime-100" : "bg-white border-white active:bg-gray-50"
+                  }`}
                 >
-                  <Text className={`text-sm ${isActive ? "font-bold px-1 text-primary" : "font-medium text-gray-700"}`}>
+                  <View
+                    className={`w-8 h-8 rounded-[12px] items-center justify-center ${isActive ? "bg-lime-200" : "bg-gray-50"}`}
+                  >
+                    <Icon size={16} color={isActive ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.5} />
+                  </View>
+                  <Text
+                    className={`flex-1 text-[14px] leading-[17.5px] font-bold tracking-tight ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                  >
                     {option.label}
                   </Text>
-                  {isActive && <View className="w-2 h-2 rounded-full bg-primary" />}
+                  <View
+                    className={`w-5 h-5 rounded-full items-center justify-center ${isActive ? "bg-lime-500" : "bg-gray-100 scale-90"}`}
+                  >
+                    {isActive ? <Check size={12} color="#FFFFFF" strokeWidth={4} /> : null}
+                  </View>
                 </Pressable>
               );
             })}
@@ -373,4 +411,4 @@ function ReviewsSheet({ restaurant, isOpen, onClose }: ReviewsModalProps) {
       </AnimatePresence>
     </OverlayPanel>
   );
-}
+});

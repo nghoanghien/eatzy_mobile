@@ -1,0 +1,362 @@
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import {
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EmptyState, PullToRefresh, sileo, useItemSheet } from "@repo/app-ui";
+import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
+import {
+  MotiView,
+  Plus,
+  Pressable,
+  RefreshCw,
+  SearchX,
+  Settings2,
+  UtensilsCrossed,
+  useSwipeConfirmation,
+} from "@repo/ui";
+import { restaurantApi } from "@/services/restaurant-api";
+import type { CategoryDto, DishDto } from "@/services/restaurant-api/menu";
+import { tellFailure } from "@/shared/tell";
+import { CategorySheet } from "./CategorySheet";
+import { DISH_HEIGHT, DishRow, DishShimmer } from "./DishRow";
+import { DishSheet } from "./DishSheet";
+import { useRestaurantMenu } from "./useRestaurantMenu";
+
+const TABS = 56;
+const HEADING = 60;
+const EMPTY = 84;
+const GAP = 14;
+
+type Line =
+  | { kind: "heading"; key: string; category: CategoryDto; amount: number }
+  | { kind: "empty"; key: string }
+  | { kind: "dish"; key: string; dish: DishDto };
+
+const HEIGHTS = { heading: HEADING, empty: EMPTY, dish: DISH_HEIGHT + GAP };
+/** The form of a dish that does not exist yet. */
+const NEW = { id: 0 };
+const NO_CATEGORIES: CategoryDto[] = [];
+
+export function MenuPage() {
+  const insets = useSafeAreaInsets();
+  const top = useHeaderHeight() + TABS;
+  const menu = useRestaurantMenu();
+  const { confirm } = useSwipeConfirmation();
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState(0);
+  const listRef = useRef<FlatList<Line>>(null);
+  const dishSheet = useItemSheet<{ id: number; dish?: DishDto }>(null, 0);
+  const categorySheet = useItemSheet<{ id: number }>(null, 0);
+
+  const categories = menu.query.data?.categories ?? NO_CATEGORIES;
+  const dishes = menu.query.data?.dishes;
+  const wanted = search.toLowerCase();
+
+  const sections = useMemo(
+    () =>
+      categories
+        .map((category) => ({
+          category,
+          dishes: (dishes ?? []).filter(
+            (dish) =>
+              dish.category?.id === category.id &&
+              (!wanted || `${dish.name} ${dish.description}`.toLowerCase().includes(wanted)),
+          ),
+        }))
+        .filter((section) => !wanted || section.dishes.length > 0),
+    [categories, dishes, wanted],
+  );
+
+  // The heights are known ahead, so that a tab can jump to its section
+  const { lines, tops, starts } = useMemo(() => {
+    const lines: Line[] = [];
+    const starts: number[] = [];
+    for (const { category, dishes } of sections) {
+      starts.push(lines.length);
+      lines.push({ kind: "heading", key: `c${category.id}`, category, amount: dishes.length });
+      if (dishes.length === 0) lines.push({ kind: "empty", key: `e${category.id}` });
+      for (const dish of dishes) lines.push({ kind: "dish", key: `d${dish.id}`, dish });
+    }
+    let at = 0;
+    const tops = lines.map(({ kind }) => {
+      const top = at;
+      at += HEIGHTS[kind];
+      return top;
+    });
+    return { lines, tops, starts };
+  }, [sections]);
+
+  const hideBar = useNavOnScroll();
+  /** The section a tap leads to: the ones on the way there do not light up. */
+  const goal = useRef<number | null>(null);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    hideBar(e);
+    if (goal.current !== null) return;
+    const y = e.nativeEvent.contentOffset.y + HEADING;
+    let at = 0;
+    starts.forEach((line, i) => {
+      if ((tops[line] ?? 0) <= y) at = i;
+    });
+    if (at !== active) setActive(at);
+  };
+  const jump = (i: number) => {
+    goal.current = i;
+    setActive(i);
+    listRef.current?.scrollToOffset({ offset: tops[starts[i] ?? 0] ?? 0, animated: true });
+    setTimeout(() => {
+      goal.current = null;
+    }, 700);
+  };
+
+  const { open } = dishSheet;
+  const edit = useCallback((dish: DishDto) => open({ id: dish.id, dish }), [open]);
+  const writeRef = useRef(menu.write);
+  writeRef.current = menu.write;
+  const remove = useCallback(
+    (dish: DishDto) =>
+      confirm({
+        title: "Delete this dish?",
+        description: `“${dish.name}” will no longer be on your menu.`,
+        confirmText: "Slide to delete",
+        type: "danger",
+        onConfirm: async () => {
+          try {
+            await writeRef.current(() => restaurantApi.menu.deleteDish(dish.id));
+            sileo.success({ title: "Dish deleted", description: dish.name });
+          } catch (error) {
+            tellFailure("Could not delete the dish", error);
+          }
+        },
+      }),
+    [confirm],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: Line }) => {
+      if (item.kind === "dish") return <DishRow dish={item.dish} onOpen={edit} onDelete={remove} />;
+      if (item.kind === "empty")
+        return (
+          <View
+            className="items-center justify-center rounded-[28px] border border-dashed border-gray-200"
+            style={styles.empty}
+          >
+            <Text className="text-[13px] font-medium text-gray-400">No dishes in this category yet</Text>
+          </View>
+        );
+      return (
+        <View className="flex-row items-center gap-3 px-1" style={styles.heading}>
+          <Text
+            numberOfLines={1}
+            className="shrink font-anton text-xl font-bold uppercase leading-[28px] tracking-tight text-[#1A1A1A]"
+          >
+            {item.category.name}
+          </Text>
+          <View className="h-px min-w-[24px] flex-1 bg-gray-200" />
+          <View className="rounded-full bg-gray-200/70 px-2.5 py-1">
+            <Text className="text-[11px] font-bold text-gray-500">{count(item.amount, "item")}</Text>
+          </View>
+        </View>
+      );
+    },
+    [edit, remove],
+  );
+
+  const refresh = async () => {
+    try {
+      await menu.refresh();
+    } catch (error) {
+      tellFailure("Could not refresh the menu", error);
+    }
+  };
+  const isBroken = !!menu.error && !dishes;
+
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <FlatList
+        ref={listRef}
+        data={lines}
+        renderItem={renderItem}
+        keyExtractor={(line) => line.key}
+        getItemLayout={(_, index) => ({
+          index,
+          length: HEIGHTS[lines[index]?.kind ?? "dish"],
+          offset: top + (tops[index] ?? 0),
+        })}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        initialNumToRender={6}
+        windowSize={9}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: NAV_SPACE + insets.bottom }}
+        ListEmptyComponent={
+          isBroken ? (
+            <EmptyState
+              className="py-16"
+              icon={RefreshCw}
+              title="Could not load the data"
+              description="Check your connection and try again."
+              buttonText="Try again"
+              onButtonPress={() => void refresh()}
+            />
+          ) : !dishes ? (
+            <View style={styles.shimmers}>
+              {[0, 1, 2, 3].map((i) => (
+                <DishShimmer key={i} />
+              ))}
+            </View>
+          ) : wanted ? (
+            <EmptyState className="py-16" icon={SearchX} title="No results found" description="Try other words." />
+          ) : (
+            <EmptyState
+              className="py-16"
+              icon={UtensilsCrossed}
+              title="Your menu is empty"
+              description="Start with a category, then put dishes in it."
+              buttonText="Add categories"
+              onButtonPress={() => categorySheet.open(NEW)}
+            />
+          )
+        }
+        ListFooterComponent={
+          lines.length > 0 ? (
+            <View className="min-h-[88px] items-center justify-center">
+              <EndOfList text={count(dishes?.length ?? 0, "dish", "dishes")} />
+            </View>
+          ) : null
+        }
+        refreshControl={
+          <PullToRefresh
+            onRefresh={refresh}
+            pullText="Pull to refresh"
+            releaseText="Release to refresh"
+            refreshingText="Refreshing"
+          />
+        }
+      />
+      <PageHeader
+        title="Menu & stock"
+        search={{ value: search, onChange: setSearch, placeholder: "Search dishes" }}
+        actions={[
+          { icon: Settings2, label: "Categories", onPress: () => categorySheet.open(NEW) },
+          {
+            icon: Plus,
+            label: "New dish",
+            isMain: true,
+            onPress: () =>
+              categories.length > 0
+                ? open(NEW)
+                : sileo.info({ title: "Add a category first", description: "Every dish belongs to one." }),
+          },
+        ]}
+        below={
+          <Categories
+            items={sections.map(({ category, dishes }) => ({
+              id: category.id,
+              name: category.name,
+              amount: dishes.length,
+            }))}
+            active={active}
+            onOpen={jump}
+          />
+        }
+      />
+      {dishSheet.isInUse && dishSheet.item ? (
+        <DishSheet
+          key={dishSheet.session}
+          sheet={dishSheet}
+          dish={dishSheet.item.dish}
+          categories={categories}
+          menu={menu}
+        />
+      ) : null}
+      {categorySheet.isInUse ? (
+        <CategorySheet
+          key={`categories-${categorySheet.session}`}
+          sheet={categorySheet}
+          categories={categories}
+          dishes={dishes ?? []}
+          menu={menu}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+interface CategoriesProps {
+  items: { id: number; name: string; amount: number }[];
+  active: number;
+  onOpen: (index: number) => void;
+}
+
+/** The open one stays in sight while the page scrolls. */
+function Categories({ items, active, onOpen }: CategoriesProps) {
+  const scroller = useRef<ScrollView>(null);
+  const places = useRef<Record<number, number>>({});
+  const shown = useRef(active);
+  if (shown.current !== active) {
+    shown.current = active;
+    const x = places.current[active];
+    if (x !== undefined)
+      requestAnimationFrame(() => scroller.current?.scrollTo({ x: Math.max(0, x - 60), animated: true }));
+  }
+  return (
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.tabs}
+      contentContainerClassName="items-center gap-2 px-4 pb-2"
+    >
+      {items.map(({ id, name, amount }, i) => {
+        const isOn = i === active;
+        return (
+          <Pressable
+            key={id}
+            onPress={() => onOpen(i)}
+            onLayout={(e) => {
+              places.current[i] = e.nativeEvent.layout.x;
+            }}
+            accessibilityRole="tab"
+            accessibilityLabel={`${name}, ${amount}`}
+            accessibilityState={{ selected: isOn }}
+            className={`h-10 flex-row items-center gap-2 rounded-2xl px-4 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "border border-gray-100 bg-white"}`}
+          >
+            <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-500"}`}>{name}</Text>
+            <MotiView
+              animate={{ backgroundColor: isOn ? "#78C841" : "#F3F4F6" }}
+              transition={{ type: "timing", duration: 200 }}
+              style={styles.amount}
+            >
+              <Text className={`text-[10px] font-bold ${isOn ? "text-[#1A1A1A]" : "text-gray-500"}`}>{amount}</Text>
+            </MotiView>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  tabs: { height: TABS, flexGrow: 0 },
+  heading: { height: HEADING },
+  empty: { height: EMPTY - GAP },
+  shimmers: { gap: GAP },
+  amount: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

@@ -1,8 +1,8 @@
 import React from "react";
 import { Redirect } from "expo-router";
-import { useAuthStore } from "@repo/store";
+import { useRestaurantSession } from "@/features/auth";
 
 export default function Index() {
-  const { isAuthenticated } = useAuthStore();
-  return <Redirect href={isAuthenticated ? "/orders" : "/(public)/login"} />;
+  const { status, user } = useRestaurantSession();
+  return <Redirect href={status === "authenticated" && user?.role.name === "RESTAURANT" ? "/orders" : "/login"} />;
 }

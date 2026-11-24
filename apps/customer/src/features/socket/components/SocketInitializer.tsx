@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { SocketProvider } from "@repo/socket";
 import { getAccessToken, isMockModeEnabled } from "@repo/api";
 import { WS_CONFIG, getEnv } from "@repo/config";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { GlobalMessageSubscriber } from "./GlobalMessageSubscriber";
 
 /**

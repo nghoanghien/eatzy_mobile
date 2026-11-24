@@ -12,10 +12,16 @@ export {
   isMockModeEnabled,
   setMockMode,
 } from "./http";
-export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
+export {
+  getCurrentAppRole,
+  setAppRole,
+  handleMockRequest,
+} from "./mockAdapter";
 export { authApi } from "./auth";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";
+export { toVoucherWriteRequest, type VoucherFormInput } from "./voucher-write";
+export { driverKycFields, makeDriverKycSubmission, driverProfileError, makeDriverProfilePatch } from "./driver-kyc";
 export { favoriteApi } from "./favorite";
 export {
   driverApi,
@@ -25,7 +31,7 @@ export {
 } from "./driver";
 export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";
-export { fileApi } from "./file";
+export { fileApi, type UploadableFile } from "./file";
 export { userApi } from "./user";
 export { customerApi } from "./customer";
 export { addressApi } from "./address";
@@ -52,7 +58,7 @@ export * from "./restaurant/mappers/menu-category.mapper";
 export * from "./restaurant/mappers/restaurant.mapper";
 
 // Order module exports
-export { orderApi } from "./order";
+export { orderApi, type AdminDashboard, type AdminDashboardStats } from "./order";
 export * from "./order/mappers/order.mapper";
 
 // Wallet module exports
@@ -61,3 +67,9 @@ export * from "./wallet/mappers/wallet.mapper";
 
 export { chatApi } from "./chat";
 export * from "./directions";
+export {
+  createRestaurantApi,
+  RestaurantSession,
+  createFetchTransport,
+  readRestaurantConfig,
+} from "./restaurant-client";

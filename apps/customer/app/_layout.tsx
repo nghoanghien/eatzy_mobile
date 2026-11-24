@@ -16,6 +16,8 @@ import {
   GlassTarget,
   OfflineBanner,
   configureHaptics,
+  configureUiSound,
+  configureOverlayTransition,
   KeyboardProvider,
   BottomSheetModalProvider,
   OverlayHost,
@@ -24,14 +26,23 @@ import {
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
 import { configureApiRuntime } from "@/shared/config/runtime";
-import { Toaster } from "@/components/toast";
-import SplashScreen from "@/components/SplashScreen";
-import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
-import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
+import {
+  Toaster,
+  SplashScreen,
+  PullToRefreshHost,
+  SwipeConfirmSheet,
+  OverlayCoverable,
+  OverlayTransition,
+  tellTransition,
+  playNativeSound,
+} from "@repo/app-ui";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)
 installWebText();
+
+// Sheets and drawers move in a view of their own, which nothing in JavaScript can hold up
+configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
 
 // Mock vs real backend + app role for the shared mock adapter
 configureApiRuntime();
@@ -39,6 +50,12 @@ configureApiRuntime();
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({
   isEnabled: () => useAppSettingsStore.getState().hapticsEnabled,
+});
+
+// The small sounds that answer a tap
+configureUiSound((name) => {
+  const { soundEnabled, soundVolume } = useAppSettingsStore.getState();
+  if (soundEnabled) playNativeSound(name, soundVolume);
 });
 
 // Connect user settings with AlertSound via Dependency Injection

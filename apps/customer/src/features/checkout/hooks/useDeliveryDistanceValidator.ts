@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { systemConfigApi } from "@repo/api";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 export function useDeliveryDistanceValidator(currentDistance: number) {
   const [showWarning, setShowWarning] = useState(false);

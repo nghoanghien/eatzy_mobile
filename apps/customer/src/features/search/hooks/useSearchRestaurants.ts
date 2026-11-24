@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { restaurantApi } from "@repo/api";
 import type { RestaurantMagazine, NearbyRestaurantsParams } from "@repo/types";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 import { useEffect, useMemo, useCallback } from "react";
 
 // ======== Types ========

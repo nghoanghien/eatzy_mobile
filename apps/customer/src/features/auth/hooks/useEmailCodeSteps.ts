@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuthForm } from "@repo/app-ui";
 import { BackHandler, Keyboard } from "react-native";
 import { router } from "expo-router";
 import { emailVerificationSchema } from "@repo/lib";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
 import { useAuthDrawer } from "../context/AuthDrawerContext";
-import { useAuthForm } from "./useAuthForm";
 
 type Step = "email" | "otp" | "details" | "success";
 

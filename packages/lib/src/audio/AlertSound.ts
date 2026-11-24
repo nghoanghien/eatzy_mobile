@@ -47,6 +47,7 @@ let isAudioModeConfigured = false;
 const activeLoops = new Map<string, ActiveLoopItem>();
 const preloadedPlayers = new Map<SoundName, unknown>();
 const oneShotPlayers = new Set<unknown>();
+const oneShotTimers = new Map<unknown, ReturnType<typeof setTimeout>>();
 
 /**
  * Configure sound alert settings via Dependency Injection.
@@ -149,6 +150,13 @@ function releasePlayer(player: unknown): void {
   }
 }
 
+function stopOneShots(): void {
+  for (const timer of oneShotTimers.values()) clearTimeout(timer);
+  oneShotTimers.clear();
+  for (const player of oneShotPlayers) releasePlayer(player);
+  oneShotPlayers.clear();
+}
+
 /**
  * Create a new player for a given sound asset.
  */
@@ -156,7 +164,9 @@ function instantiatePlayer(name: SoundName): unknown {
   const asset = getSoundAsset(name);
   if (!asset) {
     if (isDev) {
-      console.warn(`[AlertSound] Missing asset for sound "${name}". Safe fallback.`);
+      console.warn(
+        `[AlertSound] Missing asset for sound "${name}". Safe fallback.`,
+      );
     }
     return null;
   }
@@ -164,7 +174,9 @@ function instantiatePlayer(name: SoundName): unknown {
   const mod = getExpoAudioModule();
   if (!mod?.createAudioPlayer) {
     if (isDev && !isNodeTestEnv) {
-      console.warn("[AlertSound] Native createAudioPlayer unavailable. Safe fallback.");
+      console.warn(
+        "[AlertSound] Native createAudioPlayer unavailable. Safe fallback.",
+      );
     }
     return null;
   }
@@ -187,7 +199,9 @@ export const AlertSound = {
   /**
    * Preload key audio assets into memory to eliminate latency on first play.
    */
-  async preload(names: SoundName[] = ["newOrder", "driverOffer", "message", "confirm"]): Promise<void> {
+  async preload(
+    names: SoundName[] = ["newOrder", "driverOffer", "message", "confirm"],
+  ): Promise<void> {
     try {
       await ensureAudioModeConfigured();
       for (const name of names) {
@@ -233,10 +247,13 @@ export const AlertSound = {
       oneShotPlayers.add(player);
 
       // Auto-cleanup one-shot player after conservative 10 seconds
-      setTimeout(() => {
-        oneShotPlayers.delete(player);
-        releasePlayer(player);
-      }, 10000);
+      oneShotTimers.set(
+        player,
+        setTimeout(() => {
+          oneShotTimers.delete(player);
+          if (oneShotPlayers.delete(player)) releasePlayer(player);
+        }, 10000),
+      );
     } catch (err: unknown) {
       if (isDev) {
         console.warn(`[AlertSound] play("${name}") failed:`, err);
@@ -251,7 +268,11 @@ export const AlertSound = {
   startLoop(name: SoundName, options: LoopOptions): void {
     if (!isSoundEnabledFn()) return;
 
-    const { key, maxDurationMs = AUDIO_CONFIG.MAX_LOOP_DURATION_MS, volume = 1.0 } = options;
+    const {
+      key,
+      maxDurationMs = AUDIO_CONFIG.MAX_LOOP_DURATION_MS,
+      volume = 1.0,
+    } = options;
 
     // If already looping with the same key, do not create duplicate player
     if (activeLoops.has(key)) {
@@ -279,7 +300,9 @@ export const AlertSound = {
       // Ceiling timer to prevent infinite ringing
       const timeoutId = setTimeout(() => {
         if (isDev) {
-          console.warn(`[AlertSound] Loop "${key}" reached max duration (${maxDurationMs}ms). Auto-stopping.`);
+          console.warn(
+            `[AlertSound] Loop "${key}" reached max duration (${maxDurationMs}ms). Auto-stopping.`,
+          );
         }
         AlertSound.stopLoop(key);
       }, maxDurationMs);
@@ -296,7 +319,10 @@ export const AlertSound = {
       });
     } catch (err: unknown) {
       if (isDev) {
-        console.warn(`[AlertSound] startLoop("${name}", "${key}") failed:`, err);
+        console.warn(
+          `[AlertSound] startLoop("${name}", "${key}") failed:`,
+          err,
+        );
       }
     }
   },
@@ -335,10 +361,7 @@ export const AlertSound = {
     }
     activeLoops.clear();
 
-    for (const player of oneShotPlayers) {
-      releasePlayer(player);
-    }
-    oneShotPlayers.clear();
+    stopOneShots();
   },
 
   /**
@@ -346,6 +369,8 @@ export const AlertSound = {
    * Background alerts are handled by push notifications; foreground audio must silence.
    */
   handleAppBackground(): void {
+    // Previews/one-shot sounds do not resume after leaving the application.
+    stopOneShots();
     for (const item of activeLoops.values()) {
       try {
         const p = item.player as { pause?: () => void };
@@ -353,7 +378,10 @@ export const AlertSound = {
         item.isPausedDueToBackground = true;
       } catch (err: unknown) {
         if (isDev) {
-          console.warn("[AlertSound] Failed to pause player on background:", err);
+          console.warn(
+            "[AlertSound] Failed to pause player on background:",
+            err,
+          );
         }
       }
     }

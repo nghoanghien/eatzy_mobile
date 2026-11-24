@@ -1,15 +1,14 @@
-import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import React, { forwardRef, memo, useCallback, useImperativeHandle } from "react";
+import { ScrollView, Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
-import { CheckCircle2, Tag, Truck, X } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { AppModal } from "@/components/ui/AppModal";
+import { CheckCircle2, Tag, Truck, X, Pressable, useOverlayState } from "@repo/ui";
+import { PullToRefresh, AppModal, useIdleReady } from "@repo/app-ui";
+import { PromoVoucherCardShimmer } from "@/components/shimmer";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { useVoucherChoice } from "../hooks/useVoucherChoice";
 import PromoVoucherCard from "./PromoVoucherCard";
 
 interface PromoSelectionModalProps {
-  isOpen: boolean;
-  onClose: () => void;
   shippingVouchers: Voucher[];
   discountVouchers: Voucher[];
   isVoucherEligible: (v: Voucher) => boolean;
@@ -49,6 +48,8 @@ function Section({
   onNavigateAway: () => void;
   emptyText?: string;
 }) {
+  const isSelectedValid = vouchers.some((v) => v.id === selectedId && isEligible(v));
+  const { chosenOf, toggle } = useVoucherChoice(isSelectedValid ? selectedId : null, onSelect);
   // Best match first
   const sorted = [...vouchers].sort((a, b) => (a.id === bestId ? -1 : b.id === bestId ? 1 : 0));
   return (
@@ -57,7 +58,7 @@ function Section({
         {icon}
         <Text className="text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
       </View>
-      <View className="gap-1">
+      <View>
         {sorted.length === 0 && emptyText ? (
           <View className="py-12 items-center bg-gray-50/50 rounded-[32px] border border-dashed border-gray-200">
             <Text className="text-[10px] font-bold uppercase tracking-widest text-gray-300">{emptyText}</Text>
@@ -70,7 +71,8 @@ function Section({
                 key={v.id}
                 voucher={v}
                 selected={selectedId === v.id}
-                onSelect={() => onSelect(selectedId === v.id ? null : v.id)}
+                chosen={chosenOf(v.id)}
+                onSelect={toggle}
                 disabled={!eligible}
                 reason={!eligible ? "Order not eligible yet" : undefined}
                 isBest={bestId === v.id}
@@ -86,10 +88,29 @@ function Section({
   );
 }
 
+export interface PromoSelectionHandle {
+  open: () => void;
+}
+
 /** Voucher picker sheet: shipping + discount vouchers, one of each can be applied. */
-export default function PromoSelectionModal({
-  isOpen,
-  onClose,
+function PromoSelectionModal(props: PromoSelectionModalProps, ref: React.Ref<PromoSelectionHandle>) {
+  // Its own business: the checkout page takes long to render, and does not change by opening the sheet
+  const { name, isOpen, setIsOpen } = useOverlayState();
+  const close = useCallback(() => setIsOpen(false), [setIsOpen]);
+  useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
+  useMobileBackHandler(isOpen, close);
+  // Ready before it is asked for: building all the cards took longer than the slide itself
+  const isPrepared = useIdleReady(1200, !props.isLoadingVouchers);
+
+  return (
+    <AppModal visible={isOpen} name={name} onClose={close} keepMounted={isPrepared} height="90%" className="bg-white">
+      <Vouchers {...props} onClose={close} />
+    </AppModal>
+  );
+}
+
+/** Does not know whether it is open, so that opening and closing leave the cards alone. */
+const Vouchers = memo(function Vouchers({
   shippingVouchers,
   discountVouchers,
   isVoucherEligible,
@@ -102,17 +123,16 @@ export default function PromoSelectionModal({
   currentOrderValue,
   restaurant,
   onRefresh,
-}: PromoSelectionModalProps) {
-  useMobileBackHandler(isOpen, onClose);
-
+  onClose: close,
+}: PromoSelectionModalProps & { onClose: () => void }) {
   return (
-    <AppModal visible={isOpen} onClose={onClose} height="90%" className="bg-white">
+    <>
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
           <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">VOUCHER SYSTEM</Text>
           <Text className="text-gray-500 text-[10px] font-bold uppercase mt-2">Select Offers</Text>
         </View>
-        <Pressable onPress={onClose} className="p-4 bg-gray-100 rounded-full active:bg-gray-200">
+        <Pressable onPress={close} className="p-4 bg-gray-100 rounded-full active:bg-gray-200">
           <X size={20} color="#374151" />
         </Pressable>
       </View>
@@ -123,12 +143,18 @@ export default function PromoSelectionModal({
         showsVerticalScrollIndicator={false}
         refreshControl={
           onRefresh ? (
-            <PullToRefresh onRefresh={onRefresh} pullText="Pull to update vouchers" releaseText="Release to refresh" refreshingText="Finding offers..." inSheet />
+            <PullToRefresh
+              onRefresh={onRefresh}
+              pullText="Pull to update vouchers"
+              releaseText="Release to refresh"
+              refreshingText="Finding offers..."
+              inSheet
+            />
           ) : undefined
         }
       >
         {isLoadingVouchers ? (
-          [0, 1, 2].map((i) => <View key={i} className="h-28 rounded-[28px] bg-gray-200/60" />)
+          <PromoVoucherCardShimmer />
         ) : (
           <>
             {shippingVouchers.length > 0 && (
@@ -146,7 +172,7 @@ export default function PromoSelectionModal({
                 isEligible={isVoucherEligible}
                 currentOrderValue={currentOrderValue}
                 restaurantSlug={restaurant?.slug}
-                onNavigateAway={onClose}
+                onNavigateAway={close}
               />
             )}
             <Section
@@ -163,7 +189,7 @@ export default function PromoSelectionModal({
               isEligible={isVoucherEligible}
               currentOrderValue={currentOrderValue}
               restaurantSlug={restaurant?.slug}
-              onNavigateAway={onClose}
+              onNavigateAway={close}
               emptyText="No vouchers available"
             />
           </>
@@ -171,11 +197,17 @@ export default function PromoSelectionModal({
       </ScrollView>
 
       <View className="p-3 bg-gray-50/30">
-        <Pressable onPress={onClose} className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]" style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}>
+        <Pressable
+          onPress={close}
+          className="flex-row items-center justify-center gap-2 h-14 rounded-[20px] bg-[#1A1A1A] active:scale-[0.98]"
+          style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}
+        >
           <CheckCircle2 size={20} color="#fff" />
           <Text className="text-white font-bold text-lg">Done</Text>
         </Pressable>
       </View>
-    </AppModal>
+    </>
   );
-}
+});
+
+export default forwardRef(PromoSelectionModal);

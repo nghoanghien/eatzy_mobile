@@ -1,12 +1,12 @@
-import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import React, { memo } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { RecentOrderCardShimmer } from "@/components/shimmer";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { AlertCircle, ImageWithFallback, MessageSquareText, RecentOrderCardShimmer, ShoppingBag, User } from "@repo/ui";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { AlertCircle, ImageWithFallback, MessageSquareText, ShoppingBag, User, Pressable } from "@repo/ui";
+import { EmptyState, Scrim } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useOrderChatCount } from "../hooks/useOrderChatCount";
-import { Scrim } from "@/components/ui/Scrim";
 
 function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
   const driverName = order.driver?.name || "Finding driver...";
@@ -66,7 +66,7 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
 }
 
 /** Horizontal strip of active orders; tapping one with a driver opens its chat. */
-export default function RecentOrdersList({ onSelectChat }: { onSelectChat?: (chatId: string) => void }) {
+const RecentOrdersList = memo(function RecentOrdersList({ onSelectChat }: { onSelectChat?: (chatId: string) => void }) {
   const { orders, isLoading, isError } = useCurrentOrders();
 
   if (isError) {
@@ -127,4 +127,6 @@ export default function RecentOrdersList({ onSelectChat }: { onSelectChat?: (cha
       </ScrollView>
     </View>
   );
-}
+});
+
+export default RecentOrdersList;

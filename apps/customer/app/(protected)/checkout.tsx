@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -10,12 +9,13 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
-import { ChevronRight, ShoppingBag, X, useLoading, useSwipeConfirmation } from "@repo/ui";
-import { PullToRefresh } from "@/components/ui/PullToRefresh";
-import { sileo } from "@/components/DynamicIslandToast";
+import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
+import { CheckoutShimmer } from "@/components/shimmer";
+import { PullToRefresh, sileo } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import {
@@ -24,18 +24,19 @@ import {
   NotesInput,
   OrderSummaryList,
   PromoSummary,
-  RestaurantPill,
+  RestaurantLink,
 } from "@/features/checkout/components/CheckoutCards";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import PaymentMethodSelector from "@/features/checkout/components/PaymentMethodSelector";
-import PromoSelectionModal from "@/features/checkout/components/PromoSelectionModal";
+import PromoSelectionModal, { type PromoSelectionHandle } from "@/features/checkout/components/PromoSelectionModal";
 import { useCheckout } from "@/features/checkout/hooks/useCheckout";
 import { useCreateOrder } from "@/features/checkout/hooks/useCreateOrder";
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
-import LocationPickerModal from "@/features/location/components/LocationPickerModal";
-import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
+import { PageDeliveryPicker, type DeliveryPickerHandle } from "@/features/location/components/DeliveryPicker";
+import type { PickedLocation } from "@/features/location/components/LocationPickerModal";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useScreenStages } from "@/hooks/useScreenStages";
 
 type SectionId = "address" | "notes" | "summary" | "method" | "promo" | "payment";
 
@@ -59,9 +60,10 @@ export default function CheckoutPage() {
   const { confirm } = useSwipeConfirmation();
   const { user } = useAuth();
 
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [isSavedAddressesModalOpen, setIsSavedAddressesModalOpen] = useState(false);
-  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
+  // What is on the screen first, then the rest of the cards and the sheets that open from them
+  const stage = useScreenStages(2);
+  const locationSheet = useRef<DeliveryPickerHandle>(null);
+  const promoSheet = useRef<PromoSelectionHandle>(null);
 
   useEffect(() => {
     hide();
@@ -106,6 +108,14 @@ export default function CheckoutPage() {
   });
   const { clearCart } = useRestaurantCart(restaurantId);
   const setSelectedLocation = useDeliveryLocationStore((s) => s.setSelectedLocation);
+
+  const selectLocation = useCallback(
+    (location: PickedLocation) => {
+      setSelectedLocation(location);
+      setAddress(location.address);
+    },
+    [setSelectedLocation, setAddress],
+  );
 
   // ----- Section tabs: scroll spy + jump -----
   const scrollRef = useRef<ScrollView>(null);
@@ -209,8 +219,11 @@ export default function CheckoutPage() {
     if (isCreating) return;
     confirm({
       title: "Confirm Order",
-      description: `Place an order with a total of ${formatVnd(totalPayable)}?`,
-      confirmText: "Place Order",
+      description: restaurant?.name
+        ? `Your order goes straight to ${restaurant.name}.`
+        : "Your order goes out right away.",
+      amount: formatVnd(totalPayable),
+      confirmText: "Slide to place order",
       type: "success",
       onConfirm: async () => {
         await handlePlaceOrder();
@@ -222,6 +235,7 @@ export default function CheckoutPage() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+      <StatusBar style="dark" animated />
       <ScrollView
         ref={scrollRef}
         onScroll={handleScroll}
@@ -232,33 +246,28 @@ export default function CheckoutPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         refreshControl={
-          <PullToRefresh onRefresh={refresh} pullText="Kéo để cập nhật thông tin thanh toán" releaseText="Thả tay để cập nhật" refreshingText="Đang cập nhật..." />
+          <PullToRefresh
+            onRefresh={refresh}
+            pullText="Kéo để cập nhật thông tin thanh toán"
+            releaseText="Thả tay để cập nhật"
+            refreshingText="Đang cập nhật..."
+          />
         }
       >
         {/* 0: header */}
-        <View className="px-3 pt-4 pb-10">
+        <View className="flex-row items-center gap-4 pt-3 px-3 pb-3">
           <Pressable
             onPress={goBack}
-            className="absolute right-2 w-11 h-11 rounded-full bg-white/80 items-center justify-center border border-white/50 z-50 active:scale-90"
-            style={{ top: 12, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+            accessibilityLabel="Back"
+            className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
           >
-            <X size={22} color="#9CA3AF" strokeWidth={2.5} />
+            <ArrowLeft size={20} color="#374151" />
           </Pressable>
-
-          <View className="gap-3">
-            <View className="flex-row items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-lime-100 self-start">
-              <ShoppingBag size={12} color="#4D7C0F" />
-              <Text className="text-lime-700 text-[10px] font-bold uppercase tracking-wider">Checkout Process</Text>
-            </View>
-            <View className="flex-row items-center gap-3">
-              <Text className="text-3xl font-anton text-[#1A1A1A] uppercase" style={{ lineHeight: 32 }}>
-                Final Step
-              </Text>
-              <View className="w-px h-6 bg-gray-200 rounded-full" />
-              <View className="flex-1 min-w-0">
-                <RestaurantPill name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
-              </View>
-            </View>
+          <View className="flex-1">
+            <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
+              Checkout
+            </Text>
+            <RestaurantLink name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
           </View>
         </View>
 
@@ -274,6 +283,7 @@ export default function CheckoutPage() {
               {TABS.map((t) => (
                 <Pressable
                   key={t.id}
+                  sound="tap"
                   onPress={() => scrollToSection(t.id)}
                   onLayout={(e) => {
                     tabX.current[t.id] = e.nativeEvent.layout.x;
@@ -299,36 +309,46 @@ export default function CheckoutPage() {
             listY.current = e.nativeEvent.layout.y;
           }}
         >
-          <View onLayout={registerSection("address")}>
-            <AddressCard value={address} onPress={() => setIsLocationModalOpen(true)} />
-          </View>
-          <View onLayout={registerSection("notes")}>
-            <NotesInput value={notes} onChange={setNotes} />
-          </View>
-          <View onLayout={registerSection("summary")}>
-            <OrderSummaryList />
-          </View>
-          <View onLayout={registerSection("promo")}>
-            <PromoSummary
-              selectedDiscountValue={discount}
-              selectedShippingValue={shippingDiscount}
-              hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-              onPress={() => setIsPromoModalOpen(true)}
-            />
-          </View>
-          <View className="mt-1" onLayout={registerSection("method")}>
-            <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
-          </View>
-          <View className="mt-1" onLayout={registerSection("payment")}>
-            <CheckoutSummary
-              subtotal={subtotal}
-              baseFee={baseFee}
-              discount={discount}
-              shippingDiscount={shippingDiscount}
-              isLoadingFee={isLoadingFee}
-              isOverDistance={isOverDistance}
-            />
-          </View>
+          {stage < 1 ? (
+            <CheckoutShimmer />
+          ) : (
+            <>
+              <View onLayout={registerSection("address")}>
+                <AddressCard value={address} onPress={() => locationSheet.current?.open()} />
+              </View>
+              <View onLayout={registerSection("notes")}>
+                <NotesInput value={notes} onChange={setNotes} />
+              </View>
+              <View onLayout={registerSection("summary")}>
+                <OrderSummaryList />
+              </View>
+            </>
+          )}
+          {stage > 1 && (
+            <>
+              <View onLayout={registerSection("promo")}>
+                <PromoSummary
+                  selectedDiscountValue={discount}
+                  selectedShippingValue={shippingDiscount}
+                  hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
+                  onPress={() => promoSheet.current?.open()}
+                />
+              </View>
+              <View className="mt-1" onLayout={registerSection("method")}>
+                <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+              </View>
+              <View className="mt-1" onLayout={registerSection("payment")}>
+                <CheckoutSummary
+                  subtotal={subtotal}
+                  baseFee={baseFee}
+                  discount={discount}
+                  shippingDiscount={shippingDiscount}
+                  isLoadingFee={isLoadingFee}
+                  isOverDistance={isOverDistance}
+                />
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
 
@@ -343,7 +363,9 @@ export default function CheckoutPage() {
           style={
             disabledCta
               ? undefined
-              : { boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)" }
+              : {
+                  boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)",
+                }
           }
         >
           {isCreating || isLoadingFee ? (
@@ -369,65 +391,44 @@ export default function CheckoutPage() {
         </Pressable>
       </View>
 
-      <LocationPickerModal
-        isOpen={isLocationModalOpen}
-        onClose={() => setIsLocationModalOpen(false)}
-        onSelectLocation={(loc) => {
-          setSelectedLocation(loc);
-          setAddress(loc.address);
-        }}
-        initialLocation={
-          selectedLocation ? { latitude: selectedLocation.latitude, longitude: selectedLocation.longitude } : undefined
-        }
-        initialAddress={address}
-        onOpenSaved={() => setIsSavedAddressesModalOpen(true)}
-      />
+      {stage > 1 && (
+        <>
+          <PageDeliveryPicker
+            ref={locationSheet}
+            location={selectedLocation}
+            address={address}
+            onSelect={selectLocation}
+          />
 
-      <SavedAddressesModal
-        isOpen={isSavedAddressesModalOpen}
-        onClose={() => setIsSavedAddressesModalOpen(false)}
-        onSelect={(addr) => {
-          const line = addr.address_line || addr.addressLine || "";
-          setAddress(line);
-          setSelectedLocation({
-            latitude: addr.latitude ?? 0,
-            longitude: addr.longitude ?? 0,
-            address: line,
-            placeName: addr.label,
-          });
-          setIsSavedAddressesModalOpen(false);
-          setIsLocationModalOpen(false);
-        }}
-      />
+          <PromoSelectionModal
+            ref={promoSheet}
+            shippingVouchers={shippingVouchers}
+            discountVouchers={discountVouchers}
+            isVoucherEligible={isVoucherEligible}
+            selectedShippingVoucherId={selectedShippingVoucherId}
+            setSelectedShippingVoucherId={setSelectedShippingVoucherId}
+            selectedDiscountVoucherId={selectedDiscountVoucherId}
+            setSelectedDiscountVoucherId={setSelectedDiscountVoucherId}
+            bestVoucherIds={bestVoucherIds}
+            isLoadingVouchers={isLoadingVouchers}
+            currentOrderValue={subtotal}
+            restaurant={restaurant}
+            onRefresh={refresh}
+          />
 
-      <PromoSelectionModal
-        isOpen={isPromoModalOpen}
-        onClose={() => setIsPromoModalOpen(false)}
-        shippingVouchers={shippingVouchers}
-        discountVouchers={discountVouchers}
-        isVoucherEligible={isVoucherEligible}
-        selectedShippingVoucherId={selectedShippingVoucherId}
-        setSelectedShippingVoucherId={setSelectedShippingVoucherId}
-        selectedDiscountVoucherId={selectedDiscountVoucherId}
-        setSelectedDiscountVoucherId={setSelectedDiscountVoucherId}
-        bestVoucherIds={bestVoucherIds}
-        isLoadingVouchers={isLoadingVouchers}
-        currentOrderValue={subtotal}
-        restaurant={restaurant}
-        onRefresh={refresh}
-      />
-
-      <DistanceWarningModal
-        isOpen={showWarning}
-        onClose={() => setShowWarning(false)}
-        maxDistance={maxDistance}
-        currentDistance={distance}
-        currentAddress={address}
-        onSelectLocation={() => {
-          setShowWarning(false);
-          setIsLocationModalOpen(true);
-        }}
-      />
+          <DistanceWarningModal
+            isOpen={showWarning}
+            onClose={() => setShowWarning(false)}
+            maxDistance={maxDistance}
+            currentDistance={distance}
+            currentAddress={address}
+            onSelectLocation={() => {
+              setShowWarning(false);
+              locationSheet.current?.open();
+            }}
+          />
+        </>
+      )}
     </View>
   );
 }

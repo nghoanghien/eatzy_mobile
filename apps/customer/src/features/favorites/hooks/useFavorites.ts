@@ -1,9 +1,10 @@
 
+import { playUiSound } from "@repo/ui";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { favoriteApi } from "@repo/api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCallback } from "react";
-import { sileo } from "@/components/DynamicIslandToast";
+import { sileo } from "@repo/app-ui";
 
 export function useFavorites() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -90,6 +91,7 @@ export function useFavorites() {
       }
 
       const existingFavoriteId = getFavoriteId(restaurantId);
+      playUiSound(existingFavoriteId ? "unlike" : "like");
 
       if (existingFavoriteId) {
         await removeMutation.mutateAsync({ id: existingFavoriteId, name: restaurantName });

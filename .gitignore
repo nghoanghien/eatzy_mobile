@@ -13,6 +13,8 @@ android/
 ios/
 apps/*/android/
 apps/*/ios/
+# Our own native modules are source, not generated
+!packages/app-ui/modules/*/android/
 
 # Local env files
 .env
@@ -30,6 +32,23 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.log
+*.log.*
+
+# Private Restaurant development documents (local only)
+/docs/restaurant-private/
+
+# Temporary caches and native build artifacts
+.cache/
+.gradle/
+.cxx/
+.kotlin/
+.tmp/
+*.tmp
+*.temp
+*.apk
+*.aab
+*.ipa
 
 # OS & Misc
 .DS_Store

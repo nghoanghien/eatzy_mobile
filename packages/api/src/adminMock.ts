@@ -1,53 +1,29 @@
-import { compareBy, compileFilter, createAdminSeed, plain, type AdminSeed, type AdminUser } from "@repo/mock";
+import { createAdminSeed, plain, type AdminSeed, type AdminUser } from "@repo/mock";
 import type { DriverKycRevision, DriverProfile, Restaurant, Voucher } from "@repo/types";
 import type { AdminDashboard } from "./order/order.api";
 import { driverKycFields } from "./driver-kyc";
+import {
+  answer,
+  documentsOf,
+  find,
+  nextId,
+  pageOf,
+  queryOf,
+  refuse,
+  sent,
+  type Data,
+  type Params,
+  type Row,
+} from "./mockTools";
 
 /**
  * The backend as the super admin sees it, for the mock mode: what is changed in the app stays changed until it is
  * closed. The other roles keep the fixed answers of `mockAdapter`.
  */
-interface Params {
-  page?: number;
-  size?: number;
-  sort?: string;
-  filter?: string;
-  search?: string;
-}
-
-type Row = { id: number };
-type Data = Record<string, any>;
-
 const DAY = 86_400_000;
 const ZONE = "Asia/Ho_Chi_Minh";
 const ACTIVE_ORDER = new Set(["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY", "PICKED_UP", "ARRIVED"]);
 const DOCUMENTS: readonly string[] = driverKycFields;
-
-/** What axios would throw for an answer of the server that is not 2xx. */
-function refuse(status: number, message: string): never {
-  throw Object.assign(new Error(message), { response: { status, data: { statusCode: status, message } } });
-}
-
-const answer = <T>(data: T, message = "Success") => ({ statusCode: 200, message, data });
-
-function pageOf<T>(rows: T[], params: Params = {}) {
-  const page = Number(params.page) || 1;
-  const pageSize = Number(params.size) || 10;
-  const found = rows.filter(compileFilter(params.filter));
-  if (params.sort) found.sort(compareBy(params.sort));
-  return answer({
-    meta: { page, pageSize, pages: Math.ceil(found.length / pageSize), total: found.length },
-    result: found.slice((page - 1) * pageSize, page * pageSize),
-  });
-}
-
-const find = <T extends Row>(rows: T[], id: unknown): T =>
-  rows.find((row) => row.id === Number(id)) ?? refuse(404, "The data was not found");
-
-const nextId = (rows: Row[]) => Math.max(0, ...rows.map((row) => row.id)) + 1;
-
-/** Only what was sent; `undefined` is not sent in JSON either. */
-const sent = (data: Data) => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
 
 function remove<T extends Row>(rows: T[], id: unknown) {
   rows.splice(rows.indexOf(find(rows, id)), 1);
@@ -60,18 +36,6 @@ const dayOf = (time: string | number) => new Date(new Date(time).getTime() + 7 *
 function growth(now: number, before: number) {
   return before === 0 ? null : Math.round(((now - before) / before) * 1000) / 10;
 }
-
-/** What some calls write into the address themselves. (`URLSearchParams` of React Native cannot read.) */
-const queryOf = (url: string): Params =>
-  Object.fromEntries(
-    (url.split("?")[1] ?? "")
-      .split("&")
-      .filter(Boolean)
-      .map((pair) => {
-        const [key = "", value = ""] = pair.replace(/\+/g, " ").split("=");
-        return [decodeURIComponent(key), decodeURIComponent(value)];
-      }),
-  );
 
 export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard {
   const settled = db.orders.filter((order) => order.orderStatus === "DELIVERED");
@@ -135,10 +99,6 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
     })),
   };
 }
-
-/** All the documents of a driver. A revision holds the whole set, not only what is new in it. */
-const documentsOf = (driver: DriverProfile): DriverKycRevision["documents"] =>
-  Object.fromEntries(driverKycFields.map((field) => [field, (driver[field] ?? null) as string | number | null]));
 
 export function createAdminMock(db: AdminSeed = createAdminSeed()) {
   for (const revision of db.revisions) {

@@ -24,12 +24,17 @@ export type DriverOrderOffer = {
   pickup: { name: string; address: string; lng: number; lat: number };
   dropoff: { name?: string; address: string; lng: number; lat: number };
   expireSeconds: number; // 30s countdown
+  expiresAt?: string | null;
 };
 
 export type DriverActiveOrder = {
   id: string;
   phase: DriverOrderPhase; // PICKUP or DELIVERY
   orderStatus?: string;
+  /** Ends in `_PENDING` while the backend is still busy with the last step. */
+  workflowStatus?: string;
+  /** What the customer pays, with the delivery. */
+  totalAmount?: number;
   pickup: { name: string; address: string; lng: number; lat: number };
   dropoff: { name?: string; address: string; lng: number; lat: number };
   driverLocation: { lng: number; lat: number };

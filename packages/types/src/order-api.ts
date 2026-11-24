@@ -32,6 +32,8 @@ export type OrderResponse = {
   driver?: OrderDriver;
   vouchers?: OrderVoucher[];
   orderStatus: string;
+  /** Ends in `_PENDING` while the backend is still busy with the last step. */
+  workflowStatus?: string;
   deliveryAddress: string;
   deliveryLatitude: number;
   deliveryLongitude: number;
@@ -50,7 +52,9 @@ export type OrderResponse = {
   cancellationReason?: string;
   createdAt: string;
   preparingAt?: string;
-  assignedAt?: string;
+  /** Set as long as a driver has not answered the offer. */
+  assignedAt?: string | null;
+  driverOfferExpiresAt?: string | null;
   deliveredAt?: string;
   totalTripDuration?: number;
   orderItems: OrderItemResponse[];

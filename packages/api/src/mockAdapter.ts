@@ -5,9 +5,11 @@ import {
 } from "@repo/mock";
 import type { IBackendRes } from "@repo/types";
 import { createAdminMock } from "./adminMock";
+import { createDriverMock } from "./driverMock";
 
 /** Made on the first request: the other apps never need it. */
 let adminMock: ReturnType<typeof createAdminMock> | null = null;
+let driverMock: ReturnType<typeof createDriverMock> | null = null;
 
 let currentAppRole: "customer" | "restaurant" | "driver" | "superAdmin" = "customer";
 
@@ -58,6 +60,11 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (role === "superAdmin") {
     adminMock ??= createAdminMock();
     const found = adminMock(url, normalizedMethod, data, params);
+    if (found !== undefined) return found;
+  }
+  if (role === "driver") {
+    driverMock ??= createDriverMock();
+    const found = driverMock(url, normalizedMethod, data, params);
     if (found !== undefined) return found;
   }
 

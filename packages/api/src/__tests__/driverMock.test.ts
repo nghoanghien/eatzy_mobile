@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createDriverMock } from "../driverMock";
+
+const ACTIVE =
+  "(orderStatus~'PREPARING' or orderStatus~'DRIVER_ASSIGNED' or orderStatus~'READY' or orderStatus~'PICKED_UP' or orderStatus~'ARRIVED') and requestKey is not null";
+
+function start() {
+  let now = Date.parse("2026-12-27T05:00:00Z");
+  const call = createDriverMock(() => now);
+  const ask = (url: string, method = "GET", data?: any, params?: any) =>
+    (call(`/api/v1${url}`, method, data, params) as any).data;
+  return {
+    ask,
+    wait: (seconds: number) => (now += seconds * 1000),
+    current: () => ask("/orders/my-driver", "GET", undefined, { filter: ACTIVE }).result[0],
+  };
+}
+const isRefused = (status: number) => (error: any) => error.response.status === status;
+
+test("an order goes through all its states, and is paid at the end", () => {
+  const { ask, wait, current } = start();
+  const total = ask("/earnings/driver/3/total").totalEarnings;
+  assert.equal(current(), undefined);
+  ask("/driver-profiles/go-online", "POST");
+  assert.equal(current(), undefined);
+  wait(10);
+  const offer = current();
+  assert.equal(offer.orderStatus, "PREPARING");
+  assert.ok(offer.assignedAt && offer.driverOfferExpiresAt);
+
+  const go = (action: string) => ask(`/orders/${offer.id}/driver/${action}`, "PATCH");
+  assert.throws(() => go("picked-up"), isRefused(400));
+  go("accept");
+  assert.equal(current().orderStatus, "DRIVER_ASSIGNED");
+  assert.equal(current().assignedAt, null);
+  assert.throws(() => go("picked-up"), isRefused(400));
+  assert.throws(() => ask("/driver-profiles/go-offline", "POST"), isRefused(400));
+  assert.equal(ask("/driver-profiles/my-profile/status").status, "BUSY");
+  wait(13);
+  assert.equal(current().orderStatus, "READY");
+  go("picked-up");
+  assert.equal(current().orderStatus, "PICKED_UP");
+  go("arrived");
+  go("delivered");
+  assert.equal(current(), undefined);
+  assert.equal(ask(`/orders/${offer.id}`).orderStatus, "DELIVERED");
+  assert.equal(ask("/earnings/driver/3/total").totalEarnings, total + offer.driverNetEarning);
+  assert.equal(ask("/wallet-transactions/my-transactions").result[0].order.id, offer.id);
+  assert.equal(ask("/driver-profiles/my-profile/status").status, "AVAILABLE");
+});
+
+test("a skipped offer is followed by another, and no answer counts as a yes", () => {
+  const { ask, wait, current } = start();
+  ask("/driver-profiles/go-online", "POST");
+  wait(10);
+  const { id } = current();
+  ask(`/orders/${id}/driver/reject`, "PATCH");
+  assert.equal(current(), undefined);
+  wait(15);
+  const next = current();
+  assert.notEqual(next.id, id);
+  wait(31);
+  assert.equal(current().orderStatus, "DRIVER_ASSIGNED");
+});
+
+test("the wallet never goes below zero and the history can be searched", () => {
+  const { ask } = start();
+  const { result, meta } = ask("/wallet-transactions/my-transactions", "GET", undefined, { size: 200 });
+  assert.equal(result.length, meta.total);
+  assert.ok(result.every(({ balanceAfter }: any) => balanceAfter > 0));
+  const off = ask("/orders/my-driver", "GET", undefined, { filter: "orderStatus:'CANCELLED'", size: 50 });
+  assert.ok(off.meta.total > 1);
+  const { name } = off.result[0].restaurant;
+  const found = ask("/orders/my-driver", "GET", undefined, {
+    filter: `(orderStatus:'CANCELLED') and (restaurant.name~'*${name}*' or deliveryAddress~'*${name}*')`,
+  });
+  assert.ok(found.meta.total >= 1);
+});
+
+test("papers wait for a review, and an old version of them is refused", () => {
+  const { ask } = start();
+  const profile = ask("/driver-profiles/my-profile");
+  const send = (expectedVersion: number | null) =>
+    ask(`/driver-profiles/${profile.id}/kyc-revisions`, "POST", {
+      baseRevisionNumber: 1,
+      expectedVersion,
+      documents: { bank_name: "ACB" },
+    });
+  const { kycRevisionState, bank_name } = send(null);
+  assert.equal(kycRevisionState.pendingRevision.documents.bank_name, "ACB");
+  assert.equal(bank_name, profile.bank_name);
+  assert.throws(() => send(null), isRefused(409));
+  send(1);
+  assert.equal(ask(`/driver-profiles/${profile.id}/kyc-revisions`).meta.total, 2);
+});

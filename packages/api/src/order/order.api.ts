@@ -39,6 +39,12 @@ export interface AdminDashboard {
  * Handles order creation, retrieval, and management
  */
 export const orderApi = {
+  /** GET /api/v1/earnings/driver/:id/total: what the settled orders brought in */
+  getDriverTotalEarnings: (driverId: number) =>
+    http.get<IBackendRes<{ totalEarnings: number }>>(`/api/v1/earnings/driver/${driverId}/total`) as unknown as Promise<
+      IBackendRes<{ totalEarnings: number }>
+    >,
+
   /** GET /api/v1/orders/dashboard */
   getAdminDashboard: () =>
     http.get<IBackendRes<AdminDashboard>>("/api/v1/orders/dashboard") as unknown as Promise<

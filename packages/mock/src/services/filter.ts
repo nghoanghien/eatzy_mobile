@@ -1,6 +1,6 @@
 /**
  * The part of the backend's filter language that the admin app uses: `~` (contains), `:` / `==`, `!=`, `>=`, `<=`, `>`,
- * `<`, `in [...]`, `and`, `or` and brackets, over paths such as `owner.isActive`.
+ * `<`, `in [...]`, `is (not) null`, `and`, `or` and brackets, over paths such as `owner.isActive`.
  */
 type Value = string | number | boolean;
 export type Predicate = (row: unknown) => boolean;
@@ -74,6 +74,11 @@ export function compileFilter(source?: string | null): Predicate {
     }
     const path = tokens[at++];
     if (path?.kind !== "word") throw new SyntaxError(`Expected a field in filter: ${source}`);
+    if (take("is")) {
+      const isNot = take("not");
+      expect("null");
+      return (row) => ((valueAt(row, path.value) ?? null) === null) !== isNot;
+    }
     if (take("in")) {
       expect("[");
       const values: Value[] = [];

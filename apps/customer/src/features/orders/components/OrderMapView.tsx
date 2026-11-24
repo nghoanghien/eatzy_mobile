@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
+import { OrderTrackingMap, type TrackingOrderStatus } from "@repo/app-ui/order-map";
 import { MapPin, type LngLat } from "@repo/ui";
 import { useDriverLocation } from "@/features/socket/hooks/useDriverLocation";
-import { OrderTrackingMap, type TrackingOrderStatus } from "./OrderTrackingMap";
 
 type LatLng = { lat: number; lng: number };
 
@@ -46,17 +46,17 @@ export default function OrderMapView({
 
   const restaurant = useMemo<LngLat | null>(
     () => (isValid(restaurantLocation) ? [restaurantLocation.lng, restaurantLocation.lat] : null),
-    [restaurantLocation]
+    [restaurantLocation],
   );
   const customer = useMemo<LngLat | null>(
     () => (isValid(deliveryLocation) ? [deliveryLocation.lng, deliveryLocation.lat] : null),
-    [deliveryLocation]
+    [deliveryLocation],
   );
   // Nobody has taken the order yet
   const isPending = orderStatus === "PENDING" || orderStatus === "PLACED";
   const driver = useMemo<LngLat | null>(
     () => (!isPending && isValid(liveDriver) ? [liveDriver.lng, liveDriver.lat] : null),
-    [isPending, liveDriver]
+    [isPending, liveDriver],
   );
 
   if (!restaurant || !customer) {

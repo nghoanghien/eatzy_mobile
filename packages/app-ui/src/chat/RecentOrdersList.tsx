@@ -1,17 +1,19 @@
 import React, { memo } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { RecentOrderCardShimmer } from "@/components/shimmer";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { AlertCircle, ImageWithFallback, MessageSquareText, ShoppingBag, User, Pressable } from "@repo/ui";
-import { EmptyState, Scrim } from "@repo/app-ui";
-import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
-import { useOrderChatCount } from "../hooks/useOrderChatCount";
+import { EmptyState } from "../ui/EmptyState";
+import { Scrim } from "../ui/Scrim";
+import { useOrderChatCount } from "./feed";
+import { chatWords, hasChat, partnerOf } from "./host";
+import { RecentOrderCardShimmer } from "./MessageShimmers";
+import { chatIdOf } from "./types";
 
 function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
-  const driverName = order.driver?.name || "Finding driver...";
+  const partnerName = partnerOf(order)?.name || "Finding driver...";
   const dishNames = order.orderItems?.map((i) => i.dish?.name).join(", ") || "Order items...";
-  const { msgCount } = useOrderChatCount(order.id, !!order.driver);
+  const msgCount = useOrderChatCount(order.id);
 
   return (
     <Pressable onPress={onPress} className="relative w-[130px] active:scale-95">
@@ -58,17 +60,27 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
           <User size={10} color="#9CA3AF" />
         </View>
         <Text numberOfLines={1} className="flex-1 text-[9px] font-bold text-gray-500 uppercase tracking-tighter">
-          {driverName}
+          {partnerName}
         </Text>
       </View>
     </Pressable>
   );
 }
 
-/** Horizontal strip of active orders; tapping one with a driver opens its chat. */
-const RecentOrdersList = memo(function RecentOrdersList({ onSelectChat }: { onSelectChat?: (chatId: string) => void }) {
-  const { orders, isLoading, isError } = useCurrentOrders();
+interface RecentOrdersListProps {
+  orders: OrderResponse[];
+  isLoading: boolean;
+  isError: boolean;
+  onSelectChat: (chatId: string) => void;
+}
 
+/** Horizontal strip of active orders; tapping one with a driver opens its chat. */
+export const RecentOrdersList = memo(function RecentOrdersList({
+  orders,
+  isLoading,
+  isError,
+  onSelectChat,
+}: RecentOrdersListProps) {
   if (isError) {
     return (
       <View className="px-6 py-6">
@@ -84,11 +96,7 @@ const RecentOrdersList = memo(function RecentOrdersList({ onSelectChat }: { onSe
   if (!isLoading && orders.length === 0) {
     return (
       <View className="px-6 py-6">
-        <EmptyState
-          icon={ShoppingBag}
-          title="No Active Orders"
-          description="You don't have any active orders right now. Ready to satisfy your cravings?"
-        />
+        <EmptyState icon={ShoppingBag} title="No Active Orders" description={chatWords().noOrders} />
       </View>
     );
   }
@@ -119,7 +127,7 @@ const RecentOrdersList = memo(function RecentOrdersList({ onSelectChat }: { onSe
               key={order.id}
               order={order}
               onPress={() => {
-                if (onSelectChat && order.driver) onSelectChat(`order_${order.id}`);
+                if (hasChat(order)) onSelectChat(chatIdOf(order.id));
               }}
             />
           ))
@@ -128,5 +136,3 @@ const RecentOrdersList = memo(function RecentOrdersList({ onSelectChat }: { onSe
     </View>
   );
 });
-
-export default RecentOrdersList;

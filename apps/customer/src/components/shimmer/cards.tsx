@@ -164,46 +164,6 @@ export function CurrentOrderCardShimmer({ count = 1 }: { count?: number }) {
   );
 }
 
-/** Orders above the conversations. */
-export function RecentOrderCardShimmer({ count = 3 }: { count?: number }) {
-  return (
-    <View className="flex-row gap-3">
-      {times(count).map((i) => (
-        <View key={i} className="w-[130px]">
-          <View
-            className="absolute inset-0 bg-[#F9FAFB] rounded-t-[32px] rounded-b-[24px]"
-            style={{ boxShadow: "0 0 12px rgba(0,0,0,0.08)" }}
-          />
-          <ShimmerEnter index={i}>
-            <View
-              className="overflow-hidden rounded-[32px] bg-gray-100"
-              style={{
-                aspectRatio: 4 / 5,
-                boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
-              }}
-            >
-              <ShimmerBox className="absolute inset-0" />
-              <View className="absolute top-3 right-3 w-7 h-7 rounded-xl bg-black/10 border border-white/10" />
-              <View pointerEvents="none" className="absolute inset-x-0 bottom-0 h-2/3">
-                <Scrim to="t" from="rgba(0,0,0,0.6)" end="rgba(0,0,0,0)" />
-              </View>
-              <View className="flex-1 p-3 justify-end gap-1.5">
-                <ShimmerBox tone="white40" className="h-4 w-4/5 rounded-md" />
-                <ShimmerBox tone="white20" className="h-2 w-3/5 rounded-full" />
-                <ShimmerBox tone="white40" className="mt-1 h-5 w-14 rounded-lg" />
-              </View>
-            </View>
-          </ShimmerEnter>
-          <View className="pt-2 pb-1.5 px-3 flex-row items-center gap-1.5">
-            <View className="w-4 h-4 rounded-full bg-gray-200/80" />
-            <View className="h-2 w-14 bg-gray-200/60 rounded-full" />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** Reviews of a restaurant. */
 export function ReviewItemShimmer({ count = 3 }: { count?: number }) {
   return (

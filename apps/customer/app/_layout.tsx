@@ -3,11 +3,7 @@ import React from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import {
-  QueryProvider,
-  configureAlertSound,
-  registerAudioAppStateListener,
-} from "@repo/lib";
+import { QueryProvider, configureAlertSound, registerAudioAppStateListener } from "@repo/lib";
 import {
   ThemeProvider,
   NotificationProvider,
@@ -25,7 +21,10 @@ import {
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
+import { configureChat } from "@repo/app-ui/chat";
 import { configureApiRuntime } from "@/shared/config/runtime";
+import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
+import { useUIStore } from "@/store/uiStore";
 import {
   Toaster,
   SplashScreen,
@@ -46,6 +45,13 @@ configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCo
 
 // Mock vs real backend + app role for the shared mock adapter
 configureApiRuntime();
+configureChat({
+  role: "CUSTOMER",
+  openOrder: (orderId) => {
+    pendingOpenOrder.id = orderId;
+    useUIStore.getState().setOrdersDrawerOpen(true);
+  },
+});
 
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({

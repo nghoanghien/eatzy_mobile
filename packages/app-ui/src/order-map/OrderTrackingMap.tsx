@@ -5,11 +5,7 @@ import { useDirectionsRoute } from "@repo/hooks";
 import { MapPlaceholder } from "./MapPlaceholder";
 import { DeliveryPin, DriverPin, StorePin } from "./OrderMapPins";
 
-export type TrackingOrderStatus =
-  | "preparing"
-  | "driver_heading_to_restaurant"
-  | "delivering"
-  | "delivered";
+export type TrackingOrderStatus = "preparing" | "driver_heading_to_restaurant" | "delivering" | "delivered";
 
 export interface OrderTrackingMapProps {
   /** All positions are [longitude, latitude]. */
@@ -41,8 +37,9 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
   const deliveryLine = orderStatus === "delivered" ? [] : (delivery.route?.coordinates ?? []);
 
   const fitPoints = useMemo<LngLat[]>(
-    () => (driverLocation ? [restaurantLocation, customerLocation, driverLocation] : [restaurantLocation, customerLocation]),
-    [restaurantLocation, customerLocation, driverLocation]
+    () =>
+      driverLocation ? [restaurantLocation, customerLocation, driverLocation] : [restaurantLocation, customerLocation],
+    [restaurantLocation, customerLocation, driverLocation],
   );
 
   return (
@@ -62,7 +59,12 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
       }
     >
       {deliveryLine.length > 1 && (
-        <RouteLine id="order-delivery" coordinates={deliveryLine} color={isPickingUp ? "#BAE6FD" : "#2563EB"} width={6} />
+        <RouteLine
+          id="order-delivery"
+          coordinates={deliveryLine}
+          color={isPickingUp ? "#BAE6FD" : "#2563EB"}
+          width={6}
+        />
       )}
       {pickupLine.length > 1 && <RouteLine id="order-pickup" coordinates={pickupLine} color="#2563EB" width={6} />}
 
@@ -80,5 +82,3 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
     </EatzyMapView>
   );
 };
-
-export default OrderTrackingMap;

@@ -1,10 +1,10 @@
 import React, { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from "react";
-import { useItemSheet } from "@repo/app-ui";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { Transition } from "@repo/ui";
-import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import type { ChatSession } from "../data/mockMessages";
-import MessageDetail from "./MessageDetail";
+import { useItemSheet } from "../hooks/useItemSheet";
+import { MessageDetail } from "./MessageDetail";
+import type { ChatSession } from "./types";
+import { useBackHandler } from "./useBackHandler";
 
 export interface ChatLayerHandle {
   open: (chatId: string) => void;
@@ -20,7 +20,7 @@ interface ChatLayerProps {
  * The open conversation over the list of chats (web: `opacity` and `x: 30`). Keeps to itself whether it is open, and is
  * built ahead with the first chat: rendering all of it after the tap left the list standing there for a second.
  */
-const ChatLayer = memo(
+export const ChatLayer = memo(
   forwardRef<ChatLayerHandle, ChatLayerProps>(function ChatLayer({ chats, onLeave }, ref) {
     const sheet = useItemSheet<{ id: string }>(chats[0], 700);
     const { open, close } = sheet;
@@ -41,7 +41,7 @@ const ChatLayer = memo(
     if (found) last.current = found;
     const chat = last.current;
     const isOpen = sheet.isOpen && !!found;
-    useMobileBackHandler(isOpen, goBack);
+    useBackHandler(isOpen, goBack);
     const [isSettled, setIsSettled] = useState(false);
 
     if (!chat || !(sheet.isPrepared || sheet.isInUse)) return null;
@@ -77,5 +77,3 @@ const ChatLayer = memo(
     );
   }),
 );
-
-export default ChatLayer;

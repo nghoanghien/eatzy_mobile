@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { AnimatePresence, LoadingSpinner, MotiView, Pressable } from "@repo/ui";
-import type { ChatMessage } from "../data/mockMessages";
+import type { ChatMessage } from "./types";
 
 export type LocalMessage = ChatMessage & { status?: "sending" | "sent" | "failed" };
 

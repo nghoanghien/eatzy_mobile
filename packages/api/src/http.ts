@@ -3,9 +3,20 @@ import { handleMockRequest } from "./mockAdapter";
 
 // ======= Memory Storage for Access Token =======
 let accessToken: string | null = null;
+const accessTokenListeners = new Set<() => void>();
 
 export const setAccessToken = (token: string | null) => {
+  if (accessToken === token) return;
   accessToken = token;
+  accessTokenListeners.forEach((listener) => listener());
+};
+
+/** Tells when there is another token. Returns what stops it. */
+export const onAccessToken = (listener: () => void) => {
+  accessTokenListeners.add(listener);
+  return () => {
+    accessTokenListeners.delete(listener);
+  };
 };
 
 export const getAccessToken = () => accessToken;
@@ -87,17 +98,12 @@ export const refreshAuthSession = async (): Promise<string | null> => {
           "X-Client-Platform": "mobile",
           Authorization: `Bearer ${currentRt}`,
         },
-      }
+      },
     );
 
     const resData: any = refreshResponse?.data;
-    const newAccessToken =
-      resData?.access_token ||
-      resData?.data?.access_token ||
-      resData?.data?.user?.token;
-    const newRefreshToken =
-      resData?.refresh_token ||
-      resData?.data?.refresh_token;
+    const newAccessToken = resData?.access_token || resData?.data?.access_token || resData?.data?.user?.token;
+    const newRefreshToken = resData?.refresh_token || resData?.data?.refresh_token;
 
     if (newAccessToken) {
       setAccessToken(newAccessToken);
@@ -138,8 +144,7 @@ export const ensureValidToken = async (): Promise<string | null> => {
 
 // ======= Base URL & Axios Instance =======
 const API_BASE_URL =
-  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL) ||
-  "https://eatzy-be.hoanduong.net";
+  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL) || "https://eatzy-be.hoanduong.net";
 
 export const http = axios.create({
   baseURL: API_BASE_URL,
@@ -183,7 +188,7 @@ http.interceptors.request.use(
 
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Response Interceptor: Handle 401, Refresh Token & Mock Fallback
@@ -195,7 +200,11 @@ http.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
     // If network failed (backend is down / unreachable), attempt seamless fallback to mock data
-    if (error.code === "ERR_NETWORK" || !error.response || (error.response.status >= 500 && error.response.status <= 504)) {
+    if (
+      error.code === "ERR_NETWORK" ||
+      !error.response ||
+      (error.response.status >= 500 && error.response.status <= 504)
+    ) {
       if (originalRequest?.url) {
         console.warn(`[Eatzy Mock Fallback] Backend unreachable at ${originalRequest.url}. Serving mock data.`);
         let parsedData = originalRequest.data;
@@ -206,7 +215,12 @@ http.interceptors.response.use(
             parsedData = originalRequest.data;
           }
         }
-        const mockData = await handleMockRequest(originalRequest.url, originalRequest.method, parsedData, originalRequest.params);
+        const mockData = await handleMockRequest(
+          originalRequest.url,
+          originalRequest.method,
+          parsedData,
+          originalRequest.params,
+        );
         return mockData;
       }
     }
@@ -240,5 +254,5 @@ http.interceptors.response.use(
       return Promise.reject(error.response.data);
     }
     return Promise.reject(error);
-  }
+  },
 );

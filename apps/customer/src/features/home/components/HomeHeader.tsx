@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Search, ShoppingCart, Pressable } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
-import { useUnreadMessageCount } from "@/features/messages/hooks/useUnreadMessageCount";
+import { useUnreadMessageCount } from "@repo/app-ui/chat";
 
 interface HomeHeaderProps {
   onSearchPress?: () => void;
@@ -43,7 +43,7 @@ function HomeHeader({
   isAway = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
-  const { unreadCount } = useUnreadMessageCount();
+  const unreadCount = useUnreadMessageCount();
   const isLight = hideSearchIcon;
   const shown = useTabShown(tab, isCovered);
   const hiddenBy = useHeaderShift(300);

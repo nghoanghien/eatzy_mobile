@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Bike, MapPin, Store, type LucideIcon } from "@repo/ui";
-import { LoopView } from "@repo/app-ui";
+import { LoopView } from "../ui/LoopView";
 
 const PIN_SHADOW = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)";
 
@@ -10,7 +10,10 @@ const PIN_SHADOW = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,
 function Pin({ icon: Icon, color }: { icon: LucideIcon; color: string }) {
   return (
     <View className="items-center">
-      <View className="p-2 rounded-full border-2 border-white" style={{ backgroundColor: color, boxShadow: PIN_SHADOW }}>
+      <View
+        className="p-2 rounded-full border-2 border-white"
+        style={{ backgroundColor: color, boxShadow: PIN_SHADOW }}
+      >
         <Icon size={20} color="#fff" />
       </View>
       <Svg width={6} height={8}>
@@ -41,12 +44,7 @@ const styles = StyleSheet.create({
 export function DriverPin() {
   return (
     <View className="w-[72px] h-[72px] items-center justify-center">
-      <LoopView
-        from={{ scale: 1, opacity: 0.7 }}
-        to={{ scale: 2, opacity: 0 }}
-        duration={2000}
-        style={styles.ring}
-      />
+      <LoopView from={{ scale: 1, opacity: 0.7 }} to={{ scale: 2, opacity: 0 }} duration={2000} style={styles.ring} />
       <View className="w-9 h-9 rounded-full border-2 border-white items-center justify-center" style={styles.driver}>
         <Bike size={20} color="#fff" />
       </View>

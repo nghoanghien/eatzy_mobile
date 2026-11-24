@@ -20,8 +20,6 @@ interface UIState {
   isHeaderVisible: boolean;
   /** Floating bottom navigation visibility (hidden while scrolling down). */
   isBottomNavVisible: boolean;
-  /** Order id of the chat conversation currently on screen (null when not viewing a chat). */
-  activeChatOrderId: string | null;
   /** Category photo behind Home, reused (blurred) by the layers opened over it. */
   homePhoto: string | null;
   /** Open the orders drawer on the next page change, which otherwise closes every drawer. */
@@ -38,7 +36,6 @@ interface UIState {
   setSearchOpen: (open: boolean) => void;
   setHeaderVisible: (visible: boolean) => void;
   setBottomNavVisible: (visible: boolean) => void;
-  setActiveChatOrderId: (orderId: string | null) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -51,7 +48,6 @@ export const useUIStore = create<UIState>((set) => ({
   isSearchOpen: false,
   isHeaderVisible: true,
   isBottomNavVisible: true,
-  activeChatOrderId: null,
   homePhoto: null,
   reopenOrders: false,
 
@@ -81,5 +77,4 @@ export const useUIStore = create<UIState>((set) => ({
   },
   setHeaderVisible: (visible) => set({ isHeaderVisible: visible }),
   setBottomNavVisible: (visible) => set({ isBottomNavVisible: visible }),
-  setActiveChatOrderId: (orderId) => set({ activeChatOrderId: orderId }),
 }));

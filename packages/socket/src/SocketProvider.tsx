@@ -1,135 +1,71 @@
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { SocketClient } from "./socket-client";
-import type { IFrame, IMessage } from "@stomp/stompjs";
 
 export interface SocketContextType {
   connected: boolean;
-  subscribe: <T = any>(destination: string, callback: (data: T) => void) => void;
-  unsubscribe: (destination: string) => void;
-  publish: (destination: string, body: any) => void;
+  /** Returns what stops listening. */
+  subscribe: <T = any>(destination: string, callback: (data: T) => void) => () => void;
+  /** `false` when there is no connection to send it over. */
+  publish: (destination: string, body: unknown) => boolean;
 }
 
 const SocketContext = createContext<SocketContextType | null>(null);
+const nothing = () => {};
 
-/**
- * Global Socket Provider for React Native / Expo.
- * Manages native STOMP connection lifecycle and responds to AppState changes (foreground/background).
- */
-export function SocketProvider({
-  children,
-  url,
-  token,
-  onConnect,
-  onDisconnect,
-  onStompError,
-}: {
+interface SocketProviderProps {
   children: React.ReactNode;
+  /** An address that starts with `mock:` counts as connected and does nothing. */
   url: string;
   token?: string | null;
-  onConnect?: (frame: IFrame) => void;
-  onDisconnect?: () => void;
-  onStompError?: (frame: IFrame) => void;
-}) {
-  const [connected, setConnected] = useState(false);
+}
+
+/** The live connection of the app: there while somebody is signed in, and back as soon as the app is in front again. */
+export function SocketProvider({ children, url, token }: SocketProviderProps) {
+  const isMock = url.startsWith("mock:");
+  const [isOpen, setIsOpen] = useState(false);
   const clientRef = useRef<SocketClient | null>(null);
-  const appState = useRef<AppStateStatus>(AppState.currentState);
+
+  // Before the effects of the screens below, which subscribe in the same pass
+  const key = isMock || !url || !token ? null : `${url} ${token}`;
+  const keyRef = useRef<string | null>(null);
+  if (keyRef.current !== key) {
+    keyRef.current = key;
+    clientRef.current?.deactivate();
+    clientRef.current = key
+      ? new SocketClient({ url, token, onConnect: () => setIsOpen(true), onDisconnect: () => setIsOpen(false) })
+      : null;
+  }
 
   useEffect(() => {
-    // Only connect if url and token are valid and not in mock mode
-    if (!url || !token || url.startsWith("mock:")) {
-      if (clientRef.current) {
-        clientRef.current.deactivate();
-        clientRef.current = null;
-      }
-      setConnected(url?.startsWith("mock:") ? true : false);
-      return;
-    }
-
-    const client = new SocketClient({
-      url,
-      token,
-      onConnect: (frame) => {
-        setConnected(true);
-        console.info("🔌 [STOMP Native] WebSocket Connected");
-        onConnect?.(frame);
-      },
-      onDisconnect: () => {
-        setConnected(false);
-        console.warn("🔌 [STOMP Native] WebSocket Disconnected");
-        onDisconnect?.();
-      },
-      onStompError: (frame) => {
-        setConnected(false);
-        console.error("❌ [STOMP Native] WebSocket Error:", frame);
-        onStompError?.(frame);
-      },
-    });
-
-    clientRef.current = client;
+    const client = clientRef.current;
+    if (!client) return;
     client.activate();
-
-    // AppState lifecycle listener: reconnect on foreground if connection dropped
-    const subscription = AppState.addEventListener("change", (nextAppState) => {
-      if (
-        appState.current.match(/inactive|background/) &&
-        nextAppState === "active"
-      ) {
-        if (clientRef.current && !clientRef.current.connected) {
-          console.info("📱 App resumed to foreground. Reconnecting STOMP...");
-          clientRef.current.activate();
-        }
-      }
-      appState.current = nextAppState;
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active" && !client.connected) client.activate();
     });
-
     return () => {
-      subscription.remove();
+      listener.remove();
       client.deactivate();
-      clientRef.current = null;
+      setIsOpen(false);
     };
-  }, [url, token]);
+  }, [key]);
 
-  const value: SocketContextType = React.useMemo(
+  const connected = isMock || isOpen;
+  const value = useMemo<SocketContextType>(
     () => ({
       connected,
-      subscribe: (destination, callback) => {
-        if (clientRef.current) {
-          clientRef.current.subscribe(destination, (message: IMessage) => {
-            try {
-              const data = JSON.parse(message.body);
-              callback(data);
-            } catch (e) {
-              console.error("Error parsing STOMP message body:", e);
-              callback(message.body as any);
-            }
-          });
-        }
-      },
-      unsubscribe: (destination) => {
-        if (clientRef.current) {
-          clientRef.current.unsubscribe(destination);
-        }
-      },
-      publish: (destination, body) => {
-        if (clientRef.current && clientRef.current.connected) {
-          clientRef.current.publish(destination, body);
-        }
-      },
+      subscribe: (destination, callback) =>
+        clientRef.current?.subscribe(destination, callback as (data: unknown) => void) ?? nothing,
+      publish: (destination, body) => isMock || (clientRef.current?.publish(destination, body) ?? false),
     }),
-    [connected]
+    [connected, isMock],
   );
-
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 }
 
-/**
- * Socket utility hook for consuming components.
- */
 export function useSocket() {
   const context = useContext(SocketContext);
-  if (!context) {
-    throw new Error("useSocket must be used within a SocketProvider");
-  }
+  if (!context) throw new Error("useSocket must be used within a SocketProvider");
   return context;
 }

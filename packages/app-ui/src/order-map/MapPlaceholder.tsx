@@ -53,7 +53,13 @@ export function MapPlaceholder({ restaurant, customer, driver, padding }: MapPla
             <Path d="M420 300C330 340 350 420 270 450S120 520 -20 640" stroke="#A5D3F2" strokeWidth={14} fill="none" />
             <Path d={LANES} stroke="#F8F6F4" strokeWidth={3} fill="none" />
             <Path d={ROADS} stroke="#FFFFFF" strokeWidth={8} fill="none" />
-            <Path d={`M${from.x} ${from.y}L${to.x} ${to.y}`} stroke="#1E40AF" strokeOpacity={0.3} strokeWidth={10} strokeLinecap="round" />
+            <Path
+              d={`M${from.x} ${from.y}L${to.x} ${to.y}`}
+              stroke="#1E40AF"
+              strokeOpacity={0.3}
+              strokeWidth={10}
+              strokeLinecap="round"
+            />
             <Path d={`M${from.x} ${from.y}L${to.x} ${to.y}`} stroke="#2563EB" strokeWidth={6} strokeLinecap="round" />
           </Svg>
           <View className="absolute" style={{ left: to.x - 20, top: to.y - 48 }}>
@@ -67,7 +73,10 @@ export function MapPlaceholder({ restaurant, customer, driver, padding }: MapPla
               <DriverPin />
             </View>
           )}
-          <View className="absolute left-3 bg-white/90 border border-gray-200 px-2 py-1 rounded" style={{ top: padding.top - 34 }}>
+          <View
+            className="absolute left-3 bg-white/90 border border-gray-200 px-2 py-1 rounded"
+            style={{ top: padding.top - 34 }}
+          >
             <Text className="text-xs text-[#1A1A1A]">Bản đồ minh hoạ</Text>
           </View>
         </>

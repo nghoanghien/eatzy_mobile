@@ -5,7 +5,7 @@ import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Bike, MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
 import { Scrim, LoopView } from "@repo/app-ui";
-import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
+import { useOrderChatCount } from "@repo/app-ui/chat";
 
 interface OrderDetailsContentProps {
   order: OrderResponse;
@@ -33,7 +33,7 @@ export default function OrderDetailsContent({
   readOnly = false,
 }: OrderDetailsContentProps) {
   const router = useRouter();
-  const { msgCount } = useOrderChatCount(order.id, !!order.driver);
+  const msgCount = useOrderChatCount(order.id);
   const isFinding = order.orderStatus === "PENDING" || order.orderStatus === "PLACED";
   const canCancel = !readOnly && isFinding;
 

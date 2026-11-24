@@ -1,8 +1,8 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
 import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
-import { EmptyState } from "@repo/app-ui";
-import type { ChatSession } from "../data/mockMessages";
+import { EmptyState } from "../ui/EmptyState";
+import type { ChatSession } from "./types";
 
 interface MessageListProps {
   chats: ChatSession[];
@@ -10,7 +10,7 @@ interface MessageListProps {
 }
 
 /** Conversation rows: avatar, name, last message preview, time and unread badge. */
-const MessageList = memo(function MessageList({ chats, onSelectChat }: MessageListProps) {
+export const MessageList = memo(function MessageList({ chats, onSelectChat }: MessageListProps) {
   return (
     <View className="px-1.5 gap-1">
       {chats.map((chat, idx) => {
@@ -82,5 +82,3 @@ const MessageList = memo(function MessageList({ chats, onSelectChat }: MessageLi
     </View>
   );
 });
-
-export default MessageList;

@@ -2,6 +2,7 @@
 export {
   http,
   getAccessToken,
+  onAccessToken,
   setAccessToken,
   refreshAuthSession,
   ensureValidToken,
@@ -12,11 +13,7 @@ export {
   isMockModeEnabled,
   setMockMode,
 } from "./http";
-export {
-  getCurrentAppRole,
-  setAppRole,
-  handleMockRequest,
-} from "./mockAdapter";
+export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";

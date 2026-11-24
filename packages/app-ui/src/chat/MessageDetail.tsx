@@ -28,14 +28,16 @@ import {
   useKeyboardInset,
   Pressable,
 } from "@repo/ui";
-import { EmptyState, LoopView } from "@repo/app-ui";
-import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
-import { useUIStore } from "@/store/uiStore";
-import type { ChatSession } from "../data/mockMessages";
-import { useChatSession } from "../hooks/useChatSession";
+import type { OrderResponse } from "@repo/types";
+import { EmptyState } from "../ui/EmptyState";
+import { LoopView } from "../ui/LoopView";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
+import { setActiveChat } from "./feed";
+import { chatHost, chatWords } from "./host";
 import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
+import { orderIdOf, type ChatSession } from "./types";
+import { useChatSession } from "./useChatSession";
 
 const HEADER = 68;
 const COMPOSER = 72;
@@ -43,8 +45,6 @@ const PATTERN_WIDTH = 360;
 const PATTERN_HEIGHT = Math.round((PATTERN_WIDTH * 1024) / 572);
 const MINUTE = 60000;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
-
-const orderIdOf = (chatId: string) => Number(chatId.replace("order_", "")) || null;
 
 function dayLabel(date: Date) {
   const today = new Date();
@@ -87,15 +87,13 @@ interface ConversationHandle {
   scrollToEnd: () => void;
 }
 
-type StickyOrder = React.ComponentProps<typeof StickyOrderHeaderCard>["order"];
-
 interface ConversationProps {
   chat: ChatSession;
   /** The page has come in: drawing the bubbles before that would hold it up. */
   isSettled: boolean;
   keyboard: ReturnType<typeof useKeyboardInset>["height"];
   hasOrderCard: boolean;
-  onOrder: (order: StickyOrder | null) => void;
+  onOrder: (order: OrderResponse | null) => void;
   /** Whether the way back to the newest message is needed, and how many unread ones are down there. */
   onAwayFromEnd: (isFar: boolean, unreadBelow: number) => void;
 }
@@ -107,7 +105,6 @@ const Conversation = memo(
     ref,
   ) {
     const insets = useSafeAreaInsets();
-    const setActiveChatOrderId = useUIStore((s) => s.setActiveChatOrderId);
     const listRef = useRef<FlatList<Row>>(null);
     const [isFar, setIsFar] = useState(false);
     const [lastVisible, setLastVisible] = useState(Infinity);
@@ -115,19 +112,11 @@ const Conversation = memo(
     // How many were unread on opening; the hook marks them as read right away
     const unread = useRef(chat.unreadCount || 0).current;
 
-    const {
-      localMessages,
-      isLoading,
-      isError,
-      stickyOrder,
-      sendMessage,
-      refetch,
-      orderId,
-      handleUserTyping,
-      partnerIsTyping,
-    } = useChatSession({ chatId: chat.id, initialMessages: chat.messages, isDriverApp: false });
+    const orderId = orderIdOf(chat.id);
+    const { messages, order, isLoading, isError, sendMessage, refetch, handleUserTyping, partnerIsTyping } =
+      useChatSession(orderId);
 
-    const rows = useMemo(() => toRows(localMessages as LocalMessage[]), [localMessages]);
+    const rows = useMemo(() => toRows(messages), [messages]);
     const [historySize, setHistorySize] = useState<number | null>(null);
     if (historySize === null && !isLoading && rows.length > 0) setHistorySize(rows.length);
     const firstUnread = unread > 0 && historySize !== null ? historySize - unread : -1;
@@ -138,9 +127,9 @@ const Conversation = memo(
 
     // Tell the unread-count hooks which conversation is on screen
     useEffect(() => {
-      if (orderId) setActiveChatOrderId(String(orderId));
-      return () => setActiveChatOrderId(null);
-    }, [orderId, setActiveChatOrderId]);
+      setActiveChat(orderId);
+      return () => setActiveChat(null);
+    }, [orderId]);
 
     const scrollToEnd = useCallback((animated = true) => listRef.current?.scrollToEnd({ animated }), []);
 
@@ -179,7 +168,7 @@ const Conversation = memo(
     const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) =>
       setIsFar(e.contentSize.height - e.contentOffset.y - e.layoutMeasurement.height > 300);
 
-    useEffect(() => onOrder(stickyOrder), [onOrder, stickyOrder]);
+    useEffect(() => onOrder(order), [onOrder, order]);
     useEffect(() => onAwayFromEnd(isFar, unreadBelow), [onAwayFromEnd, isFar, unreadBelow]);
     useImperativeHandle(
       ref,
@@ -266,11 +255,7 @@ const Conversation = memo(
                 onButtonPress={refetch}
               />
             ) : (
-              <EmptyState
-                icon={MessageSquare}
-                title="No messages yet"
-                description="Start the conversation by sending a message to your assigned driver."
-              />
+              <EmptyState icon={MessageSquare} title="No messages yet" description={chatWords().empty} />
             )}
           </View>
         )}
@@ -293,12 +278,17 @@ interface MessageDetailProps {
  * One conversation: order card in the header, bubbles over the food pattern, and the composer. All but the messages can
  * be built before it is opened.
  */
-const MessageDetail = memo(function MessageDetail({ chat, session, isInUse, isSettled, onBack }: MessageDetailProps) {
+export const MessageDetail = memo(function MessageDetail({
+  chat,
+  session,
+  isInUse,
+  isSettled,
+  onBack,
+}: MessageDetailProps) {
   const insets = useSafeAreaInsets();
   const { height: keyboard } = useKeyboardInset();
-  const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
   const conversation = useRef<ConversationHandle>(null);
-  const [stickyOrder, setStickyOrder] = useState<StickyOrder | null>(null);
+  const [stickyOrder, setStickyOrder] = useState<OrderResponse | null>(null);
   const [{ isFar, unreadBelow }, setAway] = useState({
     isFar: false,
     unreadBelow: 0,
@@ -315,9 +305,7 @@ const MessageDetail = memo(function MessageDetail({ chat, session, isInUse, isSe
 
   const openOrder = () => {
     const orderId = orderIdOf(chat.id);
-    if (!orderId) return;
-    pendingOpenOrder.id = orderId;
-    setOrdersDrawerOpen(true);
+    if (orderId) chatHost().openOrder(orderId);
   };
 
   // The keyboard height is negative while it is open
@@ -372,7 +360,7 @@ const MessageDetail = memo(function MessageDetail({ chat, session, isInUse, isSe
                   className={`w-1.5 h-1.5 rounded-full ${chat.type === "system" ? "bg-blue-400" : "bg-lime-500"}`}
                 />
                 <Text className="text-xs font-medium text-gray-500">
-                  {chat.type === "system" ? "Eatzy Official" : "Assigned Driver"}
+                  {chat.type === "system" ? "Eatzy Official" : chatWords().partner}
                 </Text>
               </View>
             </View>
@@ -438,8 +426,6 @@ const MessageDetail = memo(function MessageDetail({ chat, session, isInUse, isSe
     </View>
   );
 });
-
-export default MessageDetail;
 
 interface ComposerProps {
   isSystem: boolean;

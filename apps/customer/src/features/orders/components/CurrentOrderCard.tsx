@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store, Pressable } from "@repo/ui";
-import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
+import { useOrderChatCount } from "@repo/app-ui/chat";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
 import { LoopView } from "@repo/app-ui";
 
@@ -28,7 +28,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
   const router = useRouter();
   const config = getOrderStatusStyle(order.orderStatus);
   const StatusIcon = config.icon;
-  const { msgCount } = useOrderChatCount(order.id, !!order.driver);
+  const msgCount = useOrderChatCount(order.id);
 
   const totalItems = order.orderItems.reduce((acc, item) => acc + item.quantity, 0);
   const dishNames = order.orderItems.map((item) => item.dish.name).join(", ");

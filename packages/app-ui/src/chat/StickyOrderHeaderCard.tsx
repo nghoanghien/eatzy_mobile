@@ -1,22 +1,14 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { formatVnd } from "@repo/lib";
+import type { OrderResponse } from "@repo/types";
 import { ChevronRight, ImageWithFallback, Pressable } from "@repo/ui";
-
-interface OrderCardData {
-  orderId?: string | number;
-  restaurantName: string;
-  restaurantImage?: string;
-  status: string;
-  total: number;
-  itemCount?: number;
-  dishNames?: string;
-}
 
 const STATUS: Record<string, { label: string; color: string }> = {
   PENDING: { label: "Pending", color: "text-gray-700" },
   PLACED: { label: "Placed", color: "text-amber-700" },
   PREPARING: { label: "Preparing", color: "text-amber-700" },
+  DRIVER_ASSIGNED: { label: "Driver Assigned", color: "text-amber-700" },
   READY: { label: "Ready", color: "text-amber-700" },
   PICKED_UP: { label: "Picked Up", color: "text-amber-700" },
   ARRIVED: { label: "Arrived", color: "text-lime-700" },
@@ -28,8 +20,8 @@ const STATUS: Record<string, { label: string; color: string }> = {
 export const ORDER_CARD_SPACE = 110;
 
 /** Order summary pinned to the top of a chat (tap to open that order). */
-export function StickyOrderHeaderCard({ order, onPress }: { order: OrderCardData; onPress?: () => void }) {
-  const status = STATUS[order.status] || STATUS.PENDING;
+export function StickyOrderHeaderCard({ order, onPress }: { order: OrderResponse; onPress?: () => void }) {
+  const status = STATUS[order.orderStatus] || STATUS.PENDING;
   return (
     <View className="px-4 pb-4 pt-1">
       <Pressable
@@ -39,7 +31,7 @@ export function StickyOrderHeaderCard({ order, onPress }: { order: OrderCardData
       >
         <View className="w-24 h-full overflow-hidden opacity-90">
           <ImageWithFallback
-            src={order.restaurantImage || ""}
+            src={order.restaurant?.imageUrl || ""}
             placeholderMode="horizontal"
             className="w-full h-full"
             contentFit="cover"
@@ -50,10 +42,10 @@ export function StickyOrderHeaderCard({ order, onPress }: { order: OrderCardData
           <View className="flex-row items-start justify-between gap-2 mb-0.5">
             <View className="flex-1 min-w-0">
               <Text numberOfLines={1} className="font-bold text-gray-700 text-[15px] leading-[19px] tracking-tight">
-                {order.restaurantName}
+                {order.restaurant?.name}
               </Text>
               <Text numberOfLines={1} className="text-[10px] leading-[15px] text-gray-400 font-medium italic mt-0.5">
-                {order.dishNames}
+                {order.orderItems?.map((item) => item.dish?.name).join(", ")}
               </Text>
             </View>
             <View
@@ -67,7 +59,7 @@ export function StickyOrderHeaderCard({ order, onPress }: { order: OrderCardData
           </View>
           <View className="flex-row items-center justify-between mt-1">
             <Text className="text-[17px] leading-6 font-anton font-semibold text-gray-700 tracking-tight">
-              {formatVnd(order.total)}
+              {formatVnd(order.totalAmount)}
             </Text>
             <View
               className="w-7 h-7 rounded-full bg-white/50 border border-white/40 items-center justify-center"

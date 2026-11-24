@@ -1,4 +1,4 @@
-import { Client, IFrame, IMessage, StompSubscription } from "@stomp/stompjs";
+import { Client, type IFrame, type StompSubscription } from "@stomp/stompjs";
 
 export interface SocketConfig {
   url: string;
@@ -8,87 +8,95 @@ export interface SocketConfig {
   onStompError?: (frame: IFrame) => void;
 }
 
-/**
- * Normalizes HTTP/HTTPS URLs to native WS/WSS protocol
- * and resolves the native WebSocket transport path for Spring Boot STOMP.
- */
+type Listener = (data: unknown) => void;
+
+/** The WebSocket address of a Spring STOMP endpoint: below `/ws` SockJS keeps the plain transport at `/ws/websocket`. */
 export function resolveNativeBrokerURL(url: string): string {
-  let wsUrl = url.replace(/^http:\/\//i, "ws://").replace(/^https:\/\//i, "wss://");
-
-  // If backend endpoint is `/ws` (withSockJS), the native transport path is `/ws/websocket`
-  if (wsUrl.endsWith("/ws")) {
-    wsUrl = `${wsUrl}/websocket`;
-  }
-
-  return wsUrl;
+  const wsUrl = url.replace(/^http(s?):\/\//i, "ws$1://").replace(/\/+$/, "");
+  return wsUrl.endsWith("/ws") ? `${wsUrl}/websocket` : wsUrl;
 }
 
+const parse = (body: string): unknown => {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return body;
+  }
+};
+
+/**
+ * One connection for the whole app. Several screens may listen to the same destination: it is asked for once at the
+ * server, stays until the last of them leaves, and comes back by itself after the connection was lost.
+ */
 export class SocketClient {
   private client: Client;
-  private subscriptions: Map<string, StompSubscription> = new Map();
+  private listeners = new Map<string, Set<Listener>>();
+  private subscriptions = new Map<string, StompSubscription>();
 
-  constructor(config: SocketConfig) {
-    const { url, token } = config;
-    const brokerURL = resolveNativeBrokerURL(url);
-
+  constructor({ url, token, onConnect, onDisconnect, onStompError }: SocketConfig) {
     this.client = new Client({
-      brokerURL,
+      brokerURL: resolveNativeBrokerURL(url),
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
       connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
       reconnectDelay: 3000,
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
-      onConnect: config.onConnect,
-      onDisconnect: config.onDisconnect,
-      onStompError: config.onStompError,
-      debug:
-        typeof process !== "undefined" && process.env?.EXPO_PUBLIC_SOCKET_DEBUG === "true"
-          ? (msg) => console.log("[STOMP Debug]:", msg)
-          : undefined,
+      onConnect: (frame) => {
+        this.subscriptions.clear();
+        for (const destination of this.listeners.keys()) this.open(destination);
+        onConnect?.(frame);
+      },
+      // Also when the connection simply breaks, which is not a STOMP "disconnect"
+      onWebSocketClose: () => {
+        this.subscriptions.clear();
+        onDisconnect?.();
+      },
+      onStompError,
     });
   }
 
   activate() {
-    if (!this.client.active) {
-      this.client.activate();
-    }
+    if (!this.client.active) this.client.activate();
   }
 
   deactivate() {
-    if (this.client.active) {
-      this.subscriptions.forEach((sub) => sub.unsubscribe());
-      this.subscriptions.clear();
-      this.client.deactivate();
-    }
+    this.subscriptions.clear();
+    void this.client.deactivate();
   }
 
   get connected(): boolean {
     return this.client.connected;
   }
 
-  subscribe(destination: string, callback: (message: IMessage) => void): StompSubscription {
-    const subscription = this.client.subscribe(destination, callback);
-    this.subscriptions.set(destination, subscription);
-    return subscription;
-  }
-
-  unsubscribe(destination: string) {
-    const subscription = this.subscriptions.get(destination);
-    if (subscription) {
-      subscription.unsubscribe();
+  /** Returns what stops this listener. */
+  subscribe(destination: string, listener: Listener): () => void {
+    const listeners = this.listeners.get(destination) ?? new Set<Listener>();
+    listeners.add(listener);
+    this.listeners.set(destination, listeners);
+    if (this.connected) this.open(destination);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size > 0 || this.listeners.get(destination) !== listeners) return;
+      this.listeners.delete(destination);
+      const subscription = this.subscriptions.get(destination);
       this.subscriptions.delete(destination);
-    }
+      if (this.connected) subscription?.unsubscribe();
+    };
   }
 
-  publish(destination: string, body: any) {
-    if (this.client.connected) {
-      this.client.publish({
-        destination,
-        body: typeof body === "string" ? body : JSON.stringify(body),
-      });
-    } else {
-      console.warn(`[STOMP] Client not connected. Failed to publish to ${destination}`);
-    }
+  private open(destination: string) {
+    if (this.subscriptions.has(destination)) return;
+    const subscription = this.client.subscribe(destination, ({ body }) => {
+      const data = parse(body);
+      [...(this.listeners.get(destination) ?? [])].forEach((listener) => listener(data));
+    });
+    this.subscriptions.set(destination, subscription);
+  }
+
+  publish(destination: string, body: unknown): boolean {
+    if (!this.connected) return false;
+    this.client.publish({ destination, body: typeof body === "string" ? body : JSON.stringify(body) });
+    return true;
   }
 }

@@ -202,26 +202,27 @@ const KNOB = 28;
 interface SliderFieldProps extends LabelledProps {
   value: number;
   onChange: (value: number) => void;
+  min?: number;
   max: number;
   step: number;
   format: (value: number) => string;
 }
 
-/** From nothing to `max`. The knob follows the finger; the form hears of each step. */
-export function SliderField({ value, onChange, max, step, format, ...rest }: SliderFieldProps) {
+/** From `min` to `max`. The knob follows the finger; the form hears of each step. */
+export function SliderField({ value, onChange, min = 0, max, step, format, ...rest }: SliderFieldProps) {
   const width = useSharedValue(0);
   const dragged = useSharedValue(-1);
   const last = useRef(value);
   const report = (at: number) => {
     // Not 4.300000000000001
-    const next = Number((Math.round((at * max) / step) * step).toFixed(4));
+    const next = Number((min + Math.round((at * (max - min)) / step) * step).toFixed(4));
     if (next === last.current) return;
     last.current = next;
     haptic.selection();
     onChange(next);
   };
   last.current = value;
-  const share = Math.min(1, value / max);
+  const share = Math.min(1, Math.max(0, (value - min) / (max - min)));
 
   const follow = (x: number) => {
     "worklet";
@@ -265,7 +266,7 @@ export function SliderField({ value, onChange, max, step, format, ...rest }: Sli
             accessibilityValue={{ text: format(value) }}
             accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
             onAccessibilityAction={(e) =>
-              onChange(Math.min(max, Math.max(0, value + (e.nativeEvent.actionName === "increment" ? step : -step))))
+              onChange(Math.min(max, Math.max(min, value + (e.nativeEvent.actionName === "increment" ? step : -step))))
             }
           >
             <View className="h-2 rounded-full bg-gray-200" />
@@ -274,7 +275,7 @@ export function SliderField({ value, onChange, max, step, format, ...rest }: Sli
           </View>
         </GestureDetector>
         <View className="flex-row justify-between">
-          <Text className="text-[11px] font-semibold text-gray-400">{format(0)}</Text>
+          <Text className="text-[11px] font-semibold text-gray-400">{format(min)}</Text>
           <Text className="text-[11px] font-semibold text-gray-400">{format(max)}</Text>
         </View>
       </View>

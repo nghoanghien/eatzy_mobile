@@ -63,12 +63,6 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
 
-  const confirm = () => {
-    haptic.success();
-    playUiSound(type === "success" ? "ordered" : "confirmed");
-    onConfirm();
-  };
-
   return (
     <Overlay visible={isOpen} animationType="panel" onRequestClose={close}>
       <View className="flex-1 justify-end">
@@ -114,12 +108,7 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
 
             <Enter index={3}>
               <View className="mt-6">
-                <Slider
-                  text={config.confirmText || words.confirm}
-                  words={words}
-                  accent={ACCENT[type]}
-                  onComplete={confirm}
-                />
+                <SwipeSlider text={config.confirmText} type={type} language={language} onComplete={onConfirm} />
               </View>
             </Enter>
           </View>
@@ -142,10 +131,13 @@ function Enter({ index, children }: { index: number; children: React.ReactNode }
   );
 }
 
-interface SliderProps {
-  words: (typeof WORDS)["vi"];
-  text: string;
-  accent: string;
+export interface SwipeSliderProps {
+  /** What sliding does; the general words when left out. */
+  text?: string;
+  type?: keyof typeof ACCENT;
+  language?: keyof typeof WORDS;
+  /** Nothing to confirm yet: `text` says what it waits for. */
+  isDisabled?: boolean;
   onComplete: () => void;
 }
 
@@ -160,7 +152,17 @@ const tick = () => {
   playUiSound("tick");
 };
 
-function Slider({ text, words, accent, onComplete }: SliderProps) {
+/** "Slide to confirm". It stays at its end once it is through: give it a new `key` to start again. */
+export function SwipeSlider({
+  text: ownText,
+  type = "success",
+  language = "vi",
+  isDisabled = false,
+  onComplete,
+}: SwipeSliderProps) {
+  const words = WORDS[language];
+  const text = ownText || words.confirm;
+  const accent = ACCENT[type];
   const [width, setWidth] = useState(0);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const x = useSharedValue(0);
@@ -175,6 +177,8 @@ function Slider({ text, words, accent, onComplete }: SliderProps) {
 
   const complete = () => {
     setIsConfirmed(true);
+    haptic.success();
+    playUiSound(type === "success" ? "ordered" : "confirmed");
     onComplete();
   };
 
@@ -188,7 +192,7 @@ function Slider({ text, words, accent, onComplete }: SliderProps) {
   };
 
   const pan = Gesture.Pan()
-    .enabled(!isConfirmed && width > 0)
+    .enabled(!isConfirmed && !isDisabled && width > 0)
     .onBegin(() => {
       if (isDone.value) return;
       quarter.value = 0;
@@ -250,14 +254,15 @@ function Slider({ text, words, accent, onComplete }: SliderProps) {
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessibilityRole="button"
         accessibilityLabel={text}
+        accessibilityState={{ disabled: isDisabled }}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={() => {
-          if (isDone.value) return;
+          if (isDone.value || isDisabled) return;
           runOnUI(finish)();
           complete();
         }}
         className="rounded-full overflow-hidden justify-center bg-[#1A1A1A]"
-        style={{ height: KNOB_BOX }}
+        style={{ height: KNOB_BOX, opacity: isDisabled ? 0.45 : 1 }}
       >
         {width > 0 && <Animated.View style={[styles.fill, { width, backgroundColor: accent }, fillStyle]} />}
 

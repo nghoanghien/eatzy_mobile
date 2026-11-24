@@ -26,16 +26,18 @@ const TABS_IN_VIEW = 5.4;
 
 interface NavBarProps {
   tabs: readonly NavTab[];
+  /** The larger one without a name; the first when left out. */
+  mainId?: string;
   onOpen: (id: string) => void;
 }
 
 /** Floating glass bar with all the pages of the menu. It scrolls sideways, and keeps the open page in its middle. */
-export function NavBar({ tabs, onOpen }: NavBarProps) {
+export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
   const indexOf = useCallback((tab: string) => tabs.findIndex(({ id }) => id === tab), [tabs]);
   const bottom = Math.max(useSafeAreaInsets().bottom, 8);
   const barWidth = useWindowDimensions().width - 2 * SIDE;
-  const tabWidth = barWidth / TABS_IN_VIEW;
-  const isVisible = useNavStore((s) => s.isNavVisible);
+  const tabWidth = barWidth / Math.min(TABS_IN_VIEW, tabs.length);
+  const isVisible = useNavStore((s) => s.isNavVisible && !s.isNavHeld);
   const scroller = useRef<ScrollView>(null);
 
   // Moves on the tap itself, before the page has been rendered
@@ -69,11 +71,12 @@ export function NavBar({ tabs, onOpen }: NavBarProps) {
     const slide = (isUp: boolean) => Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }).start();
     // After signing in again it is still as the last page left it
     useNavStore.getState().setNavVisible(true);
-    let isUp = true;
+    let isUp = !useNavStore.getState().isNavHeld;
     slide(isUp);
-    return useNavStore.subscribe(({ isNavVisible }) => {
-      if (isNavVisible === isUp) return;
-      isUp = isNavVisible;
+    return useNavStore.subscribe(({ isNavVisible, isNavHeld }) => {
+      const shouldBeUp = isNavVisible && !isNavHeld;
+      if (shouldBeUp === isUp) return;
+      isUp = shouldBeUp;
       slide(isUp);
     });
   }, [hiddenBy]);
@@ -101,11 +104,11 @@ export function NavBar({ tabs, onOpen }: NavBarProps) {
               contentContainerStyle={styles.tabs}
               accessibilityRole="tablist"
             >
-              {tabs.map((tab, i) => (
+              {tabs.map((tab) => (
                 <NavButton
                   key={tab.id}
                   tab={tab}
-                  isFirst={i === 0}
+                  isMain={tab.id === mainId}
                   on={actives.get(tab.id)!}
                   width={tabWidth}
                   onOpen={onOpen}
@@ -122,7 +125,7 @@ export function NavBar({ tabs, onOpen }: NavBarProps) {
 interface NavButtonProps {
   tab: NavTab;
   /** Larger, and without its name. */
-  isFirst: boolean;
+  isMain: boolean;
   /** 0 → 1 while it is the open one. */
   on: Animated.Value;
   width: number;
@@ -131,7 +134,7 @@ interface NavButtonProps {
 
 const NavButton = React.memo(function NavButton({
   tab: { id, name, icon: Icon },
-  isFirst,
+  isMain,
   on,
   width,
   onOpen,
@@ -140,11 +143,11 @@ const NavButton = React.memo(function NavButton({
     active: { opacity: on },
     inactive: { opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
     circle: {
-      transform: [{ translateY: isFirst ? 0 : on.interpolate({ inputRange: [0, 1], outputRange: [0, -4.5] }) }],
+      transform: [{ translateY: isMain ? 0 : on.interpolate({ inputRange: [0, 1], outputRange: [0, -4.5] }) }],
     },
     icon: { transform: [{ scale: on.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] },
   }));
-  const size = isFirst ? 28 : 24;
+  const size = isMain ? 28 : 24;
 
   return (
     <Pressable
@@ -158,9 +161,9 @@ const NavButton = React.memo(function NavButton({
       className="h-[60px] items-center justify-center active:scale-[0.94]"
       style={{ width }}
     >
-      <Animated.View style={[isFirst ? styles.firstCircle : styles.circle, motion.circle]}>
-        {isFirst ? <Animated.View style={[styles.firstRound, styles.idle, motion.inactive]} /> : null}
-        <Animated.View style={[isFirst ? styles.firstRound : styles.round, styles.active, motion.active]} />
+      <Animated.View style={[isMain ? styles.mainCircle : styles.circle, motion.circle]}>
+        {isMain ? <Animated.View style={[styles.mainRound, styles.idle, motion.inactive]} /> : null}
+        <Animated.View style={[isMain ? styles.mainRound : styles.round, styles.active, motion.active]} />
         <Animated.View style={motion.icon}>
           <Animated.View style={motion.inactive}>
             <Icon size={size} strokeWidth={2.5} color="#9CA3AF" />
@@ -170,7 +173,7 @@ const NavButton = React.memo(function NavButton({
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      {isFirst ? null : (
+      {isMain ? null : (
         <View style={styles.label}>
           <Animated.View style={motion.inactive}>
             <Text numberOfLines={1} className="text-center text-[10px] font-bold text-gray-400">
@@ -191,10 +194,10 @@ const NavButton = React.memo(function NavButton({
 const styles = StyleSheet.create({
   tabs: { paddingVertical: 12 },
   circle: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  firstCircle: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
+  mainCircle: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
   // Wider than high, as in the bar of the store app on the web: round ends, not a circle
   round: { position: "absolute", left: -2.5, top: 1.5, width: 53, height: 45, borderRadius: 22.5 },
-  firstRound: { position: "absolute", left: -2, top: 2, width: 60, height: 52, borderRadius: 26 },
+  mainRound: { position: "absolute", left: -2, top: 2, width: 60, height: 52, borderRadius: 26 },
   active: { backgroundColor: "#000000", boxShadow: SHADOW },
   idle: { backgroundColor: "rgba(255,255,255,0.35)", boxShadow: SHADOW },
   label: { marginTop: -5 },

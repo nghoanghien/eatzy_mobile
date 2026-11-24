@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Text, type StyleProp, type ViewStyle } from "react-native";
 import Mapbox, { isMapboxNativeAvailable } from "./mapboxModule";
 import { useMapboxReady } from "./useMapboxReady";
@@ -62,6 +62,8 @@ export interface EatzyMapViewProps {
    * Show recenter floating button when user manually pans the map
    */
   showRecenterButton?: boolean;
+  /** Moves the camera back to `fitCoordinates` each time that it changes. */
+  recenterKey?: number;
 }
 
 export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
@@ -81,6 +83,7 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
   style,
   className,
   showRecenterButton = true,
+  recenterKey,
 }) => {
   const env = getEnv();
   const isMock = Boolean(env.EXPO_PUBLIC_ENABLE_MOCK);
@@ -107,6 +110,26 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
     }
     return calculateCameraBounds(fitCoordinates, cameraPadding);
   }, [fitCoordinates, cameraPadding, isUserPanning]);
+
+  const handleRecenter = () => {
+    setIsUserPanning(false);
+    if (cameraRef.current && fitCoordinates && fitCoordinates.length > 0) {
+      const bounds = calculateCameraBounds(fitCoordinates, cameraPadding);
+      if (bounds) {
+        cameraRef.current.fitBounds(
+          bounds.ne,
+          bounds.sw,
+          [bounds.paddingTop, bounds.paddingRight, bounds.paddingBottom, bounds.paddingLeft],
+          800
+        );
+      }
+    }
+  };
+  useEffect(() => {
+    if (recenterKey) handleRecenter();
+    // Only when it is asked for
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenterKey]);
 
   // Handle fallback rendering
   if (shouldUseFallback && fallback) {
@@ -141,21 +164,6 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
 
   // The token is still being handed to the native module
   if (mapStatus === "loading") return <View style={[styles.container, style]} className={className} />;
-
-  const handleRecenter = () => {
-    setIsUserPanning(false);
-    if (cameraRef.current && fitCoordinates && fitCoordinates.length > 0) {
-      const bounds = calculateCameraBounds(fitCoordinates, cameraPadding);
-      if (bounds) {
-        cameraRef.current.fitBounds(
-          bounds.ne,
-          bounds.sw,
-          [bounds.paddingTop, bounds.paddingRight, bounds.paddingBottom, bounds.paddingLeft],
-          800
-        );
-      }
-    }
-  };
 
   return (
     <View style={[styles.container, style]} className={className}>

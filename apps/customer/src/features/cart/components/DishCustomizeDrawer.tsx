@@ -178,8 +178,8 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
 
   const variant = useMemo<DishVariant | undefined>(() => {
     if (variantGroup && Array.isArray(variantGroup.options) && variantGroup.options.length > 0) {
-      const id = selectedVariantId ?? variantGroup.options[0].id;
-      const found = (variantGroup.options as OptionChoice[]).find((v) => v.id === id);
+      const id = selectedVariantId ?? variantGroup.options.find((v) => v.isAvailable !== false)?.id;
+      const found = variantGroup.options.find((v) => v.id === id && v.isAvailable !== false);
       return found ? { id: found.id, name: found.name, price: found.price } : undefined;
     }
     return undefined;
@@ -202,6 +202,8 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
     qty;
 
   const canConfirm = useMemo(() => {
+    if (dish.isAvailable === false) return false;
+    if (variantGroup && variantGroup.options.length > 0 && !variant) return false;
     for (const g of nonVariantGroups) {
       const count = (selectedAddonIds[g.id] ?? new Set<string>()).size;
       if (g.required && (g.minSelect ?? 1) > count) return false;
@@ -209,7 +211,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
       if (typeof g.maxSelect === "number" && count > g.maxSelect) return false;
     }
     return true;
-  }, [selectedAddonIds, nonVariantGroups]);
+  }, [dish.isAvailable, selectedAddonIds, nonVariantGroups, variant, variantGroup]);
 
   const changeQty = (next: number) => {
     if (next < 1) return;
@@ -344,6 +346,8 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                   key={v.id}
                   sound="tap"
                   onPress={() => setSelectedVariantId(v.id)}
+                  disabled={v.isAvailable === false}
+                  style={{ opacity: v.isAvailable === false ? 0.4 : 1 }}
                   className={`px-4 py-2.5 rounded-[18px] border-2 items-center min-w-[100px] flex-1 ${
                     active ? "bg-lime-500 border-lime-400" : "bg-white border-gray-100"
                   }`}
@@ -354,7 +358,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                     {v.name}
                   </Text>
                   <Text className={`text-sm font-anton ${active ? "text-white" : "text-gray-500"}`}>
-                    {formatVnd((dish.price ?? 0) + Number(v.price || 0))}
+                    {v.isAvailable === false ? "Unavailable" : formatVnd((dish.price ?? 0) + Number(v.price || 0))}
                   </Text>
                 </Pressable>
               );
@@ -481,7 +485,9 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                       {(g.options ?? []).map((opt) => {
                         const active = set.has(opt.id);
                         const disable =
-                          !active && typeof g.maxSelect === "number" && g.maxSelect > 1 && set.size >= g.maxSelect;
+                          !active &&
+                          (opt.isAvailable === false ||
+                            (typeof g.maxSelect === "number" && g.maxSelect > 1 && set.size >= g.maxSelect));
                         return (
                           <Pressable
                             key={opt.id}
@@ -507,7 +513,11 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                               <Text
                                 className={`font-semibold ${Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
                               >
-                                {Number(opt.price || 0) === 0 ? "Free" : `+ ${formatVnd(Number(opt.price || 0))}`}
+                                {opt.isAvailable === false
+                                  ? "Unavailable"
+                                  : Number(opt.price || 0) === 0
+                                    ? "Free"
+                                    : `+ ${formatVnd(Number(opt.price || 0))}`}
                               </Text>
                             </View>
                             <MotiView

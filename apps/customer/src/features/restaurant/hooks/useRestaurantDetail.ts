@@ -41,6 +41,9 @@ function toRestaurantType(detail: RestaurantDetail): Restaurant {
   };
 }
 
+/** What is sold out or closed changes while somebody is choosing. */
+const FRESH = { staleTime: 10_000, refetchInterval: 15_000 };
+
 // ======== Hooks ========
 
 export interface UseRestaurantDetailOptions {
@@ -81,7 +84,7 @@ export function useRestaurantDetailById(
       return response.data;
     },
     enabled: enabled && isValidId,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...FRESH,
   });
 
   const restaurant = useMemo(() =>
@@ -120,7 +123,7 @@ export function useRestaurantDetailBySlug(
       return response.data;
     },
     enabled: enabled && isValidSlug,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...FRESH,
   });
 
   const restaurant = useMemo(() =>
@@ -172,7 +175,7 @@ export function useRestaurantMenu(
       return response.data;
     },
     enabled: enabled && isValidId,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    ...FRESH,
   });
 
   return {

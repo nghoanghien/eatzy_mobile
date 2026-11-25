@@ -14,5 +14,4 @@ export const DEMO_CREDENTIALS = {
     email: "customer@eatzy.vn",
     password: "eatzy123",
   },
-  demoOtp: "123456",
 };

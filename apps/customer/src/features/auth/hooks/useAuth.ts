@@ -6,7 +6,6 @@ import { useEffect, useCallback } from "react";
 export const useAuth = () => {
   // Only the actions: a subscription to the whole store rendered every page again whenever one of them mounted
   const setUser = useAuthStore((s) => s.setUser);
-  const clearAuth = useAuthStore((s) => s.clearAuth);
 
   const { data, isLoading, error, isError, refetch } = useQuery({
     queryKey: ["auth", "me"],
@@ -36,11 +35,8 @@ export const useAuth = () => {
       // Assuming data structure based on authApi types
       // Adjust if necessary based on real response
       if (useAuthStore.getState().user !== data.data.user) setUser(data.data.user);
-    } else if (isError) {
-      // If error (after retries/interceptor), we are likely not logged in
-      clearAuth();
     }
-  }, [data, isError, setUser, clearAuth]);
+  }, [data, setUser]);
 
   return {
     user: data?.data?.user ?? null,

@@ -89,7 +89,7 @@ export function useSearchRestaurants(
   const query = useInfiniteQuery({
     queryKey: baseParams ? searchRestaurantsKeys.search(baseParams) : ["restaurants", "nearby", "disabled"],
 
-    queryFn: async ({ pageParam = 0 }) => {
+    queryFn: async ({ pageParam }) => {
       if (!baseParams) {
         throw new Error("Invalid search parameters");
       }
@@ -108,17 +108,12 @@ export function useSearchRestaurants(
       return response.data;
     },
 
-    initialPageParam: 0,
+    // The server counts pages from 1
+    initialPageParam: 1,
 
-    getNextPageParam: (lastPage, allPages) => {
-      const total = lastPage?.meta?.total || 0;
-      const loaded = allPages.reduce((acc, p) => acc + (p?.result?.length || 0), 0);
-
-      // If we haven't loaded all items yet, return next page index
-      if (loaded < total && lastPage?.result?.length === DEFAULT_PAGE_SIZE) {
-        return allPages.length;
-      }
-      return undefined;
+    getNextPageParam: (lastPage) => {
+      const meta = lastPage?.meta;
+      return meta && meta.page < meta.pages ? meta.page + 1 : undefined;
     },
 
     enabled: enabled && hasValidLocation && !!baseParams,
@@ -142,10 +137,14 @@ export function useSearchRestaurants(
     }
   }, [query.isError, query.error, showErrorNotification]);
 
-  // Flatten all pages into a single array
+  // One list. The ranking may change between two pages, so a restaurant can come twice: the first one stays
   const restaurants = useMemo(() => {
     if (!query.data?.pages) return [];
-    return query.data.pages.flatMap(page => page?.result || []);
+    const byId = new Map<number, RestaurantMagazine>();
+    for (const restaurant of query.data.pages.flatMap(page => page?.result || [])) {
+      if (!byId.has(restaurant.id)) byId.set(restaurant.id, restaurant);
+    }
+    return [...byId.values()];
   }, [query.data?.pages]);
 
   // Get total count from first page's meta

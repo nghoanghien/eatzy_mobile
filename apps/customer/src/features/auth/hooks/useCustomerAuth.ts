@@ -1,79 +1,36 @@
 import { useState } from "react";
-import { router } from "expo-router";
-import { useAuthStore } from "@repo/store";
+import { useQueryClient } from "@tanstack/react-query";
 import { authApi, setAccessToken } from "@repo/api";
 import { sileo } from "@repo/app-ui";
+import { getErrorMessage } from "@repo/lib";
+import { useAuthStore } from "@repo/store";
 
 export function useCustomerAuth() {
-  const { setLogin } = useAuthStore();
-  const [email, setEmail] = useState("customer@eatzy.vn");
-  const [password, setPassword] = useState("eatzy123");
+  const queryClient = useQueryClient();
+  const setLogin = useAuthStore((s) => s.setLogin);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = async (
-    customEmail?: string,
-    customPassword?: string,
-    onSuccess?: () => void
-  ): Promise<boolean> => {
+  const handleLogin = async (email: string, password: string, onSuccess: () => void) => {
     setError(null);
     setIsLoading(true);
-    const targetEmail = (customEmail !== undefined ? customEmail : email).trim();
-    const targetPassword = customPassword !== undefined ? customPassword : password;
-
-    if (!targetEmail) {
-      setError("Vui lòng nhập địa chỉ email");
-      setIsLoading(false);
-      return false;
-    }
-    if (!targetPassword) {
-      setError("Vui lòng nhập mật khẩu");
-      setIsLoading(false);
-      return false;
-    }
-
     try {
-      const response = await authApi.login({ username: targetEmail, password: targetPassword });
-      if (response && response.data) {
-        setAccessToken(response.data.access_token);
-        setLogin(response.data.access_token, response.data.user, response.data.refresh_token);
-        sileo.success({
-          title: "Đăng nhập thành công!",
-          description: "Đang chuyển hướng về trang chủ...",
-        });
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          router.replace("/home");
-        }
-        return true;
-      } else {
-        throw new Error("Dữ liệu đăng nhập không hợp lệ");
-      }
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
-      const msg =
-        apiErr?.response?.data?.message ||
-        apiErr?.message ||
-        "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin!";
-      setError(msg);
-      sileo.error({ title: "Đăng nhập không thành công", description: msg });
-      return false;
+      const { data } = await authApi.login({ username: email.trim(), password });
+      if (!data?.access_token || !data.user) throw new Error("Dữ liệu đăng nhập không hợp lệ");
+      // Nothing of the account before this one
+      queryClient.clear();
+      setAccessToken(data.access_token);
+      setLogin(data.access_token, data.user);
+      sileo.success({ title: "Đăng nhập thành công!", description: "Đang chuyển hướng về trang chủ..." });
+      onSuccess();
+    } catch (e) {
+      const message = getErrorMessage(e);
+      setError(message);
+      sileo.error({ title: "Đăng nhập không thành công", description: message });
     } finally {
       setIsLoading(false);
     }
   };
 
-  return {
-    email,
-    setEmail,
-    password,
-    setPassword,
-    error,
-    setError,
-    isLoading,
-    handleLogin,
-  };
+  return { error, isLoading, handleLogin };
 }
-
-

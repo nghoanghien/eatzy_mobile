@@ -193,9 +193,13 @@ export default function CheckoutPage() {
       ],
     };
 
-    const result = await createOrder(orderRequest);
-    // Clear the restaurant cart once the order exists
-    if (result) await clearCart();
+    try {
+      const order = await createOrder(orderRequest);
+      // Clear the restaurant cart once the order exists
+      if (order.orderStatus !== "REJECTED") await clearCart();
+    } catch {
+      // Said by the hooks; the cart stays, to try again
+    }
   }, [
     user,
     restaurantId,

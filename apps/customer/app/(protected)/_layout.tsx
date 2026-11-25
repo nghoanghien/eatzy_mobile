@@ -1,8 +1,8 @@
 import React from "react";
 import { Stack, Redirect } from "expo-router";
+import { SessionGuard } from "@repo/app-ui";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
-import { AuthInitializer } from "@/features/auth/components/AuthInitializer";
 import { SocketInitializer } from "@/features/socket/components/SocketInitializer";
 
 /** Auth guard for every signed-in route (web: `(protected)` group + middleware). */
@@ -15,7 +15,7 @@ export default function ProtectedLayout() {
 
   return (
     <SocketInitializer>
-      <AuthInitializer />
+      <SessionGuard title="Phiên đăng nhập đã hết hạn" description="Vui lòng đăng nhập lại." />
       <OverlayBackground>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(normal)" />

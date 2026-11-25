@@ -5,6 +5,7 @@ import type { Cart, CartItem, AddToCartRequest } from '@repo/types';
 import { useMemo, useCallback } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { sileo } from "@repo/app-ui";
+import { addCartItem, toRequestItems } from '../utils/cartItems';
 
 // ======== Query Keys ========
 
@@ -189,40 +190,10 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
     mutationFn: async ({ dishId, quantity, options }: { dishId: number; quantity: number; options?: { id: number }[] }) => {
       if (!user || !restaurantId) throw new Error('Missing user or restaurant');
 
-      // Build request - merge with existing items
-      const existingItems = cartItems.map(item => ({
-        id: item.id,
-        dish: { id: item.dish.id },
-        quantity: item.quantity,
-        cartItemOptions: item.cartItemOptions?.map(opt => ({
-          id: opt.id,
-          menuOption: { id: opt.menuOption.id },
-        })),
-      }));
-
-      // Check if item already exists
-      const existingIndex = existingItems.findIndex(item => item.dish.id === dishId);
-
-      if (existingIndex >= 0) {
-        // Update quantity
-        existingItems[existingIndex].quantity += quantity;
-      } else {
-        // Add new item
-        existingItems.push({
-          id: undefined as unknown as number,
-          dish: { id: dishId },
-          quantity,
-          cartItemOptions: options?.map(opt => ({
-            id: undefined as unknown as number,
-            menuOption: { id: opt.id },
-          })),
-        });
-      }
-
       const request: AddToCartRequest = {
         customer: { id: Number(user.id) },
         restaurant: { id: restaurantId },
-        cartItems: existingItems,
+        cartItems: addCartItem(cartItems, dishId, quantity, options),
       };
 
       const response = await cartApi.saveOrUpdateCart(request);
@@ -244,16 +215,8 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
     mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
       if (!user || !restaurantId || !cart) throw new Error('Missing data');
 
-      const updatedItems = cartItems
-        .map(item => ({
-          id: item.id,
-          dish: { id: item.dish.id },
-          quantity: item.id === itemId ? quantity : item.quantity,
-          cartItemOptions: item.cartItemOptions?.map(opt => ({
-            id: opt.id,
-            menuOption: { id: opt.menuOption.id },
-          })),
-        }))
+      const updatedItems = toRequestItems(cartItems)
+        .map(item => (item.id === itemId ? { ...item, quantity } : item))
         .filter(item => item.quantity > 0); // Remove items with 0 quantity
 
       const request: AddToCartRequest = {

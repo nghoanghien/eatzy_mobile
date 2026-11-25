@@ -157,7 +157,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     );
   };
 
-  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(restaurant.name || null, {
+  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(Number(restaurant.id) || null, {
     search: activeSearch,
     rating: selectedRating,
     sort: sortBy,

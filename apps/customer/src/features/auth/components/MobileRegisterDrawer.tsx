@@ -1,37 +1,19 @@
 import React, { useRef } from "react";
-import { useAuthForm, AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "@repo/app-ui";
+import { AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "@repo/app-ui";
 import { Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
-import { Key, Phone, User } from "@repo/ui";
-import { userInfoSchema } from "@repo/lib";
-import { useAuthDrawer } from "../context/AuthDrawerContext";
-import { useEmailCodeSteps } from "../hooks/useEmailCodeSteps";
+import { Key, Phone, Pressable, User } from "@repo/ui";
+import { useRegistration } from "../hooks/useRegistration";
 import { AuthSuccess } from "./AuthSuccess";
 import { BirthDateField } from "./BirthDateField";
 
-const EMPTY = { fullName: "", phoneNumber: "", dateOfBirth: "", password: "", confirmPassword: "" };
 const KEY_ICON = <Key size={16} color="#9CA3AF" strokeWidth={3} />;
 
-const getIssues = (values: typeof EMPTY) =>
-  userInfoSchema.safeParse({
-    ...values,
-    fullName: values.fullName.trim(),
-    phoneNumber: values.phoneNumber.trim(),
-    // The schema reads DD/MM/YYYY and always wants a date, but the field is optional: check a valid one when empty
-    dateOfBirth: values.dateOfBirth ? values.dateOfBirth.split("-").reverse().join("/") : "01/01/2000",
-  }).error?.issues;
-
 export function MobileRegisterDrawer() {
-  const { animateExit } = useAuthDrawer();
-  const flow = useEmailCodeSteps();
-  const info = useAuthForm(EMPTY, getIssues);
+  const flow = useRegistration();
+  const { info, submitInfo } = flow;
   const phoneRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
-
-  const submitInfo = () => {
-    if (info.isValid) void flow.finish();
-  };
 
   return (
     <View>
@@ -48,16 +30,10 @@ export function MobileRegisterDrawer() {
               keyboardType="email-address"
               autoComplete="email"
               returnKeyType="done"
-              onSubmitEditing={flow.sendCode}
+              onSubmitEditing={flow.submitEmail}
               {...flow.emailForm.field("email")}
             />
-            <AuthButton
-              label="Next Step"
-              loadingLabel="Validating..."
-              isLoading={flow.isLoading}
-              disabled={!flow.emailForm.isValid}
-              onPress={flow.sendCode}
-            />
+            <AuthButton label="Next Step" disabled={!flow.emailForm.isValid} onPress={flow.submitEmail} />
           </View>
         </AuthStep>
       )}
@@ -66,15 +42,25 @@ export function MobileRegisterDrawer() {
         <AuthStep key="otp">
           <StepHeading title="Verify OTP" subtitle={`Sent to ${flow.email}`} onChangeEmail={flow.changeEmail} />
           <View className="items-center gap-6">
-            <OtpField value={flow.otp} onChange={flow.setOtp} error={flow.otpError} />
+            <OtpField value={flow.otp} onChange={flow.setOtp} error={flow.error} />
             <AuthButton
               label="Verify Code"
               loadingLabel="Verifying..."
               isLoading={flow.isLoading}
               disabled={flow.otp.length !== 6}
-              onPress={flow.verifyCode}
+              onPress={flow.verify}
             />
-            <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">Resend code in 45s</Text>
+            <Pressable
+              onPress={flow.resend}
+              disabled={flow.secondsLeft > 0 || flow.isLoading}
+              hitSlop={14}
+              accessibilityRole="button"
+              className="active:opacity-60"
+            >
+              <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">
+                {flow.secondsLeft > 0 ? `Resend code in ${flow.secondsLeft}s` : "Resend code"}
+              </Text>
+            </Pressable>
           </View>
         </AuthStep>
       )}
@@ -129,6 +115,7 @@ export function MobileRegisterDrawer() {
                 {...info.field("confirmPassword")}
               />
             </View>
+            {flow.error ? <Text className="mt-5 px-2 text-sm font-bold text-red-500">{flow.error}</Text> : null}
             <View className="mt-8">
               <AuthButton
                 label="Complete Sign up"
@@ -146,8 +133,8 @@ export function MobileRegisterDrawer() {
         <AuthSuccess
           title="Perfect!"
           subtitle="Your account is ready for culinary exploration."
-          buttonLabel="Start Exploring Now"
-          onPress={() => animateExit(() => router.replace("/home"))}
+          buttonLabel="Log In Now"
+          onPress={flow.backToLogin}
         />
       )}
     </View>

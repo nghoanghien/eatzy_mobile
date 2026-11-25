@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
+import { isMockModeEnabled } from "@repo/api";
 import { loginSchema } from "@repo/lib";
 import { sileo, useAuthForm, AuthButton, AuthField, AuthSheetHeader } from "@repo/app-ui";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
@@ -20,6 +21,11 @@ export function MobileLoginDrawer() {
   const submit = () => {
     if (!form.isValid || isLoading) return;
     void handleLogin(form.values.email, form.values.password, () => animateExit(() => router.replace("/home")));
+  };
+
+  const recover = () => {
+    if (isMockModeEnabled()) return animateExit(() => router.replace("/(public)/forgot-password"));
+    sileo.info({ title: "Chưa có trong ứng dụng", description: "Gọi tổng đài Eatzy để được cấp lại mật khẩu." });
   };
 
   const fillSample = () => {
@@ -76,7 +82,7 @@ export function MobileLoginDrawer() {
           {...form.field("password")}
         />
         <Pressable
-          onPress={() => animateExit(() => router.replace("/(public)/forgot-password"))}
+          onPress={recover}
           hitSlop={14}
           accessibilityRole="button"
           className="self-end mr-4 flex-row items-center gap-1 active:opacity-60"
@@ -100,14 +106,16 @@ export function MobileLoginDrawer() {
             disabled={!form.isValid}
             onPress={submit}
           />
-          <Pressable
-            onPress={fillSample}
-            hitSlop={14}
-            accessibilityRole="button"
-            className="self-center border-b border-gray-100 pb-1 active:opacity-60"
-          >
-            <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">Click here for more info.</Text>
-          </Pressable>
+          {isMockModeEnabled() ? (
+            <Pressable
+              onPress={fillSample}
+              hitSlop={14}
+              accessibilityRole="button"
+              className="self-center border-b border-gray-100 pb-1 active:opacity-60"
+            >
+              <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">Click here for more info.</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>

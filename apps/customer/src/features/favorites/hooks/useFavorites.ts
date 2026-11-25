@@ -16,7 +16,8 @@ export function useFavorites() {
     queryKey: ["favorites", "my"],
     queryFn: async () => {
       const response = await favoriteApi.getMyFavorites();
-      return response.data || [];
+      // The restaurant of a favourite may be gone
+      return (response.data ?? []).filter((favorite) => favorite.restaurant);
     },
     enabled: isLoggedIn,
   });

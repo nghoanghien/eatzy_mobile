@@ -8,6 +8,8 @@ export interface SocketContextType {
   subscribe: <T = any>(destination: string, callback: (data: T) => void) => () => void;
   /** `false` when there is no connection to send it over. */
   publish: (destination: string, body: unknown) => boolean;
+  /** Connects again without waiting, if there is no connection. */
+  wake: () => void;
 }
 
 const SocketContext = createContext<SocketContextType | null>(null);
@@ -58,6 +60,7 @@ export function SocketProvider({ children, url, token }: SocketProviderProps) {
       subscribe: (destination, callback) =>
         clientRef.current?.subscribe(destination, callback as (data: unknown) => void) ?? nothing,
       publish: (destination, body) => isMock || (clientRef.current?.publish(destination, body) ?? false),
+      wake: () => clientRef.current?.wake(),
     }),
     [connected, isMock],
   );

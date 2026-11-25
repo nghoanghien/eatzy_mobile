@@ -10,6 +10,9 @@ export interface SocketConfig {
 
 type Listener = (data: unknown) => void;
 
+/** Time for a connection to come about before it is tried once more. */
+const WAKE_GAP_MS = 10_000;
+
 /** The WebSocket address of a Spring STOMP endpoint: below `/ws` SockJS keeps the plain transport at `/ws/websocket`. */
 export function resolveNativeBrokerURL(url: string): string {
   const wsUrl = url.replace(/^http(s?):\/\//i, "ws$1://").replace(/\/+$/, "");
@@ -32,6 +35,7 @@ export class SocketClient {
   private client: Client;
   private listeners = new Map<string, Set<Listener>>();
   private subscriptions = new Map<string, StompSubscription>();
+  private wokenAt = 0;
 
   constructor({ url, token, onConnect, onDisconnect, onStompError }: SocketConfig) {
     this.client = new Client({
@@ -63,6 +67,13 @@ export class SocketClient {
   deactivate() {
     this.subscriptions.clear();
     void this.client.deactivate();
+  }
+
+  /** Connects again at once. With the app in the background the timer that would do it does not run. */
+  wake() {
+    if (this.connected || Date.now() - this.wokenAt < WAKE_GAP_MS) return;
+    this.wokenAt = Date.now();
+    void this.client.deactivate({ force: true }).then(() => this.client.activate());
   }
 
   get connected(): boolean {

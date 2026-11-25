@@ -19,14 +19,9 @@ export { authApi } from "./auth";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";
 export { toVoucherWriteRequest, type VoucherFormInput } from "./voucher-write";
-export { driverKycFields, makeDriverKycSubmission, driverProfileError, makeDriverProfilePatch } from "./driver-kyc";
+export { driverKycFields, makeDriverKycSubmission, isConflict, makeDriverProfilePatch } from "./driver-kyc";
 export { favoriteApi } from "./favorite";
-export {
-  driverApi,
-  type DriverLocationPoint,
-  type DriverBatchLocationPayload,
-  type DriverBatchLocationResponse,
-} from "./driver";
+export { driverApi } from "./driver";
 export { notificationApi } from "./notification";
 export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";

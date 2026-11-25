@@ -59,13 +59,5 @@ export function makeDriverKycSubmission(
   };
 }
 
-export function driverProfileError(error: unknown): { conflict: boolean; message: string } {
-  const response = typeof error === "object" && error !== null && "response" in error ? error.response : undefined;
-  const data = typeof response === "object" && response !== null && "data" in response ? response.data : undefined;
-  const message = typeof data === "object" && data !== null && "message" in data ? data.message : undefined;
-  return {
-    conflict: typeof response === "object" && response !== null && "status" in response && response.status === 409,
-    message:
-      typeof message === "string" ? message : error instanceof Error ? error.message : "Unable to update the profile.",
-  };
-}
+/** Somebody else was first: what was on screen has to be loaded again. */
+export const isConflict = (error: unknown) => (error as { statusCode?: unknown } | null)?.statusCode === 409;

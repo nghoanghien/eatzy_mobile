@@ -1,81 +1,31 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect } from "react";
 import { useSocket } from "../SocketProvider";
+import { makePlaceSender, type DriverCoordinate } from "../placeSender";
 
-export interface DriverCoordinate {
-  latitude: number;
-  longitude: number;
+/** Standing still, a driver is told again as often as on the web. */
+const BEAT_MS = 20_000;
+
+interface Positions {
+  getState: () => { place: DriverCoordinate | null };
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**
- * Hook to share driver's live position with the server via WebSocket.
- * Used by the Driver App to ensure they are searchable by radius for orders.
- *
- * @param isAvailable True if driver is in AVAILABLE status
- * @param currentLocation Live coordinates (from expo-location or GPS)
- * @param intervalMs How often to push position (default: 20 seconds)
+ * Tells the server where the driver is, for the orders near them and for the customer who waits. It listens to the
+ * positions themselves and not to a render: with the app in the background there are none, and timers stop as well.
  */
-export function useDriverLocationUpdate(
-  isAvailable: boolean,
-  currentLocation?: DriverCoordinate | null,
-  intervalMs = 20000
-) {
-  const { publish, connected } = useSocket();
-  const lastPositionRef = useRef<DriverCoordinate | null>(null);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Sync ref with incoming live coordinate prop
+export function useDriverLocationUpdate(isOnline: boolean, positions: Positions) {
+  const { connected, publish, wake } = useSocket();
   useEffect(() => {
-    if (currentLocation) {
-      lastPositionRef.current = currentLocation;
-    }
-  }, [currentLocation]);
-
-  useEffect(() => {
-    if (!isAvailable || !connected) {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      return;
-    }
-
-    // Publish current coordinate periodically
-    intervalRef.current = setInterval(() => {
-      const pos = lastPositionRef.current;
-      if (pos) {
-        const payload = {
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          timestamp: new Date().toISOString(),
-        };
-
-        publish("/app/driver/location", payload);
-      }
-    }, intervalMs);
-
+    if (!isOnline) return;
+    const send = makePlaceSender({ publish: (body) => publish("/app/driver/location", body), wake });
+    const sendLatest = () => send(positions.getState().place);
+    if (connected) sendLatest();
+    const stop = positions.subscribe(sendLatest);
+    const beat = setInterval(sendLatest, BEAT_MS);
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
+      stop();
+      clearInterval(beat);
     };
-  }, [isAvailable, connected, publish, intervalMs]);
-
-  // Manual trigger to force immediate location publish
-  const forceUpdate = useCallback(
-    (customCoord?: DriverCoordinate) => {
-      const coord = customCoord || lastPositionRef.current;
-      if (!coord || !connected) return;
-
-      const payload = {
-        latitude: coord.latitude,
-        longitude: coord.longitude,
-        timestamp: new Date().toISOString(),
-      };
-      publish("/app/driver/location", payload);
-    },
-    [publish, connected]
-  );
-
-  return { forceUpdate };
+  }, [connected, isOnline, positions, publish, wake]);
 }

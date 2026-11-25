@@ -63,7 +63,7 @@ describe("Driver Location - Point Validation & Accuracy Filter", () => {
       latitude: 10.7769,
       longitude: 106.7009,
       accuracy: 10,
-      timestamp: now - (35 * 60 * 1000), // 35 minutes ago
+      timestamp: now - 35 * 60 * 1000, // 35 minutes ago
     };
 
     assert.strictEqual(isValidLocationPoint(stalePoint, 0, now), false);
@@ -107,7 +107,7 @@ describe("Driver Location - Circular FIFO Buffer & Offline Queue", () => {
 
   it("should enqueue and retrieve location points", () => {
     const pts: DriverLocationPoint[] = [
-      { latitude: 10.78, longitude: 106.70, accuracy: 10, timestamp: baseTime },
+      { latitude: 10.78, longitude: 106.7, accuracy: 10, timestamp: baseTime },
       { latitude: 10.79, longitude: 106.71, accuracy: 10, timestamp: baseTime + 5000 },
     ];
 
@@ -126,8 +126,8 @@ describe("Driver Location - Circular FIFO Buffer & Offline Queue", () => {
     // Create 60 sequential points
     for (let i = 0; i < 60; i++) {
       points.push({
-        latitude: 10.70 + i * 0.001,
-        longitude: 106.70 + i * 0.001,
+        latitude: 10.7 + i * 0.001,
+        longitude: 106.7 + i * 0.001,
         accuracy: 10,
         timestamp: baseTime + i * 1000,
       });
@@ -138,8 +138,8 @@ describe("Driver Location - Circular FIFO Buffer & Offline Queue", () => {
     const queue = getQueuedLocationPoints();
     assert.strictEqual(queue.length, max);
     // Oldest 10 points (indices 0..9) should have been pruned
-    assert.strictEqual(queue[0]?.latitude, 10.70 + 10 * 0.001);
-    assert.strictEqual(queue[max - 1]?.latitude, 10.70 + 59 * 0.001);
+    assert.strictEqual(queue[0]?.latitude, 10.7 + 10 * 0.001);
+    assert.strictEqual(queue[max - 1]?.latitude, 10.7 + 59 * 0.001);
   });
 
   it("should pop points from queue head", () => {
@@ -198,7 +198,7 @@ describe("Driver Location - Service Modes & Configurations", () => {
     assert.strictEqual(idle.accuracy, 3); // LocationAccuracy.Balanced
     assert.strictEqual(idle.timeInterval, 15000); // 15 seconds
     assert.strictEqual(idle.distanceInterval, 25); // 25 meters
-    assert.ok(idle.notificationTitle.includes("sẵn sàng"));
+    assert.ok(idle.notificationTitle.includes("online"));
   });
 
   it("should define high accuracy and frequent intervals for on_delivery", () => {
@@ -206,7 +206,7 @@ describe("Driver Location - Service Modes & Configurations", () => {
     assert.strictEqual(delivery.accuracy, 4); // LocationAccuracy.High
     assert.strictEqual(delivery.timeInterval, 5000); // 5 seconds
     assert.strictEqual(delivery.distanceInterval, 10); // 10 meters
-    assert.ok(delivery.notificationTitle.includes("giao đơn"));
+    assert.ok(delivery.notificationTitle.includes("delivery"));
   });
 });
 
@@ -229,4 +229,3 @@ describe("Driver Location - Store State & Background Auth Failure Handling", () 
     assert.strictEqual(useDriverStore.getState().authFailedInBackground, false);
   });
 });
-

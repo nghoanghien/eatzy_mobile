@@ -14,9 +14,7 @@ export class DriverLocationService {
    */
   static async isRunning(): Promise<boolean> {
     try {
-      return await Location.hasStartedLocationUpdatesAsync(
-        DRIVER_LOCATION_CONFIG.TASK_NAME
-      );
+      return await Location.hasStartedLocationUpdatesAsync(DRIVER_LOCATION_CONFIG.TASK_NAME);
     } catch {
       return false;
     }
@@ -115,10 +113,7 @@ export class DriverLocationService {
    * Startup reconciliation: ensures native task matches stored online status.
    * Cleans up orphan tasks left running if app crashed or was killed while offline.
    */
-  static async reconcileStartup(
-    isOnline: boolean,
-    hasActiveOrder: boolean = false
-  ): Promise<void> {
+  static async reconcileStartup(isOnline: boolean, hasActiveOrder: boolean = false): Promise<void> {
     try {
       const isActuallyRunning = await this.isRunning();
 
@@ -127,9 +122,7 @@ export class DriverLocationService {
         await this.stop();
       } else if (isOnline && !isActuallyRunning) {
         // Driver is online but task was stopped (e.g. system reboot): restart
-        const targetMode: DriverLocationMode = hasActiveOrder
-          ? "on_delivery"
-          : "online_idle";
+        const targetMode: DriverLocationMode = hasActiveOrder ? "on_delivery" : "online_idle";
         await this.start(targetMode);
       }
     } catch (error) {

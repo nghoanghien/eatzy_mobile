@@ -1,78 +1,90 @@
 import "../global.css";
-// CRITICAL: Register TaskManager background tasks at entry point for headless execution
-import "../src/features/online/background/driverLocationTask";
+// Android may start the app without a screen, only to deliver a location
+import "@/features/online/background/driverLocationTask";
 import React from "react";
-import { setRefreshTokenHandler } from "@repo/api";
-import { secureStorage, useAppSettingsStore } from "@repo/store";
-import { configureHaptics } from "@repo/ui";
-
-// Connect SecureStore with HTTP client for background token refresh
-setRefreshTokenHandler({
-  get: () => secureStorage.getRefreshToken(),
-  set: (token) => secureStorage.setRefreshToken(token),
-  clear: () => secureStorage.clearRefreshToken(),
-});
-
-// Connect user settings with UI haptics via Dependency Injection
-configureHaptics({
-  isEnabled: () => useAppSettingsStore.getState().hapticsEnabled,
-});
-
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
-  QueryProvider,
-  configureAlertSound,
-  registerAudioAppStateListener,
-} from "@repo/lib";
+  OverlayCoverable,
+  OverlayTransition,
+  PullToRefreshHost,
+  SplashScreen,
+  SwipeConfirmSheet,
+  Toaster,
+  playNativeSound,
+  tabTarget,
+  tellTransition,
+} from "@repo/app-ui";
+import { configureChat } from "@repo/app-ui/chat";
+import { useEatzyFonts } from "@repo/fonts";
+import { QueryProvider, configureAlertSound, registerAudioAppStateListener } from "@repo/lib";
+import { useAppSettingsStore } from "@repo/store";
+import {
+  BottomSheetModalProvider,
+  GlassTarget,
+  KeyboardProvider,
+  LoadingProvider,
+  NotificationProvider,
+  OfflineBanner,
+  OverlayHost,
+  SwipeConfirmationProvider,
+  type SwipeConfirmationSheetProps,
+  ThemeProvider,
+  configureHaptics,
+  configureOverlayTransition,
+  configureUiSound,
+  installWebText,
+} from "@repo/ui";
+import { openTab } from "@/features/navigation/openTab";
+import { FIRST_TAB } from "@/features/navigation/tabs";
+import { configureApiRuntime } from "@/shared/runtime";
 
-// Connect user settings with AlertSound via Dependency Injection
+// Inter by default, no system font scaling, no clipped Vietnamese accents
+installWebText();
+// Sheets move in a view of their own, which nothing in JavaScript can hold up
+configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
+configureApiRuntime();
+configureHaptics({ isEnabled: () => useAppSettingsStore.getState().hapticsEnabled });
+configureUiSound((name) => {
+  const { soundEnabled, soundVolume } = useAppSettingsStore.getState();
+  if (soundEnabled) playNativeSound(name, soundVolume);
+});
 configureAlertSound({
   isEnabled: () => useAppSettingsStore.getState().soundEnabled,
   getVolume: () => useAppSettingsStore.getState().soundVolume,
 });
-
-// Register AppState listener to silence loops when app enters background
+// No ringing in the background
 registerAudioAppStateListener();
-import {
-  ThemeProvider,
-  NotificationProvider,
-  LoadingProvider,
-  SwipeConfirmationProvider,
-  GlassTarget,
-  OfflineBanner,
-  KeyboardProvider,
-  BottomSheetModalProvider,
-} from "@repo/ui";
-import { useEatzyFonts } from "@repo/fonts";
+configureChat({
+  role: "DRIVER",
+  // The order that a driver talks about is the one on the map
+  openOrder: () => {
+    if (router.canGoBack()) router.back();
+    openTab("home");
+  },
+});
+tabTarget.set(FIRST_TAB);
 
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Toaster } from "@/components/toast";
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();
-
-  if (__DEV__) {
-    console.log("[RootLayout] Driver app loaded. Fonts ready:", fontsLoaded, "Font error:", fontError);
-  }
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <QueryProvider>
-            <ThemeProvider defaultTheme="dark">
+            <ThemeProvider defaultTheme="light">
               <BottomSheetModalProvider>
-                <NotificationProvider>
+                <NotificationProvider renderToaster={false}>
                   <LoadingProvider>
-                    <SwipeConfirmationProvider>
+                    <SwipeConfirmationProvider Sheet={ConfirmSheet} minProcessingMs={600}>
                       <StatusBar style="light" />
-                      <OfflineBanner />
+                      <OfflineBanner message="No internet connection" />
                       <GlassTarget>
                         <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
                           <Stack.Screen name="index" />
@@ -80,7 +92,10 @@ export default function RootLayout() {
                           <Stack.Screen name="(protected)" />
                         </Stack>
                       </GlassTarget>
+                      <OverlayHost root />
+                      <PullToRefreshHost />
                       <Toaster />
+                      <SplashScreen tagline="Driver" color="#0B0C0E" glow="#84CC16" />
                     </SwipeConfirmationProvider>
                   </LoadingProvider>
                 </NotificationProvider>

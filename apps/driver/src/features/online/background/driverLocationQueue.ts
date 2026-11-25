@@ -19,7 +19,7 @@ const queueStorage = createStorage(DRIVER_LOCATION_CONFIG.STORAGE_ID);
 export function isValidLocationPoint(
   point: DriverLocationPoint,
   lastAcceptedTimestamp?: number,
-  now: number = Date.now()
+  now: number = Date.now(),
 ): boolean {
   if (!point) return false;
 
@@ -84,7 +84,7 @@ export function isValidLocationPoint(
 export function filterLocationBatch(
   points: DriverLocationPoint[],
   lastKnownTimestamp?: number,
-  now: number = Date.now()
+  now: number = Date.now(),
 ): DriverLocationPoint[] {
   const validPoints: DriverLocationPoint[] = [];
   let currentLastTimestamp = lastKnownTimestamp ?? 0;
@@ -131,7 +131,7 @@ function saveQueuedLocationPoints(points: DriverLocationPoint[]): void {
  */
 export function enqueueLocationPoints(
   incomingPoints: DriverLocationPoint[],
-  now: number = Date.now()
+  now: number = Date.now(),
 ): DriverLocationPoint[] {
   if (incomingPoints.length === 0) {
     return getQueuedLocationPoints();
@@ -142,15 +142,10 @@ export function enqueueLocationPoints(
   const maxSize = DRIVER_LOCATION_CONFIG.MAX_QUEUE_SIZE;
 
   // Combine and prune stale points
-  const combined = [...existing, ...incomingPoints].filter(
-    (pt) => now - pt.timestamp <= maxAge
-  );
+  const combined = [...existing, ...incomingPoints].filter((pt) => now - pt.timestamp <= maxAge);
 
   // Circular buffer FIFO enforcement: keep the latest MAX_QUEUE_SIZE points
-  const finalQueue =
-    combined.length > maxSize
-      ? combined.slice(combined.length - maxSize)
-      : combined;
+  const finalQueue = combined.length > maxSize ? combined.slice(combined.length - maxSize) : combined;
 
   saveQueuedLocationPoints(finalQueue);
   return finalQueue;

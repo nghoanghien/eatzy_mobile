@@ -1,11 +1,7 @@
 import * as TaskManager from "expo-task-manager";
 import * as Location from "expo-location";
 import { DRIVER_LOCATION_CONFIG } from "@repo/config";
-import {
-  driverApi,
-  ensureValidToken,
-  type DriverLocationPoint,
-} from "@repo/api";
+import { driverApi, ensureValidToken, type DriverLocationPoint } from "@repo/api";
 import { useDriverStore } from "@repo/store";
 import {
   filterLocationBatch,
@@ -45,9 +41,7 @@ export async function driverLocationTaskExecutor({
   if (!isOnline) {
     // Orphan execution or driver went offline while task was scheduled: clean up immediately
     try {
-      const hasStarted = await Location.hasStartedLocationUpdatesAsync(
-        DRIVER_LOCATION_CONFIG.TASK_NAME
-      );
+      const hasStarted = await Location.hasStartedLocationUpdatesAsync(DRIVER_LOCATION_CONFIG.TASK_NAME);
       if (hasStarted) {
         await Location.stopLocationUpdatesAsync(DRIVER_LOCATION_CONFIG.TASK_NAME);
       }
@@ -167,8 +161,5 @@ export async function driverLocationTaskExecutor({
 // ==================== GLOBAL REGISTRATION ====================
 // CRITICAL: defineTask MUST be called at top-level module scope before component lifecycle
 if (!TaskManager.isTaskDefined(DRIVER_LOCATION_CONFIG.TASK_NAME)) {
-  TaskManager.defineTask(
-    DRIVER_LOCATION_CONFIG.TASK_NAME,
-    driverLocationTaskExecutor
-  );
+  TaskManager.defineTask(DRIVER_LOCATION_CONFIG.TASK_NAME, driverLocationTaskExecutor);
 }

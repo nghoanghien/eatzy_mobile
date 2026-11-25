@@ -1,5 +1,6 @@
 /** The look and feel that the phone apps have in common, over the building blocks of `@repo/ui`. */
 export * from "./auth/AuthParts";
+export * from "./auth/session";
 export * from "./auth/useAuthForm";
 export * from "./hooks/useIdleReady";
 export * from "./hooks/useItemSheet";

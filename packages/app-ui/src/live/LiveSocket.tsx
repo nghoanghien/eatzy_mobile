@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { getAccessToken, isMockModeEnabled, onAccessToken } from "@repo/api";
-import { WS_CONFIG, getEnv } from "@repo/config";
+import { getAccessToken, isMockModeEnabled, onAccessToken, refreshAuthSession } from "@repo/api";
 import { SocketProvider, useSocket } from "@repo/socket";
 import { sileo } from "../toast/sileo";
+import { getLiveUrl } from "./connectLive";
 
 const WORDS = {
   vi: {
@@ -30,7 +30,7 @@ interface LiveSocketProps {
 export function LiveSocket({ language = "vi", children }: LiveSocketProps) {
   const token = useSyncExternalStore(onAccessToken, getAccessToken);
   const isMock = isMockModeEnabled();
-  const url = isMock ? "mock://" : `${getEnv().EXPO_PUBLIC_WS_URL.replace(/\/$/, "")}${WS_CONFIG.NATIVE_WS_PATH}`;
+  const url = isMock ? "mock://" : getLiveUrl();
   return (
     <SocketProvider url={url} token={token}>
       {isMock ? null : <ConnectionNotice words={WORDS[language]} />}
@@ -54,6 +54,8 @@ function ConnectionNotice({ words }: { words: (typeof WORDS)["vi"] }) {
     if (!hasConnected.current) return;
     const timer = setTimeout(() => {
       isTold.current = true;
+      // Also when the access token has run out: the server only looks at it when it connects
+      void refreshAuthSession().catch(() => {});
       sileo.warning({ title: words.lost, description: words.trying, duration: 5000 });
     }, PATIENCE_MS);
     return () => clearTimeout(timer);

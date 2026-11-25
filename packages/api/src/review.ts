@@ -51,10 +51,11 @@ export const reviewApi = {
    * Reply to a review (update review with reply)
    * PUT /api/v1/reviews
    */
-  replyToReview: (reviewId: number, reply: string) => {
+  replyToReview: (reviewId: number, reply: string, replySource: "MANUAL" | "AI_ASSISTED" = "MANUAL") => {
     return http.put<IBackendRes<ReviewDTO>>(`/api/v1/reviews`, {
       id: reviewId,
-      reply
+      reply,
+      replySource
     }) as unknown as Promise<IBackendRes<ReviewDTO>>;
   },
 

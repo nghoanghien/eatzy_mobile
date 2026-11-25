@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+/** The deployed gateway, for a build without an `.env`. */
+const API_URL = "https://api.23-100-101-97.sslip.io";
+const WS_URL = "wss://api.23-100-101-97.sslip.io";
+
 /**
  * Mobile Environment Variables Schema (EXPO_PUBLIC_*)
  */
 export const envSchema = z.object({
-  EXPO_PUBLIC_API_URL: z.string().url().default("https://eatzy-be.hoanduong.net"),
-  EXPO_PUBLIC_WS_URL: z.string().url().default("wss://eatzy-be.hoanduong.net"),
+  EXPO_PUBLIC_API_URL: z.string().url().default(API_URL),
+  EXPO_PUBLIC_WS_URL: z.string().url().default(WS_URL),
   EXPO_PUBLIC_ENABLE_MOCK: z
     .string()
     .optional()
@@ -23,9 +27,9 @@ export type EnvConfig = z.infer<typeof envSchema>;
  */
 export function getEnv(): EnvConfig {
   const raw = {
-    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL || "https://eatzy-be.hoanduong.net",
-    EXPO_PUBLIC_WS_URL: process.env.EXPO_PUBLIC_WS_URL || "wss://eatzy-be.hoanduong.net",
-    EXPO_PUBLIC_ENABLE_MOCK: process.env.EXPO_PUBLIC_ENABLE_MOCK ?? "true",
+    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL || API_URL,
+    EXPO_PUBLIC_WS_URL: process.env.EXPO_PUBLIC_WS_URL || WS_URL,
+    EXPO_PUBLIC_ENABLE_MOCK: process.env.EXPO_PUBLIC_ENABLE_MOCK ?? "false",
     EXPO_PUBLIC_APP_ROLE: process.env.EXPO_PUBLIC_APP_ROLE || "customer",
     EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN: process.env.EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN || "",
   };
@@ -150,10 +154,7 @@ export const APP_METADATA = {
  */
 export const DRIVER_LOCATION_CONFIG = {
   TASK_NAME: "EATZY_DRIVER_BACKGROUND_LOCATION_TASK",
-  STORAGE_ID: "eatzy-driver-location-queue",
-  MAX_QUEUE_SIZE: 50, // Circular buffer max limit
-  MAX_POINT_AGE_MS: 30 * 60 * 1000, // Discard points older than 30 minutes
-  ACCURACY_THRESHOLD_METERS: 65, // Discard points with accuracy > 65m (bad GPS)
+  ACCURACY_THRESHOLD_METERS: 65, // A reading less exact than this does not replace a better one
 
   MODES: {
     online_idle: {

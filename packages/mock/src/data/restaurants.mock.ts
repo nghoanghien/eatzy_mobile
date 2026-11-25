@@ -508,7 +508,7 @@ export function toBackendRestaurantMenuDTO(
                 id: (dishId * 100 + ogIdx + 1) * 100 + optIdx + 1,
                 name: opt.name,
                 priceAdjustment: opt.price,
-                isAvailable: true,
+                available: true,
               })),
             })),
           })),

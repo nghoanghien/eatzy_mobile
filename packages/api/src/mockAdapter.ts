@@ -7,6 +7,9 @@ import type { IBackendRes } from "@repo/types";
 import { createAdminMock } from "./adminMock";
 import { createDriverMock } from "./driverMock";
 
+/** The code that the sample data takes for every email. */
+export const SAMPLE_OTP = "123456";
+
 /** Made on the first request: the other apps never need it. */
 let adminMock: ReturnType<typeof createAdminMock> | null = null;
 let driverMock: ReturnType<typeof createDriverMock> | null = null;
@@ -86,6 +89,19 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   if (cleanUrl.includes("/auth/logout")) {
     return wrapRes(null, "Đăng xuất thành công");
+  }
+
+  if (cleanUrl.endsWith("/auth/register")) {
+    return wrapRes({ id: 1, name: data?.name, email: data?.email });
+  }
+
+  if (cleanUrl.endsWith("/email/verify-otp")) {
+    if (data?.otpCode !== SAMPLE_OTP) throw { statusCode: 400, message: "Mã OTP không chính xác" };
+    return wrapRes({ success: true });
+  }
+
+  if (cleanUrl.endsWith("/email/resend")) {
+    return wrapRes(null);
   }
 
   // ===================== RESTAURANT TYPES / CATEGORIES =====================
@@ -236,7 +252,9 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
       const updatedCart = mockDb.saveOrUpdateCart(data);
       return wrapRes(updatedCart, "Đã thêm món vào giỏ hàng!");
     }
-    return wrapRes(mockDb.getMyCarts());
+    const restaurantId = Number(String(params?.filter ?? "").match(/^restaurantId:(\d+)$/)?.[1]);
+    const carts = mockDb.getMyCarts().filter((c) => !restaurantId || c.restaurant.id === restaurantId);
+    return wrapRes({ meta: { page: 1, pageSize: carts.length, pages: 1, total: carts.length }, result: carts });
   }
 
   // ===================== FAVORITES =====================
@@ -309,7 +327,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   const restReject = cleanUrl.match(/\/orders\/(\d+)\/restaurant\/reject/);
   if (restReject) {
-    const orderRes = mockDb.rejectOrder(restReject[1]!, data?.cancellationReason);
+    const orderRes = mockDb.rejectOrder(restReject[1]!, params?.reason);
     return wrapRes(orderRes, "Đã từ chối đơn hàng");
   }
 
@@ -353,7 +371,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // Order transitions: Customer cancel
   const custCancel = cleanUrl.match(/\/orders\/(\d+)\/customer\/cancel/);
   if (custCancel) {
-    const orderRes = mockDb.customerCancelOrder(custCancel[1]!, data?.cancellationReason);
+    const orderRes = mockDb.customerCancelOrder(custCancel[1]!, params?.reason);
     return wrapRes(orderRes, "Đã hủy đơn hàng");
   }
 
@@ -591,13 +609,6 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   }
 
   // ===================== DRIVER LOCATION & PROFILES =====================
-  if (cleanUrl.includes("/driver/locations/batch")) {
-    const locationsCount = Array.isArray(data?.locations) ? data.locations.length : 0;
-    return wrapRes({
-      processedCount: locationsCount,
-      serverTimestamp: new Date().toISOString(),
-    }, "Cập nhật lô vị trí thành công");
-  }
 
   if (cleanUrl.includes("/driver-profiles/go-online")) {
     return wrapRes({ status: "ONLINE", isAvailable: true }, "Tài xế đã trực tuyến");

@@ -15,8 +15,7 @@
     "./storage": "./src/storage.ts",
     "./settings": "./src/settings.ts",
     "./driver": "./src/driver.ts",
-    "./restaurant": "./src/restaurant.ts",
-    "./secureStorage": "./src/secureStorage.ts"
+    "./restaurant": "./src/restaurant.ts"
   },
   "dependencies": {
     "@repo/types": "workspace:*",

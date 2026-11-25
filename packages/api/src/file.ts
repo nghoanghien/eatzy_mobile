@@ -19,6 +19,8 @@ export const fileApi = {
       headers: {
         "Content-Type": "multipart/form-data",
       },
+      // A photo over a slow connection
+      timeout: 90_000,
     }) as unknown as Promise<IBackendRes<ResUploadFileDTO>>;
   },
 };

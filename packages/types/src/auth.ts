@@ -7,7 +7,6 @@ export interface IReqLoginDTO {
 
 export interface IResLoginDTO {
   access_token: string;
-  refresh_token?: string;
   user: IUserLogin;
 }
 

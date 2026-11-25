@@ -44,7 +44,8 @@ export default function QueryProvider({
   children,
   client: customClient,
   isMock: explicitMock,
-  buster = EATZY_CACHE_BUSTER,
+  // What was saved from the sample data is not shown as real, nor the other way round
+  buster = `${EATZY_CACHE_BUSTER}-${resolveIsMockMode() ? "sample" : "live"}`,
   onRestoreSuccess,
 }: QueryProviderProps) {
   const isMock = resolveIsMockMode(explicitMock);

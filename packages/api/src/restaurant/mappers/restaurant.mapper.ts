@@ -51,7 +51,7 @@ export function mapBackendRestaurantDetail(dto: BackendRestaurantDetailDTO): Res
   const threeStarCount = dto.threeStarCount || 0;
   const fourStarCount = dto.fourStarCount || 0;
   const fiveStarCount = dto.fiveStarCount || 0;
-  const reviewCount = oneStarCount + twoStarCount + threeStarCount + fourStarCount + fiveStarCount;
+  const reviewCount = dto.reviewCount ?? oneStarCount + twoStarCount + threeStarCount + fourStarCount + fiveStarCount;
 
   let commissionRate = dto.commissionRate;
   if (typeof commissionRate === 'number') {
@@ -166,6 +166,7 @@ function mapBackendMenuOptionGroup(dto: BackendMenuOptionGroupDTO) {
       id: String(opt.id),
       name: opt.name,
       price: opt.priceAdjustment || 0,
+      isAvailable: opt.available,
     })),
   };
 }

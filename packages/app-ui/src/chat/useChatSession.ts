@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chatApi, orderApi } from "@repo/api";
 import { useOrderChat, type ChatMessageNotification } from "@repo/socket";
 import type { ChatMessageDTO, OrderResponse } from "@repo/types";
@@ -86,6 +86,27 @@ export function useChatSession(orderId: number | null) {
     [orderId],
   );
   const chat = useOrderChat(orderId, onReceived);
+
+  // What was said while the connection was gone never comes in by itself
+  const { connected } = chat;
+  const wasConnected = useRef<boolean | null>(null);
+  useEffect(() => {
+    const isBack = wasConnected.current === false && connected;
+    if (connected || wasConnected.current !== null) wasConnected.current = connected;
+    if (!isBack || !orderId) return;
+    let isCurrent = true;
+    chatApi
+      .getOrderChatHistory(orderId)
+      .then(({ data }) => {
+        if (!isCurrent || !data) return;
+        const history = data.map((message, i) => toLocal(message, `${message.timestamp ?? ""}-${i}`));
+        setMessages((now) => [...history, ...now.filter((m) => m.status === "failed" || m.status === "sending")]);
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [connected, orderId]);
   const { partnerIsTyping, handleUserTyping } = useChatTyping(orderId);
 
   const { sendMessage: send } = chat;

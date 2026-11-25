@@ -1,258 +1,177 @@
-import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from "axios";
-import { handleMockRequest } from "./mockAdapter";
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import { getEnv } from "@repo/config";
+import { getCurrentAppRole, handleMockRequest } from "./mockAdapter";
 
-// ======= Memory Storage for Access Token =======
+// ======= Access token: only ever in memory =======
 let accessToken: string | null = null;
+/** Goes up with every login and logout, so that an answer for the account before never reaches the next one. */
+let generation = 0;
 const accessTokenListeners = new Set<() => void>();
+const sessionEndListeners = new Set<() => void>();
 
-export const setAccessToken = (token: string | null) => {
+const listen = (listeners: Set<() => void>) => (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const changeAccessToken = (token: string | null) => {
   if (accessToken === token) return;
   accessToken = token;
   accessTokenListeners.forEach((listener) => listener());
 };
 
-/** Tells when there is another token. Returns what stops it. */
-export const onAccessToken = (listener: () => void) => {
-  accessTokenListeners.add(listener);
-  return () => {
-    accessTokenListeners.delete(listener);
-  };
+/** For a login or a logout. A renewed token of the same session does not come through here. */
+export const setAccessToken = (token: string | null) => {
+  generation++;
+  changeAccessToken(token);
 };
 
 export const getAccessToken = () => accessToken;
 
-// ======= Mock Mode Controller =======
+/** Tells when there is another token. Returns what stops it. */
+export const onAccessToken = listen(accessTokenListeners);
+
+/** Tells when the server no longer renews the session: the user has to log in again. Returns what stops it. */
+export const onSessionEnd = listen(sessionEndListeners);
+
+// ======= Sample data =======
 let mockModeEnabled = true;
 
-/**
- * Check if mock mode is active.
- * Default is TRUE in mobile development to allow smooth UI work when backend is unreachable.
- */
-export const isMockModeEnabled = (): boolean => {
-  return mockModeEnabled;
-};
+/** Whether the app answers its own requests. Set once at the start, from `EXPO_PUBLIC_ENABLE_MOCK`. */
+export const isMockModeEnabled = (): boolean => mockModeEnabled;
 
 export const setMockMode = (enabled: boolean) => {
   mockModeEnabled = enabled;
 };
 
-// ======= Token Refresh Logic =======
-let isRefreshing = false;
-let refreshSubscribers: ((token: string) => void)[] = [];
-
-const subscribeTokenRefresh = (cb: (token: string) => void) => {
-  refreshSubscribers.push(cb);
-};
-
-const onRefreshed = (token: string) => {
-  refreshSubscribers.forEach((cb) => cb(token));
-  refreshSubscribers = [];
-};
-
-// ======= Secure Storage for Refresh Token (Mobile Keychain/Keystore) =======
-export type RefreshTokenHandler = {
-  get: () => Promise<string | null>;
-  set: (token: string) => Promise<void>;
-  clear: () => Promise<void>;
-};
-
-let refreshTokenHandler: RefreshTokenHandler = {
-  get: async () => null,
-  set: async () => {},
-  clear: async () => {},
-};
-
-export const setRefreshTokenHandler = (handler: RefreshTokenHandler) => {
-  refreshTokenHandler = handler;
-};
-
-export const getRefreshToken = () => refreshTokenHandler.get();
-export const setRefreshToken = (token: string) => refreshTokenHandler.set(token);
-export const clearRefreshToken = () => refreshTokenHandler.clear();
-
-/**
- * Single-flight token refresh function, shared across foreground and background tasks.
- * Reads refresh token from SecureStore handler, exchanges for new access/refresh tokens.
- */
-export const refreshAuthSession = async (): Promise<string | null> => {
-  if (isRefreshing) {
-    return new Promise((resolve) => {
-      subscribeTokenRefresh((token) => resolve(token));
-    });
-  }
-
-  const currentRt = await refreshTokenHandler.get();
-  if (!currentRt) {
-    return null;
-  }
-
-  isRefreshing = true;
-
-  try {
-    const refreshResponse = await axios.post(
-      `${API_BASE_URL}/api/v1/auth/refresh`,
-      { refreshToken: currentRt },
-      {
-        headers: {
-          "Content-Type": "application/json",
-          "X-Client-Platform": "mobile",
-          Authorization: `Bearer ${currentRt}`,
-        },
-      },
-    );
-
-    const resData: any = refreshResponse?.data;
-    const newAccessToken = resData?.access_token || resData?.data?.access_token || resData?.data?.user?.token;
-    const newRefreshToken = resData?.refresh_token || resData?.data?.refresh_token;
-
-    if (newAccessToken) {
-      setAccessToken(newAccessToken);
-      if (newRefreshToken) {
-        await refreshTokenHandler.set(newRefreshToken);
-      }
-      isRefreshing = false;
-      onRefreshed(newAccessToken);
-      return newAccessToken;
-    } else {
-      isRefreshing = false;
-      setAccessToken(null);
-      await refreshTokenHandler.clear();
-      refreshSubscribers = [];
-      return null;
+const answerFromSample = async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {
+  let body = config.data;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      // Sent as text
     }
-  } catch (refreshError) {
-    isRefreshing = false;
-    setAccessToken(null);
-    // Only a refusal ends the session: being offline must not sign the user out
-    const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
-    if (status !== undefined && status >= 400 && status < 500) await refreshTokenHandler.clear();
-    refreshSubscribers = [];
-    throw refreshError;
   }
+  const data = await handleMockRequest(config.url || "", config.method || "GET", body, config.params);
+  return { data, status: 200, statusText: "OK", headers: {}, config };
 };
 
-/**
- * Ensures an active access token is present in memory.
- * If accessToken is missing (e.g. app awakened in background), attempts refresh via SecureStore.
- */
-export const ensureValidToken = async (): Promise<string | null> => {
-  if (accessToken) {
-    return accessToken;
-  }
-  return refreshAuthSession();
-};
+// ======= Requests =======
+const REQUEST_TIMEOUT_MS = 20_000;
+const REFRESH_TIMEOUT_MS = 8_000;
 
-// ======= Base URL & Axios Instance =======
-const API_BASE_URL =
-  (typeof process !== "undefined" && process.env?.EXPO_PUBLIC_API_URL) || "https://eatzy-be.hoanduong.net";
+type SessionRequest = InternalAxiosRequestConfig & { _retry?: boolean; _generation?: number };
+
+/** Looks like a cancelled request: nobody has to be told. */
+class SessionChangedError extends Error {
+  readonly code = "ERR_CANCELED";
+  constructor() {
+    super("The session changed during the request");
+  }
+}
+
+/** These calls do not go by the access token, and a 401 from them says nothing about the session. */
+const usesOwnCredentials = (url = "") => {
+  const path = url.split("?")[0] ?? "";
+  return (
+    ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh"].includes(path) ||
+    path.startsWith("/api/v1/email/")
+  );
+};
 
 export const http = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "X-Client-Platform": "mobile",
-  },
+  baseURL: getEnv().EXPO_PUBLIC_API_URL,
+  // The refresh token is an HttpOnly cookie: the system keeps it, also after the app was closed
+  withCredentials: true,
+  timeout: REQUEST_TIMEOUT_MS,
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
 });
 
-// Request Interceptor: Attach Token & Handle Mock Adapter
-http.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
-    }
+http.interceptors.request.use((config: SessionRequest) => {
+  if (config._generation !== undefined && config._generation !== generation) throw new SessionChangedError();
+  config._generation = generation;
+  // Each app has a refresh cookie of its own
+  const role = getCurrentAppRole();
+  config.headers.set("X-Eatzy-App", role === "superAdmin" ? "super-admin" : role);
+  if (usesOwnCredentials(config.url)) config.headers.delete("Authorization");
+  else if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
+  if (mockModeEnabled) config.adapter = answerFromSample;
+  return config;
+});
 
-    // If Mock Mode is enabled, route through Mock Adapter
-    if (isMockModeEnabled() && config.url) {
-      config.adapter = async (cfg) => {
-        let parsedData = cfg.data;
-        if (typeof cfg.data === "string") {
-          try {
-            parsedData = JSON.parse(cfg.data);
-          } catch {
-            parsedData = cfg.data;
-          }
-        }
-        const mockResult = await handleMockRequest(cfg.url || "", cfg.method || "GET", parsedData, cfg.params);
+// ======= Renewing the session =======
+let refreshInFlight: Promise<string | null> | null = null;
 
-        const response: AxiosResponse = {
-          data: mockResult,
-          status: 200,
-          statusText: "OK",
-          headers: {},
-          config: cfg,
-        };
-        return response;
+const isRefusal = (error: unknown) => {
+  const status = (error as { statusCode?: unknown } | null)?.statusCode;
+  return status === 400 || status === 401 || status === 403;
+};
+
+/**
+ * Asks for a new access token with the refresh cookie. Everybody who needs one at the same time waits for the same
+ * answer. `null` when the session is over; it throws when the server could not be reached, which ends nothing.
+ */
+export const refreshAuthSession = (): Promise<string | null> => {
+  if (mockModeEnabled) return Promise.resolve(accessToken);
+  if (refreshInFlight) return refreshInFlight;
+  const startedIn = generation;
+  const pending = (async () => {
+    try {
+      const body = (await http.get("/api/v1/auth/refresh", { timeout: REFRESH_TIMEOUT_MS })) as unknown as {
+        data?: { access_token?: unknown };
       };
+      const token = body?.data?.access_token;
+      if (typeof token !== "string" || !token) throw new Error("The server sent no access token");
+      changeAccessToken(token);
+      return token;
+    } catch (error) {
+      if (startedIn !== generation) throw new SessionChangedError();
+      if (!isRefusal(error)) throw error;
+      setAccessToken(null);
+      sessionEndListeners.forEach((listener) => listener());
+      return null;
     }
+  })();
+  refreshInFlight = pending;
+  const forget = () => {
+    if (refreshInFlight === pending) refreshInFlight = null;
+  };
+  void pending.then(forget, forget);
+  return pending;
+};
 
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
+/** The token for work outside a request, such as the location in the background. */
+export const ensureValidToken = async (): Promise<string | null> => accessToken ?? refreshAuthSession();
 
-// Response Interceptor: Handle 401, Refresh Token & Mock Fallback
+// ======= Answers =======
+/** What the server says about it, always with its status. An answer without a body says only the status. */
+const toFailure = (error: AxiosError) => {
+  const { response } = error;
+  if (!response) return error;
+  if (response.data && typeof response.data === "object") return { statusCode: response.status, ...response.data };
+  return Object.assign(error, { statusCode: response.status });
+};
+
 http.interceptors.response.use(
   (response) => {
+    const { _generation } = response.config as SessionRequest;
+    if (_generation !== undefined && _generation !== generation) throw new SessionChangedError();
     return response.data ?? response;
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-
-    // If network failed (backend is down / unreachable), attempt seamless fallback to mock data
-    if (
-      error.code === "ERR_NETWORK" ||
-      !error.response ||
-      (error.response.status >= 500 && error.response.status <= 504)
-    ) {
-      if (originalRequest?.url) {
-        console.warn(`[Eatzy Mock Fallback] Backend unreachable at ${originalRequest.url}. Serving mock data.`);
-        let parsedData = originalRequest.data;
-        if (typeof originalRequest.data === "string") {
-          try {
-            parsedData = JSON.parse(originalRequest.data);
-          } catch {
-            parsedData = originalRequest.data;
-          }
-        }
-        const mockData = await handleMockRequest(
-          originalRequest.url,
-          originalRequest.method,
-          parsedData,
-          originalRequest.params,
-        );
-        return mockData;
-      }
+    const request = error.config as SessionRequest | undefined;
+    if (!request || error.response?.status !== 401 || request._retry || usesOwnCredentials(request.url)) {
+      return Promise.reject(toFailure(error));
     }
-
-    // If 401 Unauthorized and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      // Prevent infinite loops if the refresh endpoint itself fails
-      if (originalRequest.url?.includes("/auth/refresh")) {
-        return Promise.reject(error);
-      }
-
-      originalRequest._retry = true;
-
-      try {
-        const newAccessToken = await refreshAuthSession();
-        if (newAccessToken) {
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          }
-          return http(originalRequest);
-        } else {
-          return Promise.reject(error);
-        }
-      } catch (refreshError) {
-        return Promise.reject(refreshError);
-      }
-    }
-
-    // Return specific error data if available
-    if (error?.response?.data) {
-      return Promise.reject(error.response.data);
-    }
-    return Promise.reject(error);
+    if (request._generation !== generation) throw new SessionChangedError();
+    request._retry = true;
+    // Another request may have renewed the session while this one was on its way
+    const sent = request.headers.get("Authorization");
+    const token = accessToken && sent !== `Bearer ${accessToken}` ? accessToken : await refreshAuthSession();
+    if (!token) return Promise.reject(toFailure(error));
+    return http(request);
   },
 );

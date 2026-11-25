@@ -240,6 +240,7 @@ export const orderApi = {
     filter?: string;
     page?: number;
     size?: number;
+    sort?: string;
   }): Promise<IBackendRes<{ result: OrderResponse[]; meta: { page: number; pages: number; total: number; pageSize: number } }>> => {
     return http.get<IBackendRes<{ result: OrderResponse[]; meta: { page: number; pages: number; total: number; pageSize: number } }>>("/api/v1/orders/my-driver", {
       params,

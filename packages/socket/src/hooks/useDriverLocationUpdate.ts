@@ -50,7 +50,6 @@ export function useDriverLocationUpdate(
         };
 
         publish("/app/driver/location", payload);
-        console.info(`📍 [Socket] Đã đẩy vị trí tài xế lên Server: ${pos.latitude}, ${pos.longitude}`);
       }
     }, intervalMs);
 

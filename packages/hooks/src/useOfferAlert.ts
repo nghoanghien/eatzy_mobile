@@ -24,7 +24,7 @@ export function isOfferActive(
 /**
  * Hook for Driver app.
  * Plays alert sound for incoming order offers.
- * Automatically stops when driver accepts, rejects, or offer expires (15s countdown).
+ * Automatically stops when driver accepts, rejects, or offer expires (30s countdown).
  */
 export function useOfferAlert(
   offer: DriverOfferLike | null,

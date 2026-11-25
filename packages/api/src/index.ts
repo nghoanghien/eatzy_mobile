@@ -13,6 +13,7 @@ export {
   isMockModeEnabled,
   setMockMode,
 } from "./http";
+export { SAMPLE_DRIVER_PLACE } from "./driverMock";
 export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
 export { cartApi } from "./cart";
@@ -26,6 +27,7 @@ export {
   type DriverBatchLocationPayload,
   type DriverBatchLocationResponse,
 } from "./driver";
+export { notificationApi } from "./notification";
 export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";
 export { fileApi, type UploadableFile } from "./file";
@@ -64,9 +66,3 @@ export * from "./wallet/mappers/wallet.mapper";
 
 export { chatApi } from "./chat";
 export * from "./directions";
-export {
-  createRestaurantApi,
-  RestaurantSession,
-  createFetchTransport,
-  readRestaurantConfig,
-} from "./restaurant-client";

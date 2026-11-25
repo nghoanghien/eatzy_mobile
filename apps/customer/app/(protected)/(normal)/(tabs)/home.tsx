@@ -30,7 +30,7 @@ import { useSearch } from "@/features/search/hooks/useSearch";
 import { useSearchRestaurants } from "@/features/search/hooks/useSearchRestaurants";
 import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { useCurrentPathname } from "@/hooks/useCurrentPathname";
+import { useCurrentPathname } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 
 const OTHER_TABS = ["/favorites", "/order-history", "/profile"];

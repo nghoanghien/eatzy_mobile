@@ -1,8 +1,8 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ShimmerBox, ShimmerEnter } from "@repo/app-ui";
-import { count, timeOf, vnd } from "@repo/app-ui/kit";
-import { MapPin, Package, Pressable, User, XCircle, type LucideIcon } from "@repo/ui";
+import { Ribbon, count, timeOf, vnd, type RibbonProps } from "@repo/app-ui/kit";
+import { MapPin, Package, Pressable, User, XCircle } from "@repo/ui";
 import type { RestaurantOrder } from "../types/order.types";
 
 /** Without the zip code, which nobody needs on the way. */
@@ -23,7 +23,7 @@ interface OrderRowProps {
   figure?: { label: string; value: number | null; isMuted?: boolean };
   /** Under the number of the order. */
   note?: string;
-  ribbon?: { text: string; icon: LucideIcon; tone: "blue" | "red" } | null;
+  ribbon?: RibbonProps | null;
 }
 
 /** An order in a list, the same in the kitchen and in the history: who, where to, what and how much. */
@@ -94,27 +94,6 @@ export const OrderRow = React.memo(function OrderRow({ order, onPress, figure, n
   );
 });
 
-const RIBBON = { blue: { back: "#3B82F6", fold: "#1D4ED8" }, red: { back: "#DC2626", fold: "#991B1B" } };
-
-/** Wrapped around the right edge of the card. */
-function Ribbon({ text, icon: Icon, tone }: { text: string; icon: LucideIcon; tone: keyof typeof RIBBON }) {
-  const { back, fold } = RIBBON[tone];
-  return (
-    <View pointerEvents="none" className="absolute -right-2 top-[52px] items-end">
-      <View
-        className="flex-row items-center gap-1.5 rounded-l-2xl border-y border-white/20 py-1 pl-3 pr-4"
-        style={[styles.ribbon, { backgroundColor: back }]}
-      >
-        <Icon size={11} color="#FFFFFF" strokeWidth={3} />
-        <Text className="font-anton text-[10px] font-bold uppercase leading-[15px] tracking-wider text-white">
-          {text}
-        </Text>
-      </View>
-      <View style={[styles.fold, { borderTopColor: fold }]} />
-    </View>
-  );
-}
-
 /** A driver was found for an order that is still in the kitchen. */
 export const driverRibbon = (order: RestaurantOrder) =>
   order.driver
@@ -157,12 +136,4 @@ export function OrderRowShimmer({ index = 0 }: { index?: number }) {
 
 const styles = StyleSheet.create({
   card: { boxShadow: "0 4px 25px rgba(0,0,0,0.08)" },
-  ribbon: { boxShadow: "0 4px 8px rgba(0,0,0,0.12)" },
-  fold: {
-    width: 0,
-    height: 0,
-    borderTopWidth: 8,
-    borderRightWidth: 8,
-    borderRightColor: "transparent",
-  },
 });

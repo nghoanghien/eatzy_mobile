@@ -12,6 +12,7 @@
     ".": "./src/index.ts",
     "./http": "./src/http.ts",
     "./directions": "./src/directions.ts",
+    "./filter": "./src/filter.ts",
     "./restaurant": "./src/restaurant-client/index.ts",
     "./restaurant/*": "./src/restaurant-client/*.ts"
   },

@@ -162,8 +162,8 @@ export const DRIVER_LOCATION_CONFIG = {
       distanceInterval: 25, // 25 meters
       deferredUpdatesInterval: 15000,
       deferredUpdatesDistance: 25,
-      notificationTitle: "Eatzy Driver đang sẵn sàng",
-      notificationBody: "Đang duy trì định vị nền để tìm chuyến xe gần bạn",
+      notificationTitle: "You are online",
+      notificationBody: "Eatzy Driver is looking for orders near you",
     },
     on_delivery: {
       accuracy: 4, // LocationAccuracy.High
@@ -171,8 +171,8 @@ export const DRIVER_LOCATION_CONFIG = {
       distanceInterval: 10, // 10 meters
       deferredUpdatesInterval: 5000,
       deferredUpdatesDistance: 10,
-      notificationTitle: "Eatzy Driver đang giao đơn",
-      notificationBody: "Đang chia sẻ lộ trình thời gian thực cho khách hàng",
+      notificationTitle: "You are on a delivery",
+      notificationBody: "The customer can follow you on the map",
     },
   },
 } as const;
@@ -187,9 +187,9 @@ export const AUDIO_CONFIG = {
   // Default: 60,000ms (1 minute). Reason: Prevents indefinite ringing if kitchen staff steps away or tablet is unattended, saving battery and avoiding noise pollution.
   MAX_LOOP_DURATION_MS: 60000,
 
-  // Driver offer countdown ceiling: 15,000ms (15 seconds)
+  // Driver offer countdown ceiling: 30,000ms (30 seconds)
   // Reason: Matches backend offer expiration countdown.
-  DRIVER_OFFER_MAX_DURATION_MS: 15000,
+  DRIVER_OFFER_MAX_DURATION_MS: 30000,
 
   // Audio mode defaults for expo-audio setAudioModeAsync
   AUDIO_MODE: {

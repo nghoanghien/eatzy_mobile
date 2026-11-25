@@ -17,15 +17,17 @@ const STEP_SPRING = { type: "spring", stiffness: 500, damping: 25 } as const;
 export function AuthSheetHeader({
   action,
   onAction,
+  slogan = "Eat Eatzy, eat easy!",
   className = "mb-8",
 }: {
   action?: string;
   onAction?: () => void;
+  slogan?: string;
   className?: string;
 }) {
   return (
     <View className={`flex-row items-center justify-between ${className}`}>
-      <Text className="text-gray-400 font-bold text-sm tracking-tight opacity-60">Eat Eatzy, eat easy!</Text>
+      <Text className="text-gray-400 font-bold text-sm tracking-tight opacity-60">{slogan}</Text>
       {action ? (
         <Pressable
           onPress={onAction}

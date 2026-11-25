@@ -55,7 +55,8 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
         const value = actives.get(id);
         if (value) Animated.timing(value, { ...TRANSITION, toValue }).start();
       };
-      turn(shown, 0);
+      // The page may have changed before this began to listen
+      for (const id of shown ? [shown] : actives.keys()) if (id !== tab) turn(id, 0);
       turn(tab, 1);
       Animated.timing(page, { toValue: indexOf(tab), duration: 0, useNativeDriver: true }).start();
       scroller.current?.scrollTo({ x: (indexOf(tab) + 0.5) * tabWidth - barWidth / 2, animated: true });

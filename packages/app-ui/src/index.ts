@@ -26,6 +26,7 @@ export * from "./navigation/SlidePage";
 export * from "./navigation/TabPages";
 export * from "./navigation/tabTarget";
 export * from "./navigation/useTabShown";
+export { useCurrentPathname } from "./navigation/useCurrentPathname";
 export * from "./orders/OrderDetailCards";
 export * from "./orders/TransactionInfo";
 export * from "./profile/ProfileBits";

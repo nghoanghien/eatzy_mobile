@@ -10,7 +10,7 @@ import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawe
 import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
-import { useCurrentPathname } from "@/hooks/useCurrentPathname";
+import { useCurrentPathname } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 import { useGoHome } from "@/hooks/useGoHome";
 import { sileo, BackdropSource } from "@repo/app-ui";

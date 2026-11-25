@@ -26,6 +26,7 @@
     "zustand": "^4.5.5"
   },
   "peerDependencies": {
+    "@tanstack/react-query": "*",
     "expo": "*",
     "expo-clipboard": "*",
     "expo-image-picker": "*",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@tanstack/react-query": "5.104.5",
     "@types/react": "^18.3.26",
     "typescript": "5.9.2"
   },

@@ -1,4 +1,5 @@
 import { createAdminSeed } from "@repo/mock";
+import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import type {
   DriverKycRevision,
   DriverKycState,
@@ -19,7 +20,7 @@ const COOKING_MS = 12_000;
 const HOUR = 3_600_000;
 const ME = { id: 3, name: "Lê Hoàng Phúc", email: "driver@eatzy.vn", phoneNumber: "0923456789" };
 /** Where the driver waits, in the middle of the city. */
-const HERE = { latitude: 10.7721, longitude: 106.6983 };
+export const SAMPLE_DRIVER_PLACE = { latitude: 10.7721, longitude: 106.6983 };
 
 type StepOf = Record<string, { from: string[]; to: string }>;
 const STEPS: StepOf = {
@@ -76,8 +77,8 @@ export function createDriverMock(clock: () => number = Date.now) {
       ...order,
       restaurant: {
         ...order.restaurant,
-        latitude: HERE.latitude + Math.sin(angle) * 0.011,
-        longitude: HERE.longitude + Math.cos(angle) * 0.011,
+        latitude: SAMPLE_DRIVER_PLACE.latitude + Math.sin(angle) * 0.011,
+        longitude: SAMPLE_DRIVER_PLACE.longitude + Math.cos(angle) * 0.011,
         averageRating: store?.averageRating,
       },
       driver: {
@@ -87,10 +88,10 @@ export function createDriverMock(clock: () => number = Date.now) {
         avatarUrl: driver.profile_photo,
         vehicleLicensePlate: driver.vehicle_license_plate,
         vehicleDetails: driver.vehicleDetails,
-        ...HERE,
+        ...SAMPLE_DRIVER_PLACE,
       },
-      deliveryLatitude: HERE.latitude + Math.sin(angle + 2) * far,
-      deliveryLongitude: HERE.longitude + Math.cos(angle + 2) * far,
+      deliveryLatitude: SAMPLE_DRIVER_PLACE.latitude + Math.sin(angle + 2) * far,
+      deliveryLongitude: SAMPLE_DRIVER_PLACE.longitude + Math.cos(angle + 2) * far,
       totalTripDuration: 14 + (at % 6) * 4,
     };
   };
@@ -148,6 +149,29 @@ export function createDriverMock(clock: () => number = Date.now) {
     if (at === history.length - 2)
       post("WITHDRAWAL", -800_000, "Withdrawal to the bank", next(2), undefined, "PENDING");
   });
+
+  const inbox: InboxItem[] = [];
+  const tell = (title: string, message: string, at = clock(), orderId?: number, isRead = false) => {
+    const id = 5_001 + inbox.length;
+    const timestamp = iso(at);
+    inbox.unshift({
+      id,
+      notification: {
+        notificationId: id,
+        type: orderId ? "ORDER_UPDATE" : "SYSTEM",
+        title,
+        message,
+        timestamp,
+        destination: "/user/queue/orders",
+        orderId,
+      },
+      createdAt: timestamp,
+      readAt: isRead ? timestamp : null,
+    });
+  };
+  tell("Documents approved", "You can go online and take orders now.", clock() - 75 * 24 * HOUR, undefined, true);
+  tell("Weekly summary", "You completed 23 orders last week. Well done!", clock() - 3 * 24 * HOUR, undefined, true);
+  tell("Rain this evening", "Expect more orders than usual between 18:00 and 21:00.", clock() - 5 * HOUR);
 
   /** The order on offer or on the way. */
   let live: OrderResponse | null = null;
@@ -210,6 +234,7 @@ export function createDriverMock(clock: () => number = Date.now) {
       order.paymentStatus = "PAID";
       history.unshift(order as (typeof history)[number]);
       settle(order, order.deliveredAt);
+      tell("Order delivered", "Your earnings are in your wallet.", clock(), order.id);
       driver.completedTrips = (driver.completedTrips ?? 0) + 1;
       free();
     }
@@ -307,6 +332,14 @@ export function createDriverMock(clock: () => number = Date.now) {
     }
     if (route === "/wallet-transactions/my-transactions") {
       return pageOf(transactions, { sort: "createdAt,desc", ...params });
+    }
+
+    // ---- Notifications
+    if (route === "/notifications") return answer({ items: inbox, nextBeforeId: null, hasMore: false });
+    if ((match = at(/^\/notifications\/(read-all|\d+\/read)$/))) {
+      const id = parseInt(match[0]!, 10);
+      for (const item of inbox) if (Number.isNaN(id) || item.id === id) item.readAt ??= iso(clock());
+      return answer(null);
     }
 
     // ---- Pictures: the one that was chosen, still on the phone

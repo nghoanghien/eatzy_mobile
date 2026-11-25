@@ -1,0 +1,37 @@
+import React from "react";
+import { Text, View } from "react-native";
+import { AuthButton } from "@repo/app-ui";
+import { CheckCircle, MotiView } from "@repo/ui";
+
+interface StepsDoneProps {
+  title: string;
+  subtitle: string;
+  buttonLabel: string;
+  onPress: () => void;
+}
+
+export function StepsDone({ title, subtitle, buttonLabel, onPress }: StepsDoneProps) {
+  return (
+    <MotiView
+      from={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{
+        opacity: { type: "timing", duration: 300 },
+        scale: { type: "spring", stiffness: 550, damping: 30 },
+      }}
+      className="items-center gap-8 py-8"
+    >
+      <View
+        className="h-24 w-24 items-center justify-center rounded-full bg-lime-500"
+        style={{ boxShadow: "0 20px 50px rgba(120,200,65,0.3)" }}
+      >
+        <CheckCircle size={48} color="#FFFFFF" strokeWidth={2.5} />
+      </View>
+      <View className="gap-2">
+        <Text className="text-center text-4xl font-black tracking-tighter text-gray-900">{title}</Text>
+        <Text className="text-center text-base font-medium italic text-gray-400">{subtitle}</Text>
+      </View>
+      <AuthButton label={buttonLabel} hasArrow={false} onPress={onPress} />
+    </MotiView>
+  );
+}

@@ -2,11 +2,10 @@ import React from "react";
 import { View } from "react-native";
 import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { BackdropSource, sileo } from "@repo/app-ui";
+import { BackdropSource, SessionGuard, sileo } from "@repo/app-ui";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
-import { SessionGuard } from "@/features/auth/SessionGuard";
 import { openTab } from "@/features/navigation/openTab";
 import { FIRST_TAB, TABS, type TabId } from "@/features/navigation/tabs";
 import { NavBar, useCurrentTab } from "@repo/app-ui/kit";
@@ -26,7 +25,7 @@ export default function ProtectedLayout() {
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <StatusBar style="dark" />
-      <SessionGuard />
+      <SessionGuard title="Your session has expired" description="Please log in again." />
       <ExitGuard />
       <OverlayBackground>
         <BackdropSource>

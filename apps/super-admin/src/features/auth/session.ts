@@ -1,28 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { authApi, isMockModeEnabled, refreshAuthSession, setAccessToken } from "@repo/api";
+import { authApi, setAccessToken } from "@repo/api";
 import { sileo, tabTarget } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
 import { useAuthStore } from "@repo/store";
 import { FIRST_TAB } from "@/features/navigation/tabs";
-
-/**
- * Signs the last user back in when the app starts. Only the profile is saved on the device; the access token is asked
- * for again with the refresh token. The sample data has no server, so the saved profile is enough there.
- */
-export async function restoreSession(): Promise<boolean> {
-  const { user, isAuthenticated, setLogin } = useAuthStore.getState();
-  if (isAuthenticated) return true;
-  if (!user) return false;
-  try {
-    const token = isMockModeEnabled() ? "mock_super_admin_session" : await refreshAuthSession();
-    if (!token) return false;
-    setLogin(token, user);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -33,11 +15,11 @@ export function useLogin() {
       if (!data?.access_token || !data.user) throw new Error("The login data is not valid");
       return data;
     },
-    onSuccess: ({ access_token, refresh_token, user }) => {
+    onSuccess: ({ access_token, user }) => {
       // Nothing of the account before this one
       queryClient.clear();
       setAccessToken(access_token);
-      setLogin(access_token, user, refresh_token);
+      setLogin(access_token, user);
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
       tabTarget.set(FIRST_TAB);
       router.replace("/dashboard");

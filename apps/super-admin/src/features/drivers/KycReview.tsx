@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { driverApi, driverKycFields, driverProfileError } from "@repo/api";
+import { driverApi, driverKycFields, isConflict } from "@repo/api";
 import { ShimmerBox, sileo } from "@repo/app-ui";
+import { getErrorMessage } from "@repo/lib";
 import type { DriverKycRevision, DriverProfile } from "@repo/types";
 import { ArrowRight, FileClock, ImageWithFallback, RefreshCw, Pressable } from "@repo/ui";
 import { Button, Card, dateOf, dateTimeOf, Pager, Pill, RoundButton, TextField } from "@repo/app-ui/kit";
@@ -65,7 +66,6 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
 
   const isLoading = profile.isPending;
   const hasFailed = profile.isError || history.isError;
-  const failure = review.error ? driverProfileError(review.error) : null;
   const reload = () => {
     review.reset();
     void profile.refetch();
@@ -107,11 +107,11 @@ export function KycReview({ profileId, onReviewed, onView }: KycReviewProps) {
             placeholder="Required when you reject"
             editable={!review.isPending}
           />
-          {failure ? (
+          {review.error ? (
             <Text className="text-[13px] font-semibold text-red-600">
-              {failure.conflict
+              {isConflict(review.error)
                 ? "This version just changed or was already reviewed. Reload to see the latest one."
-                : failure.message}
+                : getErrorMessage(review.error)}
             </Text>
           ) : null}
           <View className="flex-row gap-3">

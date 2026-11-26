@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { restaurantApi } from "@repo/api";
 import { useIsPageVisible, useItemSheet } from "@repo/app-ui";
 import type { Restaurant } from "@repo/types";
 import { Eye, Lock, LockOpen, Pencil, Plus, Store, Trash2, useSwipeConfirmation } from "@repo/ui";
 import { ActionSheet, type FilterGroup, ListPage, type RowAction, useFilters } from "@repo/app-ui/kit";
 import { useAccountLock } from "@/hooks/useAccountLock";
-import { useAdminList, type ListParams } from "@/hooks/useAdminList";
+import { useAdminList } from "@/hooks/useAdminList";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { STORE_OPTIONS } from "@/shared/labels";
 import { all, contains, either, oneOf } from "@/shared/query";
@@ -13,14 +14,14 @@ import { useUIStore } from "@/store/uiStore";
 import { StoreCard } from "./StoreCard";
 import { StoreDetails } from "./StoreDetails";
 import { StoreForm } from "./StoreForm";
-import { NEW_STORE, type StoreRow } from "./store";
+import { NEW_STORE, type StoreRow, loadStores, lockedOwnerIds } from "./store";
 
 const GROUPS: FilterGroup[] = [
   { id: "status", label: "Store status", options: STORE_OPTIONS.filter(({ value }) => value !== "REJECTED") },
 ];
 
 /** A locked store is one whose owner's account is locked. */
-const filterOf = (search: string, status: string[] = []) =>
+const filterOf = (search: string, status: string[] = [], lockedOwners: number[] = []) =>
   all([
     contains(["name"], search),
     either([
@@ -28,19 +29,20 @@ const filterOf = (search: string, status: string[] = []) =>
         "status",
         status.filter((s) => s !== "LOCKED"),
       ),
-      status.includes("LOCKED") ? "owner.isActive:false" : "",
+      status.includes("LOCKED") ? (lockedOwners.length ? `ownerId in [${lockedOwners.join(",")}]` : "id:0") : "",
     ]),
   ]);
-
-const load = (params: ListParams) => restaurantApi.getAllRestaurants(params);
 
 export function RestaurantsScreen() {
   const [search, setSearch] = useState("");
   const filters = useFilters(GROUPS);
-  const list = useAdminList("admin-restaurants", load, {
+  const wantsLocked = !!filters.values.status?.includes("LOCKED");
+  const locked = useQuery({ queryKey: ["admin-locked-owners"], queryFn: lockedOwnerIds, enabled: wantsLocked });
+  const list = useAdminList("admin-restaurants", loadStores, {
     size: 15,
     sort: "id,desc",
-    filter: filterOf(search, filters.values.status),
+    filter: filterOf(search, filters.values.status, locked.data),
+    isEnabled: !wantsLocked || !locked.isPending,
   });
 
   const actions = useItemSheet<Restaurant>(list.rows[0], 2500);
@@ -50,7 +52,7 @@ export function RestaurantsScreen() {
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
-  const lock = useAccountLock(["admin-restaurants"], "store owner");
+  const lock = useAccountLock(["admin-restaurants", "admin-locked-owners"], "store owner");
   const { run: remove } = useAdminMutation((id: number) => restaurantApi.deleteRestaurant(id), {
     refreshes: ["admin-restaurants", "admin-dashboard"],
     success: { title: "Store deleted" },

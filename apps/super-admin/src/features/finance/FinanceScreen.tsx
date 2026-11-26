@@ -6,7 +6,7 @@ import { Download, Wallet } from "@repo/ui";
 import { type FilterGroup, ListPage, useFilters } from "@repo/app-ui/kit";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { TRANSACTION_OPTIONS } from "@/shared/labels";
-import { all, oneOf } from "@/shared/query";
+import { all, contains, either, oneOf } from "@/shared/query";
 import { ExportSheet } from "./ExportSheet";
 import { TransactionCard, TransactionShimmer } from "./TransactionCard";
 import { TransactionDetails } from "./TransactionDetails";
@@ -30,10 +30,17 @@ export function FinanceScreen() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("createdAt,desc");
   const filters = useFilters(GROUPS);
+  // The server looks for a text in the description and the type only
+  const wanted = search.trim();
+  const isNumber = /^\d+$/.test(wanted);
   const query = {
     sort,
-    search: search || undefined,
-    filter: all([oneOf("status", filters.values.status), oneOf("transactionType", filters.values.type)]),
+    search: isNumber ? undefined : wanted || undefined,
+    filter: all([
+      isNumber ? either([`id:${wanted}`, contains(["description"], wanted)]) : "",
+      oneOf("status", filters.values.status),
+      oneOf("transactionType", filters.values.type),
+    ]),
   };
   const list = useAdminList("admin-transactions", load, { size: 15, ...query });
   const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 5500);
@@ -57,7 +64,7 @@ export function FinanceScreen() {
         renderItem={renderItem}
         search={search}
         onSearch={setSearch}
-        searchPlaceholder="Search ID, owner or description"
+        searchPlaceholder="Search ID, type or description"
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
         actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open({ id: 0 }), isMain: true }]}

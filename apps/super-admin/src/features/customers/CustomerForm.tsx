@@ -18,7 +18,7 @@ export function CustomerForm({ sheet, customer }: { sheet: SheetState; customer:
   const { run: save, isPending } = useAdminMutation(
     async () => {
       // The name belongs to the account, the rest to the profile
-      await userApi.updateUser({ id: user.id, name: name.trim() });
+      await userApi.renameUser(user.id, name.trim());
       await customerApi.updateCustomer({ id: customer.id, dateOfBirth: dateOfBirth || null, hometown });
     },
     { refreshes: ["admin-customers"], success: { title: "Customer updated", description: name.trim() } },

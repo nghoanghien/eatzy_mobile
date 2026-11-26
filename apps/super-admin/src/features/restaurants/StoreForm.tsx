@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { restaurantApi } from "@repo/api";
-import type { RestaurantStatus } from "@repo/types";
+import { sileo } from "@repo/app-ui";
+import type { Restaurant, RestaurantStatus } from "@repo/types";
 import { CircleDot, ImageIcon, ImageWithFallback, Info, Save } from "@repo/ui";
 import {
   Avatar,
@@ -15,11 +16,12 @@ import {
   type SheetState,
   TextField,
 } from "@repo/app-ui/kit";
+import { type Account, AccountPicker } from "@/components/AccountPicker";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { uploadImage } from "@/shared/images";
 import { STORE_OPTIONS, storeStatus } from "@/shared/labels";
 import { tellIncomplete } from "@/shared/tell";
-import { isStore, type StoreRow } from "./store";
+import { OWNERS, isStore, notKept, type StoreRow } from "./store";
 
 /** The centre of Ho Chi Minh City, until the partner sets the place on the map. */
 const DEFAULT_PLACE = { latitude: 10.762622, longitude: 106.660172 };
@@ -66,9 +68,10 @@ const errorsOf = ({ name, address, contactPhone, commissionRate }: Values) => ({
 /** New store, or changes to one. The pictures are sent when it is saved. */
 export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow }) {
   const [values, setValues] = useState(() => valuesOf(store));
+  const [owner, setOwner] = useState<Account | null>(null);
   const [wasTried, setWasTried] = useState(false);
   const isNew = !isStore(store);
-  const errors = errorsOf(values);
+  const errors = { ...errorsOf(values), owner: isNew && !owner ? "Choose the owner of the store" : undefined };
   const isValid = !Object.values(errors).some(Boolean);
   const set = (change: Partial<Values>) => setValues((now) => ({ ...now, ...change }));
 
@@ -86,9 +89,14 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
         avatarUrl,
         coverImageUrl,
       };
-      return isNew
-        ? restaurantApi.createRestaurant(data)
-        : restaurantApi.updateRestaurant({ ...data, id: Number(store.id) });
+      if (isNew) return restaurantApi.createRestaurant({ ...data, ownerId: owner?.id });
+      const { data: saved } = await restaurantApi.updateRestaurant({ ...data, id: Number(store.id) });
+      const left = notKept(data, saved as Partial<Restaurant> | undefined);
+      if (left.length)
+        sileo.warning({
+          title: "Not everything was saved",
+          description: `The server did not change: ${left.join(", ")}.`,
+        });
     },
     {
       refreshes: ["admin-restaurants", "admin-dashboard"],
@@ -137,6 +145,9 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
         </View>
       </View>
 
+      {isNew ? (
+        <AccountPicker title="Store Owner" among={OWNERS} value={owner} onChange={setOwner} error={shown.owner} />
+      ) : null}
       <Card title="Status" icon={CircleDot}>
         <ChoiceField
           label="The store is"

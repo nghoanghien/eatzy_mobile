@@ -46,7 +46,7 @@ const STARS = [
 ] as const;
 
 export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
-  const ownerId = store?.owner?.id;
+  const ownerId = store?.ownerId;
   const wallet = useQuery({
     queryKey: ["admin-wallet", ownerId],
     queryFn: async () => (await walletApi.getWalletByUserId(ownerId!)).data ?? null,

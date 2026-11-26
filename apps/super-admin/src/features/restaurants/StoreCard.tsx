@@ -11,7 +11,7 @@ interface StoreCardProps {
 }
 
 export const StoreCard = React.memo(function StoreCard({ store, onPress, onMore }: StoreCardProps) {
-  const { id, name, avatarUrl, coverImageUrl, status, owner, address, averageRating, commissionRate } = store;
+  const { id, name, avatarUrl, coverImageUrl, status, owner, ownerId, address, averageRating, commissionRate } = store;
   return (
     <RowCard
       number={`#${id}`}
@@ -20,7 +20,7 @@ export const StoreCard = React.memo(function StoreCard({ store, onPress, onMore 
       status={owner?.isActive === false ? accountState(false) : storeStatus(status)}
       rating={averageRating}
       figure={{ label: "Commission", value: `${commissionRate ?? 0}%` }}
-      detail={owner?.name || "No owner yet"}
+      detail={owner?.name || (ownerId ? `Owner #${ownerId}` : "No owner yet")}
       fact={{ icon: MapPin, text: address || "No address yet" }}
       onPress={() => onPress(store)}
       onMore={() => onMore(store)}

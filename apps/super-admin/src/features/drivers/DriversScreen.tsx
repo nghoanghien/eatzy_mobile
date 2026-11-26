@@ -16,6 +16,7 @@ import { DriverOnboard } from "./DriverOnboard";
 import { KycQueue } from "./KycQueue";
 import { VEHICLE_TYPES } from "./driver";
 
+// The server filters and sorts by the names of its own fields, not by those in its answers
 const GROUPS: FilterGroup[] = [
   { id: "status", label: "Availability", options: DRIVER_OPTIONS },
   {
@@ -31,9 +32,9 @@ const GROUPS: FilterGroup[] = [
     id: "approved",
     label: "Approved papers",
     options: [
-      { value: "national_id_status", label: "CCCD" },
-      { value: "driver_license_status", label: "Driver's license" },
-      { value: "bank_account_status", label: "Bank account" },
+      { value: "nationalIdStatus", label: "CCCD" },
+      { value: "driverLicenseStatus", label: "Driver's license" },
+      { value: "bankAccountStatus", label: "Bank account" },
     ],
   },
   { id: "vehicle", label: "Vehicle type", options: VEHICLE_TYPES },
@@ -42,7 +43,7 @@ const GROUPS: FilterGroup[] = [
 const SORTS = [
   { value: "id", label: "Newest" },
   { value: "user.name", label: "Name" },
-  { value: "vehicle_license_plate", label: "License plate" },
+  { value: "vehicleLicensePlate", label: "License plate" },
   { value: "averageRating", label: "Rating" },
   { value: "user.isActive", label: "Account" },
 ];
@@ -59,11 +60,11 @@ export function DriversScreen() {
     size: 15,
     sort,
     filter: all([
-      contains(["user.name", "user.email", "national_id_number"], search),
+      contains(["user.name", "user.email", "nationalIdNumber"], search),
       oneOf("status", status),
       account?.[0] ? `user.isActive:${account[0]}` : "",
-      ...(approved ?? []).map((field) => `${field} == 'APPROVED'`),
-      oneOf("vehicle_type", vehicle),
+      ...(approved ?? []).map((field) => `${field}:'APPROVED'`),
+      oneOf("vehicleType", vehicle),
     ]),
   });
 

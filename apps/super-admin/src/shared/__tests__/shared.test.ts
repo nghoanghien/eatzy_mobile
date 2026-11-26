@@ -8,13 +8,13 @@ describe("filters for the backend", () => {
     assert.equal(all(["", ""]), undefined);
     assert.equal(
       all([contains(["name"], " bún "), oneOf("status", ["OPEN", "LOCKED"])]),
-      "name ~ 'bún' and status in ['OPEN','LOCKED']",
+      "name ~~ 'bún' and status in ['OPEN','LOCKED']",
     );
-    assert.equal(contains(["a", "b"], "x"), "(a ~ 'x' or b ~ 'x')");
+    assert.equal(contains(["a", "b"], "x"), "(a ~~ 'x' or b ~~ 'x')");
   });
 
   it("does not let a quote end the text", () => {
-    assert.equal(contains(["name"], "x' or id > 0"), "name ~ 'x\\' or id > 0'");
+    assert.equal(contains(["name"], "x' or id > 0"), "name ~~ 'x\\' or id > 0'");
   });
 });
 

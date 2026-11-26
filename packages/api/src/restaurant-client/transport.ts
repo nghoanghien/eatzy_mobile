@@ -50,6 +50,10 @@ function formOf(body: unknown): FormData {
   return form;
 }
 
+const REFRESH_PATH = "/api/v1/auth/refresh";
+/** The server changes the refresh cookie before it answers: whoever gives up on the answer has lost the session. */
+const REFRESH_TIMEOUT_MS = 60_000;
+
 export function createFetchTransport(
   baseUrl: string,
   fetcher: typeof fetch = fetch,
@@ -72,7 +76,7 @@ export function createFetchTransport(
       const timer = setTimeout(() => {
         timedOut = true;
         controller.abort();
-      }, timeoutMs);
+      }, Math.max(timeoutMs, request.path === REFRESH_PATH ? REFRESH_TIMEOUT_MS : 0));
       try {
         const response = await fetcher(buildUrl(baseUrl, request), {
           method: request.method,

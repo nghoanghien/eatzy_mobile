@@ -163,28 +163,6 @@ export const fullReportSchema = schema<FullReport>((input) => {
 });
 export const menuReportSchema = schema<MenuReport>((input) => {
   const row = record(input);
-  counts(row, ["totalDishes", "activeDishes", "outOfStockDishes"]);
-  for (const key of ["topSellingDishes", "lowPerformingDishes"])
-    list(row[key]).forEach((input) => {
-      const item = record(input);
-      for (const key of [
-        "dishId",
-        "dishName",
-        "categoryName",
-        "imageUrl",
-        "trend",
-      ])
-        text(item[key]);
-      numbers(item, ["price", "totalRevenue", "averageRating", "trendPercent"]);
-      counts(item, ["totalOrdered", "reviewCount"]);
-    });
-  list(row.categoryBreakdown).forEach((input) => {
-    const item = record(input);
-    text(item.categoryId);
-    text(item.categoryName);
-    counts(item, ["totalDishes", "totalOrdered"]);
-    numbers(item, ["totalRevenue", "percentOfTotal"]);
-  });
   const dishes = (input: unknown) =>
     list(input).map((input) => {
       const item = record(input);
@@ -194,13 +172,14 @@ export const menuReportSchema = schema<MenuReport>((input) => {
           "dishName",
           "categoryName",
           "imageUrl",
-          "trend",
         ]),
+        trend: item.trend === null ? null : text(item.trend),
+        trendPercent:
+          item.trendPercent === null ? null : numeric(item.trendPercent),
         ...numbers(item, [
           "price",
           "totalRevenue",
           "averageRating",
-          "trendPercent",
         ]),
         ...counts(item, ["totalOrdered", "reviewCount"]),
       };

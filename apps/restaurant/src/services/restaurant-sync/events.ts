@@ -1,4 +1,5 @@
-export type Destination = "/user/queue/orders" | "/user/queue/system";
+export const DESTINATIONS = ["/user/queue/orders", "/user/queue/system"] as const;
+export type Destination = (typeof DESTINATIONS)[number];
 export type ConnectionState =
   "idle" | "connecting" | "connected" | "disconnected" | "unavailable";
 export type ConnectEvents = (
@@ -7,8 +8,7 @@ export type ConnectEvents = (
   state: (state: ConnectionState) => void,
 ) => () => void;
 
-// No token in snapshots, logs, UI state or persistent storage. Real transport
-// stays unavailable until native STOMP/SockJS integration is verified.
+// No token in snapshots, logs, UI state or persistent storage.
 export class RestaurantEvents {
   private token: string | null = null;
   private active = true;

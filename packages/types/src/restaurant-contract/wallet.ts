@@ -101,22 +101,16 @@ export function ledgerParams(params: LedgerParams = {}): LedgerParams {
     (params.search !== undefined && params.search.length > 100)
   )
     throw new RestaurantApiError("This page of transactions is not valid.", 400);
-  const search = params.search?.trim();
-  if (search && /['\\\u0000-\u001f]/.test(search))
-    throw new RestaurantApiError(
-      "The search has a character that cannot be used.",
-      400,
-    );
-  const terms = [
-    params.transactionId === undefined ? "" : `id ~ '${params.transactionId}'`,
-    search ? `description ~ '*${search}*'` : "",
-  ].filter(Boolean);
-  const searched = terms.length > 1 ? `(${terms.join(" or ")})` : terms[0];
-  const filter =
-    params.filter && searched
-      ? `${params.filter} and ${searched}`
-      : params.filter || searched;
-  return { page, size, sort, ...(filter === undefined ? {} : { filter }) };
+  const { filter, transactionId } = params;
+  const search = params.search?.trim() || undefined;
+  return {
+    page,
+    size,
+    sort,
+    ...(filter ? { filter } : {}),
+    ...(search ? { search } : {}),
+    ...(transactionId ? { transactionId } : {}),
+  };
 }
 export type WalletFilters = {
   search: string;

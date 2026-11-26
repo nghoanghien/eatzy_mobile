@@ -80,7 +80,10 @@ export const decodeReviewSummary: Decoder<ReviewSummary> = (value) => {
     !finite(value.responseRate) ||
     value.responseRate < 0 ||
     value.responseRate > 100 ||
-    !(finite(value.averageResponseTime) && value.averageResponseTime >= 0) ||
+    !(
+      value.averageResponseTime === null ||
+      (finite(value.averageResponseTime) && value.averageResponseTime >= 0)
+    ) ||
     !Array.isArray(value.recentReviews)
   )
     invalidResponse();

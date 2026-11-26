@@ -8,8 +8,10 @@ import {
   readRestaurantConfig,
   RestaurantSession,
   createFetchTransport,
+  forServer,
 } from "@repo/api/restaurant";
-import { RestaurantEvents } from "../restaurant-sync/events";
+import { connectLive } from "@repo/app-ui/live";
+import { DESTINATIONS, RestaurantEvents } from "../restaurant-sync/events";
 
 // Expo replaces direct EXPO_PUBLIC_* reads in the app bundle. Do not switch a
 // shared singleton or infer mock mode from a failed network request.
@@ -24,10 +26,14 @@ const mockServer = restaurantConfig.isMock
 mockServer?.reset({ orderCountPerRestaurant: 125 });
 const transport = mockServer
   ? createMockTransport(mockServer, 150)
-  : createFetchTransport(restaurantConfig.apiUrl ?? "");
+  : forServer(createFetchTransport(restaurantConfig.apiUrl ?? ""));
 export const restaurantSession = new RestaurantSession(transport);
 export const restaurantApi = createRestaurantApi(restaurantSession);
-export const restaurantEvents = new RestaurantEvents(mockServer?.connectEvents);
+export const restaurantEvents = new RestaurantEvents(
+  mockServer?.connectEvents ??
+    ((token, onNews, onState) =>
+      connectLive(token, DESTINATIONS, onNews, onState)),
+);
 restaurantSession.observeCredentials(restaurantEvents.setCredentials);
 
 // Development console only, never rendered in product flows. No credential getters.

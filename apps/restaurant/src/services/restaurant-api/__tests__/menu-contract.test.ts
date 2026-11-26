@@ -22,7 +22,7 @@ const dish = {
       minChoices: 0,
       maxChoices: 0,
       menuOptions: [
-        { id: 3, name: "Không cay", priceAdjustment: 0, isAvailable: false },
+        { id: 3, name: "Không cay", priceAdjustment: 0, available: false },
       ],
     },
   ],

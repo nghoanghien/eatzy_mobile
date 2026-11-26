@@ -88,10 +88,8 @@ test("ledger inputs bound paging/sort/search/ID before HTTP and separate text fr
     direction: "OUT",
     status: "SUCCESS",
   });
-  assert.equal(params.search, undefined);
-  assert.equal(params.transactionId, undefined);
+  assert.equal(params.search, "100%_");
+  assert.equal(params.transactionId, 7);
   assert.ok(params.filter?.includes("status:'SUCCESS'"));
-  assert.ok(params.filter?.includes("description ~ '*100%_*'"));
-  assert.ok(params.filter?.includes("id ~ '7'"));
-  assert.throws(() => ledgerParams({ search: "O'Reilly" }));
+  assert.equal(ledgerParams({ search: "O'Reilly" }).search, "O'Reilly");
 });

@@ -9,7 +9,7 @@ test("menu reads arrays/tree and fetches full detail; enforces owner and missing
   assert.equal(dishes[0]?.menuOptionGroups?.length, 1);
   assert.equal(
     (await api.menu.dish(101)).menuOptionGroups?.[0]?.menuOptions[1]?.available,
-    true,
+    false,
   );
   assert.equal(
     (await api.menu.mine()).dishes[0]?.dishes[0]?.menuOptionGroups?.[0]

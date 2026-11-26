@@ -95,11 +95,11 @@ test("two owners, page 2, stable sorting, exact filters, missing/foreign IDs and
   assert.deepEqual(first.meta, { page: 1, pageSize: 2, total: 5, pages: 3 });
   assert.deepEqual(
     first.result.map((order) => order.id),
-    [1005, 1004],
+    [1001, 1002],
   );
   assert.deepEqual(
     second.result.map((order) => order.id),
-    [1003, 1002],
+    [1003, 1004],
   );
   assert.deepEqual(
     (
@@ -124,9 +124,8 @@ test("two owners, page 2, stable sorting, exact filters, missing/foreign IDs and
     (await api.orders.list({ filter: "orderStatus~'PENDING'" })).result[0]?.id,
     1001,
   );
-  // The web wrapper does not forward order sort, even if an old caller provides it.
   assert.equal(
-    (await api.orders.list({ sort: "restaurant.id,desc" })).result[0]?.id,
+    (await api.orders.list({ sort: "createdAt,desc" })).result[0]?.id,
     1005,
   );
   await assert.rejects(
@@ -543,11 +542,43 @@ test("mock routing and query parsing do not depend on browser URL implementation
     assert.equal(page.meta.page, 2);
     assert.deepEqual(
       page.result.map((order) => order.id),
-      [1001],
+      [1003],
     );
     assert.equal((await api.restaurant.getMine()).name, "Bếp Mẫu A");
   } finally {
     Object.defineProperty(globalThis, "URL", url);
     Object.defineProperty(globalThis, "URLSearchParams", params);
   }
+});
+
+test("the refresh cookie signs in again after a restart, until the server refuses it", async () => {
+  const { server, transport, session } = setup();
+  await session.login(A);
+  // A new start of the app: only the cookies are left
+  const restarted = new RestaurantSession(transport);
+  assert.equal(await restarted.restore(), true);
+  assert.equal(restarted.getSnapshot().user?.id, 101);
+  server.revoke(101);
+  const later = new RestaurantSession(transport);
+  assert.equal(await later.restore(), false);
+  assert.equal(later.getSnapshot().status, "anonymous");
+});
+
+test("a server out of reach ends no session", async () => {
+  const { transport: base } = setup();
+  let isOffline = false;
+  const session = new RestaurantSession({
+    ...base,
+    async send(request) {
+      if (isOffline) throw new RestaurantApiError("Could not reach the server.", 0, "ERR_NETWORK");
+      return base.send(request);
+    },
+  });
+  await session.login(A);
+  isOffline = true;
+  await assert.rejects(session.refresh());
+  assert.equal(session.getSnapshot().status, "authenticated");
+  isOffline = false;
+  await session.refresh();
+  assert.equal(session.getSnapshot().user?.id, 101);
 });

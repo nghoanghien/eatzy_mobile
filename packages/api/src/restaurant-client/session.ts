@@ -23,6 +23,10 @@ export type SessionSnapshot = {
   status: "anonymous" | "authenticating" | "authenticated" | "signing-out";
   user: SessionUser | null;
 };
+/** The server says no, which is not the same as no answer. */
+const isRefusal = (error: unknown) =>
+  error instanceof RestaurantApiError && [400, 401, 403].includes(error.status);
+
 type ResourceRequest<T> = HttpRequest & { decode: Decoder<T> };
 
 // Access credentials never appear in the public snapshot or persistent storage.
@@ -169,6 +173,33 @@ export class RestaurantSession {
     }
   }
 
+  /**
+   * Signs in again with the refresh cookie that the phone has kept. `false` when it is no longer good for that; it
+   * throws when the server cannot be reached.
+   */
+  async restore(): Promise<boolean> {
+    if (this.snapshot.status !== "anonymous") return !!this.snapshot.user;
+    const { epoch } = this.snapshot;
+    this.publish("authenticating", null);
+    try {
+      const result = unwrap(
+        await this.send(
+          { method: "GET", path: "/api/v1/auth/refresh" },
+          epoch,
+        ),
+        decodeLogin,
+      );
+      this.validateIdentity(result);
+      this.accessToken = result.access_token;
+      this.publish("authenticated", result.user);
+      return true;
+    } catch (error) {
+      if (epoch === this.snapshot.epoch) this.publish("anonymous", null);
+      if (isRefusal(error)) return false;
+      throw error;
+    }
+  }
+
   async refresh(): Promise<void> {
     if (this.refreshPromise) return this.refreshPromise;
     const { epoch, user } = this.snapshot;
@@ -187,7 +218,8 @@ export class RestaurantSession {
         this.accessToken = result.access_token;
         this.publish("authenticated", result.user);
       } catch (error) {
-        if (epoch === this.snapshot.epoch) this.changeIdentity();
+        if (epoch === this.snapshot.epoch && isRefusal(error))
+          this.changeIdentity();
         throw error;
       }
     })();

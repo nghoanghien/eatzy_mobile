@@ -70,8 +70,8 @@ export interface MenuAnalyticsItemDTO {
     totalRevenue: number;
     averageRating: number;
     reviewCount: number;
-    trend: string; // 'up' | 'down' | 'stable'
-    trendPercent: number;
+    trend: string | null; // 'up' | 'down' | 'stable', nothing when the server cannot tell
+    trendPercent: number | null;
 }
 
 export interface CategoryAnalyticsItemDTO {
@@ -116,5 +116,5 @@ export interface ReviewSummaryDTO {
     };
     recentReviews: ReviewReportItemDTO[];
     responseRate: number;
-    averageResponseTime: number;
+    averageResponseTime: number | null;
 }

@@ -180,30 +180,40 @@ export function pageLedger(
   if (
     Object.entries(query).some(
       ([key, value]) =>
-        !["page", "size", "sort", "filter"].includes(key) ||
+        !["page", "size", "sort", "filter", "search", "transactionId"].includes(
+          key,
+        ) ||
         typeof value !== "string",
     )
   )
     throw new RestaurantApiError("Query ví không hợp lệ.", 400);
   const params: LedgerParams = {};
-  for (const name of ["page", "size"] as const)
+  for (const name of ["page", "size", "transactionId"] as const)
     if (query[name] !== undefined) {
       const text = String(query[name]);
       if (!/^[1-9]\d*$/.test(text))
         throw new RestaurantApiError("Phân trang/ID không hợp lệ.", 400);
       params[name] = Number(text);
     }
-  for (const name of ["sort", "filter"] as const)
+  for (const name of ["sort", "filter", "search"] as const)
     if (typeof query[name] === "string") params[name] = query[name];
   const {
     page = 1,
     size = 20,
     sort = "createdAt,desc",
     filter,
+    search,
+    transactionId,
   } = ledgerParams(params);
-  let rows = entries.filter(
-    filter === undefined ? () => true : predicate(filter),
-  );
+  const isAllowed = filter === undefined ? () => true : predicate(filter);
+  const isWanted = (row: LedgerEntry) =>
+    (search === undefined && transactionId === undefined) ||
+    row.id === transactionId ||
+    (search !== undefined &&
+      `${row.description} ${row.transactionType}`
+        .toLowerCase()
+        .includes(search.toLowerCase()));
+  const rows = entries.filter((row) => isAllowed(row) && isWanted(row));
   const [field, direction] = sort.split(",");
   const get = (row: LedgerEntry) =>
     field === "createdAt" || field === "transactionDate"

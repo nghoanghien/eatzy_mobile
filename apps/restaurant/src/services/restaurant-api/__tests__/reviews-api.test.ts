@@ -69,15 +69,7 @@ test("review reply checks ownership/body, changes GET and response rate while ke
     }),
     status(400),
   );
-  await assert.rejects(
-    session.request({
-      method: "GET",
-      path: "/api/v1/reviews/my-restaurant",
-      query: { page: 2 },
-      decode: (value) => value,
-    }),
-    status(400),
-  );
+  assert.equal((await api.reviews.mine(undefined, 2)).result.length, 5);
 });
 test("new review scenario updates list/summary by ID even when names collide; timeout write is read back once", async () => {
   const { api, server, session } = await setup();

@@ -30,8 +30,7 @@ export const LEDGER_FILTERS: FilterGroup[] = [
 
 /** What is chosen, in the words of the server. */
 export function ledgerQuestion(values: FilterValues, search: string): LedgerParams {
-  // A quote would end the text inside the filter
-  const wanted = search.replace(/['\\]/g, "").trim();
+  const wanted = search.trim().slice(0, 100);
   const [from, to] = endsOf(values.days?.[0]);
   const [least, most] = endsOf(values.amounts?.[0]);
   const flow = values.flow?.[0];
@@ -44,8 +43,8 @@ export function ledgerQuestion(values: FilterValues, search: string): LedgerPara
   // Money that goes out has a minus
   const between =
     flow === "OUT"
-      ? [least && `amount <= -${least}`, most && `amount >= -${most}`]
-      : [least && `amount >= ${least}`, most && `amount <= ${most}`];
+      ? [least && `amount <: -${least}`, most && `amount >: -${most}`]
+      : [least && `amount >: ${least}`, most && `amount <: ${most}`];
   const parts = [
     filter,
     from && `createdAt >: '${vietnamDay(from)}'`,

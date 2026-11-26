@@ -78,6 +78,8 @@ export function createFetchTransport(
           method: request.method,
           headers: {
             Accept: "application/json",
+            // Each app has a refresh cookie of its own
+            "X-Eatzy-App": "restaurant",
             // The boundary of a form is only known to the network layer
             ...(request.isForm ? {} : { "Content-Type": "application/json" }),
             ...request.headers,

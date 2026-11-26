@@ -99,7 +99,7 @@ test("timeout after committed write is reconciled by read without replay", async
 test("close/open is owner-scoped and does not remove cooking orders; denied/timeout preserve truthful reads", async () => {
   const { api, session, server } = await setup();
   await api.orders.accept(1001);
-  assert.equal((await api.restaurant.setOpen(false)).status, "CLOSED");
+  assert.equal((await api.restaurant.setOpen(false))?.status, "CLOSED");
   assert.equal((await api.orders.detail(1001)).orderStatus, "PREPARING");
   server.enqueueFault({
     method: "POST",

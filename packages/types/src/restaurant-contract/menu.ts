@@ -248,7 +248,7 @@ export const decodeMenuDish: Decoder<DishDto> = (value) => {
           !positiveId(option.id) ||
           typeof option.name !== "string" ||
           !finite(option.priceAdjustment) ||
-          typeof option.isAvailable !== "boolean"
+          typeof option.available !== "boolean"
         )
           invalidResponse();
     }
@@ -269,7 +269,7 @@ export const decodeMenuDish: Decoder<DishDto> = (value) => {
                 id: number;
                 name: string;
                 priceAdjustment: number;
-                isAvailable: boolean;
+                available: boolean;
               }[];
             }[]
           ).map((group) => ({
@@ -278,42 +278,14 @@ export const decodeMenuDish: Decoder<DishDto> = (value) => {
               id: option.id,
               name: option.name,
               priceAdjustment: option.priceAdjustment,
-              available: option.isAvailable,
+              available: option.available,
             })),
           })),
         }),
   };
 };
-// /dishes/{id} and /dishes/restaurant/{id} use the dish wrapper DTO.
-// The restaurant-menu endpoint has a different nested option DTO.
-export const decodeDish: Decoder<DishDto> = (input) => {
-  const row = record(input);
-  const groups =
-    row.menuOptionGroups === undefined
-      ? undefined
-      : list(row.menuOptionGroups).map((input) => {
-          const group = record(input);
-          return {
-            id: group.id,
-            name: text(group.title),
-            minChoices: countValue(group.minSelect),
-            maxChoices: countValue(group.maxSelect),
-            menuOptions: list(group.options).map((input) => {
-              const option = record(input);
-              return {
-                id: option.id,
-                name: text(option.name),
-                priceAdjustment: numeric(option.price),
-                isAvailable: true,
-              };
-            }),
-          };
-        });
-  return decodeMenuDish({
-    ...row,
-    ...(groups === undefined ? {} : { menuOptionGroups: groups }),
-  });
-};
+/** A dish on its own has the same shape as in the menu. */
+export const decodeDish = decodeMenuDish;
 export function decodeArray<T>(decode: Decoder<T>): Decoder<T[]> {
   return (value) => {
     if (!Array.isArray(value)) invalidResponse();
@@ -374,9 +346,9 @@ export function dishWriteToWire(data: DishCreate | DishUpdate) {
     categoryId: cid,
     menuOptionGroups: menuOptionGroups?.map((group) => ({
       id: group.id,
-      name: group.groupName,
-      minChoices: group.minChoices ?? 0,
-      maxChoices: group.maxChoices ?? 0,
+      groupName: group.groupName,
+      minChoices: group.minChoices,
+      maxChoices: group.maxChoices,
       menuOptions: group.menuOptions.map((option) => ({
         id: option.id,
         name: option.name,
@@ -409,14 +381,14 @@ export function dishWriteFromWire(input: unknown, create: boolean) {
       : list(row.menuOptionGroups).map((input) => {
           const group = strict(input, [
             "id",
-            "name",
+            "groupName",
             "minChoices",
             "maxChoices",
             "menuOptions",
           ]);
           return {
             id: group.id,
-            groupName: group.name,
+            groupName: group.groupName,
             minChoices: group.minChoices,
             maxChoices: group.maxChoices,
             menuOptions: group.menuOptions,
@@ -440,38 +412,4 @@ export function dishWriteFromWire(input: unknown, create: boolean) {
         restaurantId: row.restaurantId,
         categoryId: row.categoryId,
       });
-}
-export function dishResponseToWire(dish: DishDto) {
-  const { menuOptionGroups, ...fields } = dish;
-  return {
-    ...fields,
-    ...(menuOptionGroups === undefined
-      ? {}
-      : {
-          menuOptionGroups: menuOptionGroups.map((group) => ({
-            id: group.id,
-            title: group.name,
-            required: (group.minChoices ?? 0) > 0,
-            minSelect: group.minChoices ?? 0,
-            maxSelect: group.maxChoices ?? 0,
-            options: group.menuOptions.map((option) => ({
-              id: option.id,
-              name: option.name,
-              price: option.priceAdjustment,
-            })),
-          })),
-        }),
-  };
-}
-export function menuDishToWire(dish: DishDto) {
-  return {
-    ...dish,
-    menuOptionGroups: dish.menuOptionGroups?.map((group) => ({
-      ...group,
-      menuOptions: group.menuOptions.map(({ available, ...option }) => ({
-        ...option,
-        isAvailable: available,
-      })),
-    })),
-  };
 }

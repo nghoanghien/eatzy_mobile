@@ -94,16 +94,12 @@ export class MockReviews {
           b.dto.id - a.dto.id,
       );
     if (path === "/api/v1/reviews/my-restaurant" && request.method === "GET") {
-      if (Object.keys(query).length)
-        throw new RestaurantApiError(
-          "Owner wrapper không có query params.",
-          400,
-        );
+      const page = Number(query.page ?? 1);
       return {
         data: {
-          result: clone(rows.slice(0, 20).map((row) => row.dto)),
+          result: clone(rows.slice((page - 1) * 20, page * 20).map((row) => row.dto)),
           meta: {
-            page: 1,
+            page,
             pages: Math.ceil(rows.length / 20),
             total: rows.length,
           },

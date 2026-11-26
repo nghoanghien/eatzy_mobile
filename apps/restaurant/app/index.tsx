@@ -1,8 +1,45 @@
-import React from "react";
-import { Redirect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { Redirect, router } from "expo-router";
+import { EmptyState } from "@repo/app-ui";
+import { CloudOff, Pressable, Text } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth";
+import { restoreSession } from "@/features/auth/restore";
 
+/** Entry point: the splash stays on screen while the last session is restored. */
 export default function Index() {
-  const { status, user } = useRestaurantSession();
-  return <Redirect href={status === "authenticated" && user?.role.name === "RESTAURANT" ? "/orders" : "/login"} />;
+  const { status } = useRestaurantSession();
+  const [state, setState] = useState<"checking" | "signed-out" | "offline">("checking");
+
+  const check = useCallback(() => {
+    setState("checking");
+    restoreSession().then(
+      (isBack) => !isBack && setState("signed-out"),
+      () => setState("offline"),
+    );
+  }, []);
+  useEffect(check, [check]);
+
+  if (status === "authenticated") return <Redirect href="/orders" />;
+  if (state === "signed-out") return <Redirect href="/login" />;
+  return (
+    <View className="flex-1 items-center justify-center bg-[#F7F7F7] px-6">
+      {state === "checking" ? (
+        <ActivityIndicator color="#78C841" />
+      ) : (
+        <>
+          <EmptyState
+            icon={CloudOff}
+            title="Could not reach the server"
+            description="Check your connection and try again."
+            buttonText="Try again"
+            onButtonPress={check}
+          />
+          <Pressable onPress={() => router.replace("/login")} hitSlop={12} className="mt-6 active:opacity-60">
+            <Text className="text-sm font-bold text-gray-400">Log in again</Text>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
 }

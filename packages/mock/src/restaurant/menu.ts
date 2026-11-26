@@ -11,8 +11,6 @@ import {
   dishCreateSchema,
   dishUpdateSchema,
   dishWriteFromWire,
-  dishResponseToWire,
-  menuDishToWire,
   type GroupWrite,
   type MenuGroupDto,
 } from "@repo/types/restaurant-contract/menu";
@@ -159,7 +157,7 @@ export class MockMenu {
         menuOptionGroups: groups,
       };
       this.dishes.push(item);
-      return { data: clone(dishResponseToWire(item)) };
+      return { data: clone(item) };
     }
     if (path === "/api/v1/dishes" && request.method === "PUT") {
       const parsed = dishWriteFromWire(request.body, false);
@@ -193,7 +191,7 @@ export class MockMenu {
       this.dishes = this.dishes.map((dish) =>
         dish.id === id ? updated : dish,
       );
-      return { data: clone(dishResponseToWire(updated)) };
+      return { data: clone(updated) };
     }
     const deleteDish = /^\/api\/v1\/dishes\/([1-9]\d*)$/.exec(path);
     if (deleteDish && request.method === "DELETE") {
@@ -283,21 +281,20 @@ export class MockMenu {
               id: category.id,
               name: category.name,
               dishes: dishes
-                .filter((dish) => dish.category?.id === category.id)
-                .map(menuDishToWire),
+                .filter((dish) => dish.category?.id === category.id),
             })),
           }),
         };
       return {
         data: clone(
-          list?.[1] === "dishes" ? dishes.map(dishResponseToWire) : categories,
+          list?.[1] === "dishes" ? dishes : categories,
         ),
       };
     }
     const detail = /^\/api\/v1\/dishes\/([1-9]\d*)$/.exec(path);
     if (detail && request.method === "GET")
       return {
-        data: clone(dishResponseToWire(this.dish(Number(detail[1]), owner))),
+        data: clone(this.dish(Number(detail[1]), owner)),
       };
     return undefined;
   }

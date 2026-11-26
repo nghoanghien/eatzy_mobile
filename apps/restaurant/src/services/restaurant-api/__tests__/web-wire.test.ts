@@ -28,11 +28,10 @@ test("dish and owner-menu responses decode their distinct web DTOs", () => {
     menuOptionGroups: [
       {
         id: 2,
-        title: "Size",
-        required: true,
-        minSelect: 1,
-        maxSelect: 1,
-        options: [{ id: 3, name: "Small", price: 0 }],
+        name: "Size",
+        minChoices: 1,
+        maxChoices: 1,
+        menuOptions: [{ id: 3, name: "Small", priceAdjustment: 0, available: true }],
       },
     ],
   };
@@ -58,7 +57,7 @@ test("dish and owner-menu responses decode their distinct web DTOs", () => {
                     id: 3,
                     name: "Small",
                     priceAdjustment: 0,
-                    isAvailable: false,
+                    available: false,
                   },
                 ],
               },
@@ -73,13 +72,6 @@ test("dish and owner-menu responses decode their distinct web DTOs", () => {
     decodeMenuTree(menu).dishes[0]?.dishes[0]?.menuOptionGroups?.[0]
       ?.menuOptions[0]?.available,
     false,
-  );
-  assert.throws(() => decodeDish(menu.dishes[0]!.dishes[0]));
-  assert.throws(() =>
-    decodeMenuTree({
-      ...menu,
-      dishes: [{ id: 4, name: "Category", dishes: [dish] }],
-    }),
   );
 });
 
@@ -113,9 +105,9 @@ test("dish writes serialize web names and relation IDs, keeping editor names int
     menuOptionGroups: [
       {
         id: null,
-        name: "Size",
-        minChoices: 0,
-        maxChoices: 0,
+        groupName: "Size",
+        minChoices: undefined,
+        maxChoices: undefined,
         menuOptions: [
           { id: null, name: "Small", priceAdjustment: 0, isAvailable: true },
         ],
@@ -160,7 +152,7 @@ test("web numeric report fields and optional order settlement reject null", () =
   assert.throws(() =>
     decodeMenuReport({
       ...menu,
-      topSellingDishes: [{ ...menu.topSellingDishes[0], trendPercent: null }],
+      topSellingDishes: [{ ...menu.topSellingDishes[0], price: null }],
     }),
   );
   assert.throws(() =>
@@ -171,9 +163,9 @@ test("web numeric report fields and optional order settlement reject null", () =
   assert.equal(decodeOrder(withoutSettlement).restaurantNetEarning, undefined);
 });
 
-test("unverified inbox is disabled and invented target-id/search query routes fail", async () => {
+test("invented target-id routes fail", async () => {
   const { api, session } = await setupMenu();
-  assert.equal(api.capabilities.inbox, false);
+  assert.equal(api.capabilities.inbox, true);
   assert.equal(api.capabilities.ownerReviewPaging, false);
   await assert.rejects(
     session.request({
@@ -182,14 +174,5 @@ test("unverified inbox is disabled and invented target-id/search query routes fa
       decode: (value) => value,
     }),
     status(404),
-  );
-  await assert.rejects(
-    session.request({
-      method: "GET",
-      path: "/api/v1/wallet-transactions/my-transactions",
-      query: { search: "Dish" },
-      decode: (value) => value,
-    }),
-    status(400),
   );
 });

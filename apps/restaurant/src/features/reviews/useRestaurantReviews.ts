@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient, onlineManager } from "@tanstack/react-query";
 import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
@@ -29,7 +29,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     enabled: enabled && listMode,
     queryFn: async ({ pageParam, signal }) => {
       guard();
-      const result = await restaurantApi.reviews.mine(signal);
+      const result = await restaurantApi.reviews.mine(signal, pageParam);
       const page = {
         ...result,
         meta: {
@@ -40,8 +40,13 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
       guard();
       return page;
     },
-    getNextPageParam: () => undefined,
+    getNextPageParam: ({ meta }) => (meta.page < meta.pages ? meta.page + 1 : undefined),
   });
+  // The page searches, sorts and counts on its own, for which it needs them all
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query;
+  useEffect(() => {
+    if (hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetching, isError, fetchNextPage]);
   const summary = useQuery({
     ...options,
     queryKey: [...prefix, "summary"],

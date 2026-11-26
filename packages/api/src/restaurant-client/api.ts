@@ -54,7 +54,7 @@ export function createRestaurantApi(session: RestaurantSession) {
     return id;
   };
   return {
-    capabilities: { inbox: false, ownerReviewPaging: false } as const,
+    capabilities: { inbox: true, ownerReviewPaging: false } as const,
     auth: session,
     files: {
       /** Gives back the address of the picture on the server. */
@@ -139,10 +139,11 @@ export function createRestaurantApi(session: RestaurantSession) {
       },
     },
     reviews: {
-      mine: (signal?: AbortSignal) =>
+      mine: (signal?: AbortSignal, page = 1) =>
         session.request({
           method: "GET",
           path: "/api/v1/reviews/my-restaurant",
+          query: page > 1 ? { page } : undefined,
           signal,
           decode: decodeOwnerReviews,
         }),
@@ -356,7 +357,9 @@ export function createRestaurantApi(session: RestaurantSession) {
           method: "POST",
           path: `/api/v1/restaurants/${open ? "open" : "close"}`,
           body: {},
-          decode: decodeRestaurantMutation,
+          // The server says nothing but yes
+          decode: (value) =>
+            value === undefined ? undefined : decodeRestaurantMutation(value),
         }),
     },
     orders: {
@@ -367,6 +370,7 @@ export function createRestaurantApi(session: RestaurantSession) {
           query: {
             page: params.page,
             size: params.size,
+            sort: params.sort,
             filter: params.filter,
           },
           signal,

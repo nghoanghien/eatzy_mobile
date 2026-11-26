@@ -44,8 +44,10 @@ test("review decoders preserve null replies, owner metadata without fabricated p
     recentReviews: [],
   };
   assert.equal(decodeReviewSummary(summary).averageResponseTime, 0);
-  assert.throws(() =>
-    decodeReviewSummary({ ...summary, averageResponseTime: null }),
+  assert.equal(
+    decodeReviewSummary({ ...summary, averageResponseTime: null })
+      .averageResponseTime,
+    null,
   );
   assert.throws(() => decodeReviewSummary({ ...summary, totalReviews: 1 }));
   assert.throws(() =>

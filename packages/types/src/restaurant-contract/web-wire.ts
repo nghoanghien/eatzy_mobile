@@ -3,7 +3,7 @@ export type BackendMenuOptionDTO = {
   id: number;
   name: string;
   priceAdjustment: number;
-  isAvailable: boolean;
+  available: boolean;
 };
 
 export type BackendMenuOptionGroupDTO = {
@@ -54,6 +54,7 @@ export type BackendRestaurantDetailDTO = {
   fourStarCount?: number;
   fiveStarCount?: number;
   averageRating?: number;
+  reviewCount?: number;
   schedule?: string;
   distance?: number;
   avatarUrl?: string;
@@ -71,14 +72,8 @@ export type BackendDishDTO = {
   availabilityQuantity: number;
   restaurant?: { id: number };
   category?: { id: number; name: string };
-  menuOptionGroups?: Array<{
-    id: number;
-    title: string;
-    required: boolean;
-    minSelect: number;
-    maxSelect: number;
-    options: Array<{ id: number; name: string; price: number }>;
-  }>;
+  menuOptionGroupCount?: number;
+  menuOptionGroups?: BackendMenuOptionGroupDTO[];
 };
 
 export type MenuCategoryDTO = {

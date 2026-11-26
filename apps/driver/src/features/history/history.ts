@@ -7,7 +7,7 @@ export type HistoryStatus = "ALL" | "DELIVERED" | "CANCELLED";
 export const historyQuestion = (status: HistoryStatus, search: string) =>
   all([
     oneOf("orderStatus", status === "ALL" ? ["DELIVERED", "CANCELLED"] : [status]),
-    contains(["restaurant.name", "deliveryAddress"], search),
+    contains(["restaurantNameSnapshot", "deliveryAddress"], search),
   ]);
 
 export const isDelivered = ({ orderStatus }: OrderResponse) => orderStatus === "DELIVERED";

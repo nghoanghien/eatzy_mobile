@@ -20,6 +20,6 @@ test("the suggestions start at the least amount and stay below the limit", () =>
 
 test("a search cannot end the text of the filter", () => {
   assert.equal(flowQuestion("ALL", ""), undefined);
-  assert.equal(flowQuestion("ALL", "a' or '1"), "description ~ 'a\\' or \\'1'");
+  assert.equal(flowQuestion("ALL", "a' or '1"), "description ~~ 'a\\' or \\'1'");
   assert.match(flowQuestion("IN", "") ?? "", /^transactionType in \['/);
 });

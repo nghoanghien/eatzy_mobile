@@ -15,17 +15,27 @@ const start = () => {
 };
 
 describe("filter language", () => {
-  const row = { name: "Phở Hà Nội", price: 40, owner: { isActive: false }, status: "OPEN" };
+  const row = {
+    name: "Phở Hà Nội",
+    price: 40,
+    owner: { isActive: false },
+    status: "OPEN",
+    national_id_status: "APPROVED",
+    restaurant: { name: "Bún chả" },
+  };
   const cases: [string, boolean][] = [
     ["", true],
     ["name ~ 'pho'", true],
-    ["name ~ '*hà n*'", true],
+    ["name ~~ '*hà n*'", true],
     ["name ~ '%xyz%'", false],
     ["owner.isActive:false", true],
     ["status in ['CLOSED','OPEN']", true],
-    ["status == 'CLOSED' or owner.isActive:false", true],
-    ["(status == 'CLOSED' or price >= 40) and name ~ 'noi'", true],
+    ["status:'CLOSED' or owner.isActive:false", true],
+    ["(status:'CLOSED' or price >= 40) and name ~ 'noi'", true],
     ["price < 40", false],
+    // The names of the server's columns, not of its answers
+    ["nationalIdStatus:'APPROVED'", true],
+    ["restaurantNameSnapshot ~~ 'BÚN'", true],
     ["missing.path ~ 'x'", false],
   ];
   for (const [filter, expected] of cases) {
@@ -34,7 +44,11 @@ describe("filter language", () => {
 
   it("reads quotes inside a text", () =>
     assert.equal(compileFilter("name ~ 'L\\'amour'")({ name: "Quán L'Amour" }), true));
-  it("refuses what it does not know", () => assert.throws(() => compileFilter("name ~"), SyntaxError));
+  it("refuses what it does not know", () => {
+    assert.throws(() => compileFilter("name ~"), SyntaxError);
+    // The server refuses it too
+    assert.throws(() => compileFilter("status == 'OPEN'"), SyntaxError);
+  });
   it("sorts by a path, missing values last", () => {
     const rows = [{ a: { b: 2 } }, { a: {} }, { a: { b: 10 } }];
     assert.deepEqual([...rows].sort(compareBy("a.b,desc")), [rows[2], rows[0], rows[1]]);
@@ -68,9 +82,18 @@ describe("admin mock", () => {
   it("shows a locked account in the profile that belongs to it", () => {
     const { db, call } = start();
     const store = db.restaurants[0]!;
-    call(`/users/${store.owner!.id}/active`, "PUT", { isActive: false });
-    const locked = call("/restaurants", "GET", undefined, { size: 100, filter: "owner.isActive:false" }).data.result;
-    assert.ok(locked.some((r: any) => r.id === store.id));
+    call(`/users/${store.owner!.id}/active`, "PUT", null, { isActive: false });
+    const locked = call("/restaurants", "GET", undefined, { size: 100, filter: `ownerId in [${store.ownerId}]` }).data
+      .result;
+    assert.deepEqual(
+      locked.map((r: any) => [r.id, r.owner]),
+      [[store.id, undefined]],
+    );
+    const accounts = call("/users", "GET", undefined, {
+      size: 100,
+      filter: "isActive:false and role.name ~~ 'RESTAURANT'",
+    });
+    assert.ok(accounts.data.result.some((r: any) => r.id === store.ownerId));
   });
 
   it("puts new documents of an approved driver in the queue", () => {

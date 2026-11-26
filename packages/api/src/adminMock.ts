@@ -105,6 +105,8 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
     const driver = db.drivers.find(({ id }) => id === revision.driverProfileId);
     if (driver) revision.documents = { ...documentsOf(driver), ...revision.documents };
   }
+  // The server knows only the id of an owner
+  for (const store of db.restaurants) store.ownerId = store.owner?.id;
 
   /** An account is shown inside the profile, the store and the ledger as well. */
   const spreadUser = (user: AdminUser) => {
@@ -181,7 +183,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
     // ---- Accounts
     if ((match = at(/^\/users\/(\d+)\/active$/))) {
       const user = find(db.users, match[0]);
-      user.isActive = !!data.isActive;
+      user.isActive = String(params.isActive) === "true";
       spreadUser(user);
       return answer(user);
     }
@@ -227,7 +229,7 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
     if (route === "/driver-profiles") {
       if (isGet) return pageOf(db.drivers, params);
       if (method === "PUT") return saveDriver(data);
-      const userId = Number(data.userId ?? data.user?.id);
+      const userId = Number(data.user?.id);
       const user = find(db.users, userId);
       if (db.drivers.some((row) => row.user.id === userId)) refuse(409, "This account already has a driver profile.");
       const driver = {
@@ -237,8 +239,6 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
         status: data.status ?? "OFFLINE",
         kycEligible: false,
         kycRevisionState: { activeRevisionNumber: 0, legacyApproved: false, pendingRevision: null },
-        vehicle_type: data.vehicle_type ?? data.vehicleType,
-        vehicle_license_plate: data.vehicle_license_plate ?? data.vehicleLicensePlate,
         completedTrips: 0,
         createdAt: new Date().toISOString(),
       } as (typeof db.drivers)[number];
@@ -251,10 +251,18 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
       return isGet ? answer(find(db.restaurants, match[0])) : remove(db.restaurants, match[0]);
     }
     if (route === "/restaurants") {
-      if (isGet) return pageOf(db.restaurants, params);
+      if (isGet)
+        return pageOf(
+          db.restaurants.map(({ owner: _, ...store }) => store),
+          params,
+        );
       if (method === "PUT") return answer(Object.assign(find(db.restaurants, data.id), sent(data)));
+      const owner = db.users.find((row) => row.id === data.ownerId);
+      if (!owner) return refuse(400, "Owner is required");
+      if (db.restaurants.some((row) => row.ownerId === owner.id)) refuse(400, "Owner already has a restaurant");
       const store = {
         ...(sent(data) as Partial<Restaurant>),
+        owner: { id: owner.id, name: owner.name, isActive: owner.isActive },
         id: nextId(db.restaurants),
         slug: plain(data.name).replace(/[^a-z0-9]+/g, "-"),
         createdAt: new Date().toISOString(),

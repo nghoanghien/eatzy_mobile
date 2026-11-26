@@ -1,6 +1,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { reviewApi, type ReviewDTO } from '@repo/api';
+import { contains } from '@repo/api/filter';
 import type { ReviewDisplayItem } from '@repo/types';
 import { useMemo, useCallback } from 'react';
 
@@ -89,8 +90,8 @@ export function useRestaurantReviews(
       }
 
       if (search && search.trim()) {
-        const s = search.trim().replace(/'/g, "\\'");
-        filter += ` and (comment ~ '*${s}*' or customer.name ~ '*${s}*')`;
+        // A review holds only the id of its writer, so names cannot be searched
+        filter += ` and ${contains(["comment"], search)}`;
       }
 
       const response = await reviewApi.getAllReviews({

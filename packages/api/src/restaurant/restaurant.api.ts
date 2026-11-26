@@ -1,4 +1,5 @@
 import { http } from "../http";
+import { contains } from "../filter";
 import type { IBackendRes, ResultPaginationDTO, Restaurant, RestaurantMagazine, NearbyRestaurantsParams, UpdateRestaurantRequest } from "../../../types/src";
 
 // ======== Types ========
@@ -51,7 +52,7 @@ export const restaurantApi = {
   searchRestaurants: (query: string, params?: PaginationParams) => {
     const searchParams: RestaurantSearchParams = {
       ...params,
-      filter: `name~'${query}'`,
+      filter: contains(["name"], query),
     };
     return restaurantApi.getAllRestaurants(searchParams);
   },

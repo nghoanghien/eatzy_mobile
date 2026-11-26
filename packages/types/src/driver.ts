@@ -155,11 +155,8 @@ export interface DriverProfile {
   criminal_record_rejection_reason?: string;
 }
 
-export interface CreateDriverProfileDto {
-  userId: number;
-  vehicleDetails?: string;
-  codLimit?: number;
-  // ... other fields for creation if needed
+export interface CreateDriverProfileDto extends Partial<Omit<DriverProfile, "id" | "user">> {
+  user: { id: number };
 }
 
 export interface UpdateDriverProfileDto extends Partial<DriverProfile> {

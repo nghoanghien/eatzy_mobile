@@ -723,8 +723,8 @@ class MockDatabase {
       list = list.filter((o) => !["DELIVERED", "CANCELLED", "REJECTED"].includes(o.orderStatus));
     }
 
-    // Search query: e.g. `(id : s or restaurant.name ~ '*s*' or deliveryAddress ~ '*s*')`
-    const searchMatch = filterStr.match(/\*([^*]+)\*/);
+    // Search query: e.g. `(restaurantNameSnapshot ~~ 's' or deliveryAddress ~~ 's')`
+    const searchMatch = filterStr.match(/~~ '([^']+)'/);
     if (searchMatch && searchMatch[1]) {
       const q = searchMatch[1].trim().toLowerCase();
       if (q) {

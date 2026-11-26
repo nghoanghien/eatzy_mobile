@@ -9,6 +9,7 @@ export interface Params {
   sort?: string;
   filter?: string;
   search?: string;
+  isActive?: boolean | string;
 }
 
 export type Row = { id: number };

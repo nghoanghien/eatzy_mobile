@@ -1,11 +1,10 @@
 /**
- * The part of the backend's filter language that the admin app uses: `~` (contains), `:` / `==`, `!=`, `>=`, `<=`, `>`,
- * `<`, `in [...]`, `is (not) null`, `and`, `or` and brackets, over paths such as `owner.isActive`.
+ * The part of the backend's filter language that the apps use: `~` and `~~` (contains), `:`, `!=`, `>=`, `<=`, `>`, `<`, `in [...]`, `is (not) null`, `and`, `or` and brackets, over paths such as `owner.isActive`.
  */
 type Value = string | number | boolean;
 export type Predicate = (row: unknown) => boolean;
 
-const TOKEN = /\s*(?:'((?:[^'\\]|\\.)*)'|(>=|<=|==|!=|[~:><()[\],])|([\w.%-]+))/y;
+const TOKEN = /\s*(?:'((?:[^'\\]|\\.)*)'|(>=|<=|!=|~~|[~:><()[\],])|([\w.%-]+))/y;
 
 interface Token {
   kind: "text" | "mark" | "word";
@@ -34,8 +33,19 @@ export const plain = (value: unknown) =>
     .replace(/đ/gi, "d")
     .toLowerCase();
 
+/** The backend filters on the columns of its tables, and an order keeps the names in columns of its own. */
+const COLUMNS: Record<string, string> = {
+  customerNameSnapshot: "customer.name",
+  restaurantNameSnapshot: "restaurant.name",
+};
+/** The papers of a driver: `nationalIdStatus` in a filter is `national_id_status` in the answer. */
+const snake = (key: string) => key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
 export const valueAt = (row: unknown, path: string): unknown =>
-  path.split(".").reduce<unknown>((value, key) => (value as Record<string, unknown> | null | undefined)?.[key], row);
+  (COLUMNS[path] ?? path).split(".").reduce<unknown>((value, key) => {
+    const fields = value as Record<string, unknown> | null | undefined;
+    return fields?.[key] ?? fields?.[snake(key)];
+  }, row);
 
 export function compileFilter(source?: string | null): Predicate {
   if (!source?.trim()) return () => true;
@@ -94,9 +104,9 @@ export function compileFilter(source?: string | null): Predicate {
       const found = valueAt(row, path.value);
       switch (operator) {
         case "~":
+        case "~~":
           return plain(found).includes(plain(wanted).replace(/^[*%]+|[*%]+$/g, ""));
         case ":":
-        case "==":
           return String(found) === String(wanted);
         case "!=":
           return String(found) !== String(wanted);

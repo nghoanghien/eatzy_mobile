@@ -7,10 +7,10 @@ export const quoted = (text: string) => `'${text.replace(/[\\']/g, "\\$&")}'`;
 export const oneOf = (field: string, values: string[] = []) =>
   values.length ? `${field} in [${values.map(quoted).join(",")}]` : "";
 
-/** Any of these fields contains the text. */
+/** Any of these fields contains the text, whatever the capitals: `~` alone would look at them. */
 export const contains = (fields: string[], text: string) => {
   const wanted = text.trim();
-  return wanted ? either(fields.map((field) => `${field} ~ ${quoted(wanted)}`)) : "";
+  return wanted ? either(fields.map((field) => `${field} ~~ ${quoted(wanted)}`)) : "";
 };
 
 const join = (word: "and" | "or", parts: string[]) => {

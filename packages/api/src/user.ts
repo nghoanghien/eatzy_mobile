@@ -11,13 +11,20 @@ export const userApi = {
   createUser: (data: any) => {
     return http.post<IBackendRes<any>>("/api/v1/users", data) as unknown as Promise<IBackendRes<any>>;
   },
+  /** Takes the whole account: a field that is left out is emptied. */
   updateUser: (data: any) => {
     return http.put<IBackendRes<any>>("/api/v1/users", data) as unknown as Promise<IBackendRes<any>>;
+  },
+  renameUser: async (id: number, name: string) => {
+    const { data } = await userApi.getUserById(id);
+    if (!data) throw new Error("Account not found");
+    const { address, age, gender, phoneNumber } = data;
+    return userApi.updateUser({ id, name, address, age, gender, phoneNumber });
   },
   deleteUser: (id: number) => {
     return http.delete<IBackendRes<void>>(`/api/v1/users/${id}`) as unknown as Promise<IBackendRes<void>>;
   },
   updateUserStatus: (id: number, isActive: boolean) => {
-    return http.put<IBackendRes<any>>(`/api/v1/users/${id}/active`, { isActive }) as unknown as Promise<IBackendRes<any>>;
+    return http.put<IBackendRes<any>>(`/api/v1/users/${id}/active`, null, { params: { isActive } }) as unknown as Promise<IBackendRes<any>>;
   }
 };

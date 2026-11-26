@@ -73,7 +73,7 @@ test("the wallet never goes below zero and the history can be searched", () => {
   assert.ok(off.meta.total > 1);
   const { name } = off.result[0].restaurant;
   const found = ask("/orders/my-driver", "GET", undefined, {
-    filter: `(orderStatus:'CANCELLED') and (restaurant.name~'*${name}*' or deliveryAddress~'*${name}*')`,
+    filter: `(orderStatus:'CANCELLED') and (restaurantNameSnapshot ~~ '${name}' or deliveryAddress ~~ '${name}')`,
   });
   assert.ok(found.meta.total >= 1);
 });

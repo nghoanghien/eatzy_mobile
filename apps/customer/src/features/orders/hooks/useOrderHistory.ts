@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
+import { contains, either } from "@repo/api/filter";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { OrderResponse } from "@repo/types";
 
@@ -51,8 +52,10 @@ export function useOrderHistory(params?: {
   if (params?.search) {
     const s = params.search.trim();
     if (s) {
-      const searchQuery = `(id : ${s} or restaurant.name ~ '*${s}*' or deliveryAddress ~ '*${s}*')`;
-      finalFilter = `${baseFilter} and ${searchQuery}`;
+      finalFilter = `${baseFilter} and ${either([
+        /^\d+$/.test(s) ? `id : ${s}` : "",
+        contains(["restaurantNameSnapshot", "deliveryAddress"], s),
+      ])}`;
     }
   }
 
@@ -61,7 +64,7 @@ export function useOrderHistory(params?: {
     queryFn: async () => {
       const response = await orderApi.getMyCustomerOrders({
         filter: finalFilter,
-        page: params?.page ?? 0,
+        page: params?.page ?? 1,
         size: params?.size ?? 50,
       });
 

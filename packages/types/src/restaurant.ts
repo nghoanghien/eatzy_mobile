@@ -77,6 +77,8 @@ export type Restaurant = {
   avatarUrl?: string;
   coverImageUrl?: string;
   distance?: number;
+  ownerId?: number;
+  /** The server sends only `ownerId`; the app looks up the rest. */
   owner?: RestaurantOwner;
   restaurantTypes?: RestaurantType;
 

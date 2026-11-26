@@ -24,7 +24,7 @@ export function filterHistory(
           ? Date.parse(order.createdAt) >= time
           : Date.parse(order.createdAt) <= time;
     }
-    const search = /^id ~ '([^']*)' or customer\.name ~ '([^']*)'$/.exec(text);
+    const search = /^id ~ '([^']*)' or customerNameSnapshot ~~ '([^']*)'$/.exec(text);
     if (search) {
       const plain = (value: string) => value.replace(/^\*|\*$/g, "").toLowerCase();
       return (order: RestaurantOrderDto) =>

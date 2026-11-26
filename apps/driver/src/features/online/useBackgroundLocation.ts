@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import * as Location from "expo-location";
 import { isMockModeEnabled } from "@repo/api";
-import { sileo } from "@repo/app-ui";
-import { useDriverStore } from "@repo/store";
 import { DriverLocationService } from "./services/DriverLocationService";
 
 /** What the phone says about following the driver with the screen off. */
@@ -58,18 +56,6 @@ export function useBackgroundLocation(isOnline: boolean, hasOrder: boolean) {
       })
       .catch(() => {});
   }, [isReal, isOnline]);
-
-  const hasLostSession = useDriverStore((s) => s.authFailedInBackground);
-  const clearLostSession = useDriverStore((s) => s.clearAuthFailedInBackground);
-  useEffect(() => {
-    if (!hasLostSession) return;
-    sileo.warning({
-      title: "You were signed out",
-      description: "Your session ended while the app was closed. Sign in again to take orders.",
-      duration: 8000,
-    });
-    clearLostSession();
-  }, [hasLostSession, clearLostSession]);
 
   const agree = async () => {
     setIsExplaining(false);

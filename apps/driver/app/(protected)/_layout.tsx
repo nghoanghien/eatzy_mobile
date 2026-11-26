@@ -2,13 +2,12 @@ import React from "react";
 import { View } from "react-native";
 import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { BackdropSource, sileo, useCurrentPathname } from "@repo/app-ui";
+import { BackdropSource, SessionGuard, sileo, useCurrentPathname } from "@repo/app-ui";
 import { NavBar, useCurrentTab } from "@repo/app-ui/kit";
 import { LiveSocket } from "@repo/app-ui/live";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
-import { SessionGuard } from "@/features/auth/SessionGuard";
 import { HomeOverlay } from "@/features/home/HomeOverlay";
 import { InboxSheet } from "@/features/inbox/InboxSheet";
 import { MessageAlerts } from "@/features/live/MessageAlerts";
@@ -36,7 +35,7 @@ export default function ProtectedLayout() {
     <LiveSocket language="en">
       <View className="flex-1 bg-[#F7F7F7]">
         <StatusBar style="dark" />
-        <SessionGuard />
+        <SessionGuard title="Your session has expired" description="Please log in again." />
         <ExitGuard isOnTabs={isOnTabs} />
         <MessageAlerts />
         <OnDuty />

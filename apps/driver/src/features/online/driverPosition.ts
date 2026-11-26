@@ -4,6 +4,7 @@ import * as Location from "expo-location";
 import { create } from "zustand";
 import { SAMPLE_DRIVER_PLACE, isMockModeEnabled } from "@repo/api";
 import { sileo } from "@repo/app-ui";
+import { DRIVER_LOCATION_CONFIG } from "@repo/config";
 
 interface Place {
   latitude: number;
@@ -18,11 +19,15 @@ interface PositionState {
 
 export const useDriverPosition = create<PositionState>(() => ({ place: null, isRefused: false }));
 
-const keep = ({ coords }: Location.LocationObject) =>
+/** A vague position is only better than none. */
+export const keepPosition = ({ coords }: Location.LocationObject) => {
+  const isVague = (coords.accuracy ?? 0) > DRIVER_LOCATION_CONFIG.ACCURACY_THRESHOLD_METERS;
+  if (isVague && useDriverPosition.getState().place) return;
   useDriverPosition.setState({
     place: { latitude: coords.latitude, longitude: coords.longitude },
     isRefused: false,
   });
+};
 
 /** Follows the phone while the app is on screen. Mounted once; the sample data has a place of its own. */
 export function useFollowPosition() {
@@ -40,10 +45,10 @@ export function useFollowPosition() {
       if (isOver) return;
       if (!granted) return useDriverPosition.setState({ isRefused: true });
       const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
-      if (last && !isOver) keep(last);
+      if (last && !isOver) keepPosition(last);
       const next = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, timeInterval: 5_000, distanceInterval: 10 },
-        keep,
+        keepPosition,
       );
       if (isOver) next.remove();
       else watch = next;
@@ -70,7 +75,7 @@ export async function locateAgain() {
       });
       return;
     }
-    keep(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    keepPosition(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
   } catch {
     sileo.warning({ title: "No position yet", description: "Turn on the location of your phone and try again." });
   }

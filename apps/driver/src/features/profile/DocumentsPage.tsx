@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { driverApi, driverProfileError, makeDriverKycSubmission } from "@repo/api";
+import { driverApi, isConflict, makeDriverKycSubmission } from "@repo/api";
 import { sileo } from "@repo/app-ui";
+import { getErrorMessage } from "@repo/lib";
 import { Button, dateTimeOf, isOnPhone, uploadImage } from "@repo/app-ui/kit";
 import type { DriverKycRevision, DriverProfile } from "@repo/types";
 import { AlertTriangle, BadgeCheck, Clock, FileText, Pressable, type LucideIcon } from "@repo/ui";
@@ -48,12 +49,14 @@ export function DocumentsPage({ onBack }: PageProps) {
       close();
       void reload();
     } catch (error) {
-      const { conflict, message } = driverProfileError(error);
+      const hasChanged = isConflict(error);
       sileo.error({
-        title: conflict ? "The documents have changed meanwhile" : "Could not send the changes",
-        description: conflict ? "Cancel, look at the latest version and make your changes again." : message,
+        title: hasChanged ? "The documents have changed meanwhile" : "Could not send the changes",
+        description: hasChanged
+          ? "Cancel, look at the latest version and make your changes again."
+          : getErrorMessage(error),
       });
-      if (conflict) void reload();
+      if (hasChanged) void reload();
     } finally {
       setIsSending(false);
     }

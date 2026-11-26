@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Redirect } from "expo-router";
-import { restoreSession } from "@/features/auth/session";
+import { restoreSession } from "@repo/app-ui";
 
 /** Entry point: the splash stays on screen while the last session is restored. */
 export default function Index() {

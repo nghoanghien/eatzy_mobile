@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { driverApi, driverProfileError } from "@repo/api";
+import { driverApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
+import { getErrorMessage } from "@repo/lib";
 import { useAuthStore } from "@repo/store";
 import type { DriverProfile } from "@repo/types";
 
@@ -40,7 +41,7 @@ export function useMyProfile() {
       sileo.success({ title: done });
       return true;
     } catch (error) {
-      sileo.error({ title: "Could not save", description: driverProfileError(error).message });
+      sileo.error({ title: "Could not save", description: getErrorMessage(error) });
       return false;
     }
   };

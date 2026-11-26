@@ -22,8 +22,7 @@ export function OnDuty() {
   const activeId = active?.id;
 
   useFollowPosition();
-  const place = useDriverPosition((s) => s.place);
-  useDriverLocationUpdate(isOnline, place);
+  useDriverLocationUpdate(isOnline, useDriverPosition);
   const location = useBackgroundLocation(isOnline, !!activeId);
   useScreenAwake(isOnline, SCREEN_AWAKE_TAGS.DRIVER_ONLINE);
 

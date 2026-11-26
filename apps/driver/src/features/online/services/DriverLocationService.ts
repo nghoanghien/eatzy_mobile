@@ -1,6 +1,5 @@
 import * as Location from "expo-location";
 import { DRIVER_LOCATION_CONFIG, type DriverLocationMode } from "@repo/config";
-import { clearLocationQueue } from "../background/driverLocationQueue";
 
 let currentServiceMode: DriverLocationMode = "online_idle";
 
@@ -72,6 +71,8 @@ export class DriverLocationService {
           notificationTitle: modeConfig.notificationTitle,
           notificationBody: modeConfig.notificationBody,
           notificationColor: "#84CC16", // Eatzy Lime branding
+          // The connection that sends the positions ends with the app
+          killServiceOnDestroy: true,
         },
       });
 
@@ -94,7 +95,7 @@ export class DriverLocationService {
   }
 
   /**
-   * Stop background location updates and purge temporary queue.
+   * Stop background location updates.
    */
   static async stop(): Promise<void> {
     try {
@@ -104,8 +105,6 @@ export class DriverLocationService {
       }
     } catch (error) {
       console.warn("[DriverLocationService] Failed to stop location updates:", error);
-    } finally {
-      clearLocationQueue();
     }
   }
 

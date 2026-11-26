@@ -7,6 +7,7 @@ export {
   setAccessToken,
   refreshAuthSession,
   ensureValidToken,
+  isAccessTokenStale,
   isMockModeEnabled,
   setMockMode,
 } from "./http";

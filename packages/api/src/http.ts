@@ -4,6 +4,7 @@ import { getCurrentAppRole, handleMockRequest } from "./mockAdapter";
 
 // ======= Access token: only ever in memory =======
 let accessToken: string | null = null;
+let receivedAt = 0;
 /** Goes up with every login and logout, so that an answer for the account before never reaches the next one. */
 let generation = 0;
 const accessTokenListeners = new Set<() => void>();
@@ -19,6 +20,7 @@ const listen = (listeners: Set<() => void>) => (listener: () => void) => {
 const changeAccessToken = (token: string | null) => {
   if (accessToken === token) return;
   accessToken = token;
+  receivedAt = Date.now();
   accessTokenListeners.forEach((listener) => listener());
 };
 
@@ -29,6 +31,23 @@ export const setAccessToken = (token: string | null) => {
 };
 
 export const getAccessToken = () => accessToken;
+
+const EXPIRY_MARGIN_MS = 30_000;
+
+/**
+ * Whether the access token has run out, or is about to. Counted from when it arrived, for the clock of the phone may be
+ * wrong. A token that cannot be read counts as run out.
+ */
+export const isAccessTokenStale = (now = Date.now()): boolean => {
+  try {
+    const part = accessToken!.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    const { iat, exp } = JSON.parse(atob(part)) as { iat?: number; exp?: number };
+    if (typeof iat !== "number" || typeof exp !== "number") return true;
+    return now - receivedAt > (exp - iat) * 1000 - EXPIRY_MARGIN_MS;
+  } catch {
+    return true;
+  }
+};
 
 /** Tells when there is another token. Returns what stops it. */
 export const onAccessToken = listen(accessTokenListeners);
@@ -61,7 +80,11 @@ const answerFromSample = async (config: InternalAxiosRequestConfig): Promise<Axi
 
 // ======= Requests =======
 const REQUEST_TIMEOUT_MS = 20_000;
-const REFRESH_TIMEOUT_MS = 8_000;
+/**
+ * The server changes the refresh cookie before it answers: whoever gives up on the answer has lost the session. So it
+ * gets much time, and nobody has to look at an empty screen meanwhile (`restoreSession`).
+ */
+const REFRESH_TIMEOUT_MS = 60_000;
 
 type SessionRequest = InternalAxiosRequestConfig & { _retry?: boolean; _generation?: number };
 

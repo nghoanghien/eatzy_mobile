@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { getAccessToken, isMockModeEnabled, onAccessToken, refreshAuthSession } from "@repo/api";
+import { getAccessToken, isAccessTokenStale, isMockModeEnabled, onAccessToken, refreshAuthSession } from "@repo/api";
 import { SocketProvider, useSocket } from "@repo/socket";
 import { sileo } from "../toast/sileo";
 import { getLiveUrl } from "./connectLive";
@@ -20,6 +20,8 @@ const WORDS = {
 };
 /** A change of network is over by then, and needs no notice. */
 const PATIENCE_MS = 6000;
+/** Later than this, the timer stood still: the app was in the background. */
+const LATE_MS = 1500;
 
 interface LiveSocketProps {
   language?: keyof typeof WORDS;
@@ -52,12 +54,19 @@ function ConnectionNotice({ words }: { words: (typeof WORDS)["vi"] }) {
       return;
     }
     if (!hasConnected.current) return;
-    const timer = setTimeout(() => {
-      isTold.current = true;
-      // Also when the access token has run out: the server only looks at it when it connects
-      void refreshAuthSession().catch(() => {});
-      sileo.warning({ title: words.lost, description: words.trying, duration: 5000 });
-    }, PATIENCE_MS);
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      const start = Date.now();
+      timer = setTimeout(() => {
+        // Just back in front, and about to connect again by itself
+        if (Date.now() - start > PATIENCE_MS + LATE_MS) return wait();
+        isTold.current = true;
+        // The server only looks at the token when it connects. Each renewal replaces the refresh cookie, so not without need
+        if (isAccessTokenStale()) void refreshAuthSession().catch(() => {});
+        sileo.warning({ title: words.lost, description: words.trying, duration: 5000 });
+      }, PATIENCE_MS);
+    };
+    wait();
     return () => clearTimeout(timer);
   }, [connected, words]);
   return null;

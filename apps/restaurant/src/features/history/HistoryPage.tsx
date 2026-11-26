@@ -72,7 +72,7 @@ function questionOf(values: FilterValues, search: string) {
       payment: values.payment?.[0] ?? "",
       paymentStatus: values.paymentStatus?.[0] ?? "",
     }),
-    wanted && `(id ~ '${wanted}' or customer.name ~ '*${wanted}*')`,
+    wanted && `(id ~ '${wanted}' or customerNameSnapshot ~~ '${wanted}')`,
   ]
     .filter(Boolean)
     .join(" and ");

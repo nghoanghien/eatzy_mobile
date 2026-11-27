@@ -78,13 +78,32 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
 
   override fun onDetachedFromWindow() {
     viewTreeObserver.removeOnPreDrawListener(this)
+    letGo()
+    super.onDetachedFromWindow()
+  }
+
+  /**
+   * In the background the system may take the GPU back from the app. The window gets a new surface when it returns, but
+   * the renderer of the snapshot does not, and drawing without one ends the app. So it goes with the window, and the
+   * last picture that was copied stays until there is a new one.
+   */
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    if (visibility == VISIBLE) {
+      invalidate()
+      return
+    }
+    letGo()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) pictures[page]?.let { blur?.record(it) }
+  }
+
+  private fun letGo() {
     handler.removeCallbacksAndMessages(null)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) snapshot?.release()
     snapshot = null
     latest = null
     isKeeping = false
     lastVersion = -1
-    super.onDetachedFromWindow()
   }
 
   /** Any change on screen passes here first. */
@@ -119,7 +138,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
   @RequiresApi(Build.VERSION_CODES.Q)
   private fun takeSnapshot(source: BackdropSourceView) {
     val content = source.content
-    if (blur == null || !isAttachedToWindow || content == null || !content.hasDisplayList()) return
+    if (blur == null || !isAttachedToWindow || windowVisibility != VISIBLE || content == null || !content.hasDisplayList()) return
     val scale = (radius * resources.displayMetrics.density / LayeredBlur.SMALL_SIGMA).coerceAtLeast(1f)
     val columns = ceil(width / scale).toInt().coerceAtLeast(LayeredBlur.MARGIN)
     val rows = ceil(height / scale).toInt().coerceAtLeast(LayeredBlur.MARGIN)

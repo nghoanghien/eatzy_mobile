@@ -3,8 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
 import { dateTimeOf, signedVnd, vnd } from "@repo/app-ui/kit";
 import { Ban, Clock, HandCoins, Pressable, Receipt, RefreshCw, Wallet, type LucideIcon } from "@repo/ui";
+import { getWalletTransactionTitle } from "@repo/types";
 import type { LedgerEntry } from "@/services/restaurant-api/wallet";
-import { isIncoming, typeOf } from "./ledger";
+import { isIncoming } from "./ledger";
 
 const STATES: Record<string, { label: string; tone: string }> = {
   SUCCESS: { label: "Success", tone: "text-lime-500" },
@@ -37,7 +38,7 @@ export const LedgerRow = React.memo(function LedgerRow({ row, isHidden, onPress 
     <Pressable
       onPress={() => onPress(row)}
       accessibilityRole="button"
-      accessibilityLabel={`${row.description || typeOf(row.transactionType)}, ${signedVnd(row.amount)}`}
+      accessibilityLabel={`${getWalletTransactionTitle(row)}, ${signedVnd(row.amount)}`}
       className="flex-row items-center gap-3 rounded-[24px] px-1 py-3.5 active:scale-[0.98]"
     >
       <View
@@ -48,7 +49,7 @@ export const LedgerRow = React.memo(function LedgerRow({ row, isHidden, onPress 
       </View>
       <View className="flex-1">
         <Text numberOfLines={1} className="text-[15px] font-bold tracking-tight text-slate-900">
-          {row.description || typeOf(row.transactionType)}
+          {getWalletTransactionTitle(row)}
         </Text>
         <Text className="mt-0.5 text-[11px] font-medium text-slate-400">{dateTimeOf(row.createdAt)}</Text>
         <Text numberOfLines={1} className="mt-1 text-[11px] font-medium text-slate-400">

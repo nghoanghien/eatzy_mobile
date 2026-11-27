@@ -84,7 +84,7 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
         </View>
         <View className="px-5 pb-5">
           <View className="-mt-9 self-start rounded-[28px] border-4 border-white bg-white">
-            <Avatar name={store.name} uri={store.avatarUrl} size={76} radius={24} />
+            <Avatar isStore uri={store.avatarUrl} size={76} radius={24} />
           </View>
           <Text className="mt-2 font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">{store.name}</Text>
           <Text className="text-[13px] font-medium text-gray-500">{store.address || "No address yet"}</Text>

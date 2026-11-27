@@ -56,7 +56,7 @@ export function DriverDetails({ sheet, driver, onEdit }: DriverDetailsProps) {
       }
     >
       <View className="items-center rounded-[32px] border border-gray-100/50 bg-white p-6">
-        <Avatar name={user.name} uri={driver.profile_photo} size={88} radius={44} />
+        <Avatar name={user.name} uri={driver.profile_photo} gender={user.gender} size={88} radius={44} />
         <Text className="mt-3 text-center font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">
           {user.name}
         </Text>

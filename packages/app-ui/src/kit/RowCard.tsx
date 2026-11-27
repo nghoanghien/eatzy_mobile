@@ -1,8 +1,8 @@
 import React, { type ReactNode } from "react";
 import { Text, View } from "react-native";
+import { drawnAvatar, realPhoto } from "@repo/lib";
 import { ShimmerBox } from "..";
 import { ImageWithFallback, MoreVertical, Pressable, Star, type LucideIcon } from "@repo/ui";
-import { initialsOf, toneOf } from "./Avatar";
 import { TONES, type Label } from "./Pill";
 
 const HEIGHT = 148;
@@ -15,6 +15,8 @@ interface RowCardProps {
   number: string;
   title: string;
   photo?: string | null;
+  /** For a person, who gets a drawing without a photo. A store gets the dark pattern of Eatzy. */
+  person?: { gender?: string | null };
   status: Label;
   rating?: number;
   figure: { label: string; value: string };
@@ -29,8 +31,8 @@ interface RowCardProps {
 
 /** One row of a list: a photo with the state on it, and the facts next to it, as in the order history of customers. */
 export function RowCard(props: RowCardProps) {
-  const { number, title, photo, status, rating, figure, detail, fact, onPress, onMore } = props;
-  const [back, front] = toneOf(title);
+  const { number, title, person, status, rating, figure, detail, fact, onPress, onMore } = props;
+  const photo = realPhoto(props.photo);
   return (
     <Pressable
       onPress={onPress}
@@ -39,12 +41,13 @@ export function RowCard(props: RowCardProps) {
       className="relative w-full flex-row overflow-hidden rounded-[34px] bg-white active:scale-[0.98]"
       style={[CARD_SHADOW, { height: HEIGHT }]}
     >
-      <View className="h-full w-36 items-center justify-center" style={{ backgroundColor: back }}>
-        {photo ? (
+      <View className="h-full w-36 bg-gray-100">
+        {photo || !person ? (
           <>
             <ImageWithFallback
               source={photo}
-              placeholderMode="icon"
+              placeholderMode={person ? "icon" : "vertical"}
+              fallbackSource={person && drawnAvatar(title, person.gender)}
               // The face of a person is in the upper part
               contentPosition="top"
               containerClassName="w-full h-full"
@@ -52,9 +55,13 @@ export function RowCard(props: RowCardProps) {
             <View className="absolute inset-0 bg-black/10" />
           </>
         ) : (
-          <Text className="text-4xl font-black" style={{ color: front }}>
-            {initialsOf(title)}
-          </Text>
+          <ImageWithFallback
+            source={drawnAvatar(title, person.gender)}
+            placeholderMode="icon"
+            containerClassName="w-full h-full bg-gray-100 pt-8"
+            contentFit="contain"
+            contentPosition="bottom"
+          />
         )}
         <View className="absolute left-3 top-3 max-w-[120px] flex-row items-center gap-1.5 rounded-full border border-white/40 bg-white/95 py-1 pl-2 pr-2.5">
           <View className="h-2 w-2 rounded-full" style={{ backgroundColor: TONES[status.tone].dot }} />

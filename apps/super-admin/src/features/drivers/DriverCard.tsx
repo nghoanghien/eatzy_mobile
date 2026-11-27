@@ -1,7 +1,7 @@
 import React from "react";
 import type { DriverProfile } from "@repo/types";
 import { Bike, IdCard } from "@repo/ui";
-import { RowCard, shortVnd } from "@repo/app-ui/kit";
+import { RowCard, shortVnd, vehicleName } from "@repo/app-ui/kit";
 import { accountState, documentStatus, driverStatus } from "@/shared/labels";
 import { vehicleTypeOf } from "./driver";
 
@@ -18,10 +18,11 @@ export const DriverCard = React.memo(function DriverCard({ driver, onPress, onMo
       number={`#${id}`}
       title={user.name}
       photo={driver.profile_photo}
+      person={user}
       status={user.isActive === false ? accountState(false) : driverStatus(driver.status)}
       rating={driver.averageRating}
       figure={{ label: "COD limit", value: shortVnd(driver.codLimit) }}
-      detail={[brand, model].filter(Boolean).join(" ") || vehicleTypeOf(driver.vehicle_type)}
+      detail={vehicleName(brand, model) || vehicleTypeOf(driver.vehicle_type)}
       // What still has to be done about it comes first
       fact={
         papers === "APPROVED"

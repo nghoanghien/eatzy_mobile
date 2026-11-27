@@ -12,6 +12,7 @@ import {
   type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
+import { personPhoto } from "@repo/lib";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -344,7 +345,7 @@ export const MessageDetail = memo(function MessageDetail({
               style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}
             >
               <ImageWithFallback
-                src={chat.partnerAvatar || ""}
+                src={personPhoto(chat.partnerAvatar, chat.partnerName)}
                 placeholderMode="avatar"
                 containerClassName="w-full h-full rounded-[18px] overflow-hidden"
                 className="w-full h-full"

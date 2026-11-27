@@ -28,6 +28,13 @@ const parse = (value?: string | null) => {
   return date && !Number.isNaN(date.getTime()) ? date : null;
 };
 
+/** Brand and model of a vehicle. Many models are saved with their brand in front already. */
+export function vehicleName(brand?: string | null, model?: string | null) {
+  const [first, second] = [brand?.trim() ?? "", model?.trim() ?? ""];
+  if (!first || second.toLowerCase().startsWith(first.toLowerCase())) return second;
+  return `${first} ${second}`.trim();
+}
+
 export function dateOf(value?: string | null, empty = "--") {
   const d = parse(value);
   return d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` : empty;

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import type { OrderResponse } from "@repo/types";
-import { formatVnd } from "@repo/lib";
+import { formatVnd, personPhoto } from "@repo/lib";
 import {
   AlertTriangle,
   Banknote,
@@ -144,7 +144,7 @@ export function DriverCard({ driver: d, noRating }: DriverCardProps) {
               style={{ boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)" }}
             >
               <ImageWithFallback
-                src={d.avatarUrl || ""}
+                src={personPhoto(d.avatarUrl, d.name)}
                 placeholderMode="avatar"
                 className="w-full h-full"
                 contentFit="cover"

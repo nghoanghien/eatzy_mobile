@@ -62,7 +62,7 @@ export function StorePicker({ ids, onChange }: StorePickerProps) {
                   isOn ? "border-lime-400 bg-lime-50" : "border-gray-100 bg-white"
                 }`}
               >
-                <Avatar name={store.name} uri={store.avatarUrl} size={42} radius={14} />
+                <Avatar isStore uri={store.avatarUrl} size={42} radius={14} />
                 <Text numberOfLines={1} className="flex-1 text-[15px] font-semibold text-gray-900">
                   {store.name}
                 </Text>

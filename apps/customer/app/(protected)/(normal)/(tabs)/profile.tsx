@@ -121,7 +121,7 @@ function ProfilePage() {
     name: user?.name || profile?.user?.name || mockCustomerProfile.name,
     email: user?.email || profile?.user?.email || mockCustomerProfile.email,
     phone: user?.phone || profile?.user?.phoneNumber || mockCustomerProfile.phone,
-    profilePhoto: profile?.user?.avatar || mockCustomerProfile.profilePhoto,
+    profilePhoto: profile?.user?.avatar || "",
     dateOfBirth: profile?.date_of_birth,
     hometown: profile?.hometown,
     address: profile?.user?.address,
@@ -156,8 +156,9 @@ function ProfilePage() {
         >
           <ProfileCard
             name={displayProfile.name}
-            note={displayProfile.email || "Chưa cập nhật email"}
+            note={displayProfile.email || "No email yet"}
             photo={displayProfile.profilePhoto}
+            gender={displayProfile.gender}
           />
         </MotiView>
 

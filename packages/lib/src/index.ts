@@ -27,6 +27,7 @@ export * from "./form/useZodForm";
 export * from "./auth/loginSchema";
 export * from "./currency";
 export * from "./uuid";
+export * from "./avatar";
 export * from "./auth/registerSchema";
 export * from "./time";
 export * from "./audio";

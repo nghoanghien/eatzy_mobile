@@ -14,6 +14,7 @@ import {
   Pressable,
 } from "@repo/ui";
 import { FocusRing, Scrim } from "@repo/app-ui";
+import { personPhoto } from "@repo/lib";
 
 const CARD_SHADOW = "0 40px 100px rgba(0,0,0,0.05)";
 const STARS = [1, 2, 3, 4, 5];
@@ -159,17 +160,13 @@ function DriverCover({ name, imageUrl, licensePlate }: Pick<ReviewCardProps, "na
           <View className="w-20 h-20 rounded-full p-1 border border-white/20 overflow-hidden">
             <Scrim to="tr" from="rgba(132,204,22,0.5)" end="rgba(255,255,255,0.1)" />
             <View className="flex-1 rounded-full overflow-hidden bg-gray-900 items-center justify-center border border-white/5">
-              {imageUrl ? (
-                <ImageWithFallback
-                  src={imageUrl}
-                  placeholderMode="avatar"
-                  containerClassName="w-full h-full"
-                  className="w-full h-full"
-                  contentFit="cover"
-                />
-              ) : (
-                <User size={48} color="#4B5563" />
-              )}
+              <ImageWithFallback
+                src={personPhoto(imageUrl, name)}
+                placeholderMode="avatar"
+                containerClassName="w-full h-full"
+                className="w-full h-full"
+                contentFit="cover"
+              />
             </View>
           </View>
           <View className="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-lime-500 border-4 border-black items-center justify-center">

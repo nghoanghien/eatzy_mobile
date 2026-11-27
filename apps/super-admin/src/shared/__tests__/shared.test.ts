@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ago, shortVnd, signedVnd, thousands } from "@repo/app-ui/format";
+import { ago, shortVnd, signedVnd, thousands, vehicleName } from "@repo/app-ui/format";
 import { all, contains, oneOf } from "../query";
 
 describe("filters for the backend", () => {
@@ -32,4 +32,12 @@ describe("money and time", () => {
     assert.equal(ago("2026-12-26T09:00:00Z", now), "3 hours ago");
     assert.equal(ago("2026-12-24T09:00:00Z", now), "2 days ago");
   });
+});
+
+it("the brand of a vehicle is said once", () => {
+  assert.equal(vehicleName("Honda", "Honda Vision"), "Honda Vision");
+  assert.equal(vehicleName("Honda", "Vision"), "Honda Vision");
+  assert.equal(vehicleName("Honda", null), "Honda");
+  assert.equal(vehicleName(null, "Vision"), "Vision");
+  assert.equal(vehicleName(), "");
 });

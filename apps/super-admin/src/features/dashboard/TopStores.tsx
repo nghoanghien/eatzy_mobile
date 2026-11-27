@@ -40,7 +40,7 @@ export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"]
         </Pressable>
         {stores.map(({ id, name, type, revenue, image }) => (
           <View key={id} className="w-[96px] items-center">
-            <Avatar name={name} uri={image} size={64} radius={32} />
+            <Avatar isStore uri={image} size={64} radius={32} />
             <Text numberOfLines={1} className="mt-2 text-xs font-bold text-gray-900">
               {name}
             </Text>

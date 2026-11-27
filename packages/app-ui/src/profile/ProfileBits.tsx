@@ -1,5 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { personPhoto } from "@repo/lib";
 import { ChevronRight, ImageWithFallback, MotiView, Pressable, ShieldCheck, type LucideIcon } from "@repo/ui";
 
 interface ProfileCardProps {
@@ -7,12 +8,14 @@ interface ProfileCardProps {
   /** Under the name: the email address. */
   note: string;
   photo?: string;
+  /** For the drawing of who has no photo. */
+  gender?: string | null;
   /** Instead of the photo. */
   picture?: React.ReactNode;
 }
 
 /** Avatar + name + email summary card at the top of the Profile tab. */
-export function ProfileCard({ name, note, photo, picture }: ProfileCardProps) {
+export function ProfileCard({ name, note, photo, gender, picture }: ProfileCardProps) {
   return (
     <View
       className="bg-white rounded-[32px] p-3 border border-gray-100/50 flex-row items-center gap-5 overflow-hidden"
@@ -26,7 +29,7 @@ export function ProfileCard({ name, note, photo, picture }: ProfileCardProps) {
         >
           {picture ?? (
             <ImageWithFallback
-              src={photo}
+              src={personPhoto(photo, name, gender)}
               placeholderMode="avatar"
               containerClassName="w-full h-full"
               className="w-full h-full"

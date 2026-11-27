@@ -30,7 +30,7 @@ export function CustomerDetails({ sheet, customer, onEdit }: CustomerDetailsProp
       }
     >
       <View className="items-center rounded-[32px] border border-gray-100/50 bg-white p-6">
-        <Avatar name={user.name} uri={user.avatar} size={88} radius={44} />
+        <Avatar name={user.name} uri={user.avatar} gender={user.gender} size={88} radius={44} />
         <Text className="mb-2 mt-3 text-center font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">
           {user.name}
         </Text>
@@ -45,7 +45,9 @@ export function CustomerDetails({ sheet, customer, onEdit }: CustomerDetailsProp
       <Card title="Personal Info" icon={User}>
         <InfoRow icon={Cake} label="Date of birth" value={dateOf(customer.date_of_birth)} />
         <InfoRow icon={MapPin} label="Hometown" value={customer.hometown ?? ""} />
-        <InfoRow icon={CalendarDays} label="Member since" value={dateOf(customer.createdAt)} />
+        {customer.createdAt ? (
+          <InfoRow icon={CalendarDays} label="Member since" value={dateOf(customer.createdAt)} />
+        ) : null}
       </Card>
       <Note icon={ShieldCheck}>Customer data is protected. Use it for support and operations only.</Note>
     </Sheet>

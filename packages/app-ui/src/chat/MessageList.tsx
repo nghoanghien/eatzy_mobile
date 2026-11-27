@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
+import { personPhoto } from "@repo/lib";
 import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
 import { EmptyState } from "../ui/EmptyState";
 import type { ChatSession } from "./types";
@@ -23,7 +24,7 @@ export const MessageList = memo(function MessageList({ chats, onSelectChat }: Me
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
                 <ImageWithFallback
-                  src={chat.partnerAvatar || ""}
+                  src={personPhoto(chat.partnerAvatar, chat.partnerName)}
                   placeholderMode="avatar"
                   className="w-full h-full"
                   contentFit="cover"

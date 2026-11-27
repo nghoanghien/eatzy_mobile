@@ -134,7 +134,7 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
           />
         </View>
         <View className="flex-row items-center gap-3 p-4">
-          <Avatar name={values.name || "Store"} uri={values.avatarUrl} />
+          <Avatar isStore uri={values.avatarUrl} />
           <View className="flex-1 gap-1.5">
             <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">
               {values.name || "Store name"}

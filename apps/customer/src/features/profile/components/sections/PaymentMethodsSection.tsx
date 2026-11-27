@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
+import { WalletTransactionStatus, getWalletTransactionTitle, type WalletTransactionResponse } from "@repo/types";
 import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
 import { ProfileSubPage, type SubPageShell } from "@repo/app-ui";
 import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
@@ -169,7 +169,7 @@ const Row = memo(function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
         </View>
         <View className="flex-1 min-w-0">
           <Text numberOfLines={1} className="text-[15px] leading-[22px] font-bold text-slate-900 tracking-tight">
-            {tx.description || "Eatzy Transaction"}
+            {getWalletTransactionTitle(tx)}
           </Text>
           <Text className="text-[11px] leading-4 text-slate-400 font-medium mt-0.5">
             {formatTxDate(tx.transactionDate || tx.createdAt)}

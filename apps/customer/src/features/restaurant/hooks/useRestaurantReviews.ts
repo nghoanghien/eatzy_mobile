@@ -1,9 +1,12 @@
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { reviewApi, type ReviewDTO } from '@repo/api';
 import { contains } from '@repo/api/filter';
+import { drawnAvatar } from '@repo/lib';
 import type { ReviewDisplayItem } from '@repo/types';
 import { useMemo, useCallback } from 'react';
+
+const PAGE_SIZE = 20;
 
 // ======== Query Keys ========
 
@@ -21,8 +24,7 @@ function toReviewDisplayItem(dto: ReviewDTO): ReviewDisplayItem {
   return {
     id: dto.id.toString(),
     authorName: dto.customer.name,
-    // We can generate an avatar if it's missing, or handle it in the component
-    authorAvatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${dto.customer.name}`,
+    authorAvatar: drawnAvatar(dto.customer.name),
     rating: dto.rating,
     date: new Date(dto.createdAt).toLocaleDateString('vi-VN', {
       year: 'numeric',
@@ -41,9 +43,16 @@ export interface UseRestaurantReviewsOptions {
 }
 
 export interface UseRestaurantReviewsResult {
+  /** The ones loaded so far. */
   reviews: ReviewDisplayItem[];
+  /** How many there are at the server. */
+  total: number;
   isLoading: boolean;
+  /** The first page is on its way, not one further down. */
   isFetching: boolean;
+  isFetchingMore: boolean;
+  hasMore: boolean;
+  loadMore: () => void;
   isError: boolean;
   error: Error | null;
   refetch: () => void;
@@ -77,9 +86,9 @@ export function useRestaurantReviews(
     }
   };
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: [...restaurantReviewKeys.byTarget(restaurantId ?? 0), search, rating, sort],
-    queryFn: async () => {
+    queryFn: async ({ pageParam }) => {
       if (!isValidId) throw new Error('A restaurant is required to load reviews');
 
       // Build spring-filter string
@@ -97,18 +106,20 @@ export function useRestaurantReviews(
       const response = await reviewApi.getAllReviews({
         filter,
         sort: getSortString(sort),
-        size: 100, // Load a good amount, can be extended for true pagination later
+        page: pageParam,
+        size: PAGE_SIZE,
       });
 
       if (response.statusCode !== 200) {
         throw new Error(response.message || 'Could not load reviews');
       }
 
-      if (!response.data || !response.data.result) {
-        return [];
-      }
-
-      return response.data.result;
+      return response.data;
+    },
+    initialPageParam: 1,
+    getNextPageParam: (last) => {
+      const meta = last?.meta;
+      return meta && meta.page < meta.pages ? meta.page + 1 : undefined;
     },
     enabled: enabled && isValidId,
     staleTime: 5 * 60 * 1000,
@@ -116,14 +127,24 @@ export function useRestaurantReviews(
   });
 
   const reviews = useMemo(() =>
-    query.data ? query.data.map(toReviewDisplayItem) : [],
+    // A review written meanwhile moves the others down a page
+    [...new Map(query.data?.pages.flatMap((page) => page?.result ?? []).map((dto) => [dto.id, dto])).values()].map(toReviewDisplayItem),
     [query.data]
   );
 
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
   return {
     reviews,
+    total: query.data?.pages.at(-1)?.meta?.total ?? reviews.length,
     isLoading: query.isLoading,
-    isFetching: query.isFetching,
+    isFetching: query.isFetching && !isFetchingNextPage,
+    isFetchingMore: isFetchingNextPage,
+    hasMore: hasNextPage,
+    loadMore,
     isError: query.isError,
     error: query.error,
     refetch: query.refetch,

@@ -32,7 +32,7 @@ export const useCustomerWalletTransactions = () => {
     error: transactionsError
   } = useInfiniteQuery<ResultPaginationDTO<WalletTransactionResponse[]>>({
     queryKey: ["customer", "wallet", "transactions"],
-    queryFn: async ({ pageParam = 0 }) => {
+    queryFn: async ({ pageParam = 1 }) => {
       const res = await walletApi.getMyWalletTransactions({ 
         page: pageParam as number, 
         size: 20, 
@@ -42,9 +42,10 @@ export const useCustomerWalletTransactions = () => {
     },
     getNextPageParam: (lastPage) => {
       const { page, pages } = lastPage.meta;
-      return page < pages - 1 ? page + 1 : undefined;
+      return page < pages ? page + 1 : undefined;
     },
-    initialPageParam: 0,
+    // The server counts its pages from 1
+    initialPageParam: 1,
     staleTime: 60 * 1000, // Cache transactions for 60 seconds
   });
 

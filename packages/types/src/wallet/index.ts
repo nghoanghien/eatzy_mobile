@@ -40,6 +40,7 @@ export {
 export {
   WALLET_TRANSACTION_TYPE_LABELS,
   getWalletTransactionTypeLabel,
+  getWalletTransactionTitle,
   isWalletCreditType,
   isWalletDebitType,
   isWalletEarningType,

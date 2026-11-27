@@ -157,7 +157,17 @@ const ReviewsSheet = memo(function ReviewsSheet({
     );
   };
 
-  const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(Number(restaurant.id) || null, {
+  const {
+    reviews,
+    total: found,
+    isFetching,
+    isFetchingMore,
+    hasMore,
+    loadMore,
+    isError,
+    error,
+    refresh,
+  } = useRestaurantReviews(Number(restaurant.id) || null, {
     search: activeSearch,
     rating: selectedRating,
     sort: sortBy,
@@ -251,7 +261,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
       </ScrollView>
 
       <View className="flex-row items-center justify-between pl-2">
-        <Text className="text-sm font-bold text-gray-900">{reviews.length} reviews</Text>
+        <Text className="text-sm font-bold text-gray-900">{found} reviews</Text>
         <Pressable
           ref={sortButton}
           collapsable={false}
@@ -328,10 +338,16 @@ const ReviewsSheet = memo(function ReviewsSheet({
           if (item === "empty") return empty;
           return <ReviewCard review={item} isLast={index === rows.length - 1} />;
         }}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.8}
         ListHeaderComponent={title}
         stickyHeaderIndices={STICKY_TITLE}
         ListFooterComponent={
-          isListed && reviews.length >= 3 ? (
+          isListed && isFetchingMore ? (
+            <View className="px-6 pt-4">
+              <ReviewItemShimmer />
+            </View>
+          ) : isListed && !hasMore && reviews.length >= 3 ? (
             <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
               <View className="h-px bg-gray-400 w-16" />
               <View className="items-center gap-2">

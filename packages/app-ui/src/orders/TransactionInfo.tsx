@@ -1,6 +1,11 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
-import { WalletTransactionStatus, isWalletCreditType, type WalletTransactionResponse } from "@repo/types";
+import {
+  WalletTransactionStatus,
+  getWalletTransactionTitle,
+  isWalletCreditType,
+  type WalletTransactionResponse,
+} from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { AlertCircle, ArrowRight, CheckCircle2, Clock, Pressable } from "@repo/ui";
 
@@ -102,7 +107,7 @@ export const TransactionInfo = memo(function TransactionInfo({
 
       <InfoCard title="Description">
         <Text className="text-sm pl-2 font-medium text-gray-600 leading-[23px]">
-          {tx.description ? `${tx.description}.` : ""}
+          {tx.description ? `${getWalletTransactionTitle(tx)}.` : ""}
           {note}
         </Text>
       </InfoCard>

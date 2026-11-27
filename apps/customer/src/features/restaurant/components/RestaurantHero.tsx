@@ -31,7 +31,7 @@ export function RestaurantHero({
   return (
     <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: 160 + top }}>
       <ImageWithFallback
-        src={coverImageUrl || "https://placehold.co/600x400?text=Restaurant"}
+        src={coverImageUrl}
         placeholderMode="horizontal"
         className="w-full h-full"
         contentFit="cover"

@@ -58,6 +58,7 @@ export default function AddressFormModal({
       {isOpen ? (
         <PlacePickerView
           search={search}
+          language="en"
           title={initialData ? "Update address" : "Add new address"}
           subtitle="Drag and drop the pin or search for your address"
           addressCaption="Selected address"

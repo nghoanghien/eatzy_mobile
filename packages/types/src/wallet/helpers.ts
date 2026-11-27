@@ -48,6 +48,19 @@ export function getWalletTransactionTypeLabel(type: WalletTransactionType | stri
 }
 
 /**
+ * What to call a transaction on screen. The server writes the type itself into some descriptions
+ * ("RESTAURANT_EARNING for order #12"): there the name takes its place.
+ */
+export function getWalletTransactionTitle(row: {
+  description?: string | null;
+  transactionType: WalletTransactionType | string;
+}): string {
+  const text = row.description?.trim();
+  if (!text) return getWalletTransactionTypeLabel(row.transactionType);
+  return text.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, getWalletTransactionTypeLabel);
+}
+
+/**
  * Check if a transaction type is a credit (money in)
  */
 export function isWalletCreditType(type: WalletTransactionType | string): boolean {

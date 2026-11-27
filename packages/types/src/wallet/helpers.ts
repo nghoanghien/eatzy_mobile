@@ -57,7 +57,7 @@ export function getWalletTransactionTitle(row: {
 }): string {
   const text = row.description?.trim();
   if (!text) return getWalletTransactionTypeLabel(row.transactionType);
-  return text.replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, getWalletTransactionTypeLabel);
+  return text.replace(/\b[A-Z]+(?:_[A-Z]+)*\b/g, getWalletTransactionTypeLabel);
 }
 
 /**

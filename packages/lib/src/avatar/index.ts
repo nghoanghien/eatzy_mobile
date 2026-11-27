@@ -16,9 +16,19 @@ const keyOf = (name: string) => {
   return hash.toString(36);
 };
 
+/** Reviews come without a gender. A middle name often tells which drawing fits; without one, nobody gets a beard. */
+const hairOf = (name: string, gender?: string | null) => {
+  const known = HAIR[gender?.toUpperCase() ?? ""];
+  if (known) return known;
+  const middle = name.trim().toLowerCase().normalize("NFC").split(/\s+/).slice(1, -1);
+  if (middle.includes("thị")) return HAIR.FEMALE;
+  if (middle.includes("văn")) return HAIR.MALE;
+  return "&facialHairProbability=0";
+};
+
 /** A drawn portrait for who has no photo: always the same one for a name, with hair to go with the gender if known. */
 export const drawnAvatar = (name?: string | null, gender?: string | null) =>
-  `${DRAWINGS}?seed=${keyOf(name ?? "")}${FRIENDLY}${HAIR[gender?.toUpperCase() ?? ""] ?? ""}`;
+  `${DRAWINGS}?seed=${keyOf(name ?? "")}${FRIENDLY}${hairOf(name ?? "", gender)}`;
 
 /** The address of a photo; none for the grey pictures with a word on them that stand in for a missing one. */
 export const realPhoto = (uri?: string | null) =>

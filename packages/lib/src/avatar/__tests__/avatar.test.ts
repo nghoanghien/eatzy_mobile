@@ -15,6 +15,14 @@ test("the hair goes with the gender, where that is known", () => {
   assert.equal(drawnAvatar("An", "OTHER"), drawnAvatar("An"));
 });
 
+test("without a gender the middle name decides, and otherwise there is no beard", () => {
+  assert.equal(drawnAvatar("Phan Thị Hoa"), drawnAvatar("Phan Thị Hoa", "FEMALE"));
+  assert.equal(drawnAvatar("Lê Văn Nam"), drawnAvatar("Lê Văn Nam", "MALE"));
+  assert.equal(drawnAvatar("Lê Văn Nam", "FEMALE").includes("bigHair"), true);
+  assert.match(drawnAvatar("Bùi Thu Hải"), /facialHairProbability=0$/);
+  assert.ok(!drawnAvatar("Bùi Thu Hải").includes("top="));
+});
+
 test("a stand-in picture is no photo", () => {
   assert.equal(realPhoto("https://placehold.co/400x400?text=Tai+xe"), undefined);
   assert.equal(realPhoto(""), undefined);

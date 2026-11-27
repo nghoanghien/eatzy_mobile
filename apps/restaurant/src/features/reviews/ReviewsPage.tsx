@@ -78,7 +78,8 @@ export function ReviewsPage() {
     2: spread?.twoStar ?? 0,
     1: spread?.oneStar ?? 0,
   };
-  const unanswered = reviews.filter((review) => !review.reply).length;
+  // Only once every page is here: until then the number would be too low
+  const unanswered = query.hasNextPage ? 0 : reviews.filter((review) => !review.reply).length;
   const total = summary.data?.totalReviews ?? reviews.length;
 
   return (

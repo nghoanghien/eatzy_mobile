@@ -1,7 +1,7 @@
 import React from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { EmptyState } from "@repo/app-ui";
-import { dateOf } from "@repo/app-ui/kit";
+import { dateOf, vehicleName } from "@repo/app-ui/kit";
 import type { VerificationStatus } from "@repo/types";
 import { Bike, Calendar, FileText, Hash, ImageWithFallback, ShieldCheck, Tag, type LucideIcon } from "@repo/ui";
 import { ProfileDataPage, StatePill, Value, type PageProps } from "./parts";
@@ -34,11 +34,7 @@ export function VehiclePage({ onBack }: PageProps) {
             </View>
             <Value label="Type" icon={Bike} text={TYPES[profile.vehicle_type ?? ""] ?? profile.vehicle_type} />
             <Value label="License plate" icon={Hash} text={profile.vehicle_license_plate} />
-            <Value
-              label="Brand & model"
-              icon={Tag}
-              text={[profile.vehicle_brand, profile.vehicle_model].filter(Boolean).join(" ")}
-            />
+            <Value label="Brand & model" icon={Tag} text={vehicleName(profile.vehicle_brand, profile.vehicle_model)} />
             <Value label="Year of manufacture" icon={Calendar} text={profile.vehicle_year} />
             <View className="gap-3">
               <Text className="px-1 text-base font-bold text-[#1A1A1A]">Legal documents</Text>

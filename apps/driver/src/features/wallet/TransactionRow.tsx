@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
 import { Pill, dateOf, timeOf, vnd } from "@repo/app-ui/kit";
-import { getWalletTransactionTypeLabel, isWalletEarningType, type WalletTransactionResponse } from "@repo/types";
+import { getWalletTransactionTitle, isWalletEarningType, type WalletTransactionResponse } from "@repo/types";
 import { ArrowDownLeft, ArrowUpRight, Bike, DollarSign, Pressable, RefreshCw } from "@repo/ui";
 import { isIncoming } from "./wallet";
 
@@ -24,7 +24,7 @@ export const TransactionRow = React.memo(function TransactionRow({ row, onPress 
   const { icon: Icon, back, ink } = lookOf(row);
   const isIn = isIncoming(row);
   const at = row.transactionDate || row.createdAt;
-  const title = row.description || getWalletTransactionTypeLabel(row.transactionType);
+  const title = getWalletTransactionTitle(row);
   const amount = `${isIn ? "+" : "-"}${vnd(Math.abs(row.amount))}`;
   return (
     <Pressable

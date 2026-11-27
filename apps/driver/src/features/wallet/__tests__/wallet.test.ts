@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getWalletTransactionTitle } from "@repo/types";
 import { flowQuestion, suggest, typeKey } from "../wallet";
 
 test("a key adds a digit, and is refused above the limit", () => {
@@ -22,4 +23,14 @@ test("a search cannot end the text of the filter", () => {
   assert.equal(flowQuestion("ALL", ""), undefined);
   assert.equal(flowQuestion("ALL", "a' or '1"), "description ~~ 'a\\' or \\'1'");
   assert.match(flowQuestion("IN", "") ?? "", /^transactionType in \['/);
+});
+
+test("a type that the server wrote into the description is shown by its name", () => {
+  const titleOf = (description: string | null, transactionType = "DELIVERY_EARNING") =>
+    getWalletTransactionTitle({ description, transactionType });
+  assert.equal(titleOf("RESTAURANT_EARNING for order #12"), "Restaurant Earning for order #12");
+  assert.equal(titleOf("Payment for order #12"), "Payment for order #12");
+  assert.equal(titleOf("COD payment received from order #12"), "COD payment received from order #12");
+  assert.equal(titleOf("  "), "Delivery Earning");
+  assert.equal(titleOf(null, "SOMETHING_NEW"), "SOMETHING_NEW");
 });

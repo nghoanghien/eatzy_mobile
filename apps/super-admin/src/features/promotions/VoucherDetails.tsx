@@ -15,7 +15,9 @@ interface VoucherDetailsProps {
 
 export function VoucherDetails({ sheet, voucher, onEdit }: VoucherDetailsProps) {
   if (!voucher) return null;
-  const { active, restaurants = [] } = voucher;
+  const { active } = voucher;
+  // The server sends null for a code of all stores
+  const restaurants = voucher.restaurants ?? [];
   return (
     <Sheet
       sheet={sheet}

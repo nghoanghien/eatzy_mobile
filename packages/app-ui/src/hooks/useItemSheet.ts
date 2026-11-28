@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { tellOverlay } from "@repo/ui";
 import { useIdleReady } from "./useIdleReady";
 
@@ -12,8 +12,15 @@ const CLEAN_UP_MS = 600;
  *
  * `session` changes with every visit: that is when the content has to forget what was chosen in it. `isInUse` lasts
  * from the tap until the sheet is out of sight, for what must not run ahead of time.
+ *
+ * `isKeyed`: for a form, which is built anew for another item or visit (see `useFormKey`). `first` is then what it is
+ * mostly opened with, and what it goes back to.
  */
-export function useItemSheet<T extends { id: string | number }>(first: T | null | undefined, delay: number) {
+export function useItemSheet<T extends { id: string | number }>(
+  first: T | null | undefined,
+  delay: number,
+  { isKeyed = false } = {},
+) {
   const name = useId();
   const backdropName = `${name}-backdrop`;
   const [state, setState] = useState<{
@@ -36,13 +43,15 @@ export function useItemSheet<T extends { id: string | number }>(first: T | null 
     shownId.current = item?.id ?? null;
   }, [item]);
   const isUsed = useRef(false);
+  const [, startTransition] = useTransition();
 
   const open = useCallback(
     (next: T) => {
       const wasUsed = isUsed.current;
       isUsed.current = true;
-      tellOverlay(backdropName, true);
-      if (shownId.current === next.id && !wasUsed) tellOverlay(name, true);
+      const isReady = shownId.current === next.id && !wasUsed;
+      if (isReady || !isKeyed) tellOverlay(backdropName, true);
+      if (isReady) tellOverlay(name, true);
       setState((s) => ({
         item: next,
         isOpen: true,
@@ -50,7 +59,7 @@ export function useItemSheet<T extends { id: string | number }>(first: T | null 
         session: wasUsed ? s.session + 1 : s.session,
       }));
     },
-    [backdropName, name],
+    [backdropName, isKeyed, name],
   );
 
   const close = useCallback(() => {
@@ -63,10 +72,12 @@ export function useItemSheet<T extends { id: string | number }>(first: T | null 
     if (isOpen || !isUsed.current) return;
     const timer = setTimeout(() => {
       isUsed.current = false;
-      setState((s) => ({ ...s, isInUse: false, session: s.session + 1 }));
+      startTransition(() =>
+        setState((s) => ({ ...s, item: isKeyed ? null : s.item, isInUse: false, session: s.session + 1 })),
+      );
     }, CLEAN_UP_MS);
     return () => clearTimeout(timer);
-  }, [isOpen]);
+  }, [isKeyed, isOpen, startTransition]);
 
   return {
     name,
@@ -79,4 +90,17 @@ export function useItemSheet<T extends { id: string | number }>(first: T | null 
     open,
     close,
   };
+}
+
+type FormSheet = Pick<ReturnType<typeof useItemSheet>, "item" | "isInUse" | "session">;
+
+/**
+ * `key` of a form that waits off the screen. `version` is what its fields start with: when that changes the waiting form
+ * is built anew, but never the one somebody is typing in.
+ */
+export function useFormKey({ item, isInUse, session }: FormSheet, version: unknown = "") {
+  const text = JSON.stringify(version) ?? "";
+  const kept = useRef(text);
+  if (!isInUse) kept.current = text;
+  return `${session}-${item?.id}-${kept.current}`;
 }

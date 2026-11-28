@@ -23,6 +23,9 @@ export const placeholderImages = {
 // Pleasant warm/dark placeholder blurhash for Eatzy
 const DEFAULT_BLURHASH = "L6PZfSi_.AyE_3t7t7R**0o#DgR4";
 
+/** Width over height from which on the wide pattern is used: only there "my.Eatzy" is in the middle of a square. */
+const WIDE_FROM = 0.8;
+
 export type PlaceholderMode = "food" | "horizontal" | "vertical" | "avatar" | "icon";
 
 export type ImageWithFallbackProps = Omit<ExpoImageProps, "source"> & {
@@ -43,10 +46,10 @@ export type ImageWithFallbackProps = Omit<ExpoImageProps, "source"> & {
   fallbackSource?: ImageSource | string | number;
   /**
    * Visual preset mode for placeholders when image is empty or loading failed.
-   * - "vertical": Uses Eatzy vertical_placeholder.jpg (aspect 3:4, opacity-40)
-   * - "horizontal": Uses Eatzy horizontal_placeholder.jpg (aspect 16:9, opacity-40)
+   * - "vertical" / "horizontal": The dark Eatzy pattern (opacity-40). Which of the two it is follows the measured shape
+   *   of the box; the mode is the guess for the first frame.
    * - "avatar": Circular user avatar with User icon.
-   * - "food": Square/rounded food dish placeholder with Utensils icon.
+   * - "food": The dark Eatzy pattern as well.
    * - "icon": Compact icon placeholder.
    * @default "food"
    */
@@ -90,6 +93,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   ...props
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [measured, setMeasured] = useState<"vertical" | "horizontal" | null>(null);
 
   // Normalize source from either source or src prop
   const rawSource = source ?? src;
@@ -129,29 +133,29 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
             <User size={24} color="#8A94A6" />
           </View>
         );
-      case "icon":
+      default:
         return (
           <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border p-2">
             <Utensils size={16} color="#8A94A6" />
-          </View>
-        );
-      case "food":
-      default:
-        return (
-          <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border p-4">
-            <Utensils size={28} color="#8A94A6" />
           </View>
         );
     }
   };
 
   // Web: the brand pattern always sits underneath, the photo fades in over it (or never shows up)
-  const pattern = placeholderMode === "vertical" || placeholderMode === "horizontal" ? placeholderImages[placeholderMode] : null;
-  if (pattern) {
+  if (placeholderMode !== "avatar" && placeholderMode !== "icon") {
+    const shape = measured ?? (placeholderMode === "vertical" ? "vertical" : "horizontal");
     const imageClass = cn("w-full h-full", className);
     return (
-      <View className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}>
-        <ExpoImage source={pattern} contentFit="cover" className="absolute inset-0 opacity-40" />
+      <View
+        className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (!layout.width || !layout.height) return;
+          const next = layout.width / layout.height >= WIDE_FROM ? "horizontal" : "vertical";
+          if (next !== shape) setMeasured(next);
+        }}
+      >
+        <ExpoImage source={placeholderImages[shape]} contentFit="cover" className="absolute inset-0 opacity-40" />
         {normalizedSource ? (
           <ExpoImage
             source={normalizedSource}

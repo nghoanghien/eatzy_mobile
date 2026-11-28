@@ -140,17 +140,21 @@ export function TextShimmer({ width, height, className = "" }: { width: number; 
 
 interface EnterProps {
   index?: number;
+  /** There at once, where cards were a moment ago: they must not leave a hole behind. */
+  isStill?: boolean;
   className?: string;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
+const SHOWN = { opacity: 1, translateY: 0, scale: 1 };
+
 /** Entrance of the placeholder cards, one after the other. */
-export function ShimmerEnter({ index = 0, className, style, children }: EnterProps) {
+export function ShimmerEnter({ index = 0, isStill, className, style, children }: EnterProps) {
   return (
     <MotiView
-      from={{ opacity: 0, translateY: 20, scale: 0.95 }}
-      animate={{ opacity: 1, translateY: 0, scale: 1 }}
+      from={isStill ? SHOWN : { opacity: 0, translateY: 20, scale: 0.95 }}
+      animate={SHOWN}
       transition={{ type: "spring", damping: 15, stiffness: 100, delay: index * 100 }}
       className={className}
       style={style}

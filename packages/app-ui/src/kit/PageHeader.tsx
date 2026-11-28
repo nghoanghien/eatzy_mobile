@@ -66,7 +66,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
 
   return (
     <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }}>
-      <View style={styles.row} className="flex-row items-center px-4">
+      <View style={styles.row} className="flex-row items-center px-3">
         {isSearching && search ? (
           <MotiView
             key="search"
@@ -124,7 +124,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
             from={{ opacity: 0, translateY: 10 }}
             animate={{ opacity: 1, translateY: 0 }}
             transition={webTiming(220)}
-            className="flex-1 flex-row items-center justify-between gap-3 pl-1"
+            className="flex-1 flex-row items-center justify-between gap-3 pl-2"
           >
             <Text
               numberOfLines={1}
@@ -149,7 +149,7 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.badges}
-          contentContainerClassName="items-center gap-2 px-4"
+          contentContainerClassName="items-center gap-2 px-3"
         >
           {badges.map(({ key, label, onRemove }) => (
             <Pressable

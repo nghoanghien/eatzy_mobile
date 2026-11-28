@@ -12,11 +12,21 @@ interface PickerButtonProps {
   /** Of the card that opens below; as wide as the button without it. */
   width?: number;
   align?: "left" | "right";
+  /** Looks like the text fields around it. */
+  isField?: boolean;
   children: (close: () => void) => ReactNode;
 }
 
 /** What a page shows at the moment, and a card below it to choose something else. */
-export function PickerButton({ icon: Icon, label, value, width, align = "left", children }: PickerButtonProps) {
+export function PickerButton({
+  icon: Icon,
+  label,
+  value,
+  width,
+  align = "left",
+  isField,
+  children,
+}: PickerButtonProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const box = useRef<View>(null);
   const close = () => setAnchor(null);
@@ -29,8 +39,12 @@ export function PickerButton({ icon: Icon, label, value, width, align = "left", 
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}`}
         accessibilityState={{ expanded: !!anchor }}
-        className="h-[50px] flex-row items-center gap-2 rounded-[20px] border-2 border-white bg-slate-50 px-3 active:scale-[0.98]"
-        style={styles.button}
+        className={`flex-row items-center gap-2 active:scale-[0.98] ${
+          isField
+            ? "h-14 rounded-3xl border border-gray-200 bg-white px-4"
+            : "h-[50px] rounded-[20px] border-2 border-white bg-slate-50 px-3"
+        }`}
+        style={isField ? undefined : styles.button}
       >
         <View className="h-7 w-7 items-center justify-center rounded-lg bg-gray-100">
           <Icon size={16} color="#6B7280" />

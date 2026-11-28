@@ -3,7 +3,7 @@ import { Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensio
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GlassBar, tabTarget } from "..";
 import { Pressable, playUiSound, type LucideIcon } from "@repo/ui";
-import { useNavStore } from "./navStore";
+import { isBarUp, useNavStore } from "./navStore";
 
 export interface NavTab {
   /** The page it opens. */
@@ -21,6 +21,8 @@ const BAR_SPRING = { stiffness: 100, damping: 20, mass: 1, overshootClamping: tr
 const TAP_SPRING = { stiffness: 180, damping: 10 };
 const SHADOW = "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)";
 const SIDE = 8;
+/** Between the ends of the bar and its tabs, or the large round one would touch the edge. */
+const INSET = 10;
 /** Not a whole number: the tab cut off at the edge says that there are more. */
 const TABS_IN_VIEW = 5.4;
 
@@ -36,8 +38,8 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
   const indexOf = useCallback((tab: string) => tabs.findIndex(({ id }) => id === tab), [tabs]);
   const bottom = Math.max(useSafeAreaInsets().bottom, 8);
   const barWidth = useWindowDimensions().width - 2 * SIDE;
-  const tabWidth = barWidth / Math.min(TABS_IN_VIEW, tabs.length);
-  const isVisible = useNavStore((s) => s.isNavVisible && !s.isNavHeld);
+  const tabWidth = (barWidth - 2 * INSET) / Math.min(TABS_IN_VIEW, tabs.length);
+  const isVisible = useNavStore(isBarUp);
   const scroller = useRef<ScrollView>(null);
 
   // Moves on the tap itself, before the page has been rendered
@@ -59,7 +61,7 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
       for (const id of shown ? [shown] : actives.keys()) if (id !== tab) turn(id, 0);
       turn(tab, 1);
       Animated.timing(page, { toValue: indexOf(tab), duration: 0, useNativeDriver: true }).start();
-      scroller.current?.scrollTo({ x: (indexOf(tab) + 0.5) * tabWidth - barWidth / 2, animated: true });
+      scroller.current?.scrollTo({ x: INSET + (indexOf(tab) + 0.5) * tabWidth - barWidth / 2, animated: true });
       shown = tab;
     };
     show(tabTarget.get());
@@ -72,10 +74,11 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
     const slide = (isUp: boolean) => Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }).start();
     // After signing in again it is still as the last page left it
     useNavStore.getState().setNavVisible(true);
-    let isUp = !useNavStore.getState().isNavHeld;
+    useNavStore.getState().setCovered(false);
+    let isUp = isBarUp(useNavStore.getState());
     slide(isUp);
-    return useNavStore.subscribe(({ isNavVisible, isNavHeld }) => {
-      const shouldBeUp = isNavVisible && !isNavHeld;
+    return useNavStore.subscribe((state) => {
+      const shouldBeUp = isBarUp(state);
       if (shouldBeUp === isUp) return;
       isUp = shouldBeUp;
       slide(isUp);
@@ -193,12 +196,13 @@ const NavButton = React.memo(function NavButton({
 });
 
 const styles = StyleSheet.create({
-  tabs: { paddingVertical: 12 },
+  tabs: { paddingVertical: 12, paddingHorizontal: INSET },
   circle: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   mainCircle: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
   // Wider than high, as in the bar of the store app on the web: round ends, not a circle
   round: { position: "absolute", left: -2.5, top: 1.5, width: 53, height: 45, borderRadius: 22.5 },
-  mainRound: { position: "absolute", left: -2, top: 2, width: 60, height: 52, borderRadius: 26 },
+  // The large one is a full circle, in every app
+  mainRound: { position: "absolute", left: -2, top: -2, width: 60, height: 60, borderRadius: 30 },
   active: { backgroundColor: "#000000", boxShadow: SHADOW },
   idle: { backgroundColor: "rgba(255,255,255,0.35)", boxShadow: SHADOW },
   label: { marginTop: -5 },

@@ -1,0 +1,74 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Pressable, type LucideIcon } from "@repo/ui";
+
+/** Tailwind `transition-all` */
+const TURN = { duration: 150, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true };
+
+export interface FilterChip<T extends string> {
+  value: T;
+  label: string;
+  icon: LucideIcon;
+  /** Behind it while it is the chosen one. */
+  color: string;
+}
+
+interface FilterChipsProps<T extends string> {
+  chips: readonly FilterChip<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}
+
+/**
+ * One out of a few. The colours change with the tap, on the native driver; the page only hears of it after that, or the
+ * new list would be drawn in the middle of it and hold it up.
+ */
+export function FilterChips<T extends string>({ chips, value, onChange }: FilterChipsProps<T>) {
+  const [lights] = useState(() => new Map(chips.map((c) => [c.value, new Animated.Value(c.value === value ? 1 : 0)])));
+  const chosen = useRef(value);
+  const light = (next: T) => {
+    chosen.current = next;
+    lights.forEach((shown, of) => Animated.timing(shown, { ...TURN, toValue: of === next ? 1 : 0 }).start());
+  };
+  // Changed by something else than a tap
+  useEffect(() => {
+    if (chosen.current !== value) light(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <View className="flex-row gap-2">
+      {chips.map(({ value: of, label, icon: Icon, color }) => (
+        <Pressable
+          key={of}
+          sound="tap"
+          onPress={() => {
+            if (chosen.current === of) return;
+            light(of);
+            setTimeout(() => chosen.current === of && onChange(of), TURN.duration);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: of === value }}
+          className="overflow-hidden rounded-full bg-gray-100 active:scale-95"
+        >
+          <Face icon={Icon} label={label} ink="#6B7280" />
+          <Animated.View
+            style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: lights.get(of) }]}
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Face icon={Icon} label={label} ink="#FFFFFF" />
+          </Animated.View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const Face = ({ icon: Icon, label, ink }: { icon: LucideIcon; label: string; ink: string }) => (
+  <View className="flex-row items-center gap-2 px-4 py-2">
+    <Icon size={14} color={ink} strokeWidth={2.4} />
+    <Text className="text-[11px] font-bold" style={{ color: ink }}>
+      {label}
+    </Text>
+  </View>
+);

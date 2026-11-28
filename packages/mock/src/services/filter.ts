@@ -131,16 +131,20 @@ export function compileFilter(source?: string | null): Predicate {
 
 /** `field,asc` or `field,desc`. */
 export function compareBy(sort?: string | null): (a: unknown, b: unknown) => number {
-  const [path, direction] = (sort ?? "").split(",");
-  if (!path) return () => 0;
-  const sign = direction === "desc" ? -1 : 1;
+  // Like the server: "active,id,desc" sorts by both of them
+  const paths = (sort ?? "").split(",").filter(Boolean);
+  const direction = /^(asc|desc)$/i.test(paths.at(-1) ?? "") ? paths.pop() : "asc";
+  const sign = direction?.toLowerCase() === "desc" ? -1 : 1;
   return (a, b) => {
-    const x = valueAt(a, path);
-    const y = valueAt(b, path);
-    if (x === y) return 0;
-    if (x === undefined || x === null) return 1;
-    if (y === undefined || y === null) return -1;
-    if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
-    return String(x).localeCompare(String(y), "vi") * sign;
+    for (const path of paths) {
+      const x = valueAt(a, path);
+      const y = valueAt(b, path);
+      if (x === y) continue;
+      if (x === undefined || x === null) return 1;
+      if (y === undefined || y === null) return -1;
+      if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
+      return String(x).localeCompare(String(y), "vi") * sign;
+    }
+    return 0;
   };
 }

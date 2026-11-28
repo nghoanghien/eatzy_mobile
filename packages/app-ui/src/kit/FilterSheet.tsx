@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Check, Filter, Pressable, type LucideIcon, type use
 import { endsOf, type FilterGroup, type Filters, type FilterValues } from "./useFilters";
 import { Button } from "./Button";
 import { AmountField, DateField } from "./Fields";
+import { useIdleReady } from "../hooks/useIdleReady";
 import { Card } from "./Details";
 import { Sheet, closable } from "./Sheet";
 
@@ -33,7 +34,9 @@ export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
     setOrder(sortValue);
   }, [isOpen, sortValue, values]);
 
-  const sheet = closable(state);
+  // Built ahead: a page is hardly open when somebody wants to filter it
+  const isPrepared = useIdleReady(1200);
+  const sheet = { ...closable(state), isPrepared };
   const toggle = (group: FilterGroup, value: string) =>
     setDraft((all) => {
       const chosen = all[group.id] ?? [];

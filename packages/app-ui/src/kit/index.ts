@@ -7,6 +7,8 @@ export * from "./Button";
 export * from "./Details";
 export * from "./Donut";
 export * from "./Fields";
+export * from "./ManageWallet";
+export * from "./amount";
 export * from "./FilterSheet";
 export * from "./ImageViewer";
 export * from "./ListPage";

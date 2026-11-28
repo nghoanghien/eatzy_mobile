@@ -3,9 +3,10 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { EmptyState, PullToRefresh } from "..";
-import { CircleCheck, LoadingSpinner, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
+import { CircleCheck, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
+import { useReload } from "../hooks/useReload";
 import { count } from "./format";
 import { FilterSheet, type SortOptions } from "./FilterSheet";
 import { PageHeader, useHeaderHeight, type HeaderAction } from "./PageHeader";
@@ -75,13 +76,16 @@ export function ListPage<T extends { id: number | string }>({
   const headerHeight = useHeaderHeight(filters.badges.length > 0);
   const isNarrowed = !!search || filters.badges.length > 0 || !!isNarrowedAbove;
   const [resetCount, setResetCount] = useState(0);
+  const { isReloading, reload } = useReload(list.refresh);
+  // The shapes of the rows stand in for them whenever other ones are on their way
+  const isWaiting = list.isLoading || !!list.isStale || isReloading;
 
   const render = useCallback(({ item }: { item: T }) => renderItem(item), [renderItem]);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <FlatList
-        data={list.rows}
+        data={isWaiting ? [] : list.rows}
         renderItem={render}
         keyExtractor={(item) => String(item.id)}
         onScroll={onScroll}
@@ -98,13 +102,12 @@ export function ListPage<T extends { id: number | string }>({
         ListHeaderComponent={header ? <View className="pb-4">{header}</View> : null}
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingHorizontal: 16,
+          paddingHorizontal: 12,
           paddingBottom: NAV_SPACE + insets.bottom,
         }}
-        style={list.isStale && styles.stale}
         ListEmptyComponent={
-          list.isLoading ? (
-            <ListSkeleton count={isFlat ? 8 : 5} gap={isFlat ? "" : "gap-3"}>
+          isWaiting ? (
+            <ListSkeleton count={isFlat ? 8 : 5} gap={isFlat ? "" : GAP}>
               {shimmer}
             </ListSkeleton>
           ) : list.isError ? (
@@ -132,19 +135,21 @@ export function ListPage<T extends { id: number | string }>({
           )
         }
         ListFooterComponent={
-          list.rows.length === 0 ? null : (
+          isWaiting || list.rows.length === 0 ? null : list.isLoadingMore ? (
+            <View className={isFlat ? "" : "pt-2"}>
+              <ListSkeleton count={2} gap={isFlat ? "" : GAP}>
+                {shimmer}
+              </ListSkeleton>
+            </View>
+          ) : (
             <View className="min-h-[88px] items-center justify-center">
-              {list.isLoadingMore ? (
-                <LoadingSpinner size={22} color="#78C841" />
-              ) : list.hasMore ? null : (
-                <EndOfList text={count(list.total, noun)} />
-              )}
+              {list.hasMore ? null : <EndOfList text={count(list.total, noun)} />}
             </View>
           )
         }
         refreshControl={
           <PullToRefresh
-            onRefresh={list.refresh}
+            onRefresh={reload}
             pullText="Pull to refresh"
             releaseText="Release to refresh"
             refreshingText="Refreshing"
@@ -170,7 +175,9 @@ export function ListPage<T extends { id: number | string }>({
   );
 }
 
-const Gap = () => <View className="h-3" />;
+/** Between two cards. */
+const GAP = "gap-2";
+const Gap = () => <View className="h-2" />;
 const Rule = () => <View className="mx-4 h-px bg-slate-200/70" />;
 
 export function EndOfList({ text }: { text: string }) {
@@ -196,7 +203,7 @@ interface ListSkeletonProps {
   children?: ReactElement;
 }
 
-export function ListSkeleton({ count = 5, gap = "gap-3", children = <RowCardShimmer /> }: ListSkeletonProps) {
+export function ListSkeleton({ count = 5, gap = GAP, children = <RowCardShimmer /> }: ListSkeletonProps) {
   return (
     <View className={gap}>
       {Array.from({ length: count }, (_, i) => (
@@ -213,4 +220,4 @@ export function ListSkeleton({ count = 5, gap = "gap-3", children = <RowCardShim
   );
 }
 
-const styles = StyleSheet.create({ stale: { opacity: 0.55 }, line: { width: 64, height: 1 } });
+const styles = StyleSheet.create({ line: { width: 64, height: 1 } });

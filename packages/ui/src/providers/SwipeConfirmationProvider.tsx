@@ -1,7 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, type ComponentType, type ReactNode } from "react";
+import React, { createContext, useContext, useMemo, useState, useCallback, type ComponentType, type ReactNode } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { SwipeToConfirm } from "../primitives/SwipeToConfirm";
 import { Dialog } from "../dialog";
+import { tellOverlay } from "../overlay";
+
+/** Names for the overlay of a `Sheet`: it and its backdrop then answer the tap itself, before React has rendered. */
+export const CONFIRM_OVERLAY = "swipe-confirm";
+export const CONFIRM_BACKDROP = "swipe-confirm-backdrop";
 
 export interface SwipeConfirmationConfig {
   title: string;
@@ -50,12 +55,16 @@ export const SwipeConfirmationProvider: React.FC<SwipeConfirmationProviderProps>
   });
 
   const confirm = useCallback((newConfig: SwipeConfirmationConfig) => {
+    // Only the backdrop: the sheet still has the words of the last question
+    tellOverlay(CONFIRM_BACKDROP, true);
     setConfig(newConfig);
     setIsOpen(true);
     setIsProcessing(false);
   }, []);
 
   const abort = useCallback(() => {
+    tellOverlay(CONFIRM_BACKDROP, false);
+    tellOverlay(CONFIRM_OVERLAY, false);
     setIsProcessing(false);
     setIsOpen(false);
   }, []);
@@ -66,13 +75,15 @@ export const SwipeConfirmationProvider: React.FC<SwipeConfirmationProviderProps>
       if (minProcessingMs > 0) await new Promise((resolve) => setTimeout(resolve, minProcessingMs));
       await config.onConfirm();
     } finally {
-      setIsProcessing(false);
-      setIsOpen(false);
+      abort();
     }
   };
 
+  // The same object each time: otherwise every page that can ask something renders whenever one of them does
+  const context = useMemo(() => ({ confirm, abort }), [abort, confirm]);
+
   return (
-    <SwipeConfirmationContext.Provider value={{ confirm, abort }}>
+    <SwipeConfirmationContext.Provider value={context}>
       {children}
       {Sheet ? (
         <Sheet isOpen={isOpen} isProcessing={isProcessing} config={config} onClose={abort} onConfirm={handleConfirm} />

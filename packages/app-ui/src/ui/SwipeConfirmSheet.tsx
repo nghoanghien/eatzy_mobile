@@ -13,11 +13,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoopView } from "./LoopView";
+import { OnSheetAway, SheetEntrance } from "./SheetAway";
+import { useIdleReady } from "../hooks/useIdleReady";
 import {
   ArrowRight,
+  CONFIRM_BACKDROP,
+  CONFIRM_OVERLAY,
   Check,
   LoaderCircle,
-  MotiView,
   Overlay,
   OverlayBackdrop,
   OverlayPanel,
@@ -62,11 +65,21 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
   const insets = useSafeAreaInsets();
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
+  const isPrepared = useIdleReady(1500);
+  /** Another slider for the next question. */
+  const [visit, setVisit] = useState(0);
 
   return (
-    <Overlay visible={isOpen} animationType="panel" onRequestClose={close}>
+    <Overlay
+      visible={isOpen}
+      name={CONFIRM_OVERLAY}
+      keepMounted={isPrepared}
+      animationType="panel"
+      onRequestClose={close}
+    >
+      <OnSheetAway onAway={() => setVisit((n) => n + 1)} />
       <View className="flex-1 justify-end">
-        <OverlayBackdrop className="bg-black/50" onPress={close} />
+        <OverlayBackdrop name={CONFIRM_BACKDROP} className="bg-black/50" onPress={close} />
         <OverlayPanel stiffness={200} damping={25}>
           <View className="bg-white rounded-t-[40px] px-6 pt-7" style={{ paddingBottom: insets.bottom + 20 }}>
             <Enter index={0}>
@@ -108,7 +121,13 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
 
             <Enter index={3}>
               <View className="mt-6">
-                <SwipeSlider text={config.confirmText} type={type} language={language} onComplete={onConfirm} />
+                <SwipeSlider
+                  key={visit}
+                  text={config.confirmText}
+                  type={type}
+                  language={language}
+                  onComplete={onConfirm}
+                />
               </View>
             </Enter>
           </View>
@@ -118,16 +137,14 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
   );
 }
 
+const BELOW = { opacity: 0, translateY: 14 };
+
 /** One after the other. */
 function Enter({ index, children }: { index: number; children: React.ReactNode }) {
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 14 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ ...ENTER, delay: 60 + index * 55 }}
-    >
+    <SheetEntrance from={BELOW} transition={{ ...ENTER, delay: 60 + index * 55 }}>
       {children}
-    </MotiView>
+    </SheetEntrance>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
@@ -28,6 +28,8 @@ interface MessagesScreenProps {
   /** Opens this chat right away. Its back button then leaves the page. */
   orderId?: number;
   onLeaveChat?: () => void;
+  /** What Eatzy itself has to say. None when there is nothing. */
+  notices?: ReactNode;
 }
 
 /** Active orders on top, and over them a sheet with the conversations. */
@@ -39,6 +41,7 @@ export function MessagesScreen({
   onBack,
   orderId,
   onLeaveChat,
+  notices,
 }: MessagesScreenProps) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>("all");
@@ -126,7 +129,10 @@ export function MessagesScreen({
             animate={{ opacity: 1 }}
             transition={{ type: "timing", duration: 250 }}
           >
-            <MessageList chats={shown} onSelectChat={openChat} />
+            {shown.length > 0 || tab === "partner" || !notices ? (
+              <MessageList chats={shown} onSelectChat={openChat} />
+            ) : null}
+            {tab === "partner" ? null : notices}
           </MotiView>
         )}
       </ChatListSheet>

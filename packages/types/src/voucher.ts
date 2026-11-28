@@ -22,7 +22,8 @@ export interface Voucher {
   remainingQuantity: number;
   active: boolean;
   applyToAll?: boolean;
-  restaurants?: Restaurant[];
+  /** null or missing: valid at every store. */
+  restaurants?: Restaurant[] | null;
   createdAt?: string;
   updatedAt?: string;
 }

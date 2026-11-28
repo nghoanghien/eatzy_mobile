@@ -1,5 +1,5 @@
 import React, { useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { DatePickerPopover, FocusRing, type Anchor } from "..";
@@ -42,22 +42,45 @@ export function Labelled({ label, isRequired, error, hint, children }: LabelledP
   );
 }
 
+interface RingedProps {
+  /** Of the corners. */
+  radius: number;
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  /** Gives the input inside what it needs to tell that it is being typed in. */
+  children: (focus: { onFocus: () => void; onBlur: () => void }) => ReactNode;
+}
+
+/** A box around an input, with the blue ring while somebody types in it. */
+export function Ringed({ radius, className, style, children }: RingedProps) {
+  const [isFocused, setIsFocused] = useState(false);
+  return (
+    <View className={className} style={[{ borderRadius: radius }, style]}>
+      <FocusRing isFocused={isFocused} radius={radius} />
+      {children({ onFocus: () => setIsFocused(true), onBlur: () => setIsFocused(false) })}
+    </View>
+  );
+}
+
 interface TextFieldProps extends LabelledProps, Omit<TextInputProps, "className" | "style"> {
+  /** For what a page shows and this form changes, like the profile of a customer. */
+  isDashed?: boolean;
   /** At the right end: `%`, `đ`. */
   unit?: string;
 }
 
-export function TextField({ label, isRequired, error, hint, unit, ...input }: TextFieldProps) {
+export function TextField({ label, isRequired, error, hint, unit, isDashed, ...input }: TextFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
   const isOff = input.editable === false;
   return (
     <Labelled label={label} isRequired={isRequired} error={error} hint={hint}>
       <View>
-        <FocusRing isFocused={isFocused} radius={24} color="rgba(163,230,53,0.45)" />
+        <FocusRing isFocused={isFocused} radius={24} />
         <View
-          className={`flex-row items-center rounded-3xl border px-5 ${isOff ? "bg-gray-100" : "bg-gray-50"} ${
-            error ? "border-red-300" : "border-gray-100"
-          }`}
+          className={`flex-row items-center rounded-3xl px-5 ${isDashed ? "border-2" : "border"} ${
+            isOff ? "bg-gray-100" : isDashed ? "bg-slate-50" : "bg-white"
+          } ${error ? "border-red-300" : "border-gray-200"}`}
+          style={isDashed ? styles.dashed : undefined}
         >
           <TextInput
             placeholderTextColor="#9CA3AF"
@@ -169,7 +192,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
     <Pressable
       onPress={() => move(by)}
       accessibilityLabel={`${name} ${rest.label}`}
-      className="h-11 w-11 items-center justify-center rounded-full bg-white active:scale-90"
+      className="h-11 w-11 items-center justify-center rounded-full bg-gray-100 active:scale-90"
       style={styles.stepper}
     >
       <Icon size={18} color="#1A1A1A" strokeWidth={2.6} />
@@ -177,7 +200,7 @@ export function StepperField({ value, onChange, min = 0, max = 1e9, step = 1, ..
   );
   return (
     <Labelled {...rest}>
-      <View className="flex-row items-center justify-between rounded-full border border-gray-100 bg-gray-50 p-1.5">
+      <View className="flex-row items-center justify-between rounded-full border border-gray-200 bg-white p-1.5">
         {button(Minus, -step, "Decrease")}
         <TextInput
           value={String(value)}
@@ -252,7 +275,7 @@ export function SliderField({ value, onChange, min = 0, max, step, format, ...re
 
   return (
     <Labelled {...rest}>
-      <View className="rounded-3xl border border-gray-100 bg-gray-50 px-5 pb-2 pt-4">
+      <View className="rounded-3xl border border-gray-200 bg-white px-5 pb-2 pt-4">
         <Text className="font-anton text-2xl font-bold leading-[34px] text-[#1A1A1A]">{format(value)}</Text>
         <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
           <View
@@ -302,7 +325,7 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
           onPress={() => box.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }))}
           accessibilityRole="button"
           accessibilityLabel={rest.label}
-          className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-100 bg-gray-50 px-5"
+          className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-200 bg-white px-5"
         >
           <CalendarDays size={18} color="#6B7280" />
           <Text className={`flex-1 text-[15px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-400"}`}>
@@ -389,7 +412,7 @@ function TimePart({
       keyboardType="number-pad"
       maxLength={2}
       accessibilityLabel={name}
-      className="h-12 flex-1 rounded-[18px] border border-gray-100 bg-gray-50 text-center text-[15px] font-bold text-gray-900"
+      className="h-12 flex-1 rounded-[18px] border border-gray-200 bg-white text-center text-[15px] font-bold text-gray-900"
       style={styles.number}
     />
   );
@@ -414,7 +437,7 @@ export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProp
         onPress={() => void pick()}
         accessibilityRole="button"
         accessibilityLabel={`${uri ? "Change" : "Choose"} ${rest.label}`}
-        className="w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-gray-300 bg-gray-50 active:scale-[0.98]"
+        className="w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-gray-300 bg-white active:scale-[0.98]"
         style={{ aspectRatio: ratio }}
       >
         {uri ? (
@@ -436,6 +459,7 @@ export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProp
 }
 
 const styles = StyleSheet.create({
+  dashed: { borderStyle: "dashed", boxShadow: "inset 0 0 20px rgba(0,0,0,0.03)" },
   line: { height: 54, paddingVertical: 0 },
   area: { minHeight: 112, paddingVertical: 14 },
   number: { paddingVertical: 0 },

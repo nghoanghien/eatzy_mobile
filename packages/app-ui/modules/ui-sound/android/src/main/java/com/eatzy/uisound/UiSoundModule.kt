@@ -35,6 +35,8 @@ class UiSoundModule : Module() {
     "ordered" to R.raw.ui_ordered,
     "sent" to R.raw.ui_sent,
     "received" to R.raw.ui_received,
+    "ping" to R.raw.ui_ping,
+    "found" to R.raw.ui_found,
     "success" to R.raw.ui_success,
     "warning" to R.raw.ui_warning,
     "error" to R.raw.ui_error,

@@ -175,6 +175,25 @@ const SOUNDS = {
       tone({ freq: 1760, dur: 0.3, vol: 0.05, at: 0.09, attack: 0.006 }),
     ],
   ],
+  // Again and again while a driver is looked for: soft, and gone before the next one
+  ping: [
+    0.4,
+    [
+      tone({ freq: 1174.66, dur: 0.5, vol: 0.1, attack: 0.008 }),
+      tone({ freq: 2349.32, dur: 0.22, vol: 0.02, attack: 0.008 }),
+      tone({ freq: 1174.66, dur: 0.4, vol: 0.025, at: 0.2, attack: 0.02 }),
+    ],
+  ],
+  found: [
+    0.98,
+    [
+      hit({ freq: 2400, vol: 0.05, dur: 0.05 }),
+      tone({ freq: SCALE[2], dur: 0.22, type: "triangle", vol: 0.1, attack: 0.006 }),
+      tone({ freq: SCALE[3], dur: 0.24, type: "triangle", vol: 0.1, at: 0.1, attack: 0.006 }),
+      tone({ freq: SCALE[5], dur: 0.7, type: "triangle", vol: 0.11, at: 0.2, attack: 0.006 }),
+      tone({ freq: SCALE[5] * 2, dur: 0.45, vol: 0.03, at: 0.2, attack: 0.006 }),
+    ],
+  ],
   success: [
     0.95,
     [tone({ freq: SCALE[3], dur: 0.7, vol: 0.085 }), tone({ freq: SCALE[5], dur: 0.9, vol: 0.06, at: 0.06 })],

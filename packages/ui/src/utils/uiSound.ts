@@ -19,6 +19,8 @@ export type UiSoundName =
   | "ordered"
   | "sent"
   | "received"
+  | "ping"
+  | "found"
   | "success"
   | "warning"
   | "error";

@@ -1,22 +1,19 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Compass,
-  LayoutGrid,
-  Receipt,
-  Store,
-  XCircle,
-  useLoading,
-  type LucideIcon,
-  Pressable,
-} from "@repo/ui";
+import { ArrowLeft, CheckCircle2, Compass, LayoutGrid, Receipt, Store, XCircle, useLoading, Pressable } from "@repo/ui";
 import { OrderHistoryCardShimmer } from "@/components/shimmer";
-import { PullToRefresh, SearchField, StickyBar, EmptyState } from "@repo/app-ui";
+import {
+  EmptyState,
+  FilterChips,
+  PullToRefresh,
+  SearchField,
+  StickyBar,
+  useReload,
+  type FilterChip,
+} from "@repo/app-ui";
 import OrderDetailDrawer, { type OrderDetailHandle } from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
@@ -24,20 +21,13 @@ import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useGoHome } from "@/hooks/useGoHome";
 
-const STATUS_FILTERS: { value: string; label: string; icon: LucideIcon }[] = [
-  { value: "ALL", label: "All", icon: LayoutGrid },
-  { value: "DELIVERED", label: "Completed", icon: CheckCircle2 },
-  { value: "CANCELLED", label: "Cancelled", icon: XCircle },
-];
+type Status = "ALL" | "DELIVERED" | "CANCELLED";
 
-function filterChipClass(value: string, active: boolean) {
-  if (active) {
-    if (value === "CANCELLED") return "bg-red-500";
-    if (value === "ALL") return "bg-[#1A1A1A]";
-    return "bg-primary";
-  }
-  return "bg-gray-100";
-}
+const STATUS_FILTERS: FilterChip<Status>[] = [
+  { value: "ALL", label: "All", icon: LayoutGrid, color: "#1A1A1A" },
+  { value: "DELIVERED", label: "Completed", icon: CheckCircle2, color: "#78C841" },
+  { value: "CANCELLED", label: "Cancelled", icon: XCircle, color: "#EF4444" },
+];
 
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
@@ -49,13 +39,15 @@ function OrderHistoryPage() {
   const { hide } = useLoading();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<Status>("ALL");
   const detail = useRef<OrderDetailHandle>(null);
   const listRef = useRef<FlatList<"toolbar" | "empty" | OrderResponse>>(null);
   const lastY = useRef(0);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
 
-  const { orders, isLoading, refresh } = useOrderHistory({ status: statusFilter, search: query });
+  const { orders, isLoading: isFirstLoading, refresh } = useOrderHistory({ status: statusFilter, search: query });
+  const { isReloading, reload } = useReload(refresh);
+  const isLoading = isFirstLoading || isReloading;
 
   useFocusEffect(
     useCallback(() => {
@@ -63,10 +55,20 @@ function OrderHistoryPage() {
     }, [isLoading, hide]),
   );
 
-  // Back to top whenever the filter/search changes
-  useEffect(() => {
-    if (!isLoading) listRef.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [statusFilter, query, isLoading]);
+  // Another list starts at its top, with the search and the chips where they are
+  const titleHeight = useRef(0);
+  const toTop = useCallback(() => {
+    if (lastY.current > titleHeight.current)
+      listRef.current?.scrollToOffset({ offset: titleHeight.current, animated: false });
+  }, []);
+  const chooseStatus = useCallback(
+    (next: Status) => {
+      toTop();
+      setStatusFilter(next);
+    },
+    [toTop],
+  );
+  const openOrder = useCallback((order: OrderResponse) => detail.current?.open(order), []);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -78,7 +80,12 @@ function OrderHistoryPage() {
   );
 
   const title = (
-    <View className="flex-row items-center gap-4 pt-3 px-3">
+    <View
+      className="flex-row items-center gap-4 pt-3 px-3"
+      onLayout={(e) => {
+        titleHeight.current = e.nativeEvent.layout.height;
+      }}
+    >
       <Pressable
         onPress={goBack}
         className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
@@ -102,7 +109,10 @@ function OrderHistoryPage() {
       <SearchField
         value={input}
         onChangeText={setInput}
-        onSubmit={() => setQuery(input)}
+        onSubmit={() => {
+          toTop();
+          setQuery(input);
+        }}
         onClear={() => {
           setInput("");
           setQuery("");
@@ -115,27 +125,15 @@ function OrderHistoryPage() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8, paddingRight: 16 }}
       >
-        {STATUS_FILTERS.map((f) => {
-          const active = statusFilter === f.value;
-          const Icon = f.icon;
-          return (
-            <Pressable
-              key={f.value}
-              sound="tap"
-              onPress={() => setStatusFilter(f.value)}
-              className={`px-4 py-2 rounded-full flex-row items-center gap-2 active:scale-95 ${filterChipClass(f.value, active)}`}
-            >
-              <Icon size={14} color={active ? "#fff" : "#6B7280"} strokeWidth={2.4} />
-              <Text className={`text-[11px] font-bold ${active ? "text-white" : "text-gray-500"}`}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
+        <FilterChips chips={STATUS_FILTERS} value={statusFilter} onChange={chooseStatus} />
       </ScrollView>
     </StickyBar>
   );
 
+  const hadRows = useRef(false);
+  if (orders.length > 0) hadRows.current = true;
   const empty = isLoading ? (
-    <OrderHistoryCardShimmer />
+    <OrderHistoryCardShimmer isStill={hadRows.current} />
   ) : query || statusFilter !== "ALL" ? (
     <EmptyState
       icon={Store}
@@ -166,12 +164,16 @@ function OrderHistoryPage() {
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : String(row.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
+        // Another chip means other cards: the ones on screen first, the rest a few at a time
+        initialNumToRender={5}
+        maxToRenderPerBatch={3}
+        windowSize={7}
         renderItem={({ item }) => {
           if (item === "toolbar") return toolbar;
           if (item === "empty") return <View className="px-3">{empty}</View>;
           return (
             <View className="px-3 pb-2.5">
-              <OrderHistoryCard order={item} onPress={() => detail.current?.open(item)} />
+              <OrderHistoryCard order={item} onPress={openOrder} />
             </View>
           );
         }}
@@ -194,7 +196,7 @@ function OrderHistoryPage() {
         scrollEventThrottle={16}
         refreshControl={
           <PullToRefresh
-            onRefresh={refresh}
+            onRefresh={reload}
             pullText="Pull to refresh orders"
             releaseText="Release to refresh"
             refreshingText="Updating..."

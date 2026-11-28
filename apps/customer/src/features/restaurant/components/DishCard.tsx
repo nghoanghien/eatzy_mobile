@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ImageWithFallback, Info, Minus, Plus, Pressable } from "@repo/ui";
+import { ImageWithFallback, Minus, Plus, Pressable } from "@repo/ui";
 import { Scrim } from "@repo/app-ui";
 
 interface DishCardProps {
@@ -58,16 +58,7 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
         </View>
       )}
 
-      <View className="flex-1 p-3 justify-between z-10">
-        <View className="items-end">
-          <Pressable
-            onPress={onPress}
-            className="w-8 h-8 rounded-3xl bg-white/10 border border-white/20 items-center justify-center"
-          >
-            <Info size={14} color="#fff" />
-          </Pressable>
-        </View>
-
+      <View className="flex-1 p-3 justify-end z-10">
         <View className="gap-2">
           <View className="gap-0.5">
             <Text

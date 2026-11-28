@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderApi } from "@repo/api";
+import type { OrderResponse } from "@repo/types";
 import {
   AnimatePresence,
   ArrowLeft,
@@ -28,7 +29,7 @@ import { useGoHome } from "@/hooks/useGoHome";
 import { PullToRefresh, StickyBar, EmptyState, sileo } from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { ORDERS_OVERLAY } from "@/store/uiStore";
+import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
 import { CANCELLATION_REASONS, statusLabel } from "../constants";
 import CurrentOrderCard from "./CurrentOrderCard";
@@ -41,12 +42,16 @@ const PANEL_REST_Y = 540;
 const PANEL_SPRING = { stiffness: 300, damping: 30 };
 /** List and detail push each other sideways. */
 const VIEW_SPRING = { type: "spring", stiffness: 100, damping: 18 } as const;
+/** Not when the drawer itself comes in with an order. */
+const AT_ONCE = { type: "timing", duration: 0 } as const;
 const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
 const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
 const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
-/** Smallest visible part of the panel on short screens. */
-const MIN_PEEK = 200;
+/** Smallest visible part of the panel on short screens: the driver, or the search for one. */
+const MIN_PEEK = 280;
+/** How long a new order may take to get into the list. */
+const PLACED_FOR = 30_000;
 
 function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -54,7 +59,23 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const { width, height } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
   const { hide: hideLoading } = useLoading();
-  const { orders, isLoading, refetch, refresh } = useCurrentOrders({ isDrawerOpen: open });
+  const current = useCurrentOrders({ isDrawerOpen: open });
+  const { refetch, refresh } = current;
+  // Just placed, and maybe not in the list of the backend yet
+  const [placed, setPlaced] = useState<OrderResponse | null>(null);
+  const isListed = !!placed && current.orders.some((o) => o.id === placed.id);
+  const orders = useMemo(
+    () => (placed && !isListed ? [placed, ...current.orders] : current.orders),
+    [placed, isListed, current.orders],
+  );
+  const isLoading = current.isLoading && !placed;
+  useEffect(() => {
+    if (!placed) return;
+    // From here on, an order that is no longer listed is over
+    if (isListed) return setPlaced(null);
+    const timer = setTimeout(() => setPlaced(null), PLACED_FOR);
+    return () => clearTimeout(timer);
+  }, [placed, isListed]);
 
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
@@ -90,15 +111,28 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     }
   }, [orders, activeOrderId]);
 
-  // Opening: refresh, honour a pending deep-linked order, or jump straight to the only order
+  // Opening: refresh, honour an order that was just placed or deep-linked, or jump straight to the only order
+  const isAsked = useRef(false);
+  const [isDirect, setIsDirect] = useState(false);
+  useEffect(() => {
+    if (!isDirect) return;
+    const timer = setTimeout(() => setIsDirect(false), 600);
+    return () => clearTimeout(timer);
+  }, [isDirect]);
   useEffect(() => {
     if (open) {
       void refetch();
-      const pending = pendingOpenOrder.id;
+      const { id: pending, order } = pendingOpenOrder;
       if (pending) {
+        isAsked.current = true;
+        if (order) setPlaced(order);
+        setIsDirect(true);
         setActiveOrderId(pending);
         setView("DETAIL");
         pendingOpenOrder.id = null;
+        pendingOpenOrder.order = null;
+      } else if (isAsked.current && orders.length > 0) {
+        // More orders came in: stay with the one that was asked for
       } else if (orders.length === 1) {
         setActiveOrderId(orders[0].id);
         setView("DETAIL");
@@ -106,6 +140,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
         setView("LIST");
       }
     } else {
+      isAsked.current = false;
       const timer = setTimeout(() => setView("LIST"), 2000);
       return () => clearTimeout(timer);
     }
@@ -264,7 +299,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
               from={{ translateX: -width }}
               animate={{ translateX: 0 }}
               exit={{ translateX: -width }}
-              transition={VIEW_SPRING}
+              transition={isDirect ? AT_ONCE : VIEW_SPRING}
               className="absolute inset-0 bg-[#F7F7F7]"
             >
               <ScrollView
@@ -313,7 +348,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
               from={{ translateX: width }}
               animate={{ translateX: 0 }}
               exit={{ translateX: width }}
-              transition={VIEW_SPRING}
+              transition={isDirect ? AT_ONCE : VIEW_SPRING}
               className="absolute inset-0 bg-black overflow-hidden"
             >
               {/* Background map */}
@@ -414,6 +449,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
                     {activeOrder && (
                       <OrderDetailsContent
                         order={activeOrder}
+                        isActive={open}
                         showCancelReasons={showCancelReasons}
                         setShowCancelReasons={setShowCancelReasons}
                         onCancel={handleCancelOrder}
@@ -436,7 +472,21 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
  * Deep-link hand-off (web: `sessionStorage.pending_open_order_id`): a notification tap can set
  * the order id before opening the drawer so it lands directly on that order's detail.
  */
-export const pendingOpenOrder: { id: number | null } = { id: null };
+export const pendingOpenOrder: { id: number | null; order?: OrderResponse | null } = { id: null };
+
+const isWhole = (order: OrderResponse) => !!order.restaurant && !!order.orderItems?.every((item) => item.dish);
+
+/** Shows an order that was just placed, on Home once the pages over it are gone. */
+export function showPlacedOrder(order: OrderResponse, goHome: () => void) {
+  const { setOrdersDrawerOpen, setReopenOrders } = useUIStore.getState();
+  pendingOpenOrder.id = order.id;
+  pendingOpenOrder.order = isWhole(order) ? order : null;
+  setOrdersDrawerOpen(true);
+  // Going to another page closes the drawers, but there is none to go to when Home was right below
+  setReopenOrders(true);
+  goHome();
+  setTimeout(() => setReopenOrders(false), 1500);
+}
 
 /** The shell renders on every page change; without `memo` this would be built again each time. */
 export default React.memo(CurrentOrdersDrawer);

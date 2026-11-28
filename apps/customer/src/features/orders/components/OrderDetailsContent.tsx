@@ -1,11 +1,12 @@
-import React from "react";
-import { ActivityIndicator, Easing, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { Bike, MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
-import { Scrim, LoopView } from "@repo/app-ui";
+import { MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
+import { Scrim } from "@repo/app-ui";
 import { useOrderChatCount } from "@repo/app-ui/chat";
+import { DriverSearch } from "./DriverSearch";
 
 interface OrderDetailsContentProps {
   order: OrderResponse;
@@ -16,6 +17,24 @@ interface OrderDetailsContentProps {
   cancellationReasons: string[];
   /** Hide the cancel flow (history / read-only usage). */
   readOnly?: boolean;
+  /** On screen, not only drawn already. */
+  isActive?: boolean;
+}
+
+/** The driver who was found is shown this long, before the plain card takes over. */
+const FOUND_FOR = 6000;
+const OVER = ["DELIVERED", "CANCELLED", "REJECTED"];
+
+/** Whether a driver is being looked for, or was found a moment ago. */
+function useDriverSearch({ driver, orderStatus }: OrderResponse, readOnly: boolean) {
+  const isWaiting = !readOnly && !driver && !OVER.includes(orderStatus);
+  const [isShown, setIsShown] = useState(isWaiting);
+  useEffect(() => {
+    if (isWaiting) return setIsShown(true);
+    const timer = setTimeout(() => setIsShown(false), FOUND_FOR);
+    return () => clearTimeout(timer);
+  }, [isWaiting]);
+  return isWaiting || (isShown && !!driver && !OVER.includes(orderStatus));
 }
 
 const CARD = "bg-white rounded-[28px] border border-gray-100/50";
@@ -31,90 +50,79 @@ export default function OrderDetailsContent({
   onConfirmCancel,
   cancellationReasons,
   readOnly = false,
+  isActive = true,
 }: OrderDetailsContentProps) {
   const router = useRouter();
   const msgCount = useOrderChatCount(order.id);
-  const isFinding = order.orderStatus === "PENDING" || order.orderStatus === "PLACED";
-  const canCancel = !readOnly && isFinding;
+  const canCancel = !readOnly && (order.orderStatus === "PENDING" || order.orderStatus === "PLACED");
+  const isSearchShown = useDriverSearch(order, readOnly);
+  const openChat = () => router.push({ pathname: "/messages", params: { orderId: String(order.id), from: "detail" } });
 
   return (
     <View className="gap-3 pb-4">
       {/* Driver card */}
-      <View className={`${CARD} p-5`} style={SHADOW}>
-        {isFinding ? (
-          <View className="items-center py-2">
-            <View className="w-12 h-12 mb-3">
-              <LoopView
-                from={{ opacity: 0.2, scale: 1 }}
-                to={{ opacity: 0, scale: 2 }}
-                duration={1000}
-                easing={Easing.bezier(0, 0, 0.2, 1)}
-                style={StyleSheet.absoluteFill}
-              >
-                <View className="flex-1 rounded-full bg-lime-100" />
-              </LoopView>
-              <View className="w-full h-full rounded-full bg-lime-50 items-center justify-center">
-                <Bike size={24} color="#65A30D" />
+      {isSearchShown ? (
+        <DriverSearch
+          key={order.id}
+          order={order}
+          isActive={isActive}
+          onCancel={canCancel ? onCancel : undefined}
+          onMessage={openChat}
+        />
+      ) : (
+        <View className={`${CARD} p-5`} style={SHADOW}>
+          {order.driver ? (
+            <View className="flex-row items-center justify-between gap-4">
+              <View className="flex-row items-center gap-4 flex-1 min-w-0">
+                <View className="w-12 h-12 rounded-2xl bg-gray-100 items-center justify-center border border-gray-200">
+                  <User size={24} color="#9CA3AF" />
+                </View>
+                <View className="flex-1 min-w-0">
+                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider">Driver</Text>
+                  <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-base">
+                    {order.driver.name}
+                  </Text>
+                  <View className="flex-row items-center gap-2 mt-0.5">
+                    {order.driver.vehicleType ? (
+                      <Text
+                        numberOfLines={1}
+                        className="flex-shrink text-xs font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded overflow-hidden"
+                      >
+                        {order.driver.vehicleType}
+                      </Text>
+                    ) : null}
+                    {order.driver.vehicleLicensePlate ? (
+                      <Text className="text-xs font-bold text-[#1A1A1A]">{order.driver.vehicleLicensePlate}</Text>
+                    ) : null}
+                  </View>
+                </View>
               </View>
+              <Pressable
+                onPress={openChat}
+                className="relative w-10 h-10 rounded-full bg-gray-100 items-center justify-center border border-gray-200 active:scale-95"
+                style={SMALL_SHADOW}
+              >
+                <MessageSquare size={18} color="#4B5563" strokeWidth={2.4} />
+                {msgCount > 0 && (
+                  <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border border-white">
+                    <Text className="text-black text-[9px] font-black">{msgCount}</Text>
+                  </View>
+                )}
+              </Pressable>
             </View>
-            <Text className="font-bold text-[#1A1A1A] text-sm">Finding driver...</Text>
-            <Text className="text-xs text-gray-400 mt-1 max-w-[200px] text-center">
-              We are connecting to the nearest driver
-            </Text>
-          </View>
-        ) : order.driver ? (
-          <View className="flex-row items-center justify-between gap-4">
-            <View className="flex-row items-center gap-4 flex-1 min-w-0">
+          ) : (
+            <View className="flex-row items-center gap-4">
               <View className="w-12 h-12 rounded-2xl bg-gray-100 items-center justify-center border border-gray-200">
                 <User size={24} color="#9CA3AF" />
               </View>
-              <View className="flex-1 min-w-0">
+              <View className="flex-1">
                 <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider">Driver</Text>
-                <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-base">
-                  {order.driver.name}
-                </Text>
-                <View className="flex-row items-center gap-2 mt-0.5">
-                  {order.driver.vehicleType ? (
-                    <Text
-                      numberOfLines={1}
-                      className="flex-shrink text-xs font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded overflow-hidden"
-                    >
-                      {order.driver.vehicleType}
-                    </Text>
-                  ) : null}
-                  {order.driver.vehicleLicensePlate ? (
-                    <Text className="text-xs font-bold text-[#1A1A1A]">{order.driver.vehicleLicensePlate}</Text>
-                  ) : null}
-                </View>
+                <Text className="font-bold text-gray-500 text-sm">No driver for this order</Text>
               </View>
             </View>
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: "/messages", params: { orderId: String(order.id), from: "detail" } })
-              }
-              className="relative w-10 h-10 rounded-full bg-gray-100 items-center justify-center border border-gray-200 active:scale-95"
-              style={SMALL_SHADOW}
-            >
-              <MessageSquare size={18} color="#4B5563" strokeWidth={2.4} />
-              {msgCount > 0 && (
-                <View className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border border-white">
-                  <Text className="text-black text-[9px] font-black">{msgCount}</Text>
-                </View>
-              )}
-            </Pressable>
-          </View>
-        ) : (
-          <View className="flex-row items-center gap-4">
-            <View className="w-12 h-12 rounded-2xl bg-gray-100 items-center justify-center border border-gray-200">
-              <User size={24} color="#9CA3AF" />
-            </View>
-            <View className="flex-1">
-              <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider">Driver</Text>
-              <Text className="font-bold text-gray-500 text-sm">Waiting for assignment...</Text>
-            </View>
-          </View>
-        )}
-      </View>
+          )}
+        </View>
+      )}
 
       {/* Delivery route */}
       <View className={`${CARD} overflow-hidden`} style={SHADOW}>

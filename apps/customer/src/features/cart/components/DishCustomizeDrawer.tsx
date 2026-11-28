@@ -14,7 +14,7 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { webTiming, useItemSheet } from "@repo/app-ui";
+import { EmptyState, webTiming, useItemSheet } from "@repo/app-ui";
 import {
   AlertCircle,
   AnimatePresence,
@@ -535,13 +535,12 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                 );
               })
             ) : (
-              <View className="items-center justify-center py-10">
-                <View className="w-16 h-16 rounded-2xl bg-gray-100 items-center justify-center">
-                  <ChefHat size={32} color="#78C841" />
-                </View>
-                <Text className="mt-3 text-base font-semibold text-[#1A1A1A]">No extra options</Text>
-                <Text className="text-sm text-gray-500">Select a category or continue</Text>
-              </View>
+              <EmptyState
+                icon={ChefHat}
+                title="No extra options"
+                description="This dish is made just as it is on the menu."
+                className="py-10"
+              />
             )}
           </View>
         </View>

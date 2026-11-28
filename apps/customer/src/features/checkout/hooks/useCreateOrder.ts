@@ -1,12 +1,11 @@
 import { useRef } from "react";
 import { getErrorMessage, makeUuid } from "@repo/lib";
-import { playUiSound } from "@repo/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { useGoHome } from "@/hooks/useGoHome";
 import { Linking } from "react-native";
-import { useUIStore } from "@/store/uiStore";
+import { showPlacedOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import type { CreateOrderRequest, OrderResponse } from "@repo/types";
 
 interface UseCreateOrderOptions {
@@ -46,29 +45,15 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
-      const isUnpaid = data.workflowStatus === "WAITING_PAYMENT";
-      const isPending = isUnpaid || data.workflowStatus === "INITIATE_PENDING";
-      if (!isPending) playUiSound("success");
-      (isPending ? sileo.info : sileo.success)({
-        title: options.restaurantName || (isPending ? "Đã tiếp nhận đơn" : "Đặt hàng thành công"),
-        description: isPending
-          ? `Đã nhận đơn #${data.id}. ${isUnpaid ? "Vui lòng hoàn tất thanh toán." : "Hệ thống đang xử lý đơn."}`
-          : `Mã đơn hàng: #ORD-${data.id}`,
-        actionType: "order_place",
-        avatarUrl: options.avatarUrl,
-        onViewOrder: () => {
-          useUIStore.getState().setOrdersDrawerOpen(true);
-        },
-      } as any);
-
-      // If VNPAY payment, redirect to payment URL
-      if (data.vnpayPaymentUrl) {
-        void Linking.openURL(data.vnpayPaymentUrl);
-        return;
+      // The order itself says that it worked; only what is left to do needs words
+      showPlacedOrder(data, goHome);
+      if (data.workflowStatus === "WAITING_PAYMENT") {
+        sileo.info({
+          title: options.restaurantName || "Đã tiếp nhận đơn",
+          description: `Đã nhận đơn #${data.id}. Vui lòng hoàn tất thanh toán.`,
+        });
       }
-
-      // Redirect to home page after successful order
-      goHome();
+      if (data.vnpayPaymentUrl) void Linking.openURL(data.vnpayPaymentUrl);
 
       options.onSuccess?.(data);
     },

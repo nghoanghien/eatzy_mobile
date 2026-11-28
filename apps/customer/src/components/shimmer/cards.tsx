@@ -39,11 +39,11 @@ export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
 }
 
 /** Orders history. */
-export function OrderHistoryCardShimmer({ count = 6 }: { count?: number }) {
+export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number; isStill?: boolean }) {
   return (
     <View className="gap-2.5">
       {times(count).map((i) => (
-        <ShimmerEnter key={i} index={i}>
+        <ShimmerEnter key={i} index={i} isStill={isStill}>
           <View
             className="h-[160px] flex-row rounded-[36px] overflow-hidden bg-white border border-gray-100"
             style={SHADOW_SM}

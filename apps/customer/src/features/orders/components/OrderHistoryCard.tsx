@@ -1,12 +1,17 @@
-import React from "react";
+import React, { memo } from "react";
 import { Text, View } from "react-native";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Clock, ImageWithFallback, MapPin, Pressable } from "@repo/ui";
 import { getOrderStatusStyle } from "../constants";
 
+interface OrderHistoryCardProps {
+  order: OrderResponse;
+  onPress: (order: OrderResponse) => void;
+}
+
 /** Horizontal history row: photo with status chip + date, total, restaurant, dishes and address. */
-export default function OrderHistoryCard({ order, onPress }: { order: OrderResponse; onPress: () => void }) {
+const OrderHistoryCard = memo(function OrderHistoryCard({ order, onPress }: OrderHistoryCardProps) {
   const config = getOrderStatusStyle(order.orderStatus);
   const StatusIcon = config.icon;
   const totalItems = order.orderItems.reduce((acc, item) => acc + item.quantity, 0);
@@ -16,7 +21,7 @@ export default function OrderHistoryCard({ order, onPress }: { order: OrderRespo
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => onPress(order)}
       className="relative w-full flex-row overflow-hidden rounded-[34px] bg-white active:scale-[0.98]"
       style={{ height: 160, boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
     >
@@ -72,4 +77,6 @@ export default function OrderHistoryCard({ order, onPress }: { order: OrderRespo
       </View>
     </Pressable>
   );
-}
+});
+
+export default OrderHistoryCard;

@@ -29,6 +29,7 @@ test("a type that the server wrote into the description is shown by its name", (
   const titleOf = (description: string | null, transactionType = "DELIVERY_EARNING") =>
     getWalletTransactionTitle({ description, transactionType });
   assert.equal(titleOf("RESTAURANT_EARNING for order #12"), "Restaurant Earning for order #12");
+  assert.equal(titleOf("PAYMENT for order #12"), "Payment for order #12");
   assert.equal(titleOf("Payment for order #12"), "Payment for order #12");
   assert.equal(titleOf("COD payment received from order #12"), "COD payment received from order #12");
   assert.equal(titleOf("  "), "Delivery Earning");

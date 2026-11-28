@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { View, Animated, StyleSheet, Easing } from "react-native";
 import { Loader2 } from "../icons";
+import { useOverlayClosing } from "../overlay/Overlay";
 
 export interface LoadingSpinnerProps {
   size?: number;
@@ -12,8 +13,11 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   color = "#84CC16",
 }) => {
   const spinValue = useRef(new Animated.Value(0)).current;
+  // In a sheet that is only kept ready nobody sees it, but the whole screen would be drawn again on every frame
+  const isUnseen = useOverlayClosing();
 
   useEffect(() => {
+    if (isUnseen) return;
     const loop = Animated.loop(
       Animated.timing(spinValue, {
         toValue: 1,
@@ -24,7 +28,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     );
     loop.start();
     return () => loop.stop();
-  }, [spinValue]);
+  }, [spinValue, isUnseen]);
 
   const spin = spinValue.interpolate({
     inputRange: [0, 1],

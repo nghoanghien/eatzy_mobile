@@ -93,7 +93,7 @@ export function ListPage<T extends { id: number | string }>({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        initialNumToRender={6}
+        initialNumToRender={7}
         maxToRenderPerBatch={6}
         windowSize={9}
         onEndReached={list.loadMore}
@@ -107,7 +107,7 @@ export function ListPage<T extends { id: number | string }>({
         }}
         ListEmptyComponent={
           isWaiting ? (
-            <ListSkeleton count={isFlat ? 8 : 5} gap={isFlat ? "" : GAP}>
+            <ListSkeleton count={isFlat ? 8 : 6} gap={isFlat ? "" : GAP}>
               {shimmer}
             </ListSkeleton>
           ) : list.isError ? (

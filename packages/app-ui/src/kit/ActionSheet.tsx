@@ -30,10 +30,7 @@ export function ActionSheet({ sheet, title, actions }: { sheet: SheetState; titl
           style={{ paddingBottom: insets.bottom + 16 }}
         >
           <View className="mb-4 h-1.5 w-11 self-center rounded-full bg-gray-200" />
-          <Text
-            numberOfLines={1}
-            className="mb-2 px-3 font-anton text-2xl font-bold uppercase leading-[34px] tracking-tight text-[#1A1A1A]"
-          >
+          <Text numberOfLines={1} className="mb-2 px-3 text-lg font-bold tracking-tight text-[#1A1A1A]">
             {title}
           </Text>
           {actions.map(({ icon: Icon, label, onPress, isDanger }) => (

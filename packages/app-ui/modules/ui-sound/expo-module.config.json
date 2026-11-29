@@ -1,6 +1,10 @@
 {
   "name": "ui-sound",
-  "platforms": ["android"],
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["UiSoundModule"],
+    "podspecPath": "EatzyUiSound.podspec"
+  },
   "android": {
     "modules": ["com.eatzy.uisound.UiSoundModule"]
   }

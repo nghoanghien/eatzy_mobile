@@ -1,4 +1,4 @@
-// Makes the sounds of the interface: `node render.mjs` writes android/src/main/res/raw/ui_*.wav.
+// Makes the sounds of the interface: `node render.mjs` writes android/src/main/res/raw/ui_*.wav, which iOS plays as well.
 //
 // The recipes (pitches, lengths, envelopes) follow the component sounds of Pin UI,
 // https://github.com/shadcn-labs/Pin-UI, Copyright (c) shadcn-labs, MIT License.

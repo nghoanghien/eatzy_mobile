@@ -15,6 +15,7 @@ apps/*/android/
 apps/*/ios/
 # Our own native modules are source, not generated
 !packages/app-ui/modules/*/android/
+!packages/app-ui/modules/*/ios/
 
 # Local env files
 .env

@@ -1,9 +1,9 @@
-import React, { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import React, { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { EmptyState, PullToRefresh } from "..";
-import { CircleCheck, MotiView, RefreshCw, SearchX, useOverlayState, type LucideIcon } from "@repo/ui";
+import { CircleCheck, MotiView, RefreshCw, SearchX, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
 import { useReload } from "../hooks/useReload";
@@ -71,7 +71,7 @@ export function ListPage<T extends { id: number | string }>({
   isNarrowed: isNarrowedAbove,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
-  const filterSheet = useOverlayState();
+  const openFilters = useRef<(() => void) | null>(null);
   const onScroll = useNavOnScroll();
   const headerHeight = useHeaderHeight(filters.badges.length > 0);
   const isNarrowed = !!search || filters.badges.length > 0 || !!isNarrowedAbove;
@@ -161,7 +161,7 @@ export function ListPage<T extends { id: number | string }>({
         key={resetCount}
         title={title}
         search={{ value: search, onChange: onSearch, placeholder: searchPlaceholder }}
-        filter={{ count: filters.badges.length, onPress: () => filterSheet.setIsOpen(true) }}
+        filter={{ count: filters.badges.length, onPress: () => openFilters.current?.() }}
         actions={actions}
         badges={filters.badges.map(({ groupId, value, label }) => ({
           key: `${groupId}-${value}`,
@@ -170,7 +170,7 @@ export function ListPage<T extends { id: number | string }>({
         }))}
         onReset={filters.reset}
       />
-      <FilterSheet state={filterSheet} filters={filters} sort={sort} />
+      <FilterSheet opener={openFilters} filters={filters} sort={sort} />
     </View>
   );
 }

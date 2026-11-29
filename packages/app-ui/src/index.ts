@@ -13,6 +13,7 @@ export * from "./ui/FadeMask";
 export * from "./ui/FilterChips";
 export * from "./ui/FocusRing";
 export * from "./ui/GlassBar";
+export * from "./ui/ItemSheet";
 export * from "./ui/LoopView";
 export * from "./ui/PullToRefresh";
 export * from "./ui/Reveal";

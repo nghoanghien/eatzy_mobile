@@ -1,7 +1,15 @@
 import React, { useEffect, useState, useTransition, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import { AppModal, ShimmerBox } from "..";
-import { KeyboardAwareScreen, LoadingSpinner, Pressable, X, type LucideIcon, type useOverlayState } from "@repo/ui";
+import { AppModal } from "..";
+import {
+  KeyboardAwareScreen,
+  LoadingSpinner,
+  Pressable,
+  X,
+  useOverlayMoving,
+  type LucideIcon,
+  type useOverlayState,
+} from "@repo/ui";
 
 export interface SheetState {
   name?: string;
@@ -36,28 +44,23 @@ interface SheetProps {
 }
 
 /**
- * Whether what is inside can be built. A sheet that is only built at the tap comes up with a skeleton first: to wait for
- * a long form would leave the tap without an answer.
+ * What is built ahead is there at once. A sheet that is only built at the tap slides in with a skeleton, and gets the
+ * rest when it has stopped: to build a long form on the way makes it halt again and again.
  */
-function useFilled({ isOpen, isPrepared = false }: SheetState) {
-  const isMounted = isOpen || isPrepared;
-  const [isFilled, setIsFilled] = useState(isPrepared && !isOpen);
-  if (isPrepared && !isOpen && !isFilled) setIsFilled(true);
+function Filled({ children }: { children: ReactNode }) {
+  const isMoving = useOverlayMoving();
+  const [isFilled, setIsFilled] = useState(!isMoving);
   const [, startTransition] = useTransition();
   useEffect(() => {
-    if (!isMounted) setIsFilled(false);
-    else if (!isFilled) {
-      const frame = requestAnimationFrame(() => startTransition(() => setIsFilled(true)));
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [isFilled, isMounted, startTransition]);
-  return isFilled;
+    if (!isMoving) startTransition(() => setIsFilled(true));
+  }, [isMoving, startTransition]);
+  return isFilled ? children : <SheetSkeleton />;
 }
 
 /** Tall bottom sheet of the details and the forms. */
 export function Sheet(props: SheetProps) {
   const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm } = props;
-  const children = useFilled(sheet) ? props.children : <SheetShimmer />;
+  const children = <Filled>{props.children}</Filled>;
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -117,17 +120,17 @@ export function SheetHeader({ title, subtitle, icon: Icon, aside, onClose }: She
   );
 }
 
-/** Two cards of a form or of details, while they are being built. */
-export function SheetShimmer() {
+/** Two cards of a form or of details. Plain, since nothing should move but the sheet. */
+function SheetSkeleton() {
   return (
     <>
       {[3, 4].map((lines) => (
         <View key={lines} className="gap-5 rounded-[32px] border border-gray-100/50 bg-white p-5">
-          <ShimmerBox tone="gray100" className="h-4 w-32 rounded-md" />
+          <View className="h-4 w-32 rounded-md bg-gray-100" />
           {Array.from({ length: lines }, (_, i) => (
             <View key={i} className="gap-2">
-              <ShimmerBox tone="gray100" className="h-2.5 w-20 rounded-md" />
-              <ShimmerBox tone="gray100" className="h-12 rounded-3xl" />
+              <View className="h-2.5 w-20 rounded-md bg-gray-100" />
+              <View className="h-12 rounded-3xl bg-gray-100" />
             </View>
           ))}
         </View>

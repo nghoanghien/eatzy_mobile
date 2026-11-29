@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useImperativeHandle, useState, type MutableRefObject } from "react";
 import { Text, View } from "react-native";
-import { ArrowDown, ArrowUp, Check, Filter, Pressable, type LucideIcon, type useOverlayState } from "@repo/ui";
+import { ArrowDown, ArrowUp, Check, Filter, Pressable, useOverlayState, type LucideIcon } from "@repo/ui";
 import { endsOf, type FilterGroup, type Filters, type FilterValues } from "./useFilters";
 import { Button } from "./Button";
 import { AmountField, DateField } from "./Fields";
@@ -16,13 +16,17 @@ export interface SortOptions {
 }
 
 interface FilterSheetProps {
-  state: ReturnType<typeof useOverlayState>;
+  /** Opens it. Whether it is open is known here only, so that the list does not render again at the tap. */
+  opener: MutableRefObject<(() => void) | null>;
   filters: Filters;
   sort?: SortOptions;
 }
 
 /** Order and filters of a list. Nothing changes in the list before they are applied. */
-export function FilterSheet({ state, filters, sort }: FilterSheetProps) {
+export function FilterSheet({ opener, filters, sort }: FilterSheetProps) {
+  const state = useOverlayState();
+  const { setIsOpen } = state;
+  useImperativeHandle(opener, () => () => setIsOpen(true), [setIsOpen]);
   const [draft, setDraft] = useState<FilterValues>(filters.values);
   const [order, setOrder] = useState(sort?.value ?? "");
   const { isOpen } = state;

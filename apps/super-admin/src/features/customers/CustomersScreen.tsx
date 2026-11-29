@@ -41,7 +41,7 @@ export function CustomersScreen() {
 
   const actions = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 3500);
   const details = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 5000);
-  const form = useItemSheet<ResCustomerProfileDTO>(null, 0);
+  const form = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 2500, { isKeyed: true });
   const latest = (item: ResCustomerProfileDTO | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -104,7 +104,7 @@ export function CustomersScreen() {
       />
       <ActionSheet sheet={actions} title={customer?.user.name ?? ""} actions={rowActions} />
       <CustomerDetails sheet={details} customer={latest(details.item)} onEdit={openForm} />
-      {form.isInUse && form.item ? (
+      {(form.isPrepared || form.isInUse) && form.item ? (
         <CustomerForm key={`${form.session}-${form.item.id}`} sheet={form} customer={form.item} />
       ) : null}
     </>

@@ -51,6 +51,8 @@ const SORTS = [
 const load = (params: ListParams) => driverApi.getAllDriverProfiles(params);
 const REFRESHES = ["admin-drivers", "admin-kyc"] as const;
 
+const NEW_DRIVER = { id: 0 } as const;
+
 export function DriversScreen() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("id,desc");
@@ -71,7 +73,7 @@ export function DriversScreen() {
   const actions = useItemSheet<DriverProfile>(list.rows[0], 3000);
   const details = useItemSheet<DriverProfile>(list.rows[0], 4500);
   const audit = useItemSheet<DriverProfile>(null, 0);
-  const onboard = useItemSheet<{ id: 0 }>(null, 0);
+  const onboard = useItemSheet<{ id: 0 }>(NEW_DRIVER, 2000, { isKeyed: true });
   const latest = (item: DriverProfile | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -133,14 +135,14 @@ export function DriversScreen() {
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
         header={<KycQueue onOpen={openAudit} />}
-        actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => onboard.open({ id: 0 }), isMain: true }]}
+        actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => onboard.open(NEW_DRIVER), isMain: true }]}
       />
       <ActionSheet sheet={actions} title={driver?.user.name ?? ""} actions={rowActions} />
       <DriverDetails sheet={details} driver={latest(details.item)} onEdit={openAudit} />
       {audit.isInUse && audit.item ? (
         <DriverAudit key={`${audit.session}-${audit.item.id}`} sheet={audit} driver={audit.item} />
       ) : null}
-      {onboard.isInUse ? <DriverOnboard key={onboard.session} sheet={onboard} /> : null}
+      {onboard.isPrepared || onboard.isInUse ? <DriverOnboard key={onboard.session} sheet={onboard} /> : null}
     </>
   );
 }

@@ -26,6 +26,8 @@ const SORTS = [
 
 const load = (params: ListParams) => walletApi.getAllTransactions(params);
 
+const EXPORT = { id: 0 } as const;
+
 export function FinanceScreen() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("createdAt,desc");
@@ -44,7 +46,7 @@ export function FinanceScreen() {
   };
   const list = useAdminList("admin-transactions", load, { size: 15, ...query });
   const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 5500);
-  const exporting = useItemSheet<{ id: 0 }>(null, 0);
+  const exporting = useItemSheet<{ id: 0 }>(EXPORT, 2000, { isKeyed: true });
 
   const { open } = details;
   const renderItem = useCallback(
@@ -67,10 +69,12 @@ export function FinanceScreen() {
         searchPlaceholder="Search ID, type or description"
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
-        actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open({ id: 0 }), isMain: true }]}
+        actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open(EXPORT), isMain: true }]}
       />
       <TransactionDetails sheet={details} row={details.item} />
-      {exporting.isInUse ? <ExportSheet key={exporting.session} sheet={exporting} query={query} /> : null}
+      {exporting.isPrepared || exporting.isInUse ? (
+        <ExportSheet key={exporting.session} sheet={exporting} query={query} />
+      ) : null}
     </>
   );
 }

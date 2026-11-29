@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { systemConfigApi } from "@repo/api";
-import { EmptyState, PullToRefresh, ShimmerBox, useItemSheet, webTiming } from "@repo/app-ui";
+import { EmptyState, PullToRefresh, ShimmerBox, useItemSheet, useReload, webTiming } from "@repo/app-ui";
 import type { SystemParameter } from "@repo/types";
 import { MotiView, Pencil, Pressable, RefreshCw } from "@repo/ui";
 import { ListSkeleton, MICRO, NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
@@ -19,6 +19,7 @@ export function SystemConfigScreen() {
     queryKey: ["admin-configs"],
     queryFn: async () => (await systemConfigApi.getAllConfigs({ size: 100 })).data?.result ?? [],
   });
+  const { isReloading, reload } = useReload(refetch);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -26,17 +27,17 @@ export function SystemConfigScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop, paddingHorizontal: 16, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
         refreshControl={
           <PullToRefresh
-            onRefresh={refetch}
+            onRefresh={reload}
             pullText="Pull to refresh"
             releaseText="Release to refresh"
             refreshingText="Refreshing"
           />
         }
       >
-        {isPending ? (
+        {isPending || isReloading ? (
           <ListSkeleton count={3}>
             <GroupShimmer />
           </ListSkeleton>

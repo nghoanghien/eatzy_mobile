@@ -5,7 +5,7 @@ import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type Luc
 import { count, shortVnd, thousands } from "@repo/app-ui/kit";
 
 const GAP = 12;
-const SIDE = 16;
+const SIDE = 12;
 /** Of the next card that can be seen, so that it is clear there is one. */
 const PEEK = 36;
 

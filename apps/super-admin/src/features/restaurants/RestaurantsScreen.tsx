@@ -47,7 +47,7 @@ export function RestaurantsScreen() {
 
   const actions = useItemSheet<Restaurant>(list.rows[0], 2500);
   const details = useItemSheet<Restaurant>(list.rows[0], 3500);
-  const form = useItemSheet<StoreRow>(null, 0);
+  const form = useItemSheet<StoreRow>(NEW_STORE, 2000, { isKeyed: true });
   /** The row as it is now, also after it was changed. */
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
@@ -126,7 +126,7 @@ export function RestaurantsScreen() {
       />
       <ActionSheet sheet={actions} title={store?.name ?? ""} actions={rowActions} />
       <StoreDetails sheet={details} store={latest(details.item)} onEdit={openForm} />
-      {form.isInUse && form.item ? (
+      {(form.isPrepared || form.isInUse) && form.item ? (
         <StoreForm key={`${form.session}-${form.item.id}`} sheet={form} store={form.item} />
       ) : null}
     </>

@@ -11,7 +11,7 @@ const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };
 /** The stores that sold most, in a row that scrolls sideways. */
 export function TopStores({ stores }: { stores: AdminDashboard["topRestaurants"] }) {
   return (
-    <View className="mx-4 rounded-[32px] border border-gray-100/50 bg-white py-5" style={SHADOW}>
+    <View className="mx-3 rounded-[32px] border border-gray-100/50 bg-white py-5" style={SHADOW}>
       <View className="mb-4 flex-row items-center justify-between px-5">
         <Text className="text-base font-bold tracking-tight text-[#1A1A1A]">Top Stores</Text>
         <Pressable

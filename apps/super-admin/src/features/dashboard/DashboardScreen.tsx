@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, ShimmerBox, webTiming } from "@repo/app-ui";
+import { EmptyState, PullToRefresh, ShimmerBox, useReload, webTiming } from "@repo/app-ui";
 import type { AdminDashboard, AdminDashboardStats } from "@repo/api";
 import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon } from "@repo/ui";
 import {
@@ -24,6 +24,7 @@ import { useDashboard } from "./useDashboard";
 export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { data, isPending, refetch } = useDashboard();
+  const { isReloading, reload } = useReload(refetch);
   const onScroll = useNavOnScroll();
   const paddingTop = useHeaderHeight();
 
@@ -36,16 +37,16 @@ export function DashboardScreen() {
         contentContainerStyle={{ paddingTop, paddingBottom: NAV_SPACE + insets.bottom }}
         refreshControl={
           <PullToRefresh
-            onRefresh={refetch}
+            onRefresh={reload}
             pullText="Pull to refresh"
             releaseText="Release to refresh"
             refreshingText="Refreshing"
           />
         }
       >
-        {data ? (
+        {data && !isReloading ? (
           <Content data={data} />
-        ) : isPending ? (
+        ) : isPending || isReloading ? (
           <Skeleton />
         ) : (
           <EmptyState
@@ -119,7 +120,7 @@ const COUNTERS: { key: keyof AdminDashboardStats; label: string; icon: LucideIco
 
 function Counters({ stats }: { stats: AdminDashboardStats }) {
   return (
-    <View className="flex-row flex-wrap gap-3 px-4">
+    <View className="flex-row flex-wrap gap-2 px-3">
       {COUNTERS.map(({ key, label, icon: Icon }) => (
         <View key={key} className="rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
           <Text numberOfLines={1} className="text-[11px] font-bold uppercase text-gray-500">
@@ -140,8 +141,8 @@ function Counters({ stats }: { stats: AdminDashboardStats }) {
 /** The shapes of the cards above, while they are loading. */
 function Skeleton() {
   return (
-    <View className="gap-4 px-4">
-      <View className="flex-row flex-wrap gap-3">
+    <View className="gap-4 px-3">
+      <View className="flex-row flex-wrap gap-2">
         {COUNTERS.map(({ key }) => (
           <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
             <ShimmerBox className="h-3 w-20 rounded-md" />

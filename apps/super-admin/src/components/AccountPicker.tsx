@@ -3,8 +3,9 @@ import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { userApi } from "@repo/api";
 import type { UserDriver } from "@repo/types";
-import { Check, LoadingSpinner, Pressable, UserSearch } from "@repo/ui";
-import { Avatar, Card, TextField } from "@repo/app-ui/kit";
+import { ShimmerBox } from "@repo/app-ui";
+import { Check, Pressable, UserSearch } from "@repo/ui";
+import { Avatar, Card, ListSkeleton, TextField } from "@repo/app-ui/kit";
 import { all, contains } from "@/shared/query";
 
 const TYPING_MS = 500;
@@ -59,9 +60,15 @@ export function AccountPicker({ title, among = "", value, onChange, error }: Acc
         />
       </Card>
       {found.isFetching ? (
-        <View className="items-center py-6">
-          <LoadingSpinner size={24} color="#78C841" />
-        </View>
+        <ListSkeleton count={2} gap="gap-3">
+          <View className="flex-row items-center gap-3 rounded-[28px] bg-white p-3">
+            <ShimmerBox className="h-12 w-12 rounded-full" />
+            <View className="flex-1 gap-2">
+              <ShimmerBox tone="gray100" className="h-4 w-36 rounded-md" />
+              <ShimmerBox tone="gray100" className="h-3 w-44 rounded-md" />
+            </View>
+          </View>
+        </ListSkeleton>
       ) : null}
       {shown.map((row) => {
         const isOn = row.id === value?.id;

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { driverApi } from "@repo/api";
-import { EmptyState, ShimmerBox } from "@repo/app-ui";
+import { EmptyState, ShimmerBox, useIdleReady } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
 import { ago, closable, count, Pager, RoundButton, Sheet } from "@repo/app-ui/kit";
@@ -17,7 +17,7 @@ const pendingQuery = (page: number) => ({
 /** Card over the list of drivers with the number of documents to look at, and the sheet that lists them. */
 export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void }) {
   const state = useOverlayState();
-  const sheet = closable(state);
+  const sheet = { ...closable(state), isPrepared: useIdleReady(3000) };
   const [page, setPage] = useState(0);
   const first = useQuery(pendingQuery(0));
   const { data, isError, isFetching, refetch } = useQuery(pendingQuery(page));

@@ -62,14 +62,14 @@ export function ProfileScreen() {
   );
 
   return (
-    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: insets.top + 20,
+          paddingTop: 20,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 32,
         }}

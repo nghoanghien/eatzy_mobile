@@ -41,6 +41,8 @@ export function PromotionsScreen() {
   const { active, type, minOrder } = filters.values;
   const list = useAdminList("admin-vouchers", load, {
     size: 15,
+    // Those customers can use now come first, and the latest among them
+    sort: "active,id,desc",
     filter: all([
       contains(["code", "description"], search),
       active?.[0] ? `active:${active[0]}` : "",
@@ -51,7 +53,7 @@ export function PromotionsScreen() {
 
   const actions = useItemSheet<Voucher>(list.rows[0], 4000);
   const details = useItemSheet<Voucher>(list.rows[0], 6000);
-  const form = useItemSheet<VoucherRow>(null, 0);
+  const form = useItemSheet<VoucherRow>(NEW_VOUCHER, 2000, { isKeyed: true });
   const latest = (item: Voucher | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -130,7 +132,7 @@ export function PromotionsScreen() {
       />
       <ActionSheet sheet={actions} title={voucher?.code ?? ""} actions={rowActions} />
       <VoucherDetails sheet={details} voucher={latest(details.item)} onEdit={openForm} />
-      {form.isInUse && form.item ? (
+      {(form.isPrepared || form.isInUse) && form.item ? (
         <VoucherForm key={`${form.session}-${form.item.id}`} sheet={form} voucher={form.item} />
       ) : null}
     </>

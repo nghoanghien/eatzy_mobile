@@ -30,8 +30,10 @@ function stop(text) {
 function run(command, args, options = {}) {
   // A .bat file needs the shell, which in turn needs quotes around what has spaces
   const shell = /\.(bat|cmd)$/i.test(command);
-  const quote = (text) => (shell && /[\s&()]/.test(text) ? `"${text}"` : text);
-  return spawnSync(quote(command), args.map(quote), { stdio: "inherit", shell, ...options });
+  const quote = (text) => (/[\s&()=]/.test(text) ? `"${text}"` : text);
+  // One line of text for the shell: Node warns about a list of arguments there
+  if (shell) return spawnSync([command, ...args].map(quote).join(" "), { stdio: "inherit", shell, ...options });
+  return spawnSync(command, args, { stdio: "inherit", ...options });
 }
 
 /** The public settings of `.env`, which Metro writes into the app. */
@@ -115,6 +117,12 @@ function build(app, { env, arch, isClean }) {
     `allprojects { p ->
   p.plugins.withId('com.android.application') {
     p.android.externalNativeBuild.cmake.buildStagingDirectory = new File('${staging}')
+    // The C++ of the app includes what is generated for the libraries. In a fresh clone it would be looked for too early
+    p.tasks.matching { it.name.startsWith('configureCMake') }.configureEach { task ->
+      p.rootProject.subprojects.each { library ->
+        task.dependsOn(library.tasks.matching { it.name == 'generateCodegenArtifactsFromSchema' })
+      }
+    }
   }
 }
 `,

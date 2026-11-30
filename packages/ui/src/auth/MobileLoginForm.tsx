@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
+import { DottedText } from "../text/DottedText";
 import { Button } from "../primitives/Button";
 import { InputField } from "../forms/InputField";
 import { ChevronRight, AlertCircle } from "../icons";
@@ -161,7 +162,7 @@ export const MobileLoginForm: React.FC<MobileLoginFormProps> = ({
           <View className="flex-row items-center justify-center mt-6 pt-4 border-t border-black/5">
             <Text className="text-xs font-bold text-gray-400 uppercase tracking-wide">New to Eatzy? </Text>
             <TouchableOpacity onPress={onSignUp}>
-              <Text className="text-xs font-black text-gray-900 uppercase tracking-wide underline">Create account</Text>
+              <DottedText className="text-xs font-black text-gray-900 uppercase tracking-wide" dotsClassName="border-gray-900">Create account</DottedText>
             </TouchableOpacity>
           </View>
         )}

@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
 import {
+  DottedText,
   AnimatePresence,
   ChevronRight,
   MotiView,
@@ -192,9 +193,9 @@ const OrderDetail = memo(function OrderDetail({
             <Pressable onPress={goReview} className="items-center gap-0.5 active:scale-95">
               <Text className="text-[17px] tracking-tight font-bold text-[#1A1A1A]">{reviewText}</Text>
               <View className="flex-row items-center gap-1">
-                <Text className="text-[13px] font-bold text-lime-600 border-b-2 border-dotted border-lime-500/40">
+                <DottedText className="text-[13px] font-bold text-lime-600" dotsClassName="border-lime-600">
                   Share your experience now
-                </Text>
+                </DottedText>
                 <ChevronRight size={16} color="#65A30D" strokeWidth={3} />
               </View>
             </Pressable>

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isMockModeEnabled } from "@repo/api";
 import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
-import { AlertCircle, Key, KeyboardAwareScreen, MotiView, Pressable, Shield, ShieldCheck } from "@repo/ui";
+import { AlertCircle, DottedText, Key, KeyboardAwareScreen, MotiView, Pressable, Shield, ShieldCheck } from "@repo/ui";
 import { useLogin } from "./session";
 
 const WRONG: Record<string, string> = {
@@ -122,7 +122,7 @@ export function LoginScreen() {
                   accessibilityRole="button"
                   className="self-center active:opacity-60"
                 >
-                  <Text className="text-xs font-bold text-gray-400 underline">Use the sample account</Text>
+                  <DottedText className="text-xs font-bold text-gray-400">Use the sample account</DottedText>
                 </Pressable>
               ) : null}
             </View>

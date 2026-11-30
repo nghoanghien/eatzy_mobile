@@ -31,7 +31,7 @@ export function mapMagazineToRestaurantWithMenu(
       name: dish.name,
       description: dish.description || '',
       price: dish.price,
-      imageUrl: dish.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400',
+      imageUrl: dish.imageUrl?.trim() || '',
       restaurantId: String(magazine.id),
       menuCategoryId: String(cat.id),
       availableQuantity: 100,
@@ -47,7 +47,7 @@ export function mapMagazineToRestaurantWithMenu(
       name: magazine.name,
       description: magazine.description || 'Explore the dishes here',
       price: 0,
-      imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400',
+      imageUrl: '',
       restaurantId: String(magazine.id),
       menuCategoryId: 'default',
       availableQuantity: 0,
@@ -65,7 +65,8 @@ export function mapMagazineToRestaurantWithMenu(
     rating: magazine.averageRating || 0,
     address: magazine.address,
     description: magazine.description,
-    imageUrl: magazine.avatarUrl || magazine.coverImageUrl || dishes[0]?.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800',
+    // Empty as on the web when the store has no photo: the dark Eatzy pattern is shown then
+    imageUrl: magazine.coverImageUrl || magazine.avatarUrl || '',
     avatarUrl: magazine.avatarUrl,
     coverImageUrl: magazine.coverImageUrl,
     reviewCount: (magazine.oneStarCount || 0) + (magazine.twoStarCount || 0) +

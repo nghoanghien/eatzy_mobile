@@ -28,7 +28,7 @@ interface PlaceMapProps {
   onPickupChange?: (pos: MapPosition) => void;
   /** Increment to re-centre the camera on `pickupPos` (search result / GPS). */
   flyVersion?: number;
-  /** Bottom padding so the centre pin sits in the visible area above the footer drawer. */
+  /** How far the map ends above the bottom, so that its centre is in the free area. Less than the footer covers. */
   bottomInset?: number;
 }
 
@@ -72,7 +72,9 @@ export function PlaceMap({
         <View className="w-16 h-16 rounded-3xl bg-white items-center justify-center shadow-sm">
           <MapPin size={28} color="#78C841" />
         </View>
-        <Text className="text-sm font-bold text-gray-500 text-center">{WORDS[language][isStill ? "still" : "failed"]}</Text>
+        <Text className="text-sm font-bold text-gray-500 text-center">
+          {WORDS[language][isStill ? "still" : "failed"]}
+        </Text>
       </View>
     );
   }
@@ -80,8 +82,11 @@ export function PlaceMap({
   return (
     <View style={StyleSheet.absoluteFill}>
       <Mapbox.MapView
-        style={StyleSheet.absoluteFill}
-        styleURL={MAPBOX_CONFIG.STYLES.LIGHT ?? "mapbox://styles/mapbox/streets-v12"}
+        // Not the `padding` of the camera: on its own it moves a map that is still opening to latitude 0
+        style={[StyleSheet.absoluteFill, { bottom: bottomInset }]}
+        styleURL={MAPBOX_CONFIG.STYLES.STREETS}
+        // Part of the page, so that it moves with the sheet and is cut by its round corners
+        surfaceView={false}
         scrollEnabled={!isStill}
         zoomEnabled={!isStill}
         rotateEnabled={!isStill}
@@ -95,11 +100,7 @@ export function PlaceMap({
           onPickupChange?.({ lng, lat });
         }}
       >
-        <Mapbox.Camera
-          ref={cameraRef}
-          defaultSettings={{ centerCoordinate: center, zoomLevel: 16 }}
-          padding={{ paddingBottom: bottomInset }}
-        />
+        <Mapbox.Camera ref={cameraRef} defaultSettings={{ centerCoordinate: center, zoomLevel: 16 }} />
       </Mapbox.MapView>
 
       {/* Fixed centre pin */}
@@ -108,7 +109,7 @@ export function PlaceMap({
         style={[StyleSheet.absoluteFill, { paddingBottom: bottomInset }]}
         className="items-center justify-center"
       >
-        <View className="items-center" style={{ marginBottom: 36 }}>
+        <View className="items-center" style={{ marginBottom: 56 }}>
           <View className="w-11 h-11 rounded-full bg-primary items-center justify-center border-4 border-white shadow-lg">
             <MapPin size={20} color="#fff" strokeWidth={2.5} />
           </View>

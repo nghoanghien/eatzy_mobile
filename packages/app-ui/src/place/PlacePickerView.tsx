@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Text, TextInput, View, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  DottedText,
   AnimatePresence,
   Check,
   ChevronRight,
@@ -143,20 +144,25 @@ export function PlacePickerView({
                 )}
               </View>
               <FocusRing isFocused={isSearchFocused} radius={22} />
-              <TextInput
-                onFocus={() => setIsSearchFocused(true)}
-                onBlur={() => setIsSearchFocused(false)}
-                value={search.searchQuery}
-                onChangeText={search.handleSearchChange}
-                onSubmitEditing={() => {
-                  if (search.suggestions[0]) search.handleSelectSuggestion(search.suggestions[0]);
-                }}
-                returnKeyType="search"
-                placeholder="Search address, building, street..."
-                placeholderTextColor="#D1D5DB"
-                className="h-14 pl-14 pr-12 rounded-[22px] bg-slate-50/60 border-2 border-white text-lg font-bold font-anton text-gray-900"
+              {/* The box is not the input itself: Android forgets the padding of one with a shadow while it is typed in */}
+              <View
+                className="h-14 pl-14 pr-12 rounded-[22px] bg-slate-50/60 border-2 border-white"
                 style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.06)" }}
-              />
+              >
+                <TextInput
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={() => setIsSearchFocused(false)}
+                  value={search.searchQuery}
+                  onChangeText={search.handleSearchChange}
+                  onSubmitEditing={() => {
+                    if (search.suggestions[0]) search.handleSelectSuggestion(search.suggestions[0]);
+                  }}
+                  returnKeyType="search"
+                  placeholder="Search address, building, street..."
+                  placeholderTextColor="#D1D5DB"
+                  className="flex-1 p-0 text-lg font-bold font-anton text-gray-900"
+                />
+              </View>
               {search.searchQuery ? (
                 <Pressable
                   onPress={search.clearSearch}
@@ -214,12 +220,12 @@ export function PlacePickerView({
               onPress={onOpenSaved}
               className="flex-row items-center justify-center gap-1.5 px-2 pb-1 active:opacity-60"
             >
-              <Text
-                className="text-[13px] leading-5 font-bold text-lime-600 tracking-tight underline"
-                style={{ textDecorationStyle: "dotted" }}
+              <DottedText
+                className="text-[13px] leading-5 font-bold text-lime-600 tracking-tight"
+                dotsClassName="border-lime-600"
               >
                 Use saved address
-              </Text>
+              </DottedText>
               <ChevronRight size={14} color="#65A30D" strokeWidth={2.8} />
             </Pressable>
           ) : null}

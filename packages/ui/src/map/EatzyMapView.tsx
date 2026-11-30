@@ -162,6 +162,9 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
     );
   }
 
+  /** Over what floats on the map; `cameraPadding` also leaves room for a pin. */
+  const ornamentBottom = Math.max(12, (cameraPadding.bottom ?? 0) - 76);
+
   // The token is still being handed to the native module
   if (mapStatus === "loading") return <View style={[styles.container, style]} className={className} />;
 
@@ -170,12 +173,14 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
       <Mapbox.MapView
         style={styles.map}
         styleURL={selectedStyleURL}
+        // A surface of its own lies under the window: black behind blurred glass, and not cut by round corners
+        surfaceView={false}
         compassEnabled={false}
         scaleBarEnabled={false}
         logoEnabled={true}
-        logoPosition={{ bottom: 12, left: 12 }}
+        logoPosition={{ bottom: ornamentBottom, left: 12 }}
         attributionEnabled={true}
-        attributionPosition={{ bottom: 12, right: 12 }}
+        attributionPosition={{ bottom: ornamentBottom, right: 12 }}
         onTouchStart={() => {
           setIsUserPanning(true);
         }}

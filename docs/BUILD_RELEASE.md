@@ -1,0 +1,134 @@
+# Build và cài 4 app bản release (Android)
+
+Làm theo tài liệu này từ một bản `main` mới pull về là ra được 4 app release giống nhau trên mọi máy.
+Lỗi lúc cài hoặc lúc chạy Metro thì xem thêm [ANDROID_BUILD_AND_INSTALL.md](troubleshooting/ANDROID_BUILD_AND_INSTALL.md).
+
+## Tóm tắt
+
+```powershell
+pnpm install                    # 1. cài thư viện
+Copy-Item .env.example .env     # 2. tạo .env, rồi điền mã Mapbox (xem mục 2)
+pnpm release:android all        # 3. build cả 4 app và cài lên điện thoại đang cắm
+```
+
+Build một app thôi: `pnpm release:android customer` (hoặc `driver`, `restaurant`, `super-admin`).
+File APK nằm trong thư mục `apk/` ở gốc repo.
+
+## 1. Cần cài sẵn
+
+| Thứ            | Bản                             | Ghi chú                                                                                              |
+| -------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Node.js        | 20.11 trở lên                   | Đã build bằng 26.14                                                                                  |
+| pnpm           | 10.21.0                         | `npm i -g pnpm@10.21.0`. Không dùng `npm install` hay `yarn`, sẽ mất các bản vá trong `patches/`     |
+| JDK            | **17**                          | Không dùng 21. Máy có nhiều JDK thì lệnh build tự tìm bản 17; nếu không thấy, đặt biến `JAVA17_HOME` |
+| Android Studio | bất kỳ                          | Để có Android SDK. Không cần mở Android Studio khi build                                             |
+| Android SDK    | Platform 35, Build-Tools 35.0.0 | Android Studio → SDK Manager                                                                         |
+| NDK            | 26.1.10909125                   | SDK Manager → SDK Tools → bật _Show Package Details_                                                 |
+| CMake          | 3.22.1                          | Cùng chỗ với NDK                                                                                     |
+
+- Nên có **8 GB RAM trở lên** và **khoảng 25 GB ổ đĩa trống**.
+- Lần build đầu tiên cần mạng để tải Gradle và thư viện Android.
+- Không cần mã bí mật `sk.` của Mapbox: Mapbox đã cho tải thư viện Android mà không cần đăng nhập.
+
+**Windows: để repo ở đường dẫn ngắn**, ví dụ `C:\src\eatzy_mobile`. Windows giới hạn đường dẫn 260 ký tự, repo nằm sâu quá
+sẽ báo `Filename longer than 260 characters` hoặc `ninja: error: ... No such file or directory`. Cũng tránh thư mục có dấu
+tiếng Việt hay khoảng trắng.
+
+## 2. File `.env`
+
+`.env` không nằm trong repo. Chép từ `.env.example`, các dòng đã đúng sẵn cho bản release, **chỉ cần điền mã Mapbox**:
+
+| Biến                                        | Giá trị                                                    |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WS_URL` | Giữ nguyên như `.env.example`                              |
+| `EXPO_PUBLIC_ENABLE_MOCK`                   | `false`. Để `true` là app chạy dữ liệu giả                 |
+| `EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN`           | Mã công khai `pk.…`, **hỏi chủ repo**. Không dùng mã `sk.` |
+
+- Mã Mapbox này **không được đặt giới hạn tên miền** trên trang Mapbox. App điện thoại không gọi từ trang web nào nên sẽ bị
+  từ chối.
+- Không có mã thật thì app vẫn mở được nhưng không có bản đồ, tìm địa chỉ và đường đi. Vì vậy lệnh build sẽ dừng lại và báo.
+- Đừng commit `.env`, cũng đừng dán mã vào tài liệu hay tin nhắn công khai.
+
+## 3. Build và cài
+
+1. Trên điện thoại: bật _Tuỳ chọn nhà phát triển_ → _Gỡ lỗi USB_, cắm cáp, bấm _Cho phép_ khi được hỏi.
+2. Chạy `pnpm release:android all`.
+3. Nếu Google Play Protect hỏi gửi app đi quét, chọn **Không gửi** rồi cài tiếp.
+
+Các tuỳ chọn:
+
+| Lệnh                                     | Khi nào dùng                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm release:android driver restaurant` | Build vài app                                                           |
+| `… --no-install`                         | Chỉ tạo APK, không cài                                                  |
+| `… --clean`                              | Sau khi pull về mà `app.json`, `plugins/` hoặc thư viện native thay đổi |
+| `… --arch=x86_64`                        | Cài lên máy ảo. Mặc định là `arm64-v8a`, đúng cho điện thoại đời mới    |
+| `… --arch=armeabi-v7a`                   | Điện thoại cũ 32-bit (báo `INSTALL_FAILED_NO_MATCHING_ABIS`)            |
+
+Gửi APK cho người khác cũng được: chép file trong `apk/` qua điện thoại rồi mở lên cài.
+
+| App         | Tên gói                | Đường link mở app      |
+| ----------- | ---------------------- | ---------------------- |
+| customer    | `com.eatzy.customer`   | `eatzy-customer://`    |
+| driver      | `com.eatzy.driver`     | `eatzy-driver://`      |
+| restaurant  | `com.eatzy.restaurant` | `eatzy-restaurant://`  |
+| super-admin | `com.eatzy.superadmin` | `eatzy-super-admin://` |
+
+## 4. Mỗi lần pull code mới
+
+```powershell
+git pull
+pnpm install
+pnpm release:android all
+```
+
+Nếu lần pull đó có đổi `app.json`, `apps/*/plugins/`, `packages/app-ui/modules/` hoặc thêm thư viện native thì thêm `--clean`.
+Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/` là thư mục tự sinh, **đừng sửa tay trong đó**.
+
+## 5. Lưu ý quan trọng
+
+- **App release nối thẳng vào server đang chạy.** Đừng đặt đơn, nhận đơn, khoá tài khoản hay xoá dữ liệu để thử khi chưa hỏi
+  người phụ trách backend.
+- **Mỗi tài khoản chỉ đăng nhập được một nơi.** Đăng nhập ở máy khác thì máy đang dùng bị đăng xuất.
+- **Đừng chạy việc nặng khác khi đang build** trên máy 8 GB RAM (kiểm tra kiểu, test, máy ảo). Build từng app một, lệnh `all` đã
+  tự làm vậy.
+- **Chữ ký:** cả 4 app đang ký bằng khoá debug chung của mẫu Expo, nên APK build ở máy nào cũng cài đè lên nhau được. Khoá này
+  chỉ để thử trong nhóm, **chưa dùng để đưa lên Google Play được**.
+- **Expo Go không chạy được** các app này, vì có thư viện native riêng (MMKV, Mapbox, tiếng bấm, kính mờ).
+
+## 6. Lệnh build làm gì
+
+`scripts/build-release.mjs` gom lại những thứ trước đây phải tự nhớ, để máy nào cũng ra kết quả như nhau:
+
+1. Kiểm tra `.env`, tìm JDK 17 và Android SDK.
+2. Tạo `apps/<app>/android` bằng `expo prebuild` nếu chưa có.
+3. Đưa các biến `EXPO_PUBLIC_*` ở `.env` gốc vào lúc build. Gradle không tự đọc file này.
+4. Xoá bộ nhớ đệm của Metro khi `.env` đổi. Nếu không, app có thể vẫn dính mã cũ.
+5. Để phần build C++ vào thư mục tên ngắn trong `node_modules`, tránh lỗi 260 ký tự.
+6. Giới hạn bộ nhớ và chỉ build cho một loại chip để máy 8 GB chạy nổi.
+7. Chép APK ra `apk/` và cài bằng `adb install -r` (giữ nguyên đăng nhập).
+
+## 7. Lỗi hay gặp
+
+| Thấy gì                                               | Làm gì                                                                                        |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `java.lang.OutOfMemoryError: Java heap space`         | Tắt bớt chương trình rồi chạy lại đúng lệnh đó. Phần đã xong được giữ lại nên lần sau nhẹ hơn |
+| `Filename longer than 260 characters`, `ninja: error` | Dời repo ra đường dẫn ngắn hơn, chạy lại `pnpm install` và thêm `--clean`                     |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE`                  | Máy đang có bản ký bằng khoá khác: `adb uninstall <tên gói>` rồi cài lại. Phải đăng nhập lại  |
+| `INSTALL_FAILED_NO_MATCHING_ABIS`                     | Sai loại chip, xem `--arch` ở mục 3                                                           |
+| `Có 0 điện thoại đang nối`                            | Kiểm tra cáp, bật gỡ lỗi USB, bấm _Cho phép_ trên điện thoại                                  |
+| Bản đồ trống hoặc báo không mở được                   | Mã Mapbox sai, hoặc mã có đặt giới hạn tên miền                                               |
+| Báo sai bản `sdk`, `NDK not configured`               | Cài đúng bản NDK, CMake trong bảng ở mục 1                                                    |
+
+## 8. iPhone
+
+Bản iOS **chưa có ai build thử**. Phải có máy Mac và Xcode; Windows không build được.
+
+```bash
+pnpm install
+cd apps/customer
+npx expo prebuild --platform ios
+npx expo run:ios --configuration Release --device
+```
+
+Khi có người build, nhờ kiểm giúp tiếng bấm (`packages/app-ui/modules/ui-sound/ios`), chuông đơn mới, bản đồ và hiệu ứng kính mờ.

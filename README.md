@@ -60,7 +60,13 @@ Chạy kiểm tra kiểu trên tất cả 21 packages và applications:
 pnpm check-types
 ```
 
-### 4. Khởi chạy ứng dụng
+### 4. Build và cài bản release
+Bốn app release giống nhau trên mọi máy, kèm mọi lưu ý: **[docs/BUILD_RELEASE.md](docs/BUILD_RELEASE.md)**
+```bash
+pnpm release:android all
+```
+
+### 5. Khởi chạy ứng dụng lúc phát triển
 Chạy ứng dụng mong muốn theo cổng Metro riêng biệt:
 ```bash
 # Cổng Khách hàng (Port 8081)

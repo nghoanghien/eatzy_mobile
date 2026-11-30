@@ -9,6 +9,7 @@ Chào mừng bạn đến với hệ thống tài liệu kỹ thuật của dự
 ```
 eatzy_mobile/docs/
 ├── README.md                               <-- (Tài liệu này) Bảng chỉ mục tổng quan
+├── BUILD_RELEASE.md                        <-- 📦 Build và cài 4 app bản release từ đầu
 │
 ├── guidelines/                             <-- 📘 NGUYÊN TẮC PHÁT TRIỂN & CHUẨN MỰC
 │   ├── MONOREPO_BEST_PRACTICES.md          <-- Tra cứu shared packages, tránh viết lại code có sẵn

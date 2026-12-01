@@ -27,8 +27,12 @@ export function useRestaurantInbox() {
     retry: false,
   });
   const items = available ? flattenInbox(query.data?.pages ?? []) : [];
+  // Named one by one: a spread would render this again whenever a read begins or ends
   return {
-    ...query,
+    isLoading: query.isLoading,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    fetchNextPage: query.fetchNextPage,
     available,
     items,
     current,

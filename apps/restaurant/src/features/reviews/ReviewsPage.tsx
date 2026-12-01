@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
 import { ListPage, count, thousands, useFilters, type FilterGroup } from "@repo/app-ui/kit";
 import { MessageSquare, Pressable, Star } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -53,9 +53,8 @@ export function ReviewsPage() {
       );
   }, [reviews, search, sort, stars, wantedReply]);
 
-  const writing = useItemSheet<ReviewDto>(rows[0], 1500);
-  const { sheet: details, loadingId, openOrder } = useOrderDetails();
-  const { open } = writing;
+  const { handle: writing, open } = useItemSheetHandle<ReviewDto>();
+  const { handle: details, loadingId, openOrder } = useOrderDetails();
   const renderItem = useCallback(
     (review: ReviewDto) => (
       <ReviewCard
@@ -150,8 +149,14 @@ export function ReviewsPage() {
           </View>
         }
       />
-      {writing.item ? <ReplySheet sheet={writing} review={writing.item} isSending={pending} onSend={reply} /> : null}
-      <HistoryDetails sheet={details} order={details.item} />
+      <ItemSheet handle={writing} first={rows[0]} delay={1500}>
+        {(sheet) =>
+          sheet.item ? <ReplySheet sheet={sheet} review={sheet.item} isSending={pending} onSend={reply} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={details} first={null} delay={0}>
+        {(sheet) => <HistoryDetails sheet={sheet} order={sheet.item} />}
+      </ItemSheet>
     </>
   );
 }

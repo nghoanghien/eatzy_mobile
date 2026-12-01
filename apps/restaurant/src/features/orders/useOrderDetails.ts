@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
-import { useItemSheet } from "@repo/app-ui";
+import { useItemSheetHandle } from "@repo/app-ui";
 import { restaurantApi } from "@/services/restaurant-api";
 import { tellFailure } from "@/shared/tell";
 import type { RestaurantOrder } from "./types/order.types";
 import { mapOrderResponseToRestaurantOrder } from "./utils/order.mappers";
 
-/** The details of an order of which only the number is known: loaded first, then opened. */
+/** The details of an order of which only the number is known: loaded first, then opened in the sheet with `handle`. */
 export function useOrderDetails() {
-  const sheet = useItemSheet<RestaurantOrder>(null, 0);
+  const { handle, open } = useItemSheetHandle<RestaurantOrder>();
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const wanted = useRef<number | null>(null);
   const openOrder = async (id: number) => {
@@ -15,12 +15,12 @@ export function useOrderDetails() {
     setLoadingId(id);
     try {
       const order = await restaurantApi.orders.detail(id);
-      if (wanted.current === id) sheet.open(mapOrderResponseToRestaurantOrder(order));
+      if (wanted.current === id) open(mapOrderResponseToRestaurantOrder(order));
     } catch (error) {
       if (wanted.current === id) tellFailure("Could not open the order", error);
     } finally {
       if (wanted.current === id) setLoadingId(null);
     }
   };
-  return { sheet, loadingId, openOrder };
+  return { handle, loadingId, openOrder };
 }

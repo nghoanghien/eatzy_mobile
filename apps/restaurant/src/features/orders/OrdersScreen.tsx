@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, sileo, useItemSheet, useReload } from "@repo/app-ui";
+import { EmptyState, ItemSheet, PullToRefresh, sileo, useItemSheetHandle, useReload } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, Segmented, count, useNavOnScroll, type Segment } from "@repo/app-ui/kit";
 import {
   Bike,
@@ -54,10 +54,7 @@ export function OrdersScreen() {
   const { pendingOrders, inProgressOrders, waitingDriverOrders, orders, isLoading, isError, refetch } = kitchen;
   const shown = { pending: pendingOrders, in_progress: inProgressOrders, waiting_driver: waitingDriverOrders }[tab];
 
-  const sheet = useItemSheet<RestaurantOrder>(shown[0], 900);
-  const { open } = sheet;
-  // It goes on to the next step while it is open
-  const order = orders.find(({ id }) => id === sheet.item?.id) ?? sheet.item;
+  const { handle: details, open } = useItemSheetHandle<RestaurantOrder>();
 
   const openOrder = useCallback(
     (next: RestaurantOrder) => {
@@ -178,16 +175,21 @@ export function OrdersScreen() {
         />
       </MotiView>
 
-      <OrderSheet
-        sheet={sheet}
-        order={order}
-        actions={{
-          accept: kitchen.acceptOrder,
-          reject: kitchen.rejectOrder,
-          finish: kitchen.finishCooking,
-          isBusy: kitchen.isActionLoading,
-        }}
-      />
+      <ItemSheet handle={details} first={shown[0]} delay={900}>
+        {(sheet) => (
+          <OrderSheet
+            sheet={sheet}
+            // It goes on to the next step while it is open
+            order={orders.find(({ id }) => id === sheet.item?.id) ?? sheet.item}
+            actions={{
+              accept: kitchen.acceptOrder,
+              reject: kitchen.rejectOrder,
+              finish: kitchen.finishCooking,
+              isBusy: kitchen.isActionLoading,
+            }}
+          />
+        )}
+      </ItemSheet>
     </View>
   );
 }

@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { useInfiniteQuery, useQuery, useQueryClient, onlineManager } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, onlineManager, type InfiniteData } from "@tanstack/react-query";
+import { useIsPageVisible } from "@repo/app-ui";
 import { restaurantApi, restaurantSession } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
 import { useRestaurantIdentity, useRestaurantSession } from "../auth";
 import { useFocusedReads } from "../sync/useFocusedReads";
 import { createMenuWriteGate } from "../menu/writeGate";
-export function useRestaurantReviews(detailId?: number, listMode = true) {
+import type { OwnerReviewPage } from "../../services/restaurant-api/reviews";
+
+/** The first page, then all of them at once: to draw the list again after each one would hold up a tap. */
+function reviewsOf({ pages }: InfiniteData<OwnerReviewPage>) {
+  const last = pages.at(-1)?.meta;
+  const shown = last && last.page < last.pages ? pages.slice(0, 1) : pages;
+  return [...new Map(shown.flatMap((page) => page.result).map((review) => [review.id, review])).values()];
+}
+
+const NO_REVIEWS: OwnerReviewPage["result"] = [];
+
+export function useRestaurantReviews() {
   const session = useRestaurantSession(),
     identity = useRestaurantIdentity(),
     client = useQueryClient();
@@ -26,7 +38,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     ...options,
     queryKey: [...prefix, "list"],
     initialPageParam: 1,
-    enabled: enabled && listMode,
+    enabled,
     queryFn: async ({ pageParam, signal }) => {
       guard();
       const result = await restaurantApi.reviews.mine(signal, pageParam);
@@ -41,16 +53,34 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
       return page;
     },
     getNextPageParam: ({ meta }) => (meta.page < meta.pages ? meta.page + 1 : undefined),
+    select: reviewsOf,
   });
-  // The page searches, sorts and counts on its own, for which it needs them all
-  const { hasNextPage, isFetching, isError, fetchNextPage } = query;
+  // The page searches, sorts and counts on its own, for which it needs them all. Not before somebody looks at it: that
+  // would hold up the first page of the app
+  const isVisible = useIsPageVisible();
+  const [isSeen, setIsSeen] = useState(isVisible);
+  if (isVisible && !isSeen) setIsSeen(true);
+  const { hasNextPage, isError, fetchNextPage } = query;
   useEffect(() => {
-    if (hasNextPage && !isFetching && !isError) void fetchNextPage();
-  }, [hasNextPage, isFetching, isError, fetchNextPage]);
+    if (!isSeen || !hasNextPage || isError) return;
+    let isWanted = true;
+    // Without `isFetching`, which would render the page before and after each one
+    const loadRest = async () => {
+      let hasMore = true;
+      while (isWanted && hasMore) {
+        const result = await fetchNextPage({ cancelRefetch: false });
+        hasMore = result.hasNextPage && !result.isError;
+      }
+    };
+    void loadRest();
+    return () => {
+      isWanted = false;
+    };
+  }, [isSeen, hasNextPage, isError, fetchNextPage]);
   const summary = useQuery({
     ...options,
     queryKey: [...prefix, "summary"],
-    enabled: enabled && listMode,
+    enabled,
     queryFn: async ({ signal }) => {
       guard();
       const data = await restaurantApi.reviews.summary(signal);
@@ -58,21 +88,18 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
       return data;
     },
   });
-  const detail = useQuery({
-    ...options,
-    queryKey: [...prefix, "detail", detailId],
-    enabled: enabled && detailId !== undefined,
-    queryFn: async ({ signal }) => {
-      guard();
-      const data = await restaurantApi.reviews.detail(detailId!, signal);
-      guard();
-      return data;
-    },
-  });
   const reconcile = async () => {
     if (current()) await client.refetchQueries({ queryKey: prefix, type: "active" }, { cancelRefetch: false });
   };
-  useFocusedReads(enabled && (listMode || detailId !== undefined), session.epoch, reconcile);
+  // The summary is one small answer. All the reviews are only read again when it says that something changed
+  useFocusedReads(enabled, session.epoch, async () => {
+    if (!current()) return;
+    const key = [...prefix, "summary"];
+    const known = client.getQueryData(key);
+    await client.refetchQueries({ queryKey: key, type: "active" }, { cancelRefetch: false });
+    if (current() && known && client.getQueryData(key) !== known)
+      await client.refetchQueries({ queryKey: [...prefix, "list"], type: "active" }, { cancelRefetch: false });
+  });
   const gate = useRef({
     epoch: session.epoch,
     run: createMenuWriteGate(current, () => onlineManager.isOnline()),
@@ -91,7 +118,6 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
         setPending(true);
         const result = await restaurantApi.reviews.reply(id, text);
         guard();
-        client.setQueryData([...prefix, "detail", id], result);
         return result;
       },
       async () => {
@@ -105,18 +131,13 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
   return {
     query,
     summary,
-    detail,
     pending,
     refreshing,
     reply,
     current,
     owner,
     epoch: session.epoch,
-    reviews: [
-      ...new Map(
-        (query.data?.pages.flatMap((page) => page.result) ?? []).map((review) => [review.id, review]),
-      ).values(),
-    ],
+    reviews: query.data ?? NO_REVIEWS,
     error: identity.error ?? query.error,
     isLoading: identity.isLoading || query.isLoading,
     refresh: async () => {

@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, ShimmerBox, sileo, useReload } from "@repo/app-ui";
+import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useReload } from "@repo/app-ui";
 import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -35,7 +35,7 @@ export function ReportsPage() {
   const days = useMemo(() => daysOf(month), [month]);
   const period = useMemo(() => reportDays(days.from, days.to), [days]);
   const reports = useRestaurantReports(tab, period);
-  const { sheet: details, openOrder } = useOrderDetails();
+  const { handle: details, openOrder } = useOrderDetails();
   const report = REPORTS.find(({ value }) => value === tab)!;
 
   const isExporting = useRef(false);
@@ -146,7 +146,9 @@ export function ReportsPage() {
           },
         ]}
       />
-      <HistoryDetails sheet={details} order={details.item} />
+      <ItemSheet handle={details} first={null} delay={0}>
+        {(sheet) => <HistoryDetails sheet={sheet} order={sheet.item} />}
+      </ItemSheet>
     </View>
   );
 }

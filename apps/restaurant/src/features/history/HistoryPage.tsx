@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
 import {
   ListPage,
   dateOf,
@@ -88,8 +88,7 @@ export function HistoryPage() {
     const { result, meta } = await restaurantApi.orders.list({ ...page, filter, sort: "createdAt,desc" }, signal);
     return { result: result.map(mapOrderResponseToRestaurantOrder), meta };
   });
-  const details = useItemSheet<RestaurantOrder>(list.rows[0], 4000);
-  const { open } = details;
+  const { handle: details, open } = useItemSheetHandle<RestaurantOrder>();
   const renderItem = useCallback(
     (order: RestaurantOrder) => (
       <OrderRow
@@ -121,7 +120,9 @@ export function HistoryPage() {
         searchPlaceholder="Search ID or customer"
         filters={filters}
       />
-      <HistoryDetails sheet={details} order={details.item} />
+      <ItemSheet handle={details} first={list.rows[0]} delay={4000}>
+        {(sheet) => <HistoryDetails sheet={sheet} order={sheet.item} />}
+      </ItemSheet>
     </>
   );
 }

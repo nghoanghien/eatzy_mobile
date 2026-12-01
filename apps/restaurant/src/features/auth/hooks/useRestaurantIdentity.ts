@@ -27,8 +27,12 @@ export function useRestaurantIdentity() {
     enabled: session.status === "authenticated",
     retry: false,
   });
+  // Named one by one: a spread would render every page again whenever a read begins or ends
   return {
-    ...query,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
     restaurant: query.data,
     isStoreOpen: query.data?.status === "OPEN",
   };

@@ -9,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, sileo, useFormKey, useItemSheet, useReload } from "@repo/app-ui";
+import { EmptyState, ItemSheet, PullToRefresh, sileo, useItemSheetHandle, useReload } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import {
   MotiView,
@@ -39,8 +39,9 @@ type Line =
   | { kind: "dish"; key: string; dish: DishDto };
 
 const HEIGHTS = { heading: HEADING, empty: EMPTY, dish: DISH_HEIGHT + DISH_GAP };
+type DishItem = { id: number; dish?: DishDto };
 /** The form of a dish that does not exist yet. */
-const NEW = { id: 0 };
+const NEW: DishItem = { id: 0 };
 const NO_CATEGORIES: CategoryDto[] = [];
 const NO_LINES: Line[] = [];
 
@@ -54,10 +55,8 @@ export function MenuPage() {
   const listRef = useRef<FlatList<Line>>(null);
   const categories = menu.query.data?.categories ?? NO_CATEGORIES;
   const hasCategories = categories.length > 0;
-  const dishSheet = useItemSheet<{ id: number; dish?: DishDto }>(hasCategories ? NEW : null, 2000, { isKeyed: true });
-  const categorySheet = useItemSheet<{ id: number }>(hasCategories ? NEW : null, 2800, { isKeyed: true });
-  const dishKey = useFormKey(dishSheet, categories[0]?.id);
-  const categoriesKey = useFormKey(categorySheet, categories);
+  const { handle: dishSheet, open } = useItemSheetHandle<DishItem>();
+  const { handle: categorySheet, open: openCategories } = useItemSheetHandle<{ id: number }>();
 
   const dishes = menu.query.data?.dishes;
   const wanted = search.toLowerCase();
@@ -118,7 +117,6 @@ export function MenuPage() {
     }, 700);
   };
 
-  const { open } = dishSheet;
   const edit = useCallback((dish: DishDto) => open({ id: dish.id, dish }), [open]);
   const writeRef = useRef(menu.write);
   writeRef.current = menu.write;
@@ -225,7 +223,7 @@ export function MenuPage() {
               title="Your menu is empty"
               description="Start with a category, then put dishes in it."
               buttonText="Add categories"
-              onButtonPress={() => categorySheet.open(NEW)}
+              onButtonPress={() => openCategories(NEW)}
             />
           )
         }
@@ -249,7 +247,7 @@ export function MenuPage() {
         title="Menu & stock"
         search={{ value: search, onChange: setSearch, placeholder: "Search dishes" }}
         actions={[
-          { icon: Settings2, label: "Categories", onPress: () => categorySheet.open(NEW) },
+          { icon: Settings2, label: "Categories", onPress: () => openCategories(NEW) },
           {
             icon: Plus,
             label: "New dish",
@@ -272,18 +270,20 @@ export function MenuPage() {
           />
         }
       />
-      {(dishSheet.isPrepared || dishSheet.isInUse) && dishSheet.item ? (
-        <DishSheet key={dishKey} sheet={dishSheet} dish={dishSheet.item.dish} categories={categories} menu={menu} />
-      ) : null}
-      {categorySheet.isPrepared || categorySheet.isInUse ? (
-        <CategorySheet
-          key={`categories-${categoriesKey}`}
-          sheet={categorySheet}
-          categories={categories}
-          dishes={dishes ?? []}
-          menu={menu}
-        />
-      ) : null}
+      <ItemSheet handle={dishSheet} first={hasCategories ? NEW : null} delay={2000} isKeyed version={categories[0]?.id}>
+        {(sheet, formKey) =>
+          (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
+            <DishSheet key={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
+          ) : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={categorySheet} first={hasCategories ? NEW : null} delay={2800} isKeyed version={categories}>
+        {(sheet, formKey) =>
+          sheet.isPrepared || sheet.isInUse ? (
+            <CategorySheet key={formKey} sheet={sheet} categories={categories} dishes={dishes ?? []} menu={menu} />
+          ) : null
+        }
+      </ItemSheet>
     </View>
   );
 }

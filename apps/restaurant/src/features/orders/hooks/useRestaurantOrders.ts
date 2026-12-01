@@ -131,7 +131,6 @@ export function useRestaurantOrders(selectedId?: string) {
     detailError: detail.error,
     detailLoading: detail.isLoading,
     isLoading: identity.isLoading || query.isLoading,
-    isRefetching: query.isRefetching,
     isError: identity.isError || query.isError,
     error: identity.error ?? query.error,
     hasNextPage: query.hasNextPage,

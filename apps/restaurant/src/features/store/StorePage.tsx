@@ -4,12 +4,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   EmptyState,
   FadeUp,
+  ItemSheet,
   PullToRefresh,
   Scrim,
   ShimmerBox,
   sileo,
-  useFormKey,
-  useItemSheet,
+  useItemSheetHandle,
   useReload,
 } from "@repo/app-ui";
 import { NAV_SPACE, count, pickImage, useCurrentTab, useNavOnScroll } from "@repo/app-ui/kit";
@@ -45,10 +45,8 @@ export function StorePage() {
   const onScroll = useNavOnScroll();
   const { restaurant: store, pending, save, refetch, error } = useRestaurantStore();
   const { user } = useRestaurantSession();
-  const info = useItemSheet<{ id: number }>(store, 2000, { isKeyed: true });
-  const hours = useItemSheet<{ id: number }>(store, 2600, { isKeyed: true });
-  const infoKey = useFormKey(info, store && draftFromStore(store));
-  const hoursKey = useFormKey(hours, store?.schedule);
+  const info = useItemSheetHandle<{ id: number }>();
+  const hours = useItemSheetHandle<{ id: number }>();
   const place = useOverlayState();
   const { isReloading, reload } = useReload(refetch);
 
@@ -125,18 +123,26 @@ export function StorePage() {
           </>
         )}
       </ScrollView>
-      {store && (info.isPrepared || info.isInUse) ? (
-        <InfoSheet key={infoKey} sheet={info} store={store} isSaving={pending} onSave={save} />
-      ) : null}
-      {store && (hours.isPrepared || hours.isInUse) ? (
-        <HoursSheet
-          key={`hours-${hoursKey}`}
-          sheet={hours}
-          schedule={store.schedule}
-          isSaving={pending}
-          onSave={(schedule) => save({ schedule })}
-        />
-      ) : null}
+      <ItemSheet handle={info.handle} first={store} delay={2000} isKeyed version={store && draftFromStore(store)}>
+        {(sheet, formKey) =>
+          store && (sheet.isPrepared || sheet.isInUse) ? (
+            <InfoSheet key={formKey} sheet={sheet} store={store} isSaving={pending} onSave={save} />
+          ) : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={hours.handle} first={store} delay={2600} isKeyed version={store?.schedule}>
+        {(sheet, formKey) =>
+          store && (sheet.isPrepared || sheet.isInUse) ? (
+            <HoursSheet
+              key={formKey}
+              sheet={sheet}
+              schedule={store.schedule}
+              isSaving={pending}
+              onSave={(schedule) => save({ schedule })}
+            />
+          ) : null
+        }
+      </ItemSheet>
       {store ? <PlaceEditor overlay={place} store={store} isSaving={pending} onSave={save} /> : null}
     </View>
   );

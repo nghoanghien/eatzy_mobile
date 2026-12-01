@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { SlidePage, sileo, useIdleReady, useItemSheet, useSlidePages } from "@repo/app-ui";
+import { ItemSheet, SlidePage, sileo, useIdleReady, useItemSheetHandle, useSlidePages } from "@repo/app-ui";
 import { ListPage, ManageWallet, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
 import { Eye, EyeOff, Plus, Pressable, Wallet, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
@@ -42,8 +42,7 @@ export function WalletPage() {
     }, [refetchBalance]),
   );
 
-  const details = useItemSheet<LedgerEntry>(list.rows[0], 6000);
-  const { open } = details;
+  const { handle: details, open } = useItemSheetHandle<LedgerEntry>();
   const renderItem = useCallback(
     (row: LedgerEntry) => <LedgerRow row={row} isHidden={isHidden} onPress={open} />,
     [isHidden, open],
@@ -129,7 +128,9 @@ export function WalletPage() {
           }
         />
       </SlidePage>
-      <LedgerDetails sheet={details} row={details.item} />
+      <ItemSheet handle={details} first={list.rows[0]} delay={6000}>
+        {(sheet) => <LedgerDetails sheet={sheet} row={sheet.item} />}
+      </ItemSheet>
     </View>
   );
 }

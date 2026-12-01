@@ -10,14 +10,21 @@ import { Stars } from "./ReviewCard";
 const LONGEST = 1000;
 
 interface ReplySheetProps {
-  sheet: SheetState;
+  sheet: SheetState & { session: number };
   review: ReviewDto;
   isSending: boolean;
   onSend: (id: number, text: string) => Promise<unknown>;
 }
 
+/** Stays built, so that it is there at the tap. Each visit starts with the answer as it is stored. */
 export function ReplySheet({ sheet, review, isSending, onSend }: ReplySheetProps) {
   const [text, setText] = useState(review.reply ?? "");
+  const visit = `${sheet.session}-${review.id}`;
+  const [shown, setShown] = useState(visit);
+  if (shown !== visit) {
+    setShown(visit);
+    setText(review.reply ?? "");
+  }
   const wanted = text.trim();
 
   const send = async () => {

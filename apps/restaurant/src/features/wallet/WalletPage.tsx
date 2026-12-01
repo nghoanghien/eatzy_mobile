@@ -1,18 +1,22 @@
-import React, { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { useItemSheet } from "@repo/app-ui";
-import { ListPage, thousands, useFilters } from "@repo/app-ui/kit";
-import { Eye, EyeOff, Plus, Pressable, Wallet } from "@repo/ui";
+import { SlidePage, sileo, useIdleReady, useItemSheet, useSlidePages } from "@repo/app-ui";
+import { ListPage, ManageWallet, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
+import { Eye, EyeOff, Plus, Pressable, Wallet, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
-import { restaurantApi } from "@/services/restaurant-api";
+import { restaurantApi, restaurantConfig } from "@/services/restaurant-api";
 import type { LedgerEntry } from "@/services/restaurant-api/wallet";
 import { useStoreList } from "@/shared/useStoreList";
 import { LEDGER_FILTERS, ledgerQuestion } from "./ledger";
 import { LedgerDetails } from "./LedgerDetails";
 import { LedgerRow, LedgerRowShimmer } from "./LedgerRow";
-import { WithdrawSheet } from "./WithdrawSheet";
+
+/** The smallest payout. */
+const LEAST = 50_000;
+const PAGES = ["withdraw"] as const;
+const OUT = ["out"] as const;
 
 export function WalletPage() {
   const { epoch, user } = useRestaurantSession();
@@ -39,41 +43,94 @@ export function WalletPage() {
   );
 
   const details = useItemSheet<LedgerEntry>(list.rows[0], 6000);
-  const withdrawal = useItemSheet<{ id: 0 }>(null, 0);
   const { open } = details;
   const renderItem = useCallback(
     (row: LedgerEntry) => <LedgerRow row={row} isHidden={isHidden} onPress={open} />,
     [isHidden, open],
   );
 
+  const { confirm } = useSwipeConfirmation();
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const isPrepared = useIdleReady(3000);
+  const { open: slideTo, awayOf } = useSlidePages(PAGES);
+  const showWithdrawal = useCallback(
+    (isOn: boolean) => {
+      slideTo(isOn ? PAGES : []);
+      // The bar leaves together with the page that comes in
+      requestAnimationFrame(() => {
+        useNavStore.getState().setNavVisible(!isOn);
+        setIsWithdrawing(isOn);
+      });
+    },
+    [slideTo],
+  );
+  useEffect(() => {
+    if (!isWithdrawing) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      showWithdrawal(false);
+      return true;
+    });
+    return () => back.remove();
+  }, [isWithdrawing, showWithdrawal]);
+
+  const withdraw = (amount: number) => {
+    showWithdrawal(false);
+    // The backend has no payout yet: only the sample data can pretend
+    if (restaurantConfig.isMock)
+      sileo.success({ title: `Withdrawal of ${vnd(amount)} initiated!`, description: "Your funds are on the way." });
+    else
+      sileo.info({
+        title: "Withdrawals are not open yet",
+        description: "Nothing was taken from your wallet. Contact Eatzy partner support for a payout.",
+      });
+  };
+
   return (
-    <>
-      <ListPage
-        title="Store wallet"
-        noun="transaction"
-        icon={Wallet}
-        isFlat
-        shimmer={<LedgerRowShimmer />}
-        list={{ ...list, refresh: () => Promise.all([list.refresh(), refetchBalance()]) }}
-        renderItem={renderItem}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search ID or description"
-        filters={filters}
-        header={
-          <BalanceCard
-            balance={balance.data}
-            isHidden={isHidden}
-            onToggle={() => setIsHidden((is) => !is)}
-            onWithdraw={() => withdrawal.open({ id: 0 })}
-          />
-        }
-      />
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+      {/* Below the page that slides over it, with its header */}
+      <View className="z-0 flex-1">
+        <ListPage
+          title="Store wallet"
+          noun="transaction"
+          icon={Wallet}
+          isFlat
+          shimmer={<LedgerRowShimmer />}
+          list={{ ...list, refresh: () => Promise.all([list.refresh(), refetchBalance()]) }}
+          renderItem={renderItem}
+          search={search}
+          onSearch={setSearch}
+          searchPlaceholder="Search ID or description"
+          filters={filters}
+          header={
+            <BalanceCard
+              balance={balance.data}
+              isHidden={isHidden}
+              onToggle={() => setIsHidden((is) => !is)}
+              onWithdraw={() => showWithdrawal(true)}
+            />
+          }
+        />
+      </View>
+      <SlidePage away={awayOf("withdraw")} isOpen={isWithdrawing} isPrepared={isPrepared}>
+        <ManageWallet
+          balance={balance.data ?? 0}
+          ways={OUT}
+          least={LEAST}
+          onBack={() => showWithdrawal(false)}
+          onRefresh={refetchBalance}
+          onContinue={(_, amount) =>
+            confirm({
+              title: vnd(amount),
+              description: "To your bank account. No fee.",
+              confirmText: "Slide to withdraw",
+              type: "success",
+              onConfirm: () => withdraw(amount),
+            })
+          }
+        />
+      </SlidePage>
       <LedgerDetails sheet={details} row={details.item} />
-      {withdrawal.isInUse ? (
-        <WithdrawSheet key={withdrawal.session} sheet={withdrawal} balance={balance.data ?? 0} />
-      ) : null}
-    </>
+    </View>
   );
 }
 

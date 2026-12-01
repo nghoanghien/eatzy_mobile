@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, sileo, useItemSheet } from "@repo/app-ui";
+import { EmptyState, PullToRefresh, sileo, useItemSheet, useReload } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, Segmented, count, useNavOnScroll, type Segment } from "@repo/app-ui/kit";
 import {
   Bike,
@@ -16,6 +16,7 @@ import {
   useSwipeConfirmation,
   type LucideIcon,
 } from "@repo/ui";
+import { InboxButton } from "@/features/notifications/InboxButton";
 import { useRestaurantStore } from "@/features/store/useRestaurantStore";
 import { silenceRestaurantAlerts } from "@/features/sync/alerts";
 import { restaurantApi } from "@/services/restaurant-api";
@@ -101,13 +102,23 @@ export function OrdersScreen() {
     },
   ];
 
+  const { isReloading, reload } = useReload(refetch);
+  // The shapes of the rows stand in for them whenever other ones are on their way
+  const isWaiting = isLoading || isReloading;
+
   return (
-    <View className="flex-1">
-      <View className="flex-row items-center justify-between gap-3 px-5 pt-3">
-        <Text className="font-anton text-2xl font-bold uppercase leading-[34px] tracking-tight text-gray-900">
+    <View className="flex-1 bg-[#F7F7F7]">
+      <View className="flex-row items-center justify-between gap-3 pl-5 pr-3" style={{ paddingTop: insets.top + 12 }}>
+        <Text
+          numberOfLines={1}
+          className="flex-1 font-anton text-[26px] font-bold uppercase leading-[34px] tracking-tight text-gray-900"
+        >
           Current orders
         </Text>
-        <OpenButton />
+        <View className="flex-row items-center gap-2.5">
+          <InboxButton />
+          <OpenButton />
+        </View>
       </View>
       <View className="px-3 pb-1 pt-3">
         <Segmented segments={segments} value={tab} onChange={setTab} />
@@ -121,7 +132,7 @@ export function OrdersScreen() {
         className="flex-1"
       >
         <FlatList
-          data={shown}
+          data={isWaiting ? [] : shown}
           keyExtractor={({ id }) => id}
           renderItem={({ item }) => <OrderRow order={item} onPress={openOrder} ribbon={driverRibbon(item)} />}
           onScroll={onScroll}
@@ -134,7 +145,7 @@ export function OrdersScreen() {
           onEndReached={kitchen.loadMore}
           contentContainerStyle={[styles.list, { paddingBottom: NAV_SPACE + insets.bottom }]}
           ListEmptyComponent={
-            isLoading ? (
+            isWaiting ? (
               <View className="gap-4">
                 {[0, 1, 2].map((i) => (
                   <OrderRowShimmer key={i} index={i} />
@@ -153,9 +164,17 @@ export function OrdersScreen() {
               <EmptyState className="py-16" {...EMPTY[tab]} />
             )
           }
-          ListFooterComponent={shown.length > 0 ? <EndOfList text={count(shown.length, "order")} /> : null}
+          ListFooterComponent={
+            isWaiting || shown.length === 0 ? null : kitchen.isFetchingNextPage ? (
+              <View className="w-full pt-4">
+                <OrderRowShimmer />
+              </View>
+            ) : (
+              <EndOfList text={count(shown.length, "order")} />
+            )
+          }
           ListFooterComponentStyle={styles.footer}
-          refreshControl={<PullToRefresh onRefresh={refetch} />}
+          refreshControl={<PullToRefresh onRefresh={reload} />}
         />
       </MotiView>
 
@@ -230,7 +249,7 @@ function OpenButton() {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 12 },
+  list: { paddingHorizontal: 12, paddingTop: 12 },
   footer: { minHeight: 88, justifyContent: "center", alignItems: "center" },
   open: { boxShadow: "0 4px 6px -1px rgba(132,204,22,0.3)" },
 });

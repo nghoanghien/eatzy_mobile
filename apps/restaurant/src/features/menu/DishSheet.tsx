@@ -161,6 +161,7 @@ export function DishSheet({ sheet, dish, categories, menu }: DishSheetProps) {
             />
             <Labelled label="Category" isRequired error={isChecked ? missing.categoryId : undefined}>
               <PickerButton
+                isField
                 icon={LayoutGrid}
                 label="Category"
                 value={categories.find(({ id }) => id === draft.categoryId)?.name ?? "Choose"}

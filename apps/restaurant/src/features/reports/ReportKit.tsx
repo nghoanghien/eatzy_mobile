@@ -47,7 +47,7 @@ export function Tile({ label, value, note, look = "gray", children }: TileProps)
   );
 }
 
-export const Row = ({ children }: { children: ReactNode }) => <View className="flex-row gap-3">{children}</View>;
+export const Row = ({ children }: { children: ReactNode }) => <View className="flex-row gap-2">{children}</View>;
 
 /** White card around a chart or a list. */
 export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {

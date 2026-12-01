@@ -1,11 +1,14 @@
 import React, { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
-import { MICRO, vnd } from "@repo/app-ui/kit";
-import { Edit2, ImageWithFallback, Pressable, Trash2 } from "@repo/ui";
+import { vnd } from "@repo/app-ui/kit";
+import { Edit2, ImageWithFallback, MotiView, Package, Pressable, Trash2 } from "@repo/ui";
 import type { DishDto } from "@/services/restaurant-api/menu";
 
 export const DISH_HEIGHT = 140;
+/** Below each dish. */
+export const DISH_GAP = 8;
+const TINY = "text-[8px] font-black uppercase leading-[11px] text-gray-400";
 
 interface DishRowProps {
   dish: DishDto;
@@ -13,82 +16,140 @@ interface DishRowProps {
   onDelete: (dish: DishDto) => void;
 }
 
+/** The dish card of the web on a phone. */
 export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
   const isOut = dish.availabilityQuantity <= 0;
+  const dim = isOut ? "opacity-60" : "";
   return (
     <Pressable
       onPress={() => onOpen(dish)}
       accessibilityRole="button"
       accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? ", out of stock" : ""}`}
-      className="flex-row overflow-hidden rounded-[40px] border-2 border-gray-100 bg-white active:scale-[0.98]"
-      style={styles.card}
+      className="active:scale-[0.98]"
+      style={styles.row}
     >
-      <View style={styles.photo}>
-        <ImageWithFallback
-          source={dish.imageUrl}
-          placeholderMode="vertical"
-          containerClassName="h-full w-full"
-          className={`h-full w-full ${isOut ? "opacity-50" : ""}`}
-          contentFit="cover"
-        />
-        <View className={`absolute bottom-3 left-3 rounded-full px-2.5 py-1 ${isOut ? "bg-red-500" : "bg-black/60"}`}>
-          <Text className="text-[10px] font-bold text-white">
-            {isOut ? "Out of stock" : `Quantity: ${dish.availabilityQuantity}`}
-          </Text>
+      <View className="flex-1 flex-row rounded-[40px] bg-white" style={styles.card}>
+        <View className="overflow-hidden rounded-l-[40px]" style={styles.photo}>
+          <View className="flex-1" style={isOut ? styles.gray : undefined}>
+            <ImageWithFallback
+              source={dish.imageUrl}
+              placeholderMode="horizontal"
+              containerClassName="h-full w-full"
+              contentFit="cover"
+            />
+          </View>
+          {isOut ? null : (
+            <View className="absolute bottom-3 right-3 flex-row items-center gap-1 rounded-xl border border-white/5 bg-black/40 px-2 py-1">
+              <Package size={12} color="rgba(255,255,255,0.8)" strokeWidth={2.5} />
+              <Text className="text-[10px] font-semibold leading-[14px] text-white/80">
+                Quantity: {dish.availabilityQuantity}
+              </Text>
+            </View>
+          )}
+        </View>
+        <View className="flex-1 justify-between p-4">
+          <View>
+            <Text className={`${TINY} mb-1 tracking-widest`}>Dish</Text>
+            <Text numberOfLines={1} className={`text-base font-bold leading-5 tracking-tight text-gray-700 ${dim}`}>
+              {dish.name}
+            </Text>
+            <Text numberOfLines={1} className="mt-0.5 text-[10px] font-medium italic text-gray-400 opacity-60">
+              {dish.description || "No description yet"}
+            </Text>
+          </View>
+          <View className="border-t border-gray-50 pt-2">
+            <Text className={`${TINY} tracking-[1.2px] opacity-50`}>Price</Text>
+            <Text
+              className={`font-anton text-xl font-semibold leading-[28px] tracking-tight text-gray-700 ${dim}`}
+              style={styles.price}
+            >
+              {vnd(dish.price)}
+            </Text>
+          </View>
         </View>
       </View>
-      <View className="flex-1 justify-between py-3 pl-4 pr-3">
-        <View>
-          <Text className={MICRO}>Dish</Text>
-          <Text numberOfLines={1} className="mt-0.5 text-base font-bold tracking-tight text-[#1A1A1A]">
-            {dish.name}
-          </Text>
-          {dish.description ? (
-            <Text numberOfLines={1} className="mt-0.5 text-xs italic text-gray-400">
-              {dish.description}
-            </Text>
-          ) : null}
+
+      {isOut ? <OutOfStock /> : null}
+
+      <View className="absolute bottom-3 right-3 flex-row gap-1.5" pointerEvents="box-none">
+        <View pointerEvents="none" className={BUTTON} style={styles.button}>
+          <Edit2 size={16} color="#9CA3AF" />
         </View>
-        <View className="flex-row items-end justify-between">
-          <View>
-            <Text className={MICRO}>Price</Text>
-            <Text className="font-anton text-xl font-bold leading-[28px] text-primary">{vnd(dish.price)}</Text>
-          </View>
-          <View className="flex-row gap-2">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-100">
-              <Edit2 size={16} color="#4B5563" />
-            </View>
-            <Pressable
-              onPress={() => onDelete(dish)}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${dish.name}`}
-              className="h-10 w-10 items-center justify-center rounded-2xl bg-red-50 active:scale-90"
-            >
-              <Trash2 size={16} color="#EF4444" />
-            </Pressable>
-          </View>
-        </View>
+        <Pressable
+          onPress={() => onDelete(dish)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${dish.name}`}
+          className={`${BUTTON} active:scale-95 active:bg-red-50`}
+          style={styles.button}
+        >
+          <Trash2 size={16} color="#9CA3AF" />
+        </Pressable>
       </View>
     </Pressable>
   );
 });
 
+const BUTTON = "h-9 w-9 items-center justify-center rounded-2xl bg-gray-100";
+
+/** Wrapped around the left edge of the card. */
+const OutOfStock = () => (
+  <MotiView
+    from={{ opacity: 0, translateX: -25 }}
+    animate={{ opacity: 1, translateX: 0 }}
+    transition={{ type: "timing", duration: 300 }}
+    pointerEvents="none"
+    className="absolute -left-2 top-6"
+  >
+    <View
+      className="flex-row items-center gap-2 rounded-r-2xl border-y border-r border-white/20 bg-red-600 py-1.5 pl-4 pr-5"
+      style={styles.ribbon}
+    >
+      <Package size={14} color="#FFFFFF" strokeWidth={3} />
+      <Text className="font-anton text-xs font-black uppercase leading-[18px] tracking-widest text-white">
+        Out of stock
+      </Text>
+    </View>
+    <View style={styles.fold} />
+  </MotiView>
+);
+
 export const DishShimmer = () => (
-  <View className="flex-row overflow-hidden rounded-[40px] border-2 border-gray-100 bg-white" style={styles.card}>
-    <ShimmerBox style={styles.photo} />
-    <View className="flex-1 justify-between p-4">
-      <View className="gap-2">
-        <ShimmerBox className="h-3 w-10 rounded-full" />
-        <ShimmerBox className="h-4 w-3/4 rounded-full" />
-        <ShimmerBox className="h-3 w-1/2 rounded-full" />
+  <View style={styles.row}>
+    <View className="flex-1 flex-row rounded-[40px] bg-white" style={styles.card}>
+      <View className="overflow-hidden rounded-l-[40px]" style={styles.photo}>
+        <ShimmerBox className="h-full w-full" />
       </View>
-      <ShimmerBox className="h-6 w-24 rounded-full" />
+      <View className="flex-1 justify-between p-4">
+        <View className="gap-2">
+          <ShimmerBox tone="gray100" className="h-2.5 w-10 rounded-md" />
+          <ShimmerBox className="h-4 w-3/4 rounded-md" />
+          <ShimmerBox tone="gray100" className="h-2.5 w-1/2 rounded-md" />
+        </View>
+        <View className="gap-1.5">
+          <ShimmerBox tone="gray100" className="h-2 w-8 rounded-md" />
+          <ShimmerBox className="h-5 w-20 rounded-md" />
+        </View>
+      </View>
     </View>
   </View>
 );
 
 const styles = StyleSheet.create({
-  card: { height: DISH_HEIGHT, boxShadow: "0 0 25px rgba(0,0,0,0.05)" },
-  photo: { width: 136, height: "100%" },
+  row: { height: DISH_HEIGHT, marginBottom: DISH_GAP },
+  card: { boxShadow: "0 4px 25px rgba(0,0,0,0.08)" },
+  photo: { width: 144, height: "100%" },
+  gray: { filter: [{ grayscale: 1 }, { brightness: 0.75 }] } as ViewStyle,
+  price: { marginBottom: -4 },
+  button: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
+  ribbon: { boxShadow: "0 10px 15px -3px rgba(0,0,0,0.2)" },
+  fold: {
+    marginLeft: 1,
+    width: 0,
+    height: 0,
+    borderTopWidth: 8,
+    borderTopColor: "#7F1D1D",
+    borderLeftWidth: 8,
+    borderLeftColor: "transparent",
+  },
 });

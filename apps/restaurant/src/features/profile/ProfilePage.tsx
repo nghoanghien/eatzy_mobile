@@ -13,7 +13,7 @@ import {
   useIdleReady,
   useSlidePages,
 } from "@repo/app-ui";
-import { Avatar, NAV_SPACE, openPage, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
+import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
 import { useAppSettingsStore } from "@repo/store";
 import {
   HelpCircle,
@@ -26,7 +26,6 @@ import {
   User,
   Vibrate,
   Volume2,
-  Wallet,
   useSwipeConfirmation,
 } from "@repo/ui";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
@@ -79,14 +78,14 @@ export function ProfilePage() {
   );
 
   return (
-    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 16,
-          paddingTop: insets.top + 20,
+          paddingTop: 20,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 32,
         }}
@@ -110,11 +109,6 @@ export function ProfilePage() {
               icon={<User size={20} color={INK} />}
               label="Personal Info"
               onPress={() => show("personal")}
-            />
-            <ProfileMenuItem
-              icon={<Wallet size={20} color={INK} />}
-              label="Wallet & Payment"
-              onPress={() => openPage("wallet")}
             />
           </View>
         </FadeUp>

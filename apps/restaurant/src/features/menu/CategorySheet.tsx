@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { MotiView, Pressable, Plus, RotateCcw, Trash2, useSwipeConfirmation } from "@repo/ui";
 import { sileo } from "@repo/app-ui";
-import { Button, Sheet, Sortable, moved, type SheetState } from "@repo/app-ui/kit";
+import { Button, Ringed, Sheet, Sortable, moved, type SheetState } from "@repo/app-ui/kit";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { CategoryDto, DishDto } from "@/services/restaurant-api/menu";
 import { Notice } from "@/shared/Notice";
@@ -117,43 +117,49 @@ export function CategorySheet({ sheet, categories, dishes, menu }: CategorySheet
           const amount = dishes.filter((dish) => dish.category?.id === row.id).length;
           return (
             <View>
-              <View
-                className={`h-16 flex-row items-center gap-2 rounded-[28px] border-2 pl-3 pr-2 ${state.frame}`}
+              <Ringed
+                radius={28}
+                className={`h-16 flex-row items-center gap-2 border-2 pl-3 pr-2 ${state.frame}`}
                 style={styles.row}
               >
-                {handle}
-                <TextInput
-                  value={row.name}
-                  onChangeText={(name) => change(row.key, { name })}
-                  editable={!row.isDeleted && !menu.pending}
-                  autoFocus={row.id === undefined && !row.name}
-                  placeholder="Name of the category"
-                  placeholderTextColor="#9CA3AF"
-                  maxLength={60}
-                  accessibilityLabel="Name of the category"
-                  className={`h-full flex-1 text-base font-bold ${row.isDeleted ? "text-gray-400 line-through" : "text-[#1A1A1A]"}`}
-                />
-                {state.text ? (
-                  <Text className={`text-[10px] font-bold uppercase ${state.tone}`}>{state.text}</Text>
-                ) : null}
-                <Pressable
-                  onPress={() => {
-                    if (row.id === undefined) setRows((all) => all.filter(({ key }) => key !== row.key));
-                    else if (amount > 0 && !row.isDeleted)
-                      sileo.warning({
-                        title: "This category has dishes",
-                        description: "Move or delete them first.",
-                      });
-                    else change(row.key, { isDeleted: !row.isDeleted });
-                  }}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${row.isDeleted ? "Restore" : "Delete"} ${row.name}`}
-                  className={`h-11 w-11 items-center justify-center rounded-2xl active:scale-90 ${row.isDeleted ? "bg-white" : "bg-gray-100"}`}
-                >
-                  {row.isDeleted ? <RotateCcw size={17} color="#374151" /> : <Trash2 size={17} color="#EF4444" />}
-                </Pressable>
-              </View>
+                {(focus) => (
+                  <>
+                    {handle}
+                    <TextInput
+                      {...focus}
+                      value={row.name}
+                      onChangeText={(name) => change(row.key, { name })}
+                      editable={!row.isDeleted && !menu.pending}
+                      autoFocus={row.id === undefined && !row.name}
+                      placeholder="Name of the category"
+                      placeholderTextColor="#9CA3AF"
+                      maxLength={60}
+                      accessibilityLabel="Name of the category"
+                      className={`h-full flex-1 text-base font-bold ${row.isDeleted ? "text-gray-400 line-through" : "text-[#1A1A1A]"}`}
+                    />
+                    {state.text ? (
+                      <Text className={`text-[10px] font-bold uppercase ${state.tone}`}>{state.text}</Text>
+                    ) : null}
+                    <Pressable
+                      onPress={() => {
+                        if (row.id === undefined) setRows((all) => all.filter(({ key }) => key !== row.key));
+                        else if (amount > 0 && !row.isDeleted)
+                          sileo.warning({
+                            title: "This category has dishes",
+                            description: "Move or delete them first.",
+                          });
+                        else change(row.key, { isDeleted: !row.isDeleted });
+                      }}
+                      hitSlop={4}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${row.isDeleted ? "Restore" : "Delete"} ${row.name}`}
+                      className={`h-11 w-11 items-center justify-center rounded-2xl active:scale-90 ${row.isDeleted ? "bg-white" : "bg-gray-100"}`}
+                    >
+                      {row.isDeleted ? <RotateCcw size={17} color="#374151" /> : <Trash2 size={17} color="#EF4444" />}
+                    </Pressable>
+                  </>
+                )}
+              </Ringed>
               {isChecked && !row.isDeleted && !row.name.trim() ? <Notice>Enter a name.</Notice> : null}
             </View>
           );

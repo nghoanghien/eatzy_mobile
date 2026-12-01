@@ -74,6 +74,7 @@ export function InfoSheet({ sheet, store, isSaving, onSave }: InfoSheetProps) {
           <ImageField label="Logo" uri={draft.avatarUrl || undefined} onChange={(avatarUrl) => set({ avatarUrl })} />
         </View>
         <TextField
+          isDashed
           label="Store name"
           isRequired
           value={draft.name}
@@ -82,6 +83,7 @@ export function InfoSheet({ sheet, store, isSaving, onSave }: InfoSheetProps) {
           error={isChecked ? wrongName : undefined}
         />
         <TextField
+          isDashed
           label="About"
           value={draft.description}
           onChangeText={(description) => set({ description })}
@@ -90,6 +92,7 @@ export function InfoSheet({ sheet, store, isSaving, onSave }: InfoSheetProps) {
           maxLength={500}
         />
         <TextField
+          isDashed
           label="Phone support"
           isRequired
           value={draft.contactPhone}

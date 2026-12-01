@@ -1,7 +1,17 @@
 import React, { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, FadeUp, PullToRefresh, Scrim, ShimmerBox, sileo, useItemSheet } from "@repo/app-ui";
+import {
+  EmptyState,
+  FadeUp,
+  PullToRefresh,
+  Scrim,
+  ShimmerBox,
+  sileo,
+  useFormKey,
+  useItemSheet,
+  useReload,
+} from "@repo/app-ui";
 import { NAV_SPACE, count, pickImage, useCurrentTab, useNavOnScroll } from "@repo/app-ui/kit";
 import { PlaceMap } from "@repo/app-ui/place";
 import {
@@ -12,10 +22,8 @@ import {
   ImageWithFallback,
   LoadingSpinner,
   MapPin,
-  Phone,
   Pressable,
   RefreshCw,
-  Star,
   useOverlayState,
   type LucideIcon,
 } from "@repo/ui";
@@ -23,6 +31,8 @@ import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession
 import type { RestaurantDto } from "@/services/restaurant-api/contracts";
 import { tellFailure } from "@/shared/tell";
 import { uploadPicture } from "@/shared/upload";
+import { Stars } from "@/features/reviews/ReviewCard";
+import { draftFromStore } from "./draft";
 import { HoursSheet } from "./HoursSheet";
 import { InfoSheet } from "./InfoSheet";
 import { PlaceEditor } from "./PlaceEditor";
@@ -35,9 +45,12 @@ export function StorePage() {
   const onScroll = useNavOnScroll();
   const { restaurant: store, pending, save, refetch, error } = useRestaurantStore();
   const { user } = useRestaurantSession();
-  const info = useItemSheet<{ id: number }>(null, 0);
-  const hours = useItemSheet<{ id: number }>(null, 0);
+  const info = useItemSheet<{ id: number }>(store, 2000, { isKeyed: true });
+  const hours = useItemSheet<{ id: number }>(store, 2600, { isKeyed: true });
+  const infoKey = useFormKey(info, store && draftFromStore(store));
+  const hoursKey = useFormKey(hours, store?.schedule);
   const place = useOverlayState();
+  const { isReloading, reload } = useReload(refetch);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -45,19 +58,22 @@ export function StorePage() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: NAV_SPACE + insets.bottom, gap: 16 }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingHorizontal: 12,
+          paddingBottom: NAV_SPACE + insets.bottom,
+          gap: 12,
+        }}
         refreshControl={
           <PullToRefresh
-            onRefresh={async () => {
-              await refetch();
-            }}
+            onRefresh={reload}
             pullText="Pull to refresh"
             releaseText="Release to refresh"
             refreshingText="Refreshing"
           />
         }
       >
-        {store ? (
+        {store && !isReloading ? (
           <>
             <Cover store={store} isSaving={pending} onSave={save} />
             <FadeUp delay={80}>
@@ -92,7 +108,7 @@ export function StorePage() {
               </Section>
             </FadeUp>
           </>
-        ) : error ? (
+        ) : error && !isReloading ? (
           <EmptyState
             className="py-24"
             icon={RefreshCw}
@@ -109,12 +125,12 @@ export function StorePage() {
           </>
         )}
       </ScrollView>
-      {store && info.isInUse ? (
-        <InfoSheet key={info.session} sheet={info} store={store} isSaving={pending} onSave={save} />
+      {store && (info.isPrepared || info.isInUse) ? (
+        <InfoSheet key={infoKey} sheet={info} store={store} isSaving={pending} onSave={save} />
       ) : null}
-      {store && hours.isInUse ? (
+      {store && (hours.isPrepared || hours.isInUse) ? (
         <HoursSheet
-          key={`hours-${hours.session}`}
+          key={`hours-${hoursKey}`}
           sheet={hours}
           schedule={store.schedule}
           isSaving={pending}
@@ -170,9 +186,7 @@ function Cover({ store, isSaving, onSave }: CoverProps) {
       <View className="flex-1 justify-between p-5">
         <View className="flex-row items-center justify-between">
           <View className={`rounded-full px-3 py-1.5 ${isOpen ? "bg-primary" : "bg-red-500"}`}>
-            <Text
-              className={`text-[11px] font-bold uppercase tracking-wider ${isOpen ? "text-[#1A1A1A]" : "text-white"}`}
-            >
+            <Text className={`text-xs font-bold tracking-tight ${isOpen ? "text-[#1A1A1A]" : "text-white"}`}>
               {isOpen ? "Open now" : "Closed"}
             </Text>
           </View>
@@ -183,7 +197,7 @@ function Cover({ store, isSaving, onSave }: CoverProps) {
             className="h-9 flex-row items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 active:scale-95"
           >
             {isSending ? <LoadingSpinner size={14} color="#FFFFFF" /> : <ImagePlus size={14} color="#FFFFFF" />}
-            <Text className="text-[11px] font-bold text-white">Change cover photo</Text>
+            <Text className="text-xs font-bold tracking-tight text-white">Change cover photo</Text>
           </Pressable>
         </View>
         <View className="gap-1.5">
@@ -193,22 +207,17 @@ function Cover({ store, isSaving, onSave }: CoverProps) {
           >
             {store.name}
           </Text>
-          <View className="flex-row items-center gap-1.5">
-            <Star size={14} color="#FACC15" fill="#FACC15" />
-            <Text className="text-[13px] font-bold text-white">{(store.averageRating ?? 0).toFixed(1)}</Text>
-            <Text className="text-[13px] font-medium text-white/60">({count(reviews, "review")})</Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="text-sm font-bold tracking-tight text-white">{(store.averageRating ?? 0).toFixed(1)}</Text>
+            <Stars rating={Math.round(store.averageRating ?? 0)} />
+            <Text className="text-xs text-white/40">·</Text>
+            <Text className="text-xs font-medium tracking-tight text-white/70">{count(reviews, "review")}</Text>
           </View>
-          <View className="flex-row items-center gap-1.5">
-            <MapPin size={13} color="rgba(255,255,255,0.6)" />
-            <Text numberOfLines={1} className="flex-1 text-xs font-medium text-white/80">
-              {store.address}
-            </Text>
-          </View>
+          <Text numberOfLines={2} className="text-sm font-medium leading-5 tracking-tight text-white/90">
+            {store.address}
+          </Text>
           {store.contactPhone ? (
-            <View className="flex-row items-center gap-1.5">
-              <Phone size={13} color="rgba(255,255,255,0.6)" />
-              <Text className="text-xs font-medium text-white/80">{store.contactPhone}</Text>
-            </View>
+            <Text className="text-xs font-medium tracking-tight text-white/70">{store.contactPhone}</Text>
           ) : null}
         </View>
       </View>
@@ -224,8 +233,8 @@ interface SectionProps {
 }
 
 const Section = ({ icon: Icon, title, onEdit, children }: SectionProps) => (
-  <View className="gap-3 rounded-[32px] bg-gray-200/60 p-4">
-    <View className="flex-row items-center gap-3">
+  <View className="gap-1.5 rounded-[32px] bg-gray-200/60 p-3">
+    <View className="flex-row items-center gap-3 px-1 pb-1.5 pt-1">
       <View className="h-10 w-10 items-center justify-center rounded-full bg-[#1A1A1A]">
         <Icon size={18} color="#FFFFFF" />
       </View>

@@ -53,7 +53,7 @@ export function ReviewsPage() {
       );
   }, [reviews, search, sort, stars, wantedReply]);
 
-  const writing = useItemSheet<ReviewDto>(null, 0);
+  const writing = useItemSheet<ReviewDto>(rows[0], 1500);
   const { sheet: details, loadingId, openOrder } = useOrderDetails();
   const { open } = writing;
   const renderItem = useCallback(
@@ -132,8 +132,8 @@ export function ReviewsPage() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              className="-mx-4"
-              contentContainerClassName="gap-2 px-4"
+              className="-mx-3"
+              contentContainerClassName="gap-2 px-3"
             >
               <StarChip label="All" amount={total} isOn={stars === null} onPress={() => setStars(null)} />
               {[5, 4, 3, 2, 1].map((n) => (
@@ -150,9 +150,7 @@ export function ReviewsPage() {
           </View>
         }
       />
-      {writing.isInUse && writing.item ? (
-        <ReplySheet key={writing.session} sheet={writing} review={writing.item} isSending={pending} onSend={reply} />
-      ) : null}
+      {writing.item ? <ReplySheet sheet={writing} review={writing.item} isSending={pending} onSend={reply} /> : null}
       <HistoryDetails sheet={details} order={details.item} />
     </>
   );

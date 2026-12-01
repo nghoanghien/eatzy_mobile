@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { Sortable, moved } from "@repo/app-ui/kit";
+import { Ringed, Sortable, moved } from "@repo/app-ui/kit";
 import { CheckCircle, ChevronDown, ListPlus, MotiView, Plus, Pressable, Trash2 } from "@repo/ui";
 import type { GroupDraft, OptionDraft } from "./dishDraft";
 
@@ -72,17 +72,25 @@ export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps)
               <View className={`gap-3 p-3 ${isMain ? "bg-lime-100/60" : "bg-gray-50"}`}>
                 <View className="flex-row items-center gap-2">
                   {handle}
-                  <TextInput
-                    value={group.name}
-                    onChangeText={(name) => patch(group.key, { name })}
-                    placeholder="Name of the group"
-                    placeholderTextColor="#9CA3AF"
-                    accessibilityLabel="Name of the group"
-                    className={`h-10 flex-1 rounded-xl px-2 text-[15px] font-bold text-[#1A1A1A] ${
-                      isChecked && !group.name.trim() ? "bg-red-50" : ""
+                  <Ringed
+                    radius={14}
+                    className={`h-11 flex-1 border bg-white ${
+                      isChecked && !group.name.trim() ? "border-red-300" : "border-gray-200"
                     }`}
-                    style={styles.input}
-                  />
+                  >
+                    {(focus) => (
+                      <TextInput
+                        {...focus}
+                        value={group.name}
+                        onChangeText={(name) => patch(group.key, { name })}
+                        placeholder="Name of the group"
+                        placeholderTextColor="#9CA3AF"
+                        accessibilityLabel="Name of the group"
+                        className="h-full px-3 text-[15px] font-bold text-[#1A1A1A]"
+                        style={styles.input}
+                      />
+                    )}
+                  </Ringed>
                   <Pressable
                     onPress={() => {
                       const next = new Set(closed);
@@ -136,33 +144,49 @@ export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps)
                     {(option, _, optionHandle) => (
                       <View className="h-[52px] flex-row items-center gap-1.5 rounded-2xl border border-gray-100 bg-white pl-1 pr-1.5">
                         {optionHandle}
-                        <TextInput
-                          value={option.name}
-                          onChangeText={(name) => change(option.key, { name })}
-                          placeholder="Name"
-                          placeholderTextColor="#9CA3AF"
-                          accessibilityLabel="Name of the choice"
-                          className={`h-9 flex-1 rounded-lg px-1.5 text-[13px] font-bold ${
-                            isChecked && !option.name.trim() ? "bg-red-50" : ""
-                          } ${option.available ? "text-[#1A1A1A]" : "text-gray-400"}`}
-                          style={styles.input}
-                        />
-                        <View className="h-9 flex-row items-center rounded-xl bg-gray-50 px-2">
-                          <Text className="text-xs font-bold text-gray-400">+</Text>
-                          <TextInput
-                            value={option.price}
-                            onChangeText={(price) =>
-                              change(option.key, { price: price.replace(/\D/g, "").replace(/^0+(?=\d)/, "") })
-                            }
-                            onBlur={() => option.price || change(option.key, { price: "0" })}
-                            keyboardType="number-pad"
-                            selectTextOnFocus
-                            accessibilityLabel="Added to the price"
-                            className="h-9 min-w-[44px] text-right text-[13px] font-bold text-primary"
-                            style={styles.input}
-                          />
-                          <Text className="ml-0.5 text-xs font-bold text-primary">đ</Text>
-                        </View>
+                        <Ringed
+                          radius={10}
+                          className={`h-9 flex-1 ${isChecked && !option.name.trim() ? "bg-red-50" : "bg-white"}`}
+                        >
+                          {(focus) => (
+                            <TextInput
+                              {...focus}
+                              value={option.name}
+                              onChangeText={(name) => change(option.key, { name })}
+                              placeholder="Name"
+                              placeholderTextColor="#9CA3AF"
+                              accessibilityLabel="Name of the choice"
+                              className={`h-full px-1.5 text-[13px] font-bold ${
+                                option.available ? "text-[#1A1A1A]" : "text-gray-400"
+                              }`}
+                              style={styles.input}
+                            />
+                          )}
+                        </Ringed>
+                        <Ringed radius={12} className="h-9 flex-row items-center border border-gray-200 bg-white px-2">
+                          {({ onFocus, onBlur }) => (
+                            <>
+                              <Text className="text-xs font-bold text-gray-400">+</Text>
+                              <TextInput
+                                value={option.price}
+                                onChangeText={(price) =>
+                                  change(option.key, { price: price.replace(/\D/g, "").replace(/^0+(?=\d)/, "") })
+                                }
+                                onFocus={onFocus}
+                                onBlur={() => {
+                                  onBlur();
+                                  if (!option.price) change(option.key, { price: "0" });
+                                }}
+                                keyboardType="number-pad"
+                                selectTextOnFocus
+                                accessibilityLabel="Added to the price"
+                                className="h-9 min-w-[44px] text-right text-[13px] font-bold text-primary"
+                                style={styles.input}
+                              />
+                              <Text className="ml-0.5 text-xs font-bold text-primary">đ</Text>
+                            </>
+                          )}
+                        </Ringed>
                         <Switch
                           value={option.available}
                           onValueChange={(available: boolean) => change(option.key, { available })}
@@ -210,22 +234,28 @@ interface LimitProps {
 }
 
 const Limit = ({ label, value, isFixed, onChange }: LimitProps) => (
-  <View
-    className={`h-9 flex-row items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-2.5 ${isFixed ? "opacity-50" : ""}`}
+  <Ringed
+    radius={12}
+    className={`h-9 flex-row items-center gap-1.5 border border-gray-200 bg-white px-2.5 ${isFixed ? "opacity-50" : ""}`}
   >
-    <Text className="text-[10px] font-bold uppercase text-gray-400">{label}</Text>
-    <TextInput
-      value={value}
-      onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
-      editable={!isFixed}
-      keyboardType="number-pad"
-      selectTextOnFocus
-      maxLength={2}
-      accessibilityLabel={`${label} choices`}
-      className="h-9 w-6 text-center text-[13px] font-bold text-[#1A1A1A]"
-      style={styles.input}
-    />
-  </View>
+    {(focus) => (
+      <>
+        <Text className="text-[10px] font-bold uppercase text-gray-400">{label}</Text>
+        <TextInput
+          {...focus}
+          value={value}
+          onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
+          editable={!isFixed}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          maxLength={2}
+          accessibilityLabel={`${label} choices`}
+          className="h-9 w-6 text-center text-[13px] font-bold text-[#1A1A1A]"
+          style={styles.input}
+        />
+      </>
+    )}
+  </Ringed>
 );
 
 const styles = StyleSheet.create({

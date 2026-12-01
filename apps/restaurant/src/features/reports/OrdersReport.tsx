@@ -53,7 +53,7 @@ export function OrdersReport({ orders, onOpen }: { orders: ReportOrder[]; onOpen
   }, [orders, search]);
 
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <Row>
         <Tile look="black" label="Total orders" value={thousands(stats.total)} note="In this period" />
         <Tile label="Completed" value={thousands(stats.delivered)} note="Delivered" />

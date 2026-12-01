@@ -9,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, sileo, useItemSheet } from "@repo/app-ui";
+import { EmptyState, PullToRefresh, sileo, useFormKey, useItemSheet, useReload } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import {
   MotiView,
@@ -25,24 +25,24 @@ import { restaurantApi } from "@/services/restaurant-api";
 import type { CategoryDto, DishDto } from "@/services/restaurant-api/menu";
 import { tellFailure } from "@/shared/tell";
 import { CategorySheet } from "./CategorySheet";
-import { DISH_HEIGHT, DishRow, DishShimmer } from "./DishRow";
+import { DISH_GAP, DISH_HEIGHT, DishRow, DishShimmer } from "./DishRow";
 import { DishSheet } from "./DishSheet";
 import { useRestaurantMenu } from "./useRestaurantMenu";
 
 const TABS = 56;
 const HEADING = 60;
 const EMPTY = 84;
-const GAP = 14;
 
 type Line =
   | { kind: "heading"; key: string; category: CategoryDto; amount: number }
   | { kind: "empty"; key: string }
   | { kind: "dish"; key: string; dish: DishDto };
 
-const HEIGHTS = { heading: HEADING, empty: EMPTY, dish: DISH_HEIGHT + GAP };
+const HEIGHTS = { heading: HEADING, empty: EMPTY, dish: DISH_HEIGHT + DISH_GAP };
 /** The form of a dish that does not exist yet. */
 const NEW = { id: 0 };
 const NO_CATEGORIES: CategoryDto[] = [];
+const NO_LINES: Line[] = [];
 
 export function MenuPage() {
   const insets = useSafeAreaInsets();
@@ -52,10 +52,13 @@ export function MenuPage() {
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
   const listRef = useRef<FlatList<Line>>(null);
-  const dishSheet = useItemSheet<{ id: number; dish?: DishDto }>(null, 0);
-  const categorySheet = useItemSheet<{ id: number }>(null, 0);
-
   const categories = menu.query.data?.categories ?? NO_CATEGORIES;
+  const hasCategories = categories.length > 0;
+  const dishSheet = useItemSheet<{ id: number; dish?: DishDto }>(hasCategories ? NEW : null, 2000, { isKeyed: true });
+  const categorySheet = useItemSheet<{ id: number }>(hasCategories ? NEW : null, 2800, { isKeyed: true });
+  const dishKey = useFormKey(dishSheet, categories[0]?.id);
+  const categoriesKey = useFormKey(categorySheet, categories);
+
   const dishes = menu.query.data?.dishes;
   const wanted = search.toLowerCase();
 
@@ -159,8 +162,8 @@ export function MenuPage() {
             {item.category.name}
           </Text>
           <View className="h-px min-w-[24px] flex-1 bg-gray-200" />
-          <View className="rounded-full bg-gray-200/70 px-2.5 py-1">
-            <Text className="text-[11px] font-bold text-gray-500">{count(item.amount, "item")}</Text>
+          <View className="rounded-xl border border-gray-200 bg-white px-3 py-1.5" style={styles.count}>
+            <Text className="text-xs font-bold text-gray-400">{count(item.amount, "item")}</Text>
           </View>
         </View>
       );
@@ -168,20 +171,20 @@ export function MenuPage() {
     [edit, remove],
   );
 
-  const refresh = async () => {
+  const { isReloading, reload: refresh } = useReload(async () => {
     try {
       await menu.refresh();
     } catch (error) {
       tellFailure("Could not refresh the menu", error);
     }
-  };
+  });
   const isBroken = !!menu.error && !dishes;
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <FlatList
         ref={listRef}
-        data={lines}
+        data={isReloading ? NO_LINES : lines}
         renderItem={renderItem}
         keyExtractor={(line) => line.key}
         getItemLayout={(_, index) => ({
@@ -196,9 +199,9 @@ export function MenuPage() {
         keyboardDismissMode="on-drag"
         initialNumToRender={6}
         windowSize={9}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 16, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
         ListEmptyComponent={
-          isBroken ? (
+          isBroken && !isReloading ? (
             <EmptyState
               className="py-16"
               icon={RefreshCw}
@@ -207,8 +210,8 @@ export function MenuPage() {
               buttonText="Try again"
               onButtonPress={() => void refresh()}
             />
-          ) : !dishes ? (
-            <View style={styles.shimmers}>
+          ) : !dishes || isReloading ? (
+            <View>
               {[0, 1, 2, 3].map((i) => (
                 <DishShimmer key={i} />
               ))}
@@ -227,7 +230,7 @@ export function MenuPage() {
           )
         }
         ListFooterComponent={
-          lines.length > 0 ? (
+          lines.length > 0 && !isReloading ? (
             <View className="min-h-[88px] items-center justify-center">
               <EndOfList text={count(dishes?.length ?? 0, "dish", "dishes")} />
             </View>
@@ -269,18 +272,12 @@ export function MenuPage() {
           />
         }
       />
-      {dishSheet.isInUse && dishSheet.item ? (
-        <DishSheet
-          key={dishSheet.session}
-          sheet={dishSheet}
-          dish={dishSheet.item.dish}
-          categories={categories}
-          menu={menu}
-        />
+      {(dishSheet.isPrepared || dishSheet.isInUse) && dishSheet.item ? (
+        <DishSheet key={dishKey} sheet={dishSheet} dish={dishSheet.item.dish} categories={categories} menu={menu} />
       ) : null}
-      {categorySheet.isInUse ? (
+      {categorySheet.isPrepared || categorySheet.isInUse ? (
         <CategorySheet
-          key={`categories-${categorySheet.session}`}
+          key={`categories-${categoriesKey}`}
           sheet={categorySheet}
           categories={categories}
           dishes={dishes ?? []}
@@ -315,7 +312,7 @@ function Categories({ items, active, onOpen }: CategoriesProps) {
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       style={styles.tabs}
-      contentContainerClassName="items-center gap-2 px-4 pb-2"
+      contentContainerClassName="items-center gap-2 px-3 pb-2"
     >
       {items.map(({ id, name, amount }, i) => {
         const isOn = i === active;
@@ -329,15 +326,15 @@ function Categories({ items, active, onOpen }: CategoriesProps) {
             accessibilityRole="tab"
             accessibilityLabel={`${name}, ${amount}`}
             accessibilityState={{ selected: isOn }}
-            className={`h-10 flex-row items-center gap-2 rounded-2xl px-4 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "border border-gray-100 bg-white"}`}
+            className={`h-9 flex-row items-center gap-1.5 rounded-2xl border-2 px-2.5 active:scale-95 ${isOn ? "border-[#1A1A1A] bg-[#1A1A1A]" : "border-gray-200 bg-white"}`}
           >
-            <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-500"}`}>{name}</Text>
+            <Text className={`text-xs font-bold ${isOn ? "text-white" : "text-gray-500"}`}>{name}</Text>
             <MotiView
               animate={{ backgroundColor: isOn ? "#78C841" : "#F3F4F6" }}
               transition={{ type: "timing", duration: 200 }}
               style={styles.amount}
             >
-              <Text className={`text-[10px] font-bold ${isOn ? "text-[#1A1A1A]" : "text-gray-500"}`}>{amount}</Text>
+              <Text className={`text-[9px] font-black ${isOn ? "text-black" : "text-gray-400"}`}>{amount}</Text>
             </MotiView>
           </Pressable>
         );
@@ -349,12 +346,12 @@ function Categories({ items, active, onOpen }: CategoriesProps) {
 const styles = StyleSheet.create({
   tabs: { height: TABS, flexGrow: 0 },
   heading: { height: HEADING },
-  empty: { height: EMPTY - GAP },
-  shimmers: { gap: GAP },
+  empty: { height: EMPTY - DISH_GAP, marginBottom: DISH_GAP },
+  count: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
   amount: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 8,
     paddingHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",

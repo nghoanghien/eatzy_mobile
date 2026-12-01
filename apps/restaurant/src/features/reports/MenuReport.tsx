@@ -34,7 +34,7 @@ export function MenuReport({ data }: { data: MenuReportData }) {
   ];
   const dishes = view === "top" ? data.topSellingDishes : data.lowPerformingDishes;
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <Row>
         <Tile label="Total dishes" value={thousands(data.totalDishes)} />
         <Tile label="On sale" value={thousands(data.activeDishes)} />

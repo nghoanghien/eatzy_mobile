@@ -37,7 +37,7 @@ export function OverviewReport({ data }: { data: FullReport }) {
   const off = percent(cancelledOrders, totalOrders);
   const active = Math.max(0, totalOrders - completedOrders - cancelledOrders);
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <Row>
         <Tile label="Total revenue" value={vnd(data.totalRevenue)} note="Gross revenue" />
         <Tile label="Net revenue" value={vnd(data.netRevenue)} note="After commission" />
@@ -120,7 +120,7 @@ export function RevenueReport({ rows }: { rows: RevenueRow[] }) {
   // The last day first, and only days with something in them
   const days = rows.filter((row) => row.totalOrders > 0 || row.foodRevenue > 0).reverse();
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <Row>
         <Tile label="Total revenue" value={vnd(sum("foodRevenue"))} />
         <Tile label="Net received" value={vnd(sum("netRevenue"))} look="lime" />

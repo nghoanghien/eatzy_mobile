@@ -45,7 +45,9 @@ export const ReviewCard = React.memo(function ReviewCard({
             accessibilityRole="button"
             className="mt-0.5 flex-row items-center gap-1.5 self-start active:opacity-60"
           >
-            <Text className="text-xs font-medium text-gray-500 underline">Order #{order.id}</Text>
+            <View className="border-b border-dotted border-gray-400">
+              <Text className="text-xs font-medium text-gray-500">Order #{order.id}</Text>
+            </View>
             {isOrderLoading ? <LoadingSpinner size={12} color="#65A30D" /> : null}
           </Pressable>
         </View>
@@ -82,7 +84,9 @@ export const ReviewCard = React.memo(function ReviewCard({
           accessibilityRole="button"
           className="flex-row items-center gap-1 self-end active:scale-95"
         >
-          <Text className="text-[13px] font-bold tracking-tight text-lime-600 underline">Write your response now</Text>
+          <View className="border-b-2 border-dotted border-lime-500/50">
+            <Text className="text-[13px] font-bold tracking-tight text-lime-600">Write your response now</Text>
+          </View>
           <ChevronRight size={14} color="#65A30D" strokeWidth={3} />
         </Pressable>
       )}

@@ -33,8 +33,9 @@ export function HistoryDetails({ sheet, order }: { sheet: SheetState; order: Res
   return (
     <Sheet
       sheet={sheet}
-      title={`Order #${order.code}`}
-      height="96%"
+      title="Order details"
+      subtitle={`Order ID: #${order.code}`}
+      height="88%"
       aside={
         <View
           className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 ${isOff ? "bg-red-100" : "bg-lime-100"}`}

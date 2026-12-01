@@ -103,13 +103,7 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
     <Sheet
       sheet={sheet}
       title="Order details"
-      aside={
-        <View className="rounded-xl bg-gray-100 px-3 py-1.5">
-          <Text className="text-xs font-bold text-gray-500">
-            #{order.code} · {timeOf(order.createdAt)}
-          </Text>
-        </View>
-      }
+      subtitle={`Order ID: #${order.code} · ${timeOf(order.createdAt)}`}
       footer={footer}
     >
       <OrderReceipt order={order} />

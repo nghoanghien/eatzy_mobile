@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, ShimmerBox, sileo } from "@repo/app-ui";
+import { EmptyState, PullToRefresh, ShimmerBox, sileo, useReload } from "@repo/app-ui";
 import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -76,6 +76,7 @@ export function ReportsPage() {
     ) : tab === "reviews" && reviews.data ? (
       <ReviewsReport data={reviews.data} />
     ) : null;
+  const { isReloading, reload } = useReload(reports.refresh);
 
   return (
     <View className="flex-1">
@@ -86,10 +87,10 @@ export function ReportsPage() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingHorizontal: 16,
+          paddingHorizontal: 12,
           paddingBottom: NAV_SPACE + insets.bottom,
         }}
-        refreshControl={<PullToRefresh onRefresh={reports.refresh} />}
+        refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         <View className="mb-4 flex-row gap-2">
           <View style={styles.period}>
@@ -110,7 +111,7 @@ export function ReportsPage() {
             </PickerButton>
           </View>
         </View>
-        {content ? (
+        {content && !isReloading ? (
           <MotiView
             key={`${tab}-${days.from}`}
             from={{ opacity: 0, translateY: 20 }}
@@ -119,7 +120,7 @@ export function ReportsPage() {
           >
             {content}
           </MotiView>
-        ) : reports.error ? (
+        ) : reports.error && !isReloading ? (
           <EmptyState
             className="py-16"
             icon={RefreshCw}
@@ -151,9 +152,9 @@ export function ReportsPage() {
 }
 
 const ReportShimmer = () => (
-  <View className="gap-3">
+  <View className="gap-2">
     {[0, 1].map((row) => (
-      <View key={row} className="flex-row gap-3">
+      <View key={row} className="flex-row gap-2">
         <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
         <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
       </View>

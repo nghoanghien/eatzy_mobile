@@ -31,7 +31,7 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
   const recent = data.recentReviews.filter(({ rating }) => stars === null || rating === stars);
 
   return (
-    <View className="gap-3">
+    <View className="gap-2">
       <View className="items-center rounded-[32px] bg-[#1A1A1A] p-5">
         <Yellow rating={Math.round(averageRating)} size={20} />
         <Text className="mt-1 font-anton text-4xl font-black leading-[54px] text-lime-400">

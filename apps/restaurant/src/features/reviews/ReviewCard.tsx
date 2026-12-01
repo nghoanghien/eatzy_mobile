@@ -2,7 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
 import { Avatar, ago } from "@repo/app-ui/kit";
-import { ChefHat, ChevronRight, LoadingSpinner, Pressable, Star } from "@repo/ui";
+import { ChefHat, ChevronRight, DottedText, LoadingSpinner, Pressable, Star } from "@repo/ui";
 import type { ReviewDto } from "@/services/restaurant-api/reviews";
 
 export function Stars({ rating, size = 12 }: { rating: number; size?: number }) {
@@ -45,9 +45,7 @@ export const ReviewCard = React.memo(function ReviewCard({
             accessibilityRole="button"
             className="mt-0.5 flex-row items-center gap-1.5 self-start active:opacity-60"
           >
-            <View className="border-b border-dotted border-gray-400">
-              <Text className="text-xs font-medium text-gray-500">Order #{order.id}</Text>
-            </View>
+            <DottedText className="text-xs font-medium text-gray-500">Order #{order.id}</DottedText>
             {isOrderLoading ? <LoadingSpinner size={12} color="#65A30D" /> : null}
           </Pressable>
         </View>
@@ -84,9 +82,9 @@ export const ReviewCard = React.memo(function ReviewCard({
           accessibilityRole="button"
           className="flex-row items-center gap-1 self-end active:scale-95"
         >
-          <View className="border-b-2 border-dotted border-lime-500/50">
-            <Text className="text-[13px] font-bold tracking-tight text-lime-600">Write your response now</Text>
-          </View>
+          <DottedText className="text-[13px] font-bold tracking-tight text-lime-600" dotsClassName="border-lime-600">
+            Write your response now
+          </DottedText>
           <ChevronRight size={14} color="#65A30D" strokeWidth={3} />
         </Pressable>
       )}

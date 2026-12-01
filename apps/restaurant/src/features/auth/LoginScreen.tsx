@@ -3,7 +3,16 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthButton, AuthField, Scrim, sileo, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
-import { AlertCircle, ChevronRight, ImageWithFallback, Key, KeyboardAwareScreen, MotiView, Pressable } from "@repo/ui";
+import {
+  AlertCircle,
+  ChevronRight,
+  DottedText,
+  ImageWithFallback,
+  Key,
+  KeyboardAwareScreen,
+  MotiView,
+  Pressable,
+} from "@repo/ui";
 import { restaurantConfig } from "@/services/restaurant-api";
 import { useLogin } from "./session";
 
@@ -123,7 +132,7 @@ export function LoginScreen() {
                   accessibilityRole="button"
                   className="self-center active:opacity-60"
                 >
-                  <Text className="text-xs font-bold text-gray-400 underline">Use the sample account</Text>
+                  <DottedText className="text-xs font-bold text-gray-400">Use the sample account</DottedText>
                 </Pressable>
               ) : null}
             </View>

@@ -26,8 +26,11 @@ File APK nằm trong thư mục `apk/` ở gốc repo.
 | NDK            | 26.1.10909125                   | SDK Manager → SDK Tools → bật _Show Package Details_                                                 |
 | CMake          | 3.22.1                          | Cùng chỗ với NDK                                                                                     |
 
-- Nên có **8 GB RAM trở lên** và **khoảng 25 GB ổ đĩa trống**.
+- Nên có **8 GB RAM trở lên** và **khoảng 25 GB ổ đĩa trống**: repo sau khi build đủ 4 app nặng 7 GB, thư viện Gradle tải
+  về 7 GB, NDK 2 GB, còn lại là Android Studio và SDK.
 - Lần build đầu tiên cần mạng để tải Gradle và thư viện Android.
+- **Lần đầu mất khoảng 45 phút cho cả 4 app** (9–12 phút mỗi app, đo trên máy 8 GB RAM đã tải sẵn thư viện Gradle), máy mới
+  cộng thêm thời gian tải. Những lần sau chỉ vài phút mỗi app. Màn hình đứng lâu ở `buildCMakeRelWithDebInfo` là bình thường.
 - Không cần mã bí mật `sk.` của Mapbox: Mapbox đã cho tải thư viện Android mà không cần đăng nhập.
 
 **Windows: để repo ở đường dẫn ngắn**, ví dụ `C:\src\eatzy_mobile`. Windows giới hạn đường dẫn 260 ký tự, repo nằm sâu quá
@@ -85,6 +88,9 @@ pnpm release:android all
 Nếu lần pull đó có đổi `app.json`, `apps/*/plugins/`, `packages/app-ui/modules/` hoặc thêm thư viện native thì thêm `--clean`.
 Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/` là thư mục tự sinh, **đừng sửa tay trong đó**.
 
+**Máy đã từng build theo cách cũ** (đã có sẵn thư mục `apps/*/android`): lần đầu dùng lệnh này hãy thêm `--clean`, để thư mục
+đó được tạo lại giống các máy khác.
+
 ## 5. Lưu ý quan trọng
 
 - **App release nối thẳng vào server đang chạy.** Đừng đặt đơn, nhận đơn, khoá tài khoản hay xoá dữ liệu để thử khi chưa hỏi
@@ -96,6 +102,8 @@ Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/
   chỉ để thử trong nhóm, **chưa dùng để đưa lên Google Play được**.
 - **Expo Go không chạy được** các app này, vì có thư viện native riêng (MMKV, Mapbox, tiếng bấm, kính mờ).
 
+- **Quán hay món hiện nền đen my.Eatzy** là do server chưa có ảnh cho quán, món đó, không phải app lỗi.
+
 ## 6. Lệnh build làm gì
 
 `scripts/build-release.mjs` gom lại những thứ trước đây phải tự nhớ, để máy nào cũng ra kết quả như nhau:
@@ -105,8 +113,10 @@ Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/
 3. Đưa các biến `EXPO_PUBLIC_*` ở `.env` gốc vào lúc build. Gradle không tự đọc file này.
 4. Xoá bộ nhớ đệm của Metro khi `.env` đổi. Nếu không, app có thể vẫn dính mã cũ.
 5. Để phần build C++ vào thư mục tên ngắn trong `node_modules`, tránh lỗi 260 ký tự.
-6. Giới hạn bộ nhớ và chỉ build cho một loại chip để máy 8 GB chạy nổi.
-7. Chép APK ra `apk/` và cài bằng `adb install -r` (giữ nguyên đăng nhập).
+6. Bắt các thư viện sinh mã C++ xong rồi mới build phần C++ của app. Thiếu bước này thì bản mới clone về báo
+   `add_subdirectory given source ... is not an existing directory`.
+7. Giới hạn bộ nhớ và chỉ build cho một loại chip để máy 8 GB chạy nổi.
+8. Chép APK ra `apk/` và cài bằng `adb install -r` (giữ nguyên đăng nhập).
 
 ## 7. Lỗi hay gặp
 

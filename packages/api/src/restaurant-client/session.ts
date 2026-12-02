@@ -273,7 +273,7 @@ export class RestaurantSession {
     }
     this.assertCurrent(epoch);
     if (request.signal?.aborted) throw cancelled();
-    return unwrap(response, request.decode);
+    return unwrap(response, request.decode, request.isPlain);
   }
 
   async account(signal?: AbortSignal): Promise<AccountResult> {

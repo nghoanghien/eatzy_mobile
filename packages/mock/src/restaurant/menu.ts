@@ -15,8 +15,16 @@ import {
   type MenuGroupDto,
 } from "@repo/types/restaurant-contract/menu";
 
+import { fullMenu } from "./sample";
+
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export class MockMenu {
+  /** Every store has more than the two dishes of the tests. */
+  fill() {
+    this.dishes = [1, 2].flatMap((owner) =>
+      fullMenu(owner, this.categories, this.dishes),
+    );
+  }
   snapshot(owner: number): DishDto[] {
     return clone(this.dishes.filter((dish) => dish.restaurant?.id === owner));
   }

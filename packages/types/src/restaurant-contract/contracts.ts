@@ -39,6 +39,10 @@ export type HttpRequest = {
   body?: unknown;
   /** Each field of the body as one of a form, for files. */
   isForm?: boolean;
+  /** The answer comes as it is, without `statusCode` and `data` around it. */
+  isPlain?: boolean;
+  /** For what takes the server longer than usual. */
+  timeoutMs?: number;
   headers?: Record<string, string>;
   signal?: AbortSignal;
 };

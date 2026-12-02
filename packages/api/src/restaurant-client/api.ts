@@ -38,6 +38,15 @@ import {
   reviewReply,
 } from "@repo/types/restaurant-contract/reviews";
 import {
+  decodeAdvisorStatus,
+  decodeBriefing,
+  decodeChatAnswer,
+  decodeStoredAdvice,
+  question,
+  type ChatMode,
+  type Decision,
+} from "@repo/types/restaurant-contract/advisor";
+import {
   decodeArray,
   decodeCategory,
   decodeDish,
@@ -47,6 +56,12 @@ import {
   type DishCreate,
   type DishUpdate,
 } from "@repo/types/restaurant-contract/menu";
+
+const ADVISOR = "/api/v1/ai/advisor";
+/** The first briefing of a day is written while the app waits. */
+const BRIEFING_MS = 60_000;
+/** Several experts can be asked one after the other. */
+const ANSWER_MS = 120_000;
 
 export function createRestaurantApi(session: RestaurantSession) {
   const validId = (id: number) => {
@@ -196,11 +211,16 @@ export function createRestaurantApi(session: RestaurantSession) {
           signal,
           decode: decodeReviewSummary,
         }),
-      reply: async (id: number, reply: string) =>
+      /** `isAssisted`: the advisor wrote the first draft. */
+      reply: async (id: number, reply: string, isAssisted = false) =>
         session.request({
           method: "PUT",
           path: "/api/v1/reviews",
-          body: { id: validId(id), reply: reviewReply(reply) },
+          body: {
+            id: validId(id),
+            reply: reviewReply(reply),
+            ...(isAssisted ? { replySource: "AI_ASSISTED" } : {}),
+          },
           decode: decodeReview,
         }),
     },
@@ -297,6 +317,53 @@ export function createRestaurantApi(session: RestaurantSession) {
           method: "DELETE",
           path: `/api/v1/dishes/${validId(id)}`,
           decode: decodeVoid,
+        }),
+    },
+    advisor: {
+      status: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `${ADVISOR}/status`,
+          isPlain: true,
+          signal,
+          decode: decodeAdvisorStatus,
+        }),
+      briefing: (isFresh = false, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `${ADVISOR}/briefing`,
+          query: isFresh ? { refresh: "true" } : undefined,
+          isPlain: true,
+          timeoutMs: BRIEFING_MS,
+          signal,
+          decode: decodeBriefing,
+        }),
+      /** What the briefings advised, with the numbers a decision is sent for. */
+      stored: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `${ADVISOR}/actions`,
+          isPlain: true,
+          signal,
+          decode: decodeStoredAdvice,
+        }),
+      decide: async (id: number, status: Decision) =>
+        session.request({
+          method: "POST",
+          path: `${ADVISOR}/actions/${validId(id)}/decision`,
+          body: { status },
+          isPlain: true,
+          decode: () => undefined,
+        }),
+      ask: async (message: string, mode: ChatMode, signal?: AbortSignal) =>
+        session.request({
+          method: "POST",
+          path: `${ADVISOR}/chat${mode === "rule" ? "" : "/llm"}`,
+          body: { message: question(message), ...(mode === "rule" ? {} : { mode }) },
+          isPlain: true,
+          timeoutMs: mode === "rule" ? undefined : ANSWER_MS,
+          signal,
+          decode: decodeChatAnswer,
         }),
     },
     notifications: {

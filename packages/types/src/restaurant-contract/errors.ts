@@ -34,7 +34,8 @@ export function invalidResponse(): never {
 }
 
 export function httpError(status: number, body: unknown): RestaurantApiError {
-  const message = isRecord(body) ? body.message : undefined;
+  // The advisor names it `detail`
+  const message = isRecord(body) ? (body.message ?? body.detail) : undefined;
   const text =
     typeof message === "string"
       ? message.trim()

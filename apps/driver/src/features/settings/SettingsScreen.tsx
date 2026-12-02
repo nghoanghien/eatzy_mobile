@@ -7,7 +7,7 @@ import { FadeUp, ShimmerBox } from "@repo/app-ui";
 import { Button, NAV_SPACE, SliderField, thousands, useNavOnScroll } from "@repo/app-ui/kit";
 import { useAppSettingsStore } from "@repo/store";
 import { Banknote, Sun, Vibrate, Volume2, Zap, type LucideIcon } from "@repo/ui";
-import { HEADER_HEIGHT } from "@/features/navigation/DriverHeader";
+import { HEADER_HEIGHT, PageTop } from "@/features/navigation/DriverHeader";
 import { useMyProfile } from "@/features/profile/useMyProfile";
 
 const LIMIT = { least: 100_000, most: 5_000_000, step: 100_000, usual: 2_000_000 };
@@ -19,59 +19,62 @@ export function SettingsScreen() {
   const [isAuto = true, setIsAuto] = useMMKVBoolean("driver.auto-accept");
 
   return (
-    <ScrollView
-      className="flex-1 bg-[#F7F7F7]"
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: 16,
-        paddingTop: insets.top + HEADER_HEIGHT + 12,
-        paddingBottom: NAV_SPACE + insets.bottom,
-        gap: 16,
-      }}
-    >
-      <FadeUp delay={0}>
-        <Row
-          icon={Zap}
-          title="Auto-accept orders"
-          text="The system assigns new orders to you automatically"
-          value={isAuto}
-          onChange={setIsAuto}
-        />
-      </FadeUp>
-      <FadeUp delay={80}>
-        <CashLimit />
-      </FadeUp>
-      <FadeUp delay={160}>
-        <View className="gap-3">
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+      <ScrollView
+        className="flex-1"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: insets.top + HEADER_HEIGHT + 12,
+          paddingBottom: NAV_SPACE + insets.bottom,
+          gap: 16,
+        }}
+      >
+        <FadeUp delay={0}>
           <Row
-            icon={Sun}
-            title="Keep the screen on"
-            text="While you are online"
-            value={settings.keepAwakeWhenOnline}
-            onChange={settings.setKeepAwakeWhenOnline}
+            icon={Zap}
+            title="Auto-accept orders"
+            text="The system assigns new orders to you automatically"
+            value={isAuto}
+            onChange={setIsAuto}
           />
-          <Row
-            icon={Volume2}
-            title="Sounds"
-            text="New orders, messages and buttons"
-            value={settings.soundEnabled}
-            onChange={settings.setSoundEnabled}
-          />
-          <Row
-            icon={Vibrate}
-            title="Haptic feedback"
-            text="A short buzz when you touch something"
-            value={settings.hapticsEnabled}
-            onChange={settings.setHapticsEnabled}
-          />
-        </View>
-      </FadeUp>
-      <Text className="py-4 text-center text-xs font-semibold text-gray-300">
-        Eatzy Driver v{Constants.expoConfig?.version}
-      </Text>
-    </ScrollView>
+        </FadeUp>
+        <FadeUp delay={80}>
+          <CashLimit />
+        </FadeUp>
+        <FadeUp delay={160}>
+          <View className="gap-3">
+            <Row
+              icon={Sun}
+              title="Keep the screen on"
+              text="While you are online"
+              value={settings.keepAwakeWhenOnline}
+              onChange={settings.setKeepAwakeWhenOnline}
+            />
+            <Row
+              icon={Volume2}
+              title="Sounds"
+              text="New orders, messages and buttons"
+              value={settings.soundEnabled}
+              onChange={settings.setSoundEnabled}
+            />
+            <Row
+              icon={Vibrate}
+              title="Haptic feedback"
+              text="A short buzz when you touch something"
+              value={settings.hapticsEnabled}
+              onChange={settings.setHapticsEnabled}
+            />
+          </View>
+        </FadeUp>
+        <Text className="py-4 text-center text-xs font-semibold text-gray-300">
+          Eatzy Driver v{Constants.expoConfig?.version}
+        </Text>
+      </ScrollView>
+      <PageTop tab="settings" />
+    </View>
   );
 }
 

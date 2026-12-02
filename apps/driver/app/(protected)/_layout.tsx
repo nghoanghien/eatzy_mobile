@@ -9,7 +9,6 @@ import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { HomeOverlay } from "@/features/home/HomeOverlay";
-import { InboxSheet } from "@/features/inbox/InboxSheet";
 import { MessageAlerts } from "@/features/live/MessageAlerts";
 import { openTab } from "@/features/navigation/openTab";
 import { FIRST_TAB, TABS, type TabId } from "@/features/navigation/tabs";
@@ -39,7 +38,6 @@ export default function ProtectedLayout() {
         <ExitGuard isOnTabs={isOnTabs} />
         <MessageAlerts />
         <OnDuty />
-        <InboxSheet />
         <OverlayBackground>
           <BackdropSource>
             <Slot />

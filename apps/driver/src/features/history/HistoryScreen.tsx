@@ -58,7 +58,12 @@ export function HistoryScreen() {
         filters={filters}
       />
       {item ? (
-        <Sheet sheet={details} title={`#${item.id} • ${dateTimeOf(endOf(item))}`} height="96%">
+        <Sheet
+          sheet={details}
+          title="Order details"
+          subtitle={`Order ID: #${item.id} · ${dateTimeOf(endOf(item))}`}
+          height="88%"
+        >
           <TripReport order={item} />
         </Sheet>
       ) : null}

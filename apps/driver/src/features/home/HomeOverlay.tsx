@@ -5,7 +5,6 @@ import { BackdropBlur, LoopView, useTabShown } from "@repo/app-ui";
 import { useCurrentTab } from "@repo/app-ui/kit";
 import { LocateFixed, MotiView, Pressable, Search } from "@repo/ui";
 import { ConnectToggle } from "@/features/online/ConnectToggle";
-import { StatusBadge } from "@/features/online/StatusBadge";
 import { locateAgain } from "@/features/online/driverPosition";
 import { useDriverStatus } from "@/features/online/useDriverStatus";
 import { OrderPanel } from "@/features/orders/OrderPanel";
@@ -21,7 +20,7 @@ export function HomeOverlay() {
   const shown = useTabShown("home");
   const isHome = useCurrentTab() === "home";
   const { isOnline, isChecking, isSwitching, toggle } = useDriverStatus();
-  const { active, isLoading } = useLiveOrders();
+  const { active } = useLiveOrders();
 
   const buttons = (
     <View className="flex-row items-center justify-between">
@@ -44,7 +43,6 @@ export function HomeOverlay() {
           className="absolute left-4 right-4 gap-3"
           style={{ bottom: ABOVE_NAV + insets.bottom }}
         >
-          <StatusBadge isOnline={isOnline} isChecking={isChecking || isLoading} />
           {buttons}
           {isOnline ? <SearchingCard /> : null}
         </View>

@@ -13,8 +13,8 @@ export const historyQuestion = (status: HistoryStatus, search: string) =>
 export const isDelivered = ({ orderStatus }: OrderResponse) => orderStatus === "DELIVERED";
 /** When it was over. */
 export const endOf = (order: OrderResponse) => order.deliveredAt ?? order.createdAt;
-export const quantityOf = ({ orderItems = [] }: OrderResponse) =>
-  orderItems.reduce((sum, item) => sum + item.quantity, 0);
+export const quantityOf = ({ orderItems }: OrderResponse) =>
+  (orderItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
 
 /** What came out of it: the share of the platform is what the customer paid for the way less what the driver got. */
 export function auditOf(order: OrderResponse, net: number) {

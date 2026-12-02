@@ -16,12 +16,12 @@ export function TripReport({ order }: { order: OrderResponse }) {
 
   return (
     <>
-      <View className="flex-row rounded-[32px] bg-[#1A1A1A] px-2 py-5" style={styles.dark}>
+      <View className="flex-row rounded-[32px] bg-[#ECEEF0] px-2 py-5">
         <Stat label="Income" value={vnd(net)} isGreen />
-        <View className="w-px bg-white/10" />
+        <View className="w-px bg-black/5" />
         <Stat label="Distance" value={order.distance ? `${order.distance.toFixed(1)} km` : "--"} />
-        <View className="w-px bg-white/10" />
-        <Stat label="Order type" value="Food" />
+        <View className="w-px bg-black/5" />
+        <Stat label="Type" value="Food" />
       </View>
 
       {isDone ? null : (
@@ -118,20 +118,20 @@ export function TripReport({ order }: { order: OrderResponse }) {
       </Box>
 
       {isDone ? (
-        <View className="gap-4 rounded-[32px] bg-[#1A1A1A] p-6" style={styles.dark}>
+        <View className="gap-4 rounded-[32px] bg-[#DEE2E6] p-6">
           <View className="flex-row items-center justify-between">
-            <Text className="font-anton text-lg font-bold uppercase leading-[26px] text-white">Payment audit</Text>
-            <View className="flex-row items-center gap-1.5 rounded-full bg-lime-400/15 px-3 py-1.5">
-              <CheckCircle size={12} color="#A3E635" strokeWidth={3} />
-              <Text className="text-[11px] font-bold text-lime-400">Success</Text>
+            <Text className="font-anton text-lg font-bold uppercase leading-[26px] text-[#1A1A1A]">Payment audit</Text>
+            <View className="flex-row items-center gap-1.5 rounded-full bg-lime-100 px-3 py-1.5">
+              <CheckCircle size={12} color="#4D7C0F" strokeWidth={3} />
+              <Text className="text-[11px] font-bold text-lime-700">Success</Text>
             </View>
           </View>
-          <DarkLine label="Gross earnings" value={vnd(gross)} />
-          <DarkLine label={`System commission (${percent}%)`} value={`-${vnd(commission)}`} isMinus />
-          <View className="h-px bg-white/10" />
+          <AuditLine label="Gross earnings" value={vnd(gross)} />
+          <AuditLine label={`System commission (${percent}%)`} value={`-${vnd(commission)}`} isMinus />
+          <View className="h-px bg-black/10" />
           <View className="flex-row items-end justify-between">
-            <Text className="pb-1.5 text-sm font-bold text-white">Your net income</Text>
-            <Text className="font-anton text-3xl leading-[42px] text-lime-400">
+            <Text className="pb-1.5 text-sm font-bold text-[#1A1A1A]">Your net income</Text>
+            <Text className="font-anton text-3xl leading-[42px] text-lime-700">
               {thousands(net)}
               <Text className="text-base"> đ</Text>
             </Text>
@@ -150,10 +150,10 @@ const MICRO = "text-[9px] font-black uppercase leading-[12px] tracking-widest";
 
 const Stat = ({ label, value, isGreen }: { label: string; value: string; isGreen?: boolean }) => (
   <View className="flex-1 items-center gap-1 px-1">
-    <Text className={`${MICRO} text-white/40`}>{label}</Text>
+    <Text className={`${MICRO} text-gray-500`}>{label}</Text>
     <Text
       numberOfLines={1}
-      className={`font-anton text-lg font-bold leading-[26px] ${isGreen ? "text-lime-400" : "text-white"}`}
+      className={`font-anton text-lg font-bold leading-[26px] ${isGreen ? "text-lime-700" : "text-[#1A1A1A]"}`}
     >
       {value}
     </Text>
@@ -187,14 +187,13 @@ const Line = ({ label, value, isMinus }: { label: string; value: string; isMinus
   </View>
 );
 
-const DarkLine = ({ label, value, isMinus }: { label: string; value: string; isMinus?: boolean }) => (
+const AuditLine = ({ label, value, isMinus }: { label: string; value: string; isMinus?: boolean }) => (
   <View className="flex-row items-center justify-between">
-    <Text className="text-sm font-medium text-white/50">{label}</Text>
-    <Text className={`text-sm font-bold ${isMinus ? "text-red-400" : "text-white"}`}>{value}</Text>
+    <Text className="text-sm font-medium text-gray-600">{label}</Text>
+    <Text className={`text-sm font-bold ${isMinus ? "text-red-600" : "text-[#1A1A1A]"}`}>{value}</Text>
   </View>
 );
 
 const styles = StyleSheet.create({
   box: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" },
-  dark: { boxShadow: "0 8px 20px rgba(0,0,0,0.12)" },
 });

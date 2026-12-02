@@ -8,10 +8,10 @@ import { isIncoming } from "./wallet";
 
 function lookOf(row: WalletTransactionResponse) {
   const type = row.transactionType;
-  if (isWalletEarningType(type)) return { icon: Bike, back: "bg-lime-100", ink: "#4D7C0F" };
-  if (type === "REFUND") return { icon: RefreshCw, back: "bg-blue-50", ink: "#2563EB" };
+  if (isWalletEarningType(type)) return { icon: Bike, back: "bg-primary/10", ink: "#78C841" };
+  if (type === "REFUND") return { icon: RefreshCw, back: "bg-blue-50", ink: "#3B82F6" };
   if (!isIncoming(row)) return { icon: ArrowUpRight, back: "bg-red-50", ink: "#EF4444" };
-  if (/DEPOSIT|RECEIVED/.test(type)) return { icon: ArrowDownLeft, back: "bg-green-50", ink: "#16A34A" };
+  if (/DEPOSIT|RECEIVED/.test(type)) return { icon: ArrowDownLeft, back: "bg-green-50", ink: "#22C55E" };
   return { icon: DollarSign, back: "bg-gray-100", ink: "#6B7280" };
 }
 
@@ -35,18 +35,18 @@ export const TransactionRow = React.memo(function TransactionRow({ row, onPress 
       style={styles.row}
     >
       <View className={`h-10 w-10 items-center justify-center rounded-full ${back}`}>
-        <Icon size={20} color={ink} strokeWidth={2.3} />
+        <Icon size={20} color={ink} />
       </View>
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-[15px] font-bold tracking-tight text-[#1A1A1A]">
+        <Text numberOfLines={1} className="text-sm font-bold text-[#1A1A1A]">
           {title}
         </Text>
-        <Text className="mt-0.5 text-[11px] font-medium text-gray-400">
+        <Text className="text-xs font-medium text-gray-400">
           {dateOf(at)} • {timeOf(at)}
         </Text>
       </View>
       <View className="items-end gap-1">
-        <Text className={`text-base font-bold tracking-tight ${isIn ? "text-primary" : "text-[#1A1A1A]"}`}>
+        <Text className={`font-anton text-base font-bold leading-[24px] ${isIn ? "text-primary" : "text-[#1A1A1A]"}`}>
           {amount}
         </Text>
         {row.status === "SUCCESS" ? null : (

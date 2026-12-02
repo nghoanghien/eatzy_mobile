@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getWalletTransactionTitle } from "@repo/types";
-import { flowQuestion, suggest, typeKey } from "../wallet";
+import { suggest, typeKey } from "@repo/app-ui/src/kit/amount";
+import { flowQuestion } from "../wallet";
 
 test("a key adds a digit, and is refused above the limit", () => {
   assert.equal(typeKey(0, "5", 99_999_999), 5);

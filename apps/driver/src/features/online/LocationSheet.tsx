@@ -32,9 +32,9 @@ export function LocationSheet({ isOpen, isBlocked, onAgree, onLater }: LocationS
       sheet={{ isOpen, close: onLater }}
       title="Your location"
       icon={MapPin}
-      height="76%"
+      height="68%"
       footer={
-        <View className="gap-2">
+        <View className="flex-1 gap-2">
           <Button
             isWide={false}
             label={isBlocked ? "Open settings" : "I understand and agree"}
@@ -49,17 +49,19 @@ export function LocationSheet({ isOpen, isBlocked, onAgree, onLater }: LocationS
           ? "Your phone does not let Eatzy Driver use your location all the time. Choose “Allow all the time” in its settings to get orders with the screen off."
           : "Eatzy Driver collects your location even when the app is closed or not in use."}
       </Text>
-      {REASONS.map(({ icon: Icon, title, text }) => (
-        <View key={title} className="flex-row gap-4 rounded-[28px] border border-gray-100 bg-white p-4">
-          <View className="h-10 w-10 items-center justify-center rounded-2xl bg-lime-100">
-            <Icon size={18} color="#4D7C0F" strokeWidth={2.5} />
+      <View className="gap-1.5">
+        {REASONS.map(({ icon: Icon, title, text }) => (
+          <View key={title} className="flex-row gap-4 rounded-[28px] bg-white p-4">
+            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-lime-100">
+              <Icon size={18} color="#4D7C0F" strokeWidth={2.5} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
+              <Text className="mt-0.5 text-[13px] font-medium leading-[19px] text-gray-500">{text}</Text>
+            </View>
           </View>
-          <View className="flex-1">
-            <Text className="text-[15px] font-bold text-[#1A1A1A]">{title}</Text>
-            <Text className="mt-0.5 text-[13px] font-medium leading-[19px] text-gray-500">{text}</Text>
-          </View>
-        </View>
-      ))}
+        ))}
+      </View>
     </Sheet>
   );
 }

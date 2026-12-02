@@ -27,7 +27,7 @@ import {
   type LucideIcon,
 } from "@repo/ui";
 import { useLogout } from "@/features/auth/session";
-import { HEADER_HEIGHT } from "@/features/navigation/DriverHeader";
+import { HEADER_HEIGHT, PageTop } from "@/features/navigation/DriverHeader";
 import { BankPage } from "./BankPage";
 import { DocumentsPage } from "./DocumentsPage";
 import { HelpPage } from "./HelpPage";
@@ -69,9 +69,9 @@ export function ProfileScreen() {
   const { open: slideTo, awayOf } = useSlidePages(PAGE_IDS);
   const show = (page: PageId | null) => {
     slideTo(page ? [page] : []);
-    // The bar and the header leave together with the page that comes in
+    // The bar leaves together with the page that comes in. The header stays: the page slides over it
     requestAnimationFrame(() => {
-      useNavStore.getState().setNavVisible(!page);
+      useNavStore.getState().setCovered(!!page);
       setOpenPage(page);
     });
   };
@@ -161,6 +161,7 @@ export function ProfileScreen() {
         </FadeUp>
       </ScrollView>
 
+      <PageTop tab="profile" />
       {PAGE_IDS.map((id) => {
         const Page = PAGES[id];
         return (

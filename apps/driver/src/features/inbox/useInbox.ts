@@ -1,11 +1,8 @@
 import { useMemo } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { create } from "zustand";
 import { notificationApi } from "@repo/api";
 
 export const INBOX_KEY = ["auth", "driver-inbox"] as const;
-
-export const useInboxStore = create<{ isOpen: boolean }>(() => ({ isOpen: false }));
 
 export function useInbox() {
   const client = useQueryClient();

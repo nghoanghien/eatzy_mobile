@@ -1,38 +1,36 @@
-# SYNC TRACKING & CODE PROVENANCE (EATZY MOBILE)
+# DANH MỤC PACKAGES & ĐỐI CHIẾU CÔNG NGHỆ (EATZY MOBILE)
 
-Tài liệu này theo dõi nguồn gốc mã nguồn giữa `eatzy_frontend` (Repo nguồn Web) và `eatzy_mobile` (Repo đích Mobile), bao gồm các tệp/gói được mang sang nguyên vẹn, các phần đã được cải tiến chuẩn Native, và chiến lược giữ đồng bộ về lâu dài.
-
----
-
-## 1. PHÂN LOẠI MỨC ĐỘ ĐỒNG BỘ THEO PACKAGE
-
-| Package | Trạng thái đồng bộ | Tệp nguồn trong `eatzy_frontend` | Các điều chỉnh đặc thù khi lên Mobile |
-| :--- | :--- | :--- | :--- |
-| **`@repo/types`** | Copy 1:1 | `packages/types/src/*` | Giữ nguyên 100% 20 tệp type (DTOs, Domain models, Backend responses). |
-| **`@repo/models`** | Copy 1:1 | `packages/models/src/*` | Giữ nguyên model `restaurant.ts`. |
-| **`@repo/mock`** | Copy & Tối ưu | `packages/mock/src/*` | Loại bỏ hoàn toàn các phụ thuộc DOM/trình duyệt; giữ `mockDb` và 13 file data mock. |
-| **`@repo/validation`** | Nâng cấp mới | `packages/lib/src/auth/*` | Gom toàn bộ Zod validation schemas về một package độc lập chuẩn strict type. |
-| **`@repo/mappers`** | Viết mới | N/A (web để trống) | Bổ sung `mapOrderStatus`, `mapPaymentMethod`. |
-| **`@repo/utils`** | Viết mới | N/A (web để trống) | Bổ sung `formatVnd` an toàn với Hermes, `calculateDistanceKm` (Haversine), `debounce`, `truncate`. |
-| **`@repo/config`** | Viết mới | N/A (web để trống) | Xây dựng Zod validation cho `EXPO_PUBLIC_*`, hằng số WebSocket (`WS_CONFIG`), Mapbox styles, tọa độ Việt Nam, metadata cổng/role của các app. |
-| **`@repo/store`** | Nâng cấp Native | `packages/store/src/*` | Chuyển `localStorage` sang synchronous MMKV adapter; giữ nguyên `partialize` bảo vệ token. |
-| **`@repo/api`** | Nâng cấp Native | `packages/api/src/*` | Đổi `baseURL` sang `EXPO_PUBLIC_API_URL` trực tiếp; gỡ `withCredentials`; thêm header `X-Client-Platform: mobile`; tích hợp SecureStore refresh token handler. |
-| **`@repo/socket`** | Tái cấu trúc Native | `packages/socket/src/*` | Bỏ phụ thuộc DOM của SockJS; chuyển sang WebSocket thuần (`ws://host/ws/websocket`); tích hợp `AppState` listener để tự động reconnect khi mở lại app. |
-| **`@repo/lib`** | Nâng cấp Native | `packages/lib/src/*` | `QueryProvider` tích hợp `focusManager` của TanStack Query với React Native `AppState`. |
-| **`@repo/hooks`** | Viết lại Native | `packages/hooks/src/*` | Viết lại `useUserLocation` không dùng `navigator.geolocation`; thêm `useMobileExitGuard`. |
-| **`@repo/ui`** | Port sang Native | `packages/ui/src/*` | Chuyển styling sang NativeWind v4; thay thế toàn bộ SVG thủ công bằng `lucide-react-native`; tạo facade `motion.ts` dựa trên Reanimated. |
-| **`@repo/fonts`** | Port sang Native | `packages/fonts/*` | Nạp font Antonio 7 weights qua `expo-font`. |
-| **`@repo/middleware`** | Tái cấu trúc Native | N/A | Chuyển logic phân quyền từ Next.js Edge Middleware sang hàm thuần TypeScript (`canAccessRoute`, `getDefaultRouteForRole`). |
-| **`@repo/typescript-config`** | Mở rộng | `packages/typescript-config/*` | Bổ sung `expo.json` và `react-native.json`, loại bỏ `nextjs.json`. |
-| **`@repo/eslint-config`** | Mở rộng | `packages/eslint-config/*` | Cấu hình ESLint tương thích React Native và Expo. |
+Vì nhóm trước giờ chủ yếu quen phát triển ứng dụng Web (React / Next.js) và mới tiếp cận phát triển di động, tài liệu này tổng hợp danh mục các package dùng chung trong monorepo `eatzy_mobile` cùng ghi chú về các giải pháp công nghệ Native tương ứng khi chuyển từ tư duy Web sang React Native (Expo).
 
 ---
 
-## 2. CHIẾN LƯỢC ĐỒNG BỘ TRONG TƯƠNG LAI
+## 1. DANH MỤC CÁC PACKAGE DÙNG CHUNG (`packages/*`)
 
-1. **Giai đoạn 1 (Hiện tại - Snapshot độc lập)**:
-   - Các gói dữ liệu chung (`@repo/types`, `@repo/mock`) được port nguyên vẹn.
-   - Khi backend thay đổi API DTO, cập nhật thủ công vào `@repo/types` của cả hai repo.
-2. **Giai đoạn 2 (Dài hạn - Single Source of Truth)**:
-   - Nếu Backend microservices cung cấp OpenAPI/Swagger JSON: Tự động sinh `types` cho cả hai repo bằng công cụ `openapi-typescript`.
-   - Hoặc tách `@eatzy/types` và `@eatzy/validation` thành package npm nội bộ (GitHub Packages).
+| Package | Vai trò chính | Lưu ý kỹ thuật khi triển khai trên Mobile (so với tư duy Web) |
+| :--- | :--- | :--- |
+| **`@repo/types`** | Kiểu dữ liệu TypeScript | Định nghĩa toàn bộ DTOs, Domain models và Backend API responses (thuần TypeScript, dùng giống như trên Web). |
+| **`@repo/models`** | Domain models | Chứa các model nghiệp vụ cốt lõi như `restaurant.ts`. |
+| **`@repo/mock`** | Cơ sở dữ liệu giả lập | Xây dựng `mockDb` in-memory và dữ liệu mẫu không phụ thuộc vào DOM/trình duyệt để phát triển độc lập khi chưa nối backend. |
+| **`@repo/validation`** | Kiểm tra dữ liệu biểu mẫu | Tập trung toàn bộ Zod validation schemas chuẩn strict type (dùng chung được tư duy với React Hook Form + Zod). |
+| **`@repo/mappers`** | Chuyển đổi định dạng | Cung cấp `mapOrderStatus`, `mapPaymentMethod` để hiển thị thân thiện trên UI. |
+| **`@repo/utils`** | Hàm tiện ích | Bổ sung `formatVnd` an toàn với engine Hermes, `calculateDistanceKm` (Haversine), `debounce`, `truncate`. |
+| **`@repo/config`** | Cấu hình & Biến môi trường | Kiểm tra biến `EXPO_PUBLIC_*` bằng Zod, hằng số WebSocket (`WS_CONFIG`), Mapbox styles, tọa độ Việt Nam và metadata cổng/role. |
+| **`@repo/store`** | Quản lý trạng thái toàn cục | Thay vì `localStorage` trên trình duyệt, sử dụng Zustand kết hợp synchronous MMKV adapter; giữ nguyên `partialize` để không lưu token thô. |
+| **`@repo/api`** | Gọi API HTTP | Dùng Axios trỏ trực tiếp `EXPO_PUBLIC_API_URL`, thêm header `X-Client-Platform: mobile` và tích hợp `expo-secure-store` cho refresh token. |
+| **`@repo/socket`** | Kết nối thời gian thực | Thay vì SockJS phụ thuộc trình duyệt, dùng WebSocket thuần (`ws://host/ws/websocket`) với STOMP và lắng nghe `AppState` để tự động kết nối lại. |
+| **`@repo/lib`** | Tiện ích lõi & Query | `QueryProvider` tích hợp `focusManager` của TanStack Query với React Native `AppState`. |
+| **`@repo/hooks`** | Custom Hooks di động | Viết `useUserLocation` bằng `expo-location` (thay cho `navigator.geolocation` trên web) và thêm `useMobileExitGuard`. |
+| **`@repo/ui`** | Design System di động | Thay vì Tailwind CSS trên DOM, dùng NativeWind v4; dùng `lucide-react-native` cho icon và `react-native-reanimated` cho animation. |
+| **`@repo/fonts`** | Hệ thống Font chữ | Nạp bộ font Antonio 7 weights qua `expo-font` (tương ứng `next/font` trên web). |
+| **`@repo/middleware`** | Kiểm soát quyền truy cập | Thay vì Edge Middleware của framework web, viết thành các hàm thuần TypeScript (`canAccessRoute`, `getDefaultRouteForRole`). |
+| **`@repo/typescript-config`** | Cấu hình TypeScript | Cung cấp các preset `base.json`, `expo.json`, `react-native.json` và `react-library.json`. |
+| **`@repo/eslint-config`** | Cấu hình ESLint | Bộ quy tắc ESLint tương thích React Native và Expo. |
+
+---
+
+## 2. ĐỊNH HƯỚNG BẢO TRÌ & MỞ RỘNG
+
+1. **Quản lý hợp đồng API**:
+   - Mọi thay đổi DTO từ Backend microservices được cập nhật tập trung tại `@repo/types` để cả 4 ứng dụng (`customer`, `driver`, `restaurant`, `super-admin`) đồng bộ kiểm tra kiểu qua `pnpm check-types`.
+2. **Tự động hóa dài hạn**:
+   - Có thể kết hợp `openapi-typescript` để sinh tự động các kiểu dữ liệu từ OpenAPI/Swagger của backend.

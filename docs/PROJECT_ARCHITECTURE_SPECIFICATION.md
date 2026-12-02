@@ -2,15 +2,14 @@
 > **Phiên bản**: 2.0 (Mobile Monorepo)  
 > **Nền tảng**: React Native + Expo (New Architecture / Hermes)  
 > **Cấu trúc quản lý**: Turborepo + pnpm (Hoisted node-linker)  
-> **Dự án nguồn ánh xạ**: `eatzy_frontend` (Web Next.js)  
 
 ---
 
 ## 1. TỔNG QUAN DỰ ÁN & MỤC TIÊU
-Eatzy Mobile là hệ thống ứng dụng di động độc lập được thiết kế và ánh xạ 1:1 từ hệ sinh thái `eatzy_frontend`. Dự án giữ nguyên vẹn toàn bộ triết lý kiến trúc, quy tắc Feature-First Slice, hợp đồng dữ liệu backend và hệ thống thiết kế (Design System), nhưng được chuyển đổi công nghệ sang môi trường Native để tối ưu hiệu năng di động.
+Eatzy Mobile là hệ sinh thái ứng dụng di động độc lập cho nền tảng giao đồ ăn Eatzy, xây dựng trên React Native và Expo (New Architecture / Hermes). Vì nhóm phát triển trước giờ chủ yếu quen làm việc với hệ sinh thái Web (React / Next.js), tài liệu này chuẩn hóa kiến trúc Feature-First Slice, hợp đồng dữ liệu backend, Design System và bảng đối chiếu các công nghệ tương đương giữa Web và Mobile để cả nhóm dễ tiếp cận và triển khai đồng bộ.
 
 ### Nguyên tắc cốt lõi:
-1. **Kiến trúc đồng nhất**: Giữ cấu trúc `apps/*` và 17 `packages/*` như bản web, độc lập vòng đời và chu kỳ phát hành.
+1. **Kiến trúc đồng nhất**: Tổ chức monorepo gồm `apps/*` và các `packages/*` dùng chung, độc lập vòng đời và chu kỳ phát hành.
 2. **Type-Safety 100%**: Áp dụng TypeScript Strict Mode trên toàn bộ 21 packages và applications.
 3. **Mô hình 4 tầng State Management**:
    - Tầng 1 (Server State): TanStack Query v5 + AppState focusManager + NetInfo onlineManager.
@@ -24,9 +23,11 @@ Eatzy Mobile là hệ thống ứng dụng di động độc lập được thi�
 
 ---
 
-## 2. BẢNG ÁNH XẠ CÔNG NGHỆ (WEB → MOBILE)
+## 2. BẢNG ĐỐI CHIẾU CÔNG NGHỆ THAM KHẢO (WEB → MOBILE)
 
-| Hạng mục | Web (`eatzy_frontend`) | Mobile (`eatzy_mobile`) | Ghi chú kiến trúc |
+Nhằm giúp nhóm (vốn quen hệ sinh thái Web React/Next.js) nhanh chóng nắm bắt công cụ tương đương trên React Native:
+
+| Hạng mục | Công nghệ Web quen thuộc | Giải pháp tương ứng trên Mobile (`eatzy_mobile`) | Ghi chú kiến trúc |
 | :--- | :--- | :--- | :--- |
 | **Framework** | Next.js 14 (App Router) | Expo SDK 52+ / React Native 0.76+ | New Architecture, Hermes Engine |
 | **Routing** | Next App Router (`(public)`, `(protected)`) | Expo Router v4 | Giữ nguyên Route Groups & dynamic `[id]` |

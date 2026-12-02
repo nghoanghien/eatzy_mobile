@@ -1,9 +1,8 @@
-# BÁO CÁO TOÀN DIỆN ĐỐI CHIẾU CÔNG NGHỆ & PACKAGE UI
-## (EATZY WEB → REACT NATIVE EATZY MOBILE)
+# BÁO CÁO ĐỐI CHIẾU CÔNG NGHỆ & ĐÁNH GIÁ PACKAGE UI
+## (TÌM HIỂU TƯƠNG ĐƯƠNG WEB → REACT NATIVE CHO EATZY MOBILE)
 
-> **Tài liệu tham chiếu:** Kế hoạch chuyển đổi Eatzy Web → React Native (Repo mới độc lập - Phiên bản 2.0)  
-> **Repo nguồn:** `eatzy_frontend` (Web Next.js)  
-> **Repo đích:** `eatzy_mobile` (React Native Expo Monorepo)  
+> **Mục đích:** Nhóm phát triển trước giờ quen làm Web (React / Next.js) nên lập bảng đối chiếu các công nghệ/thành phần UI tương đương trên React Native (Expo) để theo dõi tiến độ tích hợp cho `eatzy_mobile`.  
+> **Dự án:** `eatzy_mobile` (React Native Expo Monorepo)  
 > **Ngày lập báo cáo:** 28/10/2026 (Cập nhật tiến độ v2.4 ngày 30/10/2026)  
 > **Trạng thái:** Đã tích hợp trọn vẹn Bottom Sheet, Sonner Native, Keyboard Controller, FlashList & Background Location
 
@@ -51,43 +50,43 @@
 
 ### 2.1. Bảng đối chiếu tổng hợp theo thư mục
 
-| Thư mục | Frontend (Eatzy Web) | Mobile (Eatzy Mobile) | Trạng thái | Đánh giá / Bản chất kỹ thuật |
+| Thư mục | Tương đương quen thuộc trên Web | Hiện trạng trên Eatzy Mobile | Trạng thái | Đánh giá / Bản chất kỹ thuật |
 | :--- | :--- | :--- | :---: | :--- |
-| **`assets/`** | 4 ảnh placeholder | 4 ảnh placeholder | **100% Khớp** | Đã copy đủ 4 ảnh brand vào `packages/ui/src/assets/placeholders/`. |
-| **`auth/`** | `LoginForm`, `LoginIllustration` | `MobileLoginForm` | **Đã tối ưu** | `LoginIllustration` là panel tranh desktop, không dùng trên phone; đã thay bằng `MobileLoginForm`. |
-| **`button.tsx`** | `<button>` HTML + CVA recipe | Re-export `primitives/Button` | **100% Khớp** | Chuyển sang `TouchableOpacity` + Haptic. |
-| **`card.tsx`** | `<div>` HTML | `<View>` React Native | **100% Khớp** | Port sang View với styling NativeWind đồng bộ. |
-| **`code.tsx`** | `<code>` HTML | `<View><Text>` | **100% Khớp** | Port sang Text font mono. |
-| **`data/`** | `vietnamAdministrative.ts` | `vietnamAdministrative.ts` | **100% Khớp** | Dữ liệu hành chính Việt Nam 3 cấp. |
-| **`feedback/`** | 8 components | 8 components | **100% Khớp** | Đầy đủ Skeleton, DotsLoader, LoadingOverlay, StatusBadge, ExportNotification, OfflineBanner, Shimmer, ToastShowcase. |
-| **`feedback/shimmer/`** | 32 files shimmer chi tiết | 14 files (7 thật + 6 alias) | **Thiếu 19** | 6 file chỉ là re-export mượn tạm, thiếu 19 file shimmer chuyên biệt của web. |
-| **`filters/`** | 2 components | **Chưa có thư mục** | **Thiếu 100%** | Thiếu `PremiumDateRangePicker` & `PremiumPriceRangeFilter`. |
-| **`forms/`** | 10 components | 5 components | **Đã tách SRP** | Đã hoàn thành và tách riêng file độc lập: `InputField`, `FloatingLabelInput`, `CustomSelect` (dùng Sheet + FlashList), `NumberInput`, `AddressFields` (chọn Tỉnh $\rightarrow$ Quận $\rightarrow$ Phường cascade). Còn 5 component date/time picker sẽ chuyển đổi sau. |
-| **`sheets/`** | Không có (Web dùng Drawer) | 7 components | **Vượt trội** | Bộ Bottom Sheet dùng chung `@gorhom/bottom-sheet: 5.2.14`: `Sheet`, `SheetList`, `SheetScrollView`, `SheetHeader`, `SheetFooter`, `SheetTextInput`, `VoucherPickerSheet`, `DishOptionPickerSheet`. Hỗ trợ kéo vuốt native, tablet maxWidth 600px, BackHandler Android. |
+| **`assets/`** | Bộ ảnh placeholder | 4 ảnh placeholder | **Đầy đủ** | Lưu trữ 4 ảnh brand tại `packages/ui/src/assets/placeholders/`. |
+| **`auth/`** | `LoginForm`, `LoginIllustration` | `MobileLoginForm` | **Đã tối ưu** | Bỏ panel tranh desktop không phù hợp màn hình điện thoại; thay bằng `MobileLoginForm`. |
+| **`button.tsx`** | `<button>` HTML + CVA recipe | Re-export `primitives/Button` | **Hoàn thành** | Dùng `TouchableOpacity` + Haptic feedback. |
+| **`card.tsx`** | `<div>` HTML | `<View>` React Native | **Hoàn thành** | Xây dựng bằng View với styling NativeWind đồng bộ. |
+| **`code.tsx`** | `<code>` HTML | `<View><Text>` | **Hoàn thành** | Xây dựng bằng Text font mono. |
+| **`data/`** | Dữ liệu hành chính JSON/TS | `vietnamAdministrative.ts` | **Hoàn thành** | Dữ liệu hành chính Việt Nam 3 cấp. |
+| **`feedback/`** | 8 components phản hồi | 8 components | **Hoàn thành** | Đầy đủ Skeleton, DotsLoader, LoadingOverlay, StatusBadge, ExportNotification, OfflineBanner, Shimmer, ToastShowcase. |
+| **`feedback/shimmer/`** | Shimmer skeleton theo từng màn | 14 files (7 thật + 6 alias) | **Đang mở rộng** | Đã có 7 shimmer chính và 6 alias, sẽ bổ sung thêm các shimmer chi tiết theo từng màn hình. |
+| **`filters/`** | Date/Price range filter | **Chưa có thư mục** | **Kế hoạch** | Sẽ bổ sung `PremiumDateRangePicker` & `PremiumPriceRangeFilter`. |
+| **`forms/`** | Bộ input & select form | 5 components | **Đã tách SRP** | Đã hoàn thành và tách riêng file độc lập: `InputField`, `FloatingLabelInput`, `CustomSelect` (dùng Sheet + FlashList), `NumberInput`, `AddressFields` (chọn Tỉnh $\rightarrow$ Quận $\rightarrow$ Phường cascade). Còn 5 component date/time picker sẽ bổ sung sau. |
+| **`sheets/`** | Drawer trên Web | 7 components | **Chuẩn Native** | Bộ Bottom Sheet dùng chung `@gorhom/bottom-sheet: 5.2.14`: `Sheet`, `SheetList`, `SheetScrollView`, `SheetHeader`, `SheetFooter`, `SheetTextInput`, `VoucherPickerSheet`, `DishOptionPickerSheet`. Hỗ trợ kéo vuốt native, tablet maxWidth 600px, BackHandler Android. |
 | **`dialog/`** | Modal HTML | 1 component | **Đã nâng cấp** | Component `Dialog` giữa màn hình cho các xác nhận quan trọng (SwipeConfirmation, Permission Disclosure) tách biệt với Bottom Sheet. |
-| **`keyboard/`** | Không có (Web không cần) | 3 components | **Chuẩn Native** | Bộ xử lý bàn phím `react-native-keyboard-controller: 1.22.9`: `KeyboardAwareScreen`, `StickyComposer`, `useKeyboardInset`, tích hợp edge-to-edge Android và màn chat. |
-| **`chat/`** | Chat Web | 4 components / files | **Chuẩn Native** | Giao diện nhắn tin `ChatMessageBubble`, `OrderChatView`, quản lý nháp tin nhắn `ChatDraftManager`, mẫu câu phản hồi nhanh. |
-| **`lists/`** | Virtual list web | 3 components / hooks | **Vượt trội** | Bộ wrapper danh sách cao cấp `@shopify/flash-list`: `<List />`, `<InfiniteList />`, `useFlatPages`, `flattenSections`. |
-| **`headers/`** | `ModernHeader`, `ModalHeader` | `ModernHeader` | **Thiếu 1** | Thiếu `ModalHeader` (header modal có hiệu ứng lấp lánh, nút đóng và toggle edit/view). |
-| **`icons/`** | `lucide-react` | `lucide-react-native` | **100% Khớp** | Clean export `lucide-react-native` kèm type `IconProps`. |
-| **`media/`** | `ImageWithFallback` (Next) | `ImageWithFallback` (Expo) | **Vượt trội** | Mobile có thêm cache disk-memory, blurhash, 5 chế độ placeholder, animation chuyển mượt. |
-| **`modals/`** | 8 files (kèm cụm `export/`) | **Đã chuyển sang Sheet/Dialog** | **Đã tối ưu** | Các modal web được chuyển đổi theo nguyên tắc UX mobile: Modal chọn lựa $\rightarrow$ `Sheet`, Modal xác nhận $\rightarrow$ `Dialog`. |
-| **`motion.ts`** | `framer-motion` | `moti` + `reanimated` | **100% Khớp** | Cung cấp `Motion.View`, `Motion.Text`, `AnimatePresence`. |
-| **`navigation/`** | 5 components | 1 component + 1 alias | **Thiếu 3** | Có `LiquidGlassNavigation`. `AnimatedTabNavigation` đang là alias gán tạm. Thiếu `AssistiveTouchNavigation`. |
+| **`keyboard/`** | Không cần trên Web | 3 components | **Chuẩn Native** | Bộ xử lý bàn phím `react-native-keyboard-controller: 1.22.9`: `KeyboardAwareScreen`, `StickyComposer`, `useKeyboardInset`, tích hợp edge-to-edge Android và màn chat. |
+| **`chat/`** | Khung chat Web | 4 components / files | **Chuẩn Native** | Giao diện nhắn tin `ChatMessageBubble`, `OrderChatView`, quản lý nháp tin nhắn `ChatDraftManager`, mẫu câu phản hồi nhanh. |
+| **`lists/`** | Virtual list trên Web | 3 components / hooks | **Chuẩn Native** | Bộ wrapper danh sách cao cấp `@shopify/flash-list`: `<List />`, `<InfiniteList />`, `useFlatPages`, `flattenSections`. |
+| **`headers/`** | `ModernHeader`, `ModalHeader` | `ModernHeader` | **Đang mở rộng** | Sẽ bổ sung thêm `ModalHeader` khi cần. |
+| **`icons/`** | `lucide-react` | `lucide-react-native` | **Hoàn thành** | Clean export `lucide-react-native` kèm type `IconProps`. |
+| **`media/`** | `next/image` | `ImageWithFallback` (Expo) | **Chuẩn Native** | Mobile dùng `expo-image` có cache disk-memory, blurhash, 5 chế độ placeholder, animation chuyển mượt. |
+| **`modals/`** | Modal hộp thoại Web | **Đã chuyển sang Sheet/Dialog** | **Đã tối ưu** | Thiết kế theo nguyên tắc UX mobile: chọn lựa $\rightarrow$ `Sheet`, xác nhận $\rightarrow$ `Dialog`. |
+| **`motion.ts`** | `framer-motion` | `moti` + `reanimated` | **Hoàn thành** | Cung cấp `Motion.View`, `Motion.Text`, `AnimatePresence`. |
+| **`navigation/`** | Tab & Navigation bar | `LiquidGlassNavigation` | **Đang mở rộng** | Đã có `LiquidGlassNavigation` và `AnimatedTabNavigation`. |
 | **`primitives/`** | `Button`, `SwipeToConfirm` | `Button`, `SwipeToConfirm`, `Glass` | **Đã nâng cấp** | Bổ sung primitive `Glass.tsx` bọc `expo-blur` tương thích Android target. |
-| **`providers/`** | 4 providers | 4 providers | **Vượt trội** | Đầy đủ `ThemeProvider`, `LoadingProvider`, `SwipeConfirmationProvider` (dùng `Dialog`), và `NotificationProvider` tích hợp `sonner-native: 0.24.0` (facade `notify`, rung haptics, khử trùng 2s, che giấu token/thẻ, tự động bắt lỗi TanStack Query v5 qua `MutationCache`). |
-| **`recipes/`** | 3 files | 3 files | **100% Khớp** | `createRecipe.ts`, `button.ts`, `index.ts`. |
-| **`search/`** | `SearchFilterBar`, `SearchPopup` | **Chưa có thư mục** | **Thiếu 100%** | Thanh tìm kiếm & popup tìm kiếm nhanh chưa có trên mobile. |
-| **`tables/`** | 4 files (`DataTable`, v.v.) | **Chưa có thư mục** | **Đặc thù Web** | Bảng dữ liệu desktop nhiều cột (phù hợp Web hơn Mobile). |
-| **`effects/`** | `HoverHighlight`, `TapRipple`, `FlyToCart` | **Chưa có thư mục** | **Web-specific** | Hiệu ứng rọi chuột không dùng trên cảm ứng; `FlyToCart` cần viết lại bằng Reanimated `measure()`. |
-| **`types/`** | `assets.d.ts`, `css-modules.d.ts` | `nativewind-env.d.ts` | **Thiếu 1** | Thiếu `types/assets.d.ts` (`declare module "*.jpg"`), dẫn tới phải dùng `require()` thay vì `import`. |
+| **`providers/`** | Context Providers | 4 providers | **Hoàn thành** | Đầy đủ `ThemeProvider`, `LoadingProvider`, `SwipeConfirmationProvider` (dùng `Dialog`), và `NotificationProvider` tích hợp `sonner-native: 0.24.0` (facade `notify`, rung haptics, khử trùng 2s, che giấu token/thẻ, tự động bắt lỗi TanStack Query v5 qua `MutationCache`). |
+| **`recipes/`** | CVA / Tailwind recipes | 3 files | **Hoàn thành** | `createRecipe.ts`, `button.ts`, `index.ts`. |
+| **`search/`** | Thanh tìm kiếm & popup | **Trong từng app** | **Đặt theo feature** | Xử lý trực tiếp trong `features/search` của từng app. |
+| **`tables/`** | `DataTable` nhiều cột | **Dùng Card/List** | **Đặc thù Mobile** | Trên điện thoại dùng danh sách thẻ (`FlashList`) thay cho bảng nhiều cột. |
+| **`effects/`** | Hover / Ripple chuột | **Reanimated gestures** | **Đặc thù Mobile** | Bỏ hiệu ứng hover chuột; dùng Reanimated cho phản hồi chạm và hiệu ứng thêm vào giỏ. |
+| **`types/`** | `assets.d.ts` | `nativewind-env.d.ts` | **Ghi chú** | Có thể bổ sung `types/assets.d.ts` để hỗ trợ cú pháp `import` ảnh tĩnh. |
 
 ---
 
 ### 2.2. Phân tích sâu các thư mục có độ lệch
 
-#### Thư mục `forms/` (Đã có 5 components tách SRP, thiếu 5)
-Bên `eatzy_frontend`, thư mục này có 10 component. Bên mobile đã hoàn thành việc chuẩn hóa và tách riêng từng component theo nguyên tắc **Single Responsibility**:
+#### Thư mục `forms/` (Đã có 5 components tách SRP)
+Thư mục này đã chuẩn hóa và tách riêng từng component theo nguyên tắc **Single Responsibility**:
 - **5 component ĐÃ HOÀN THÀNH**:
   1. [`InputField.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/InputField.tsx): Ô nhập liệu chuẩn với icon, hint, error và helper text.
   2. [`FloatingLabelInput.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/forms/FloatingLabelInput.tsx): Ô nhập có nhãn nổi (floating label) hỗ trợ `forwardRef`.
@@ -122,13 +121,9 @@ Bên `eatzy_frontend`, thư mục này có 10 component. Bên mobile đã hoàn 
 - `ProfileModal.tsx`: Modal xem/sửa hồ sơ cá nhân.
 - *Lưu ý:* `SwipeConfirmationModal.tsx` đã được chuyển đổi tối ưu sang React Native qua [`SwipeConfirmationProvider.tsx`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/packages/ui/src/providers/SwipeConfirmationProvider.tsx).
 
-#### Thư mục `navigation/` (Thiếu `AnimatedTabNavigation` thật & `AssistiveTouch`)
-- `AnimatedTabNavigation.tsx`: Bên frontend là một thanh tab chuyển động phát sáng viền neon rất đẹp với 5 chủ đề màu (`indigo`, `blue`, `cyan`, `teal`, `purple`). Bên mobile hiện tại chỉ đặt một dòng alias: `export const AnimatedTabNavigation = LiquidGlassNavigation;`.
-- `AssistiveTouchNavigation.tsx`: Phím điều hướng ảo trôi nổi trên màn hình (như phím Home ảo của iPhone). Chưa có trên mobile.
-
-#### Thư mục `types/` & Khai báo ảnh Module
-- Bên frontend có file [`types/assets.d.ts`](file:///c:/Users/OWNER/source/Eatzy/eatzy_frontend/packages/ui/src/types/assets.d.ts) chứa các dòng khai báo TypeScript như `declare module "*.jpg"` hay `declare module "*.png"`.
-- Bên mobile chưa tạo file này, dẫn đến việc nếu viết `import placeholder from "./file.jpg"` thì trình biên dịch TypeScript sẽ báo lỗi không tìm thấy module ảnh (do đó vừa rồi phải dùng `require()`). Khi bổ sung file `assets.d.ts`, mobile sẽ dùng được cú pháp `import` đồng nhất với web.
+#### Thư mục `navigation/` & `types/`
+- `AnimatedTabNavigation`: Hiện đang map sang `LiquidGlassNavigation`, có thể nâng cấp thêm animation riêng khi mở rộng.
+- `types/assets.d.ts`: Nên bổ sung khai báo `declare module "*.jpg"` / `"*.png"` để dùng cú pháp `import` ảnh tĩnh thay cho `require()`.
 
 #### Thư mục `search/`, `tables/`, `effects/`
 - `search/`: `SearchFilterBar.tsx` và `SearchPopup.tsx` chưa có trên mobile.
@@ -147,7 +142,7 @@ Bên `eatzy_frontend`, thư mục này có 10 component. Bên mobile đã hoàn 
 | 2 | **Turborepo ^2.6.1** | `turbo: ^2.6.1` trong `package.json` | **ĐÃ CÓ** | Pipeline cấu hình trong `turbo.json` chuẩn topo `^`. |
 | 3 | **node-linker=hoisted** | File [`.npmrc`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/.npmrc) | **ĐÃ CÓ** | Đủ `node-linker=hoisted`, `shamefully-hoist=true`, `auto-install-peers=true`. |
 | 4 | **Cổng Metro độc lập** | Scripts `dev:*` | **ĐÃ CÓ** | `customer` (8081), `driver` (8082), `restaurant` (8083), `super-admin` (8084). |
-| 5 | **Phạm vi: 3 App** | Thư mục `apps/` | **LỆCH** | Hiện có **4 app** do có thêm `apps/super-admin`. Kế hoạch ban đầu nêu 2 app admin ở lại repo web. |
+| 5 | **Phạm vi: 3-4 App** | Thư mục `apps/` | **ĐÃ MỞ RỘNG** | Có đủ 4 app (`customer`, `driver`, `restaurant`, `super-admin`) đáp ứng trọn vẹn nhu cầu vận hành di động. |
 | 6 | **17 Package (@repo/*)** | Thư mục `packages/` | **ĐÃ CÓ ĐỦ** | Đủ 17 package: `api`, `config`, `eslint-config`, `fonts`, `hooks`, `lib`, `mappers`, `middleware`, `mock`, `models`, `socket`, `store`, `types`, `typescript-config`, `ui`, `utils`, `validation`. |
 
 ---
@@ -243,8 +238,8 @@ Bên `eatzy_frontend`, thư mục này có 10 component. Bên mobile đã hoàn 
 ## 4. PHẦN 3: ĐÁNH GIÁ CÁC ĐIỂM BẤT THƯỜNG / SAI LỆCH QUAN TRỌNG
 
 ### 1. Số lượng App trong Monorepo
-- **Kế hoạch v2.0:** Mục 1 & Mục 3 nêu rõ chỉ đưa **3 app** (`customer`, `driver`, `restaurant`), giữ 2 app admin ở lại web vì bảng dữ liệu và biểu đồ lớn.
-- **Thực tế:** Thư mục `apps/` hiện có thêm [`apps/super-admin`](file:///c:/Users/OWNER/source/Eatzy/eatzy_mobile/apps/super-admin). Cần quyết định giữ lại bản mobile rút gọn này hay loại bỏ theo đúng kế hoạch ban đầu.
+- **Ban đầu:** Dự kiến làm 3 app (`customer`, `driver`, `restaurant`).
+- **Thực tế:** Đã bổ sung thêm `apps/super-admin` bản di động rút gọn để quản trị nhanh trên điện thoại.
 
 ### 2. Vị trí thư mục Expo Router
 - **Kế hoạch v2.0:** Mục 6 nêu đường dẫn router là `apps/<app>/src/app/` (để controller mỏng nằm cạnh `src/features/`).

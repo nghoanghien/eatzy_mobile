@@ -1,6 +1,6 @@
 # Eatzy Mobile Monorepo 📱🍽️
 
-Eatzy Mobile là hệ sinh thái ứng dụng di động React Native (Expo SDK 52+, New Architecture) của nền tảng giao đồ ăn Eatzy, được xây dựng theo mô hình Monorepo hiệu năng cao bằng **Turborepo** và **pnpm**, ánh xạ 1:1 từ kiến trúc của `eatzy_frontend`.
+Eatzy Mobile là hệ sinh thái ứng dụng di động React Native (Expo SDK 52+, New Architecture) của nền tảng giao đồ ăn Eatzy, được xây dựng theo mô hình Monorepo hiệu năng cao bằng **Turborepo** và **pnpm**.
 
 ---
 

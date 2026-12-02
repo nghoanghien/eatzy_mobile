@@ -1,4 +1,4 @@
-import type { PageParams } from "@repo/types/restaurant-contract/contracts";
+import type { Decoder, PageParams } from "@repo/types/restaurant-contract/contracts";
 import {
   decodeOrder,
   decodePage,
@@ -47,6 +47,23 @@ import {
   type Decision,
 } from "@repo/types/restaurant-contract/advisor";
 import {
+  checked,
+  closureSchema,
+  decodeClosure,
+  decodeClosures,
+  decodeOpeningHours,
+  decodeShifts,
+  decodeSupplier,
+  decodeSuppliers,
+  openingHoursSchema,
+  shiftsSchema,
+  supplierSchema,
+  type Closure,
+  type OpeningHours,
+  type StaffShift,
+  type SupplierWrite,
+} from "@repo/types/restaurant-contract/ops";
+import {
   decodeArray,
   decodeCategory,
   decodeDish,
@@ -58,12 +75,15 @@ import {
 } from "@repo/types/restaurant-contract/menu";
 
 const ADVISOR = "/api/v1/ai/advisor";
+const OPS = "/api/v1/restaurants/my";
 /** The first briefing of a day is written while the app waits. */
 const BRIEFING_MS = 60_000;
 /** Several experts can be asked one after the other. */
 const ANSWER_MS = 120_000;
 
 export function createRestaurantApi(session: RestaurantSession) {
+  const read = <T>(path: string, decode: Decoder<T>, signal?: AbortSignal, query?: Record<string, string>) =>
+    session.request({ method: "GET", path: `${OPS}${path}`, query, signal, decode });
   const validId = (id: number) => {
     if (!positiveId(id)) throw new RestaurantApiError("This id is not valid.", 400);
     return id;
@@ -364,6 +384,47 @@ export function createRestaurantApi(session: RestaurantSession) {
           timeoutMs: mode === "rule" ? undefined : ANSWER_MS,
           signal,
           decode: decodeChatAnswer,
+        }),
+    },
+    ops: {
+      suppliers: (signal?: AbortSignal) => read("/inventory/suppliers", decodeSuppliers, signal),
+      saveSupplier: async (data: SupplierWrite) =>
+        session.request({
+          method: "POST",
+          path: `${OPS}/inventory/suppliers`,
+          body: checked(supplierSchema, data),
+          decode: decodeSupplier,
+        }),
+      shifts: (signal?: AbortSignal) => read("/shifts", decodeShifts, signal),
+      /** Takes the place of all shifts of the week. */
+      saveShifts: async (shifts: StaffShift[]) =>
+        session.request({
+          method: "PUT",
+          path: `${OPS}/shifts`,
+          body: checked(shiftsSchema, shifts),
+          decode: decodeShifts,
+        }),
+      openingHours: (signal?: AbortSignal) => read("/opening-hours", decodeOpeningHours, signal),
+      saveOpeningHours: async (hours: OpeningHours[]) =>
+        session.request({
+          method: "PUT",
+          path: `${OPS}/opening-hours`,
+          body: checked(openingHoursSchema, hours),
+          decode: decodeOpeningHours,
+        }),
+      closures: (signal?: AbortSignal) => read("/closures", decodeClosures, signal),
+      addClosure: async (data: Omit<Closure, "id">) =>
+        session.request({
+          method: "POST",
+          path: `${OPS}/closures`,
+          body: checked(closureSchema, data),
+          decode: decodeClosure,
+        }),
+      removeClosure: async (id: number) =>
+        session.request({
+          method: "DELETE",
+          path: `${OPS}/closures/${validId(id)}`,
+          decode: decodeVoid,
         }),
     },
     notifications: {

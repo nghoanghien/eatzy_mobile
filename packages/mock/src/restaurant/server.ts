@@ -16,6 +16,7 @@ import { MockInbox } from "./inbox";
 import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
 import { MockAdvisor } from "./advisor";
+import { MockOps } from "./ops";
 import { validateStorePatch } from "@repo/types/restaurant-contract/store";
 import { ContractValidationError } from "@repo/types/restaurant-contract/schema";
 import {
@@ -77,6 +78,7 @@ export class RestaurantMockServer {
   private inbox: MockInbox;
   private reviews: MockReviews;
   private advisor: MockAdvisor;
+  private ops: MockOps;
   private eventOnline = true;
   private eventListeners = new Set<{
     token: string;
@@ -89,6 +91,7 @@ export class RestaurantMockServer {
     this.inbox = new MockInbox(now);
     this.reviews = new MockReviews(now, this.db.orders);
     this.advisor = new MockAdvisor(now);
+    this.ops = new MockOps(now);
   }
 
   connectEvents: ConnectEvents = (token, event, state) => {
@@ -210,6 +213,7 @@ export class RestaurantMockServer {
     this.menu = new MockMenu();
     if (options.hasFullMenu) this.menu.fill();
     this.advisor = new MockAdvisor(this.now);
+    this.ops = new MockOps(this.now);
     this.inbox = new MockInbox(this.now);
     this.lastEvent.clear();
     if (options.emptyOrders) this.db.orders = [];
@@ -521,6 +525,12 @@ export class RestaurantMockServer {
         account.restaurantId,
       );
       if (menuResponse) return this.reply(200, menuResponse.data);
+      const opsResponse = this.ops.handle(
+        request,
+        url.pathname,
+        account.restaurantId,
+      );
+      if (opsResponse) return this.reply(200, opsResponse.data);
       const advice = this.advisor.handle(
         request,
         url.pathname,

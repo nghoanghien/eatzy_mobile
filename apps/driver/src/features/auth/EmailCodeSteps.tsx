@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { AuthButton, AuthField, AuthStep, OtpField, StepHeading, sileo } from "@repo/app-ui";
-import { Pressable } from "@repo/ui";
+import { DottedText, Pressable } from "@repo/ui";
 import type { EmailCode } from "./useEmailCode";
 
 interface EmailCodeStepsProps {
@@ -55,7 +55,7 @@ export function EmailCodeSteps({ flow, title, subtitle }: EmailCodeStepsProps) {
           accessibilityRole="button"
           className="active:opacity-60"
         >
-          <Text className="text-[11px] font-bold text-gray-400 underline">Resend code</Text>
+          <DottedText className="text-[11px] font-bold text-gray-400">Resend code</DottedText>
         </Pressable>
       </View>
     </AuthStep>

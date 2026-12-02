@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
 import { AuthButton, AuthField, AuthSheetHeader, sileo, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
-import { AlertCircle, ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
+import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
 import { AuthHero } from "./AuthHero";
 import { useLogin } from "./session";
 
@@ -113,7 +113,7 @@ export function LoginScreen() {
             accessibilityRole="button"
             className="self-center active:opacity-60"
           >
-            <Text className="text-xs font-bold text-gray-400 underline">Use the sample account</Text>
+            <DottedText className="text-xs font-bold text-gray-400">Use the sample account</DottedText>
           </Pressable>
         ) : null}
       </View>

@@ -528,7 +528,9 @@ export class RestaurantMockServer {
       const opsResponse = this.ops.handle(
         request,
         url.pathname,
+        parsed.query,
         account.restaurantId,
+        this.menu.snapshot(account.restaurantId),
       );
       if (opsResponse) return this.reply(200, opsResponse.data);
       const advice = this.advisor.handle(

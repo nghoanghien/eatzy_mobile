@@ -1,5 +1,44 @@
-import type { OpeningHours, StaffShift } from "../../services/restaurant-api/ops";
+import type {
+  Ingredient,
+  OpeningHours,
+  RecipeLine,
+  RecipeLineWrite,
+  StaffShift,
+  Stock,
+} from "../../services/restaurant-api/ops";
 import { weekDays, type OpeningDay } from "../store/schedule";
+
+/** With what gets lost on the way to the plate. */
+export const needOf = ({ qtyPerPortion, wastePct }: RecipeLineWrite) => qtyPerPortion * (1 + wastePct);
+
+export const costOf = (lines: readonly RecipeLineWrite[], ingredients: ReadonlyMap<number, Ingredient>) =>
+  lines.reduce((sum, line) => sum + needOf(line) * (ingredients.get(line.ingredientId)?.unitCost ?? 0), 0);
+
+/** How often the dish can still be cooked. `null` without a recipe. */
+export function portionsOf(lines: readonly RecipeLineWrite[], stock: ReadonlyMap<number, Stock>): number | null {
+  const real = lines.filter((line) => needOf(line) > 0);
+  if (real.length === 0) return null;
+  const each = real.map((line) => (stock.get(line.ingredientId)?.onHandQty ?? 0) / needOf(line));
+  return Math.max(0, Math.floor(Math.min(...each)));
+}
+
+/** Below that many portions it is time to order. */
+export const LOW_PORTIONS = 20;
+
+/** Portions of the dish that takes the most of it. `null` when no recipe uses it. */
+export function portionsLeft(ingredientId: number, onHand: number, recipes: readonly RecipeLine[]): number | null {
+  const needs = recipes.filter((line) => line.ingredientId === ingredientId).map(needOf);
+  const most = Math.max(0, ...needs);
+  return most > 0 ? Math.max(0, Math.floor(onHand / most)) : null;
+}
+
+export type StockState = "out" | "low" | "enough";
+
+export function stateOf(ingredient: Ingredient, onHand: number, portions: number | null): StockState {
+  if (onHand <= 0) return "out";
+  if (portions !== null) return portions < LOW_PORTIONS ? "low" : "enough";
+  return ingredient.packSize && onHand < ingredient.packSize ? "low" : "enough";
+}
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 

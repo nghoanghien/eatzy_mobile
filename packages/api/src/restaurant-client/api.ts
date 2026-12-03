@@ -51,16 +51,32 @@ import {
   closureSchema,
   decodeClosure,
   decodeClosures,
+  decodeDishOps,
+  decodeDishOpsList,
+  decodeIngredient,
+  decodeIngredients,
   decodeOpeningHours,
+  decodeRecipes,
   decodeShifts,
+  decodeStocks,
   decodeSupplier,
   decodeSuppliers,
+  decodeVariances,
+  dishOpsSchema,
+  ingredientSchema,
   openingHoursSchema,
+  recipeSchema,
   shiftsSchema,
+  stockMoveSchema,
   supplierSchema,
   type Closure,
+  type DishOpsPatch,
+  type IngredientWrite,
   type OpeningHours,
+  type RecipeLineWrite,
   type StaffShift,
+  type StockMove,
+  type StockMoveWrite,
   type SupplierWrite,
 } from "@repo/types/restaurant-contract/ops";
 import {
@@ -387,6 +403,25 @@ export function createRestaurantApi(session: RestaurantSession) {
         }),
     },
     ops: {
+      ingredients: (signal?: AbortSignal) => read("/inventory/ingredients", decodeIngredients, signal),
+      saveIngredient: async (data: IngredientWrite) =>
+        session.request({
+          method: "POST",
+          path: `${OPS}/inventory/ingredients`,
+          body: checked(ingredientSchema, data),
+          decode: decodeIngredient,
+        }),
+      stock: (signal?: AbortSignal) => read("/inventory/stock", decodeStocks, signal),
+      moveStock: async (move: StockMove, data: StockMoveWrite) =>
+        session.request({
+          method: "POST",
+          path: `${OPS}/inventory/${move}`,
+          body: checked(stockMoveSchema(move), data),
+          decode: () => undefined,
+        }),
+      /** What was counted against what should be there. Both days with their time zone. */
+      variance: (from: string, to: string, signal?: AbortSignal) =>
+        read("/inventory/variance", decodeVariances, signal, { from, to }),
       suppliers: (signal?: AbortSignal) => read("/inventory/suppliers", decodeSuppliers, signal),
       saveSupplier: async (data: SupplierWrite) =>
         session.request({
@@ -394,6 +429,22 @@ export function createRestaurantApi(session: RestaurantSession) {
           path: `${OPS}/inventory/suppliers`,
           body: checked(supplierSchema, data),
           decode: decodeSupplier,
+        }),
+      recipes: (signal?: AbortSignal) => read("/inventory/bom", decodeRecipes, signal),
+      saveRecipe: async (dishId: number, lines: RecipeLineWrite[]) =>
+        session.request({
+          method: "PUT",
+          path: `${OPS}/inventory/bom/${validId(dishId)}`,
+          body: checked(recipeSchema, lines),
+          decode: decodeRecipes,
+        }),
+      dishes: (signal?: AbortSignal) => read("/dish-ops", decodeDishOpsList, signal),
+      saveDish: async (dishId: number, patch: DishOpsPatch) =>
+        session.request({
+          method: "PUT",
+          path: `${OPS}/dish-ops/${validId(dishId)}`,
+          body: checked(dishOpsSchema, patch),
+          decode: decodeDishOps,
         }),
       shifts: (signal?: AbortSignal) => read("/shifts", decodeShifts, signal),
       /** Takes the place of all shifts of the week. */

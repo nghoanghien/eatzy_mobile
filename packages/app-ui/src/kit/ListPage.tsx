@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState, type ReactElement, type ReactNode
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { EmptyState, PullToRefresh } from "..";
+import { EmptyState, PullToRefresh, useColumns, usePageSide, usePageWidth } from "..";
 import { CircleCheck, MotiView, RefreshCw, SearchX, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
@@ -50,6 +50,8 @@ interface ListPageProps<T extends { id: number | string }> {
   isNarrowed?: boolean;
   /** One row while the first ones are loading. */
   shimmer?: ReactElement;
+  /** How narrow a card may be when a tablet puts several next to each other. */
+  cardWidth?: number;
 }
 
 /** The page of every list: search, filters, more rows on the way down, and a pull at the top to load it again. */
@@ -69,8 +71,15 @@ export function ListPage<T extends { id: number | string }>({
   isFlat,
   shimmer,
   isNarrowed: isNarrowedAbove,
+  cardWidth = 340,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
+  const fitting = useColumns(cardWidth);
+  const columns = isFlat ? 1 : fitting;
+  const lineSide = usePageSide(FLAT_WIDTH);
+  const side = isFlat ? lineSide : SIDE;
+  // Not `flex`: a card alone in the last row would become as wide as the page
+  const width = (usePageWidth() - 2 * side - (columns - 1) * GAP_SIZE) / columns;
   const openFilters = useRef<(() => void) | null>(null);
   const onScroll = useNavOnScroll();
   const headerHeight = useHeaderHeight(filters.badges.length > 0);
@@ -80,11 +89,19 @@ export function ListPage<T extends { id: number | string }>({
   // The shapes of the rows stand in for them whenever other ones are on their way
   const isWaiting = list.isLoading || !!list.isStale || isReloading;
 
-  const render = useCallback(({ item }: { item: T }) => renderItem(item), [renderItem]);
+  const render = useCallback(
+    ({ item }: { item: T }) => (columns > 1 ? <View style={{ width }}>{renderItem(item)}</View> : renderItem(item)),
+    [columns, renderItem, width],
+  );
+  const skeleton = { count: isFlat ? 8 : 6 * columns, gap: isFlat ? "" : GAP, width: columns > 1 ? width : undefined };
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <FlatList
+        // The number of columns of a list cannot change
+        key={columns}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.row : undefined}
         data={isWaiting ? [] : list.rows}
         renderItem={render}
         keyExtractor={(item) => String(item.id)}
@@ -102,14 +119,12 @@ export function ListPage<T extends { id: number | string }>({
         ListHeaderComponent={header ? <View className="pb-4">{header}</View> : null}
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingHorizontal: 12,
+          paddingHorizontal: side,
           paddingBottom: NAV_SPACE + insets.bottom,
         }}
         ListEmptyComponent={
           isWaiting ? (
-            <ListSkeleton count={isFlat ? 8 : 6} gap={isFlat ? "" : GAP}>
-              {shimmer}
-            </ListSkeleton>
+            <ListSkeleton {...skeleton}>{shimmer}</ListSkeleton>
           ) : list.isError ? (
             <EmptyState
               className="py-16"
@@ -137,7 +152,7 @@ export function ListPage<T extends { id: number | string }>({
         ListFooterComponent={
           isWaiting || list.rows.length === 0 ? null : list.isLoadingMore ? (
             <View className={isFlat ? "" : "pt-2"}>
-              <ListSkeleton count={2} gap={isFlat ? "" : GAP}>
+              <ListSkeleton {...skeleton} count={columns > 1 ? columns : 2}>
                 {shimmer}
               </ListSkeleton>
             </View>
@@ -177,6 +192,11 @@ export function ListPage<T extends { id: number | string }>({
 
 /** Between two cards. */
 const GAP = "gap-2";
+const GAP_SIZE = 8;
+/** Beside the list. */
+const SIDE = 12;
+/** Longer lines are hard to follow. */
+const FLAT_WIDTH = 760;
 const Gap = () => <View className="h-2" />;
 const Rule = () => <View className="mx-4 h-px bg-slate-200/70" />;
 
@@ -199,19 +219,22 @@ export function EndOfList({ text }: { text: string }) {
 interface ListSkeletonProps {
   count?: number;
   gap?: string;
+  /** Of each, where several lie next to each other. */
+  width?: number;
   /** One row. */
   children?: ReactElement;
 }
 
-export function ListSkeleton({ count = 5, gap = GAP, children = <RowCardShimmer /> }: ListSkeletonProps) {
+export function ListSkeleton({ count = 5, gap = GAP, width, children = <RowCardShimmer /> }: ListSkeletonProps) {
   return (
-    <View className={gap}>
+    <View className={`${width ? "flex-row flex-wrap" : ""} ${gap}`}>
       {Array.from({ length: count }, (_, i) => (
         <MotiView
           key={i}
           from={{ opacity: 0, translateY: 10 }}
           animate={{ opacity: 1, translateY: 0 }}
           transition={{ type: "timing", duration: 400, delay: i * 50 }}
+          style={width ? { width } : undefined}
         >
           {children}
         </MotiView>
@@ -220,4 +243,4 @@ export function ListSkeleton({ count = 5, gap = GAP, children = <RowCardShimmer 
   );
 }
 
-const styles = StyleSheet.create({ line: { width: 64, height: 1 } });
+const styles = StyleSheet.create({ line: { width: 64, height: 1 }, row: { gap: GAP_SIZE } });

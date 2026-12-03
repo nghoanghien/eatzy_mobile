@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GlassBar, tabTarget } from "..";
+import { GlassBar, RAIL_SPACE, tabTarget, useIsTablet } from "..";
 import { Pressable, playUiSound, type LucideIcon } from "@repo/ui";
 import { isBarUp, useNavStore } from "./navStore";
 
@@ -25,6 +25,9 @@ const SIDE = 8;
 const INSET = 10;
 /** Not a whole number: the tab cut off at the edge says that there are more. */
 const TABS_IN_VIEW = 5.4;
+/** On a tablet: its width, and the height of one tab. */
+const RAIL = 80;
+const RAIL_TAB = 72;
 
 interface NavBarProps {
   tabs: readonly NavTab[];
@@ -33,16 +36,16 @@ interface NavBarProps {
   onOpen: (id: string) => void;
 }
 
-/** Floating glass bar with all the pages of the menu. It scrolls sideways, and keeps the open page in its middle. */
-export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
-  const indexOf = useCallback((tab: string) => tabs.findIndex(({ id }) => id === tab), [tabs]);
-  const bottom = Math.max(useSafeAreaInsets().bottom, 8);
-  const barWidth = useWindowDimensions().width - 2 * SIDE;
-  const tabWidth = (barWidth - 2 * INSET) / Math.min(TABS_IN_VIEW, tabs.length);
-  const isVisible = useNavStore(isBarUp);
-  const scroller = useRef<ScrollView>(null);
+/** The menu: along the bottom edge of a phone, and as on the web at the left of a tablet. */
+export function NavBar(props: NavBarProps) {
+  return useIsTablet() ? <NavRail {...props} /> : <BottomBar {...props} />;
+}
 
-  // Moves on the tap itself, before the page has been rendered
+/** Which tab is lit, 0 → 1 for each. It moves on the tap itself, before the page has been rendered. */
+function useLitTabs(tabs: readonly NavTab[], onShow: (index: number) => void) {
+  const indexOf = useCallback((tab: string) => tabs.findIndex(({ id }) => id === tab), [tabs]);
+  const report = useRef(onShow);
+  report.current = onShow;
   const [actives] = useState(
     () =>
       new Map<string, Animated.Value>(tabs.map(({ id }) => [id, new Animated.Value(id === tabTarget.get() ? 1 : 0)])),
@@ -61,29 +64,46 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
       for (const id of shown ? [shown] : actives.keys()) if (id !== tab) turn(id, 0);
       turn(tab, 1);
       Animated.timing(page, { toValue: indexOf(tab), duration: 0, useNativeDriver: true }).start();
-      scroller.current?.scrollTo({ x: INSET + (indexOf(tab) + 0.5) * tabWidth - barWidth / 2, animated: true });
+      report.current(indexOf(tab));
       shown = tab;
     };
     show(tabTarget.get());
     return tabTarget.subscribe(show);
-  }, [actives, barWidth, indexOf, page, tabWidth]);
+  }, [actives, indexOf, page]);
+  return { actives, page, indexOf };
+}
 
-  // Follows the store by itself, without waiting for a render
+/** 0 while the menu is there, 1 when it is out. Follows the store by itself, without waiting for a render. */
+function useHiddenBy(isThere: typeof isBarUp) {
   const [hiddenBy] = useState(() => new Animated.Value(1));
   useEffect(() => {
     const slide = (isUp: boolean) => Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }).start();
     // After signing in again it is still as the last page left it
     useNavStore.getState().setNavVisible(true);
     useNavStore.getState().setCovered(false);
-    let isUp = isBarUp(useNavStore.getState());
+    let isUp = isThere(useNavStore.getState());
     slide(isUp);
     return useNavStore.subscribe((state) => {
-      const shouldBeUp = isBarUp(state);
+      const shouldBeUp = isThere(state);
       if (shouldBeUp === isUp) return;
       isUp = shouldBeUp;
       slide(isUp);
     });
-  }, [hiddenBy]);
+  }, [hiddenBy, isThere]);
+  return hiddenBy;
+}
+
+/** Floating glass bar with all the pages of the menu. It scrolls sideways, and keeps the open page in its middle. */
+function BottomBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
+  const bottom = Math.max(useSafeAreaInsets().bottom, 8);
+  const barWidth = useWindowDimensions().width - 2 * SIDE;
+  const tabWidth = (barWidth - 2 * INSET) / Math.min(TABS_IN_VIEW, tabs.length);
+  const isVisible = useNavStore(isBarUp);
+  const scroller = useRef<ScrollView>(null);
+  const toMiddle = (index: number) =>
+    scroller.current?.scrollTo({ x: INSET + (index + 0.5) * tabWidth - barWidth / 2, animated: true });
+  const { actives, page } = useLitTabs(tabs, toMiddle);
+  const hiddenBy = useHiddenBy(isBarUp);
 
   return (
     <View
@@ -117,6 +137,63 @@ export function NavBar({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
                   width={tabWidth}
                   onOpen={onOpen}
                 />
+              ))}
+            </ScrollView>
+          </View>
+        </GlassBar>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** A page may cover the others, but not the menu next to them. */
+const isRailThere: typeof isBarUp = ({ isNavHeld }) => !isNavHeld;
+
+function NavRail({ tabs, mainId = tabs[0]?.id, onOpen }: NavBarProps) {
+  const insets = useSafeAreaInsets();
+  const isVisible = useNavStore(isRailThere);
+  const scroller = useRef<ScrollView>(null);
+  const height = useRef(0);
+  const { actives, page, indexOf } = useLitTabs(tabs, (index) => toMiddle(index));
+  const toMiddle = (index: number, animated = true) =>
+    scroller.current?.scrollTo({ y: INSET + (index + 0.5) * RAIL_TAB - height.current / 2, animated });
+  const hiddenBy = useHiddenBy(isRailThere);
+  return (
+    <View
+      collapsable={false}
+      className="absolute left-0 z-40 items-center justify-center"
+      style={{ width: RAIL_SPACE, top: insets.top + 12, bottom: insets.bottom + 12 }}
+      pointerEvents={isVisible ? "box-none" : "none"}
+    >
+      <Animated.View
+        style={[
+          styles.rail,
+          { transform: [{ translateX: hiddenBy.interpolate({ inputRange: [0, 1], outputRange: [0, -BAR_REACH] }) }] },
+        ]}
+      >
+        <GlassBar page={page} className="shrink">
+          <View className="shrink overflow-hidden rounded-[32px]">
+            <ScrollView
+              ref={scroller}
+              onLayout={(e) => {
+                height.current = e.nativeEvent.layout.height;
+                toMiddle(indexOf(tabTarget.get()), false);
+              }}
+              showsVerticalScrollIndicator={false}
+              style={styles.railList}
+              contentContainerStyle={styles.railTabs}
+              accessibilityRole="tablist"
+            >
+              {tabs.map((tab) => (
+                <View key={tab.id} style={styles.railTab}>
+                  <NavButton
+                    tab={tab}
+                    isMain={tab.id === mainId}
+                    on={actives.get(tab.id)!}
+                    width={RAIL - 2}
+                    onOpen={onOpen}
+                  />
+                </View>
               ))}
             </ScrollView>
           </View>
@@ -197,6 +274,10 @@ const NavButton = React.memo(function NavButton({
 
 const styles = StyleSheet.create({
   tabs: { paddingVertical: 12, paddingHorizontal: INSET },
+  rail: { width: RAIL, maxHeight: "100%", marginLeft: SIDE },
+  railList: { flexGrow: 0, flexShrink: 1 },
+  railTabs: { paddingVertical: INSET },
+  railTab: { height: RAIL_TAB, justifyContent: "center" },
   circle: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   mainCircle: { width: 56, height: 56, alignItems: "center", justifyContent: "center" },
   // Wider than high, as in the bar of the store app on the web: round ends, not a circle

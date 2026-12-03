@@ -1,7 +1,8 @@
 import React from "react";
 import { View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Overlay, OverlayBackdrop, OverlayPanel } from "@repo/ui";
+import { Overlay, OverlayBackdrop } from "@repo/ui";
+import { SheetPanel } from "./SheetPanel";
 
 interface AppModalProps {
   visible: boolean;
@@ -62,13 +63,9 @@ export function AppModal({
       ) : (
         <View className="flex-1 justify-end">
           <OverlayBackdrop name={backdropName} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
-          <OverlayPanel
-            damping={18}
-            className={`bg-[#F8F9FA] rounded-t-[40px] overflow-hidden ${className}`}
-            style={{ height, paddingBottom: insets.bottom }}
-          >
+          <SheetPanel damping={18} height={height} className={`bg-[#F8F9FA] ${className}`}>
             {children}
-          </OverlayPanel>
+          </SheetPanel>
         </View>
       )}
     </Overlay>

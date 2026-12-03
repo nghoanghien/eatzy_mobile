@@ -3,6 +3,7 @@ import { Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type Ref
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, KeyboardAwareScreen, Pressable } from "@repo/ui";
 import { FadeMask } from "../ui/FadeMask";
+import { usePageSide } from "../ui/wide";
 
 /** What the Profile tab hands to each of its sub pages. */
 export interface SubPageShell {
@@ -33,6 +34,7 @@ export function ProfileSubPage({
   onEndReached,
 }: ProfileSubPageProps) {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720);
 
   const checkEnd = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 200) onEndReached?.();
@@ -47,10 +49,10 @@ export function ProfileSubPage({
         stickyHeaderIndices={[0]}
         onMomentumScrollEnd={checkEnd}
         onScrollEndDrag={checkEnd}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{ paddingHorizontal: side, paddingBottom: insets.bottom + 100 }}
       >
-        <FadeMask style={{ marginBottom: 8, marginHorizontal: -12 }}>
-          <View className="bg-[#F7F7F7] pb-4 px-3" style={{ paddingTop: insets.top + 16 }}>
+        <FadeMask style={{ marginBottom: 8, marginHorizontal: -side }}>
+          <View className="bg-[#F7F7F7] pb-4" style={{ paddingTop: insets.top + 16, paddingHorizontal: side }}>
             <View className="flex-row items-center gap-4">
               <Pressable
                 onPress={onBack}

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import { createNavigatorFactory, TabRouter, useNavigationBuilder } from "@react-navigation/native";
 import { withLayoutContext } from "expo-router";
 import { PageVisibleContext } from "../ui/pageVisibility";
+import { RAIL_SPACE, RailContext, useIsTablet } from "../ui/wide";
 import { tabTarget } from "./tabTarget";
 
 /**
@@ -16,6 +17,10 @@ interface TabNavigatorProps {
   initialRouteName?: string;
   /** Pages that are built although they have not been opened yet. */
   readyPages: readonly string[];
+  /** The menu is a `NavBar`, which stands at the left of the pages on a tablet. */
+  hasRail?: boolean;
+  /** Pages that go on below it, like a map. */
+  underRail?: readonly string[];
   children: ReactNode;
 }
 
@@ -24,7 +29,8 @@ interface TabNavigatorProps {
  * hides a page with `display: "none"`, which removes its native views: each switch created them all again and left
  * an empty screen for up to three seconds.
  */
-function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorProps) {
+function TabNavigator({ initialRouteName, readyPages, hasRail, underRail, children }: TabNavigatorProps) {
+  const rail = useIsTablet() && hasRail ? RAIL_SPACE : 0;
   const { state, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, {
     children,
     initialRouteName,
@@ -44,7 +50,12 @@ function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorPr
       <View style={styles.pages}>
         {state.routes.map((route) =>
           opened.has(route.name) || readyPages.includes(route.name) ? (
-            <TabPage key={route.key} name={route.name} isFocused={route.name === focused}>
+            <TabPage
+              key={route.key}
+              name={route.name}
+              isFocused={route.name === focused}
+              rail={underRail?.includes(route.name) ? 0 : rail}
+            >
               {descriptors[route.key].render()}
             </TabPage>
           ) : null,
@@ -54,7 +65,15 @@ function TabNavigator({ initialRouteName, readyPages, children }: TabNavigatorPr
   );
 }
 
-function TabPage({ name, isFocused, children }: { name: string; isFocused: boolean; children: ReactNode }) {
+interface TabPageProps {
+  name: string;
+  isFocused: boolean;
+  /** Kept free at the left. */
+  rail: number;
+  children: ReactNode;
+}
+
+function TabPage({ name, isFocused, rail, children }: TabPageProps) {
   // One page takes the place of the other within a single frame, as on the web. No `zIndex`: changing it makes the
   // renderer take the page out of the view tree and put it back.
   const [opacity] = useState(() => new Animated.Value(tabTarget.get() === name ? 1 : BARELY));
@@ -75,12 +94,14 @@ function TabPage({ name, isFocused, children }: { name: string; isFocused: boole
       {/* Not collapsable: with the props below React Native would take the whole page out and put it back in */}
       <View
         collapsable={false}
-        style={styles.page}
+        style={rail > 0 ? [styles.page, { left: rail }] : styles.page}
         pointerEvents={isFocused ? "auto" : "none"}
         accessibilityElementsHidden={!isFocused}
         importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
       >
-        <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+        <RailContext.Provider value={rail}>
+          <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+        </RailContext.Provider>
       </View>
     </Animated.View>
   );

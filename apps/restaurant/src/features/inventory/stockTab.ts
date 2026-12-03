@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { openPage } from "@repo/app-ui/kit";
 
-export type StockTab = "stock" | "recipes";
+export type StockTab = "stock" | "recipes" | "suppliers" | "shifts" | "hours";
 
 let wanted: StockTab | null = null;
 const listeners = new Set<(tab: StockTab) => void>();

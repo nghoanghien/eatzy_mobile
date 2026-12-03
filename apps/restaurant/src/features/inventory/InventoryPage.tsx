@@ -12,26 +12,39 @@ import {
   webTiming,
 } from "@repo/app-ui";
 import { NAV_SPACE, PageHeader, Tabs, useHeaderHeight, useNavOnScroll, type HeaderAction } from "@repo/app-ui/kit";
-import { ChefHat, MotiView, Package, Plus, RefreshCw } from "@repo/ui";
-import type { Ingredient } from "@/services/restaurant-api/ops";
+import { ChefHat, Clock, MotiView, Package, Plus, RefreshCw, Truck, Users } from "@repo/ui";
+import { HoursSheet } from "@/features/store/HoursSheet";
+import { serializeSchedule, parseSchedule } from "@/features/store/schedule";
+import { restaurantApi } from "@/services/restaurant-api";
+import type { Ingredient, Supplier } from "@/services/restaurant-api/ops";
 import { IngredientSheet } from "./IngredientSheet";
 import { MoveSheet } from "./MoveSheet";
+import { ClosureSheet, OpeningView } from "./OpeningView";
 import { RecipeSheet } from "./RecipeSheet";
 import { RecipesView } from "./RecipesView";
+import { ShiftSheet, ShiftsView, newShift, type PlacedShift } from "./ShiftsView";
 import { StockView } from "./StockView";
+import { SupplierSheet, SuppliersView } from "./SuppliersView";
+import { hoursFromWeek, weekFromHours } from "./kitchen";
 import { useStockTab, type StockTab } from "./stockTab";
 import { useStoreOps, type Meal, type StockItem } from "./useStoreOps";
 
 const TABS = [
   { id: "stock", label: "Stock", icon: Package },
   { id: "recipes", label: "Recipes", icon: ChefHat },
-] as const satisfies readonly { id: StockTab; label: string; icon: typeof Package }[];
+  { id: "suppliers", label: "Suppliers", icon: Truck },
+  { id: "shifts", label: "Shifts", icon: Users },
+  { id: "hours", label: "Hours", icon: Clock },
+] as const satisfies readonly { id: StockTab; label: string; icon: typeof Clock }[];
 
 const SEARCHES: Partial<Record<StockTab, string>> = {
   stock: "Search ingredients",
   recipes: "Search dishes",
+  suppliers: "Search suppliers",
 };
 const TAB_ROW = 60;
+/** Monday is 1. */
+const todayOfWeek = () => new Date().getDay() || 7;
 
 type Form<T> = { id: number; value?: T };
 const NEW = { id: 0 };
@@ -48,6 +61,7 @@ export function InventoryPage() {
   const ops = useStoreOps(isSeen);
   const [tab, setTab] = useStockTab();
   const [search, setSearch] = useState("");
+  const [day, setDay] = useState(todayOfWeek);
   const scroll = useRef<ScrollView>(null);
   const { isReloading, reload } = useReload(ops.refresh);
 
@@ -65,6 +79,11 @@ export function InventoryPage() {
   const { handle: moveSheet, open: openMove } = useItemSheetHandle<StockItem>();
   const { handle: ingredientSheet, open: openIngredient } = useItemSheetHandle<Form<Ingredient>>();
   const { handle: recipeSheet, open: openRecipe } = useItemSheetHandle<Meal>();
+  const { handle: supplierSheet, open: openSupplier } = useItemSheetHandle<Form<Supplier>>();
+  const { handle: shiftSheet, open: openShift } = useItemSheetHandle<Form<PlacedShift>>();
+  const { handle: hoursSheet, open: openHours } = useItemSheetHandle<{ id: number }>();
+  const { handle: closureSheet, open: openClosure } = useItemSheetHandle<{ id: number }>();
+  const openPlaced = useCallback((value: PlacedShift) => openShift({ id: value.at + 1, value }), [openShift]);
   const edit = useCallback(
     ({ ingredient }: StockItem) => openIngredient({ id: ingredient.id, value: ingredient }),
     [openIngredient],
@@ -72,9 +91,13 @@ export function InventoryPage() {
 
   const adding: Partial<Record<StockTab, HeaderAction>> = {
     stock: { icon: Plus, label: "Add an ingredient", onPress: () => openIngredient(NEW), isMain: true },
+    suppliers: { icon: Plus, label: "Add a supplier", onPress: () => openSupplier(NEW), isMain: true },
+    shifts: { icon: Plus, label: "Add a shift", onPress: () => openPlaced(newShift(day)), isMain: true },
+    hours: { icon: Plus, label: "Add a day off", onPress: () => openClosure(NEW), isMain: true },
   };
   const add = adding[tab];
   const placeholder = SEARCHES[tab];
+  const schedule = ops.hours ? serializeSchedule(weekFromHours(ops.hours)) : undefined;
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -96,8 +119,19 @@ export function InventoryPage() {
           >
             {tab === "stock" ? (
               <StockView ops={ops} search={search} onOpen={openMove} onAdd={() => openIngredient(NEW)} />
-            ) : (
+            ) : tab === "recipes" ? (
               <RecipesView ops={ops} search={search} onOpen={openRecipe} />
+            ) : tab === "suppliers" ? (
+              <SuppliersView
+                ops={ops}
+                search={search}
+                onOpen={(value) => openSupplier({ id: value.id, value })}
+                onAdd={() => openSupplier(NEW)}
+              />
+            ) : tab === "shifts" ? (
+              <ShiftsView shifts={ops.shifts} day={day} onDay={setDay} onOpen={openPlaced} />
+            ) : (
+              <OpeningView ops={ops} onEdit={() => openHours(NEW)} onAddClosure={() => openClosure(NEW)} />
             )}
           </MotiView>
         ) : ops.isError && !isReloading ? (
@@ -115,7 +149,7 @@ export function InventoryPage() {
       </ScrollView>
       <PageHeader
         key={placeholder ?? "plain"}
-        title="Stock"
+        title="Stock & shifts"
         search={placeholder ? { value: search, onChange: setSearch, placeholder } : undefined}
         actions={add ? [add] : []}
         below={
@@ -138,7 +172,55 @@ export function InventoryPage() {
       <ItemSheet handle={recipeSheet} first={null} delay={0} isKeyed>
         {(sheet, key) => (sheet.item ? <RecipeSheet key={key} sheet={sheet} meal={sheet.item} ops={ops} /> : null)}
       </ItemSheet>
+      <ItemSheet handle={supplierSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) =>
+          sheet.item ? <SupplierSheet key={key} sheet={sheet} supplier={sheet.item.value} ops={ops} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={shiftSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) =>
+          sheet.item?.value ? <ShiftSheet key={key} sheet={sheet} placed={sheet.item.value} ops={ops} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={hoursSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) =>
+          sheet.item ? <PlanningHours key={key} sheet={sheet} schedule={schedule} write={ops.write} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={closureSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) => (sheet.item ? <ClosureSheet key={key} sheet={sheet} ops={ops} /> : null)}
+      </ItemSheet>
     </View>
+  );
+}
+
+interface PlanningHoursProps {
+  sheet: React.ComponentProps<typeof HoursSheet>["sheet"];
+  schedule?: string;
+  write: ReturnType<typeof useStoreOps>["write"];
+}
+
+/** The same timetable as for the store page, for the hours the advisor works with. */
+function PlanningHours({ sheet, schedule, write }: PlanningHoursProps) {
+  const [isSaving, setIsSaving] = useState(false);
+  return (
+    <HoursSheet
+      sheet={sheet}
+      schedule={schedule}
+      isSaving={isSaving}
+      question="The advisor will plan with these hours."
+      result="The advisor plans with them from now on."
+      onSave={async (next) => {
+        const parsed = parseSchedule(next);
+        if (parsed.kind !== "valid") return;
+        setIsSaving(true);
+        try {
+          await write(() => restaurantApi.ops.saveOpeningHours(hoursFromWeek(parsed.days)), ["hours"]);
+        } finally {
+          setIsSaving(false);
+        }
+      }}
+    />
   );
 }
 

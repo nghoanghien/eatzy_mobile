@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { restaurantApi } from "@/services/restaurant-api";
-import type { Ingredient, Stock, Supplier } from "@/services/restaurant-api/ops";
+import type { Closure, Ingredient, Stock, StaffShift, Supplier } from "@/services/restaurant-api/ops";
 import { useAreaQuery, useAreaWrite, useStoreArea } from "../sync/useStoreArea";
 import { costOf, portionsLeft, portionsOf, stateOf } from "./kitchen";
 
@@ -11,6 +11,8 @@ const byId = <T extends { id: number }>(rows: readonly T[] = []) => new Map(rows
 const NO_INGREDIENTS: Ingredient[] = [];
 const NO_STOCK: Stock[] = [];
 const NO_SUPPLIERS: Supplier[] = [];
+const NO_SHIFTS: StaffShift[] = [];
+const NO_CLOSURES: Closure[] = [];
 const MONTH_MS = 30 * 86_400_000;
 
 /** The kitchen as the pages of the stock show it. `isSeen`: nothing is asked for before somebody looks. */
@@ -32,6 +34,9 @@ export function useStoreOps(isSeen: boolean) {
       ),
     options,
   );
+  const shifts = useAreaQuery(area, "shifts", (signal) => ops.shifts(signal), options);
+  const hours = useAreaQuery(area, "hours", (signal) => ops.openingHours(signal), options);
+  const closures = useAreaQuery(area, "closures", (signal) => ops.closures(signal), options);
   const losses = useAreaQuery(
     area,
     "losses",
@@ -80,7 +85,7 @@ export function useStoreOps(isSeen: boolean) {
     [dishes.data, ingredientsById, photos.data, recipes.data, stockById],
   );
 
-  const all = [ingredients, stock, recipes, suppliers, dishes];
+  const all = [ingredients, stock, recipes, suppliers, dishes, shifts, hours, closures];
   return {
     write,
     items,
@@ -88,6 +93,9 @@ export function useStoreOps(isSeen: boolean) {
     ingredientsById,
     stockById,
     suppliers: suppliers.data ?? NO_SUPPLIERS,
+    shifts: shifts.data ?? NO_SHIFTS,
+    hours: hours.data,
+    closures: closures.data ?? NO_CLOSURES,
     losses: losses.data ?? [],
     isLoading: all.some((query) => query.isPending),
     isError: all.some((query) => query.isError && !query.data),

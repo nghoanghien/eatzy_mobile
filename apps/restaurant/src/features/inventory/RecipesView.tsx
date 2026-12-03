@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { EmptyState, FadeUp } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Pill, count, vnd } from "@repo/app-ui/kit";
 import { ChefHat, ImageWithFallback, Pressable, SearchX } from "@repo/ui";
 import { Row, Tile } from "@/features/reports/ReportKit";
@@ -46,11 +46,13 @@ export function RecipesView({ ops, search, onOpen }: RecipesViewProps) {
           note="Of the price, on average"
         />
       </Row>
-      {rows.map((meal, i) => (
-        <FadeUp key={meal.id} delay={Math.min(i, 6) * 40}>
-          <MealCard meal={meal} onOpen={onOpen} />
-        </FadeUp>
-      ))}
+      <Columns least={320} most={3}>
+        {rows.map((meal, i) => (
+          <FadeUp key={meal.id} delay={Math.min(i, 6) * 40}>
+            <MealCard meal={meal} onOpen={onOpen} />
+          </FadeUp>
+        ))}
+      </Columns>
       {rows.length === 0 ? (
         <EmptyState className="py-12" icon={SearchX} title="Nothing found" description="Try another name." />
       ) : null}

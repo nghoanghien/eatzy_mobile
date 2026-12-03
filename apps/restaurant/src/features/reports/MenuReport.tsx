@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
+import { Columns } from "@repo/app-ui";
 import { Donut, Segmented, count, shortVnd, thousands } from "@repo/app-ui/kit";
 import { Minus, MotiView, ShoppingCart, Star, TrendingDown, TrendingUp } from "@repo/ui";
 import type { MenuReport as MenuReportData } from "@/services/restaurant-api/reports";
-import { Panel, Row, Tile } from "./ReportKit";
+import { Panel, Tile, Tiles } from "./ReportKit";
 
 const COLORS = ["#84CC16", "#1A1A1A", "#3B82F6", "#8B5CF6", "#EC4899"];
 const OTHER = "#9CA3AF";
@@ -35,45 +36,46 @@ export function MenuReport({ data }: { data: MenuReportData }) {
   const dishes = view === "top" ? data.topSellingDishes : data.lowPerformingDishes;
   return (
     <View className="gap-2">
-      <Row>
+      <Tiles>
         <Tile label="Total dishes" value={thousands(data.totalDishes)} />
         <Tile label="On sale" value={thousands(data.activeDishes)} />
-      </Row>
-      <Row>
+
         <Tile label="Out of stock" value={thousands(data.outOfStockDishes)} />
         <Tile look="black" label="Total revenue" value={shortVnd(revenue)} />
-      </Row>
-      <Panel title="Revenue by category">
-        <Donut
-          slices={slices}
-          center={shortVnd(revenue)}
-          caption={count(categories.length, "category").replace(/ys$/, "ies")}
-        />
-      </Panel>
-      <Panel title={view === "top" ? "Best sellers" : "Needs improvement"}>
-        <Segmented
-          segments={[
-            { id: "top", label: "Best sellers" },
-            { id: "low", label: "Needs improvement" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-        <MotiView
-          key={view}
-          from={{ opacity: 0, translateY: 10 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 220 }}
-          className="gap-2.5"
-        >
-          {dishes.map((dish, i) => (
-            <DishRow key={dish.dishId} dish={dish} rank={view === "top" ? i + 1 : undefined} />
-          ))}
-          {dishes.length === 0 ? (
-            <Text className="py-6 text-center text-sm font-medium text-gray-400">Nothing here yet</Text>
-          ) : null}
-        </MotiView>
-      </Panel>
+      </Tiles>
+      <Columns gap={8}>
+        <Panel title="Revenue by category">
+          <Donut
+            slices={slices}
+            center={shortVnd(revenue)}
+            caption={count(categories.length, "category").replace(/ys$/, "ies")}
+          />
+        </Panel>
+        <Panel title={view === "top" ? "Best sellers" : "Needs improvement"}>
+          <Segmented
+            segments={[
+              { id: "top", label: "Best sellers" },
+              { id: "low", label: "Needs improvement" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+          <MotiView
+            key={view}
+            from={{ opacity: 0, translateY: 10 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 220 }}
+            className="gap-2.5"
+          >
+            {dishes.map((dish, i) => (
+              <DishRow key={dish.dishId} dish={dish} rank={view === "top" ? i + 1 : undefined} />
+            ))}
+            {dishes.length === 0 ? (
+              <Text className="py-6 text-center text-sm font-medium text-gray-400">Nothing here yet</Text>
+            ) : null}
+          </MotiView>
+        </Panel>
+      </Columns>
     </View>
   );
 }

@@ -11,6 +11,7 @@ import {
   ProfileValue,
   SlidePage,
   useIdleReady,
+  usePageSide,
   useSlidePages,
 } from "@repo/app-ui";
 import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
@@ -40,6 +41,7 @@ type SubPage = (typeof SUB_PAGES)[number];
 /** The same page as in the other apps, with what a store has of it. */
 export function ProfilePage() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720, 16);
   const onScroll = useNavOnScroll();
   const { user } = useRestaurantSession();
   const { restaurant } = useRestaurantIdentity();
@@ -84,7 +86,7 @@ export function ProfilePage() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: side,
           paddingTop: 20,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 32,

@@ -21,7 +21,7 @@ export default function TabsLayout() {
   }, [readyCount, startTransition]);
 
   return (
-    <TabPages initialRouteName={FIRST_TAB} readyPages={TABS.slice(0, readyCount).map(({ id }) => id)}>
+    <TabPages hasRail initialRouteName={FIRST_TAB} readyPages={TABS.slice(0, readyCount).map(({ id }) => id)}>
       {TABS.map(({ id }) => (
         <TabPages.Screen key={id} name={id} />
       ))}

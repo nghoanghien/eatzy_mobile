@@ -1,6 +1,6 @@
 import React, { memo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { EmptyState, FadeUp } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Pill, Segmented, ago, count, shortVnd } from "@repo/app-ui/kit";
 import { ChevronRight, Package, Pressable, SearchX, TrendingDown } from "@repo/ui";
 import { Meter, Heading, Surface } from "@/features/advisor/AdvisorParts";
@@ -70,11 +70,13 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
         value={part}
         onChange={setPart}
       />
-      {rows.map((item, i) => (
-        <FadeUp key={item.id} delay={Math.min(i, 6) * 40}>
-          <StockCard item={item} onOpen={onOpen} />
-        </FadeUp>
-      ))}
+      <Columns least={320} most={3}>
+        {rows.map((item, i) => (
+          <FadeUp key={item.id} delay={Math.min(i, 6) * 40}>
+            <StockCard item={item} onOpen={onOpen} />
+          </FadeUp>
+        ))}
+      </Columns>
       {rows.length === 0 ? (
         <EmptyState
           className="py-12"

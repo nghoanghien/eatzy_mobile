@@ -1,9 +1,10 @@
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
+import { Columns } from "@repo/app-ui";
 import { AreaChart, EndOfList, count, dateOf, shortVnd, thousands, vnd } from "@repo/app-ui/kit";
 import { CheckCircle, Crown, XCircle, type LucideIcon } from "@repo/ui";
 import type { FullReport, RevenueRow } from "@/services/restaurant-api/reports";
-import { Panel, Row, Tile } from "./ReportKit";
+import { Panel, Tile, Tiles } from "./ReportKit";
 
 function RevenueChart({ id, rows }: { id: string; rows: RevenueRow[] }) {
   const points = useMemo(
@@ -38,11 +39,10 @@ export function OverviewReport({ data }: { data: FullReport }) {
   const active = Math.max(0, totalOrders - completedOrders - cancelledOrders);
   return (
     <View className="gap-2">
-      <Row>
+      <Tiles>
         <Tile label="Total revenue" value={vnd(data.totalRevenue)} note="Gross revenue" />
         <Tile label="Net revenue" value={vnd(data.netRevenue)} note="After commission" />
-      </Row>
-      <Row>
+
         <Tile label="Total orders" value={thousands(totalOrders)} note={`${completedOrders} completed`} />
         <Tile
           look="black"
@@ -50,7 +50,7 @@ export function OverviewReport({ data }: { data: FullReport }) {
           value={data.averageRating.toFixed(1)}
           note={count(data.totalReviews, "review")}
         />
-      </Row>
+      </Tiles>
       {data.topPerformingDish ? (
         <View className="flex-row items-center gap-4 rounded-[32px] border border-lime-500/20 bg-lime-500/10 p-5">
           <View className="h-11 w-11 items-center justify-center rounded-2xl bg-lime-500">
@@ -64,22 +64,24 @@ export function OverviewReport({ data }: { data: FullReport }) {
           </View>
         </View>
       ) : null}
-      <RevenueChart id="overview-revenue" rows={data.revenueChart} />
-      <Panel title="Order status">
-        <State icon={CheckCircle} ink="#16A34A" label="Completed" amount={completedOrders} share={done} />
-        <State icon={XCircle} ink="#DC2626" label="Cancelled" amount={cancelledOrders} share={off} />
-        <View className="h-3 flex-row gap-0.5 overflow-hidden rounded-full bg-gray-100">
-          <View className="h-full bg-lime-500" style={{ width: `${done}%` }} />
-          <View className="h-full bg-red-400" style={{ width: `${off}%` }} />
-        </View>
-        {active > 0 ? (
-          <Text className="text-xs font-medium text-gray-500">{count(active, "order")} in progress</Text>
-        ) : null}
-        <View className="flex-row border-t border-gray-100 pt-4">
-          <Small label="Average order" value={vnd(data.averageOrderValue)} />
-          <Small label="Reviews" value={thousands(data.totalReviews)} />
-        </View>
-      </Panel>
+      <Columns gap={8}>
+        <RevenueChart id="overview-revenue" rows={data.revenueChart} />
+        <Panel title="Order status">
+          <State icon={CheckCircle} ink="#16A34A" label="Completed" amount={completedOrders} share={done} />
+          <State icon={XCircle} ink="#DC2626" label="Cancelled" amount={cancelledOrders} share={off} />
+          <View className="h-3 flex-row gap-0.5 overflow-hidden rounded-full bg-gray-100">
+            <View className="h-full bg-lime-500" style={{ width: `${done}%` }} />
+            <View className="h-full bg-red-400" style={{ width: `${off}%` }} />
+          </View>
+          {active > 0 ? (
+            <Text className="text-xs font-medium text-gray-500">{count(active, "order")} in progress</Text>
+          ) : null}
+          <View className="flex-row border-t border-gray-100 pt-4">
+            <Small label="Average order" value={vnd(data.averageOrderValue)} />
+            <Small label="Reviews" value={thousands(data.totalReviews)} />
+          </View>
+        </Panel>
+      </Columns>
     </View>
   );
 }
@@ -121,39 +123,40 @@ export function RevenueReport({ rows }: { rows: RevenueRow[] }) {
   const days = rows.filter((row) => row.totalOrders > 0 || row.foodRevenue > 0).reverse();
   return (
     <View className="gap-2">
-      <Row>
+      <Tiles>
         <Tile label="Total revenue" value={vnd(sum("foodRevenue"))} />
         <Tile label="Net received" value={vnd(sum("netRevenue"))} look="lime" />
-      </Row>
-      <Row>
+
         <Tile label="Commission" value={vnd(sum("commissionAmount"))} />
         <Tile label="Discounts" value={vnd(sum("discountAmount"))} />
-      </Row>
+      </Tiles>
       <RevenueChart id="daily-revenue" rows={rows} />
       <Panel title="Day by day">
         <View className="gap-3">
-          {days.map((row) => (
-            <View key={row.date} className="gap-2 rounded-[28px] bg-gray-200/50 p-5">
-              <View className="mb-1 flex-row items-center justify-between">
-                <Text className="text-[15px] font-bold text-[#1A1A1A]">{dateOf(row.date)}</Text>
-                <Text className="text-xs font-semibold text-gray-400">{count(row.totalOrders, "order")}</Text>
+          <Columns least={300} most={3}>
+            {days.map((row) => (
+              <View key={row.date} className="gap-2 rounded-[28px] bg-gray-200/50 p-5">
+                <View className="mb-1 flex-row items-center justify-between">
+                  <Text className="text-[15px] font-bold text-[#1A1A1A]">{dateOf(row.date)}</Text>
+                  <Text className="text-xs font-semibold text-gray-400">{count(row.totalOrders, "order")}</Text>
+                </View>
+                <Line label="Food revenue" value={vnd(row.foodRevenue)} />
+                <Line label="Commission" value={vnd(row.commissionAmount)} tone="text-gray-500" />
+                <Line
+                  label="Discounts"
+                  value={row.discountAmount > 0 ? `-${vnd(row.discountAmount)}` : vnd(0)}
+                  tone={row.discountAmount > 0 ? "text-red-500" : "text-gray-500"}
+                />
+                <View className="my-1 h-px bg-gray-300/40" />
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-sm font-bold text-gray-500">Net received</Text>
+                  <Text className="font-anton text-xl leading-[30px] tracking-tighter text-lime-600">
+                    {vnd(row.netRevenue)}
+                  </Text>
+                </View>
               </View>
-              <Line label="Food revenue" value={vnd(row.foodRevenue)} />
-              <Line label="Commission" value={vnd(row.commissionAmount)} tone="text-gray-500" />
-              <Line
-                label="Discounts"
-                value={row.discountAmount > 0 ? `-${vnd(row.discountAmount)}` : vnd(0)}
-                tone={row.discountAmount > 0 ? "text-red-500" : "text-gray-500"}
-              />
-              <View className="my-1 h-px bg-gray-300/40" />
-              <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-bold text-gray-500">Net received</Text>
-                <Text className="font-anton text-xl leading-[30px] tracking-tighter text-lime-600">
-                  {vnd(row.netRevenue)}
-                </Text>
-              </View>
-            </View>
-          ))}
+            ))}
+          </Columns>
           <EndOfList text={count(days.length, "day")} />
         </View>
       </Panel>

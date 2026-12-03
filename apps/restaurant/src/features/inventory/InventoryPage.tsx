@@ -8,6 +8,7 @@ import {
   ShimmerBox,
   useIsPageVisible,
   useItemSheetHandle,
+  usePageSide,
   useReload,
   webTiming,
 } from "@repo/app-ui";
@@ -52,6 +53,7 @@ const NEW = { id: 0 };
 export function InventoryPage() {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + TAB_ROW;
+  const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
   const isVisible = useIsPageVisible();
   const [isSeen, setIsSeen] = useState(isVisible);
@@ -107,7 +109,7 @@ export function InventoryPage() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {!ops.isLoading && !ops.isError && !isReloading ? (

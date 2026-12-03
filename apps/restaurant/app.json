@@ -5,6 +5,7 @@
     "scheme": "eatzy-restaurant",
     "plugins": [
       "./plugins/withAndroidCmakePaths.cjs",
+      "../../packages/app-ui/plugins/withTabletRotation.cjs",
       [
         "expo-router",
         {

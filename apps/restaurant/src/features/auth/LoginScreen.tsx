@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AuthButton, AuthField, Scrim, sileo, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, Scrim, sileo, useAuthForm, useIsTablet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import {
   AlertCircle,
@@ -32,6 +32,7 @@ const SAMPLE = { email: "restaurant.a@example.test", password: "eatzy123" };
 
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -52,13 +53,16 @@ export function LoginScreen() {
         <Scrim to="t" from="rgba(0,0,0,0.7)" end="rgba(0,0,0,0)" />
       </View>
       <KeyboardAwareScreen safeBottom={false} bottomOffset={96}>
-        <View className="flex-1 justify-end" style={{ paddingTop: insets.top + 160 }}>
+        <View
+          className={`flex-1 ${isTablet ? "items-center justify-center" : "justify-end"}`}
+          style={{ paddingTop: insets.top + (isTablet ? 24 : 160), paddingBottom: isTablet ? insets.bottom + 24 : 0 }}
+        >
           <MotiView
             from={{ translateY: 640 }}
             animate={{ translateY: 0 }}
             transition={{ type: "spring", damping: 30, stiffness: 150 }}
-            className="rounded-t-[48px] bg-white px-8 pt-10"
-            style={[styles.sheet, { paddingBottom: insets.bottom + 32 }]}
+            className={`bg-white px-8 pt-10 ${isTablet ? "rounded-[48px]" : "rounded-t-[48px]"}`}
+            style={[styles.sheet, isTablet ? styles.window : { paddingBottom: insets.bottom + 32 }]}
           >
             <Text className="text-sm font-bold tracking-tight text-gray-400 opacity-60">
               Manage with Eatzy, Cook easy!
@@ -143,4 +147,7 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({ sheet: { boxShadow: "0 -20px 60px rgba(0,0,0,0.15)" } });
+const styles = StyleSheet.create({
+  sheet: { boxShadow: "0 -20px 60px rgba(0,0,0,0.15)" },
+  window: { width: 480, paddingBottom: 32 },
+});

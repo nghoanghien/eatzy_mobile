@@ -9,7 +9,16 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ItemSheet, PullToRefresh, sileo, useItemSheetHandle, useReload } from "@repo/app-ui";
+import {
+  EmptyState,
+  ItemSheet,
+  PullToRefresh,
+  sileo,
+  useColumns,
+  useItemSheetHandle,
+  usePageWidth,
+  useReload,
+} from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import {
   MotiView,
@@ -32,11 +41,14 @@ import { useRestaurantMenu } from "./useRestaurantMenu";
 const TABS = 56;
 const HEADING = 60;
 const EMPTY = 84;
+/** Beside the list. */
+const SIDE = 12;
 
 type Line =
   | { kind: "heading"; key: string; category: CategoryDto; amount: number }
   | { kind: "empty"; key: string }
-  | { kind: "dish"; key: string; dish: DishDto };
+  /** More than one where a tablet has room for them. */
+  | { kind: "dish"; key: string; dishes: DishDto[] };
 
 const HEIGHTS = { heading: HEADING, empty: EMPTY, dish: DISH_HEIGHT + DISH_GAP };
 type DishItem = { id: number; dish?: DishDto };
@@ -48,6 +60,8 @@ const NO_LINES: Line[] = [];
 export function MenuPage() {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + TABS;
+  const columns = useColumns(340);
+  const width = (usePageWidth() - 2 * SIDE - (columns - 1) * DISH_GAP) / columns;
   const menu = useRestaurantMenu();
   const { confirm } = useSwipeConfirmation();
   const [search, setSearch] = useState("");
@@ -84,7 +98,8 @@ export function MenuPage() {
       starts.push(lines.length);
       lines.push({ kind: "heading", key: `c${category.id}`, category, amount: dishes.length });
       if (dishes.length === 0) lines.push({ kind: "empty", key: `e${category.id}` });
-      for (const dish of dishes) lines.push({ kind: "dish", key: `d${dish.id}`, dish });
+      for (let i = 0; i < dishes.length; i += columns)
+        lines.push({ kind: "dish", key: `d${dishes[i]!.id}`, dishes: dishes.slice(i, i + columns) });
     }
     let at = 0;
     const tops = lines.map(({ kind }) => {
@@ -93,7 +108,7 @@ export function MenuPage() {
       return top;
     });
     return { lines, tops, starts };
-  }, [sections]);
+  }, [columns, sections]);
 
   const hideBar = useNavOnScroll();
   /** The section a tap leads to: the ones on the way there do not light up. */
@@ -141,7 +156,18 @@ export function MenuPage() {
 
   const renderItem = useCallback(
     ({ item }: { item: Line }) => {
-      if (item.kind === "dish") return <DishRow dish={item.dish} onOpen={edit} onDelete={remove} />;
+      if (item.kind === "dish")
+        return columns === 1 ? (
+          <DishRow dish={item.dishes[0]!} onOpen={edit} onDelete={remove} />
+        ) : (
+          <View className="flex-row" style={styles.line}>
+            {item.dishes.map((dish) => (
+              <View key={dish.id} style={{ width }}>
+                <DishRow dish={dish} onOpen={edit} onDelete={remove} />
+              </View>
+            ))}
+          </View>
+        );
       if (item.kind === "empty")
         return (
           <View
@@ -166,7 +192,7 @@ export function MenuPage() {
         </View>
       );
     },
-    [edit, remove],
+    [columns, edit, remove, width],
   );
 
   const { isReloading, reload: refresh } = useReload(async () => {
@@ -197,7 +223,7 @@ export function MenuPage() {
         keyboardDismissMode="on-drag"
         initialNumToRender={6}
         windowSize={9}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: SIDE, paddingBottom: NAV_SPACE + insets.bottom }}
         ListEmptyComponent={
           isBroken && !isReloading ? (
             <EmptyState
@@ -346,6 +372,7 @@ function Categories({ items, active, onOpen }: CategoriesProps) {
 const styles = StyleSheet.create({
   tabs: { height: TABS, flexGrow: 0 },
   heading: { height: HEADING },
+  line: { gap: DISH_GAP },
   empty: { height: EMPTY - DISH_GAP, marginBottom: DISH_GAP },
   count: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
   amount: {

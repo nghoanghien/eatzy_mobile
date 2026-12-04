@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { FadeUp, LoopView, sileo } from "@repo/app-ui";
+import { Columns, FadeUp, LoopView, sileo } from "@repo/app-ui";
 import { count, shortVnd } from "@repo/app-ui/kit";
 import { AnimatePresence, ArrowUp, CheckCheck, CloudSun, Info, MotiView, Pressable, Sparkles } from "@repo/ui";
 import type { Briefing, PrepItem } from "@/services/restaurant-api/advisor";
@@ -26,60 +26,66 @@ export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
   return (
     <View className="gap-3">
       <Hero data={data} onAsk={onAsk} />
-      <FadeUp delay={80}>
-        <Heading title="To do" note={doneCount > 0 ? `${doneCount} done or skipped` : undefined} />
-      </FadeUp>
-      <AnimatePresence>
-        {todo.map((advice, i) => (
-          <MotiView
-            key={advice.key}
-            from={{ opacity: 0, translateY: 20 }}
-            animate={{ opacity: 1, translateY: 0 }}
-            exit={{ opacity: 0, translateX: 60, scale: 0.96 }}
-            transition={{ type: "timing", duration: 300, delay: Math.min(i, 4) * 60 }}
-            exitTransition={{ type: "timing", duration: 180 }}
-          >
-            <AdviceCard
-              advice={advice}
-              isFirst={i === 0}
-              canDecide={!!advice.stored}
-              onDecide={async (decision) => {
-                try {
-                  await decide(advice.stored!.id, decision);
-                  if (decision === "APPLIED") sileo.success({ title: "Marked as done", description: advice.title });
-                } catch (error) {
-                  tellFailure("Could not save your answer", error);
-                }
-              }}
-            />
-          </MotiView>
-        ))}
-      </AnimatePresence>
-      {todo.length === 0 ? (
-        <Surface className="items-center gap-2 py-8">
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-lime-100">
-            <CheckCheck size={22} color="#4D7C0F" strokeWidth={2.4} />
-          </View>
-          <Text className="text-base font-bold text-[#1A1A1A]">Nothing left for today</Text>
-          <Text className="text-center text-[13px] font-medium text-gray-500">
-            The next briefing is written tomorrow morning.
-          </Text>
-        </Surface>
-      ) : null}
-      {data.prep.length > 0 ? (
-        <FadeUp delay={160}>
-          <View className="gap-3">
-            <Heading title="Portions to prepare" note={count(data.prep.length, "dish", "dishes")} />
-            <Prep items={data.prep} />
-          </View>
-        </FadeUp>
-      ) : null}
-      {data.notes.map((note) => (
-        <View key={note} className="flex-row items-start gap-2.5 px-3">
-          <Info size={15} color="#9CA3AF" style={styles.note} />
-          <Text className="flex-1 text-xs font-medium leading-[18px] text-gray-500">{note}</Text>
+      <Columns>
+        <View className="gap-3">
+          <FadeUp delay={80}>
+            <Heading title="To do" note={doneCount > 0 ? `${doneCount} done or skipped` : undefined} />
+          </FadeUp>
+          <AnimatePresence>
+            {todo.map((advice, i) => (
+              <MotiView
+                key={advice.key}
+                from={{ opacity: 0, translateY: 20 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                exit={{ opacity: 0, translateX: 60, scale: 0.96 }}
+                transition={{ type: "timing", duration: 300, delay: Math.min(i, 4) * 60 }}
+                exitTransition={{ type: "timing", duration: 180 }}
+              >
+                <AdviceCard
+                  advice={advice}
+                  isFirst={i === 0}
+                  canDecide={!!advice.stored}
+                  onDecide={async (decision) => {
+                    try {
+                      await decide(advice.stored!.id, decision);
+                      if (decision === "APPLIED") sileo.success({ title: "Marked as done", description: advice.title });
+                    } catch (error) {
+                      tellFailure("Could not save your answer", error);
+                    }
+                  }}
+                />
+              </MotiView>
+            ))}
+          </AnimatePresence>
+          {todo.length === 0 ? (
+            <Surface className="items-center gap-2 py-8">
+              <View className="h-12 w-12 items-center justify-center rounded-full bg-lime-100">
+                <CheckCheck size={22} color="#4D7C0F" strokeWidth={2.4} />
+              </View>
+              <Text className="text-base font-bold text-[#1A1A1A]">Nothing left for today</Text>
+              <Text className="text-center text-[13px] font-medium text-gray-500">
+                The next briefing is written tomorrow morning.
+              </Text>
+            </Surface>
+          ) : null}
         </View>
-      ))}
+        <View className="gap-3">
+          {data.prep.length > 0 ? (
+            <FadeUp delay={160}>
+              <View className="gap-3">
+                <Heading title="Portions to prepare" note={count(data.prep.length, "dish", "dishes")} />
+                <Prep items={data.prep} />
+              </View>
+            </FadeUp>
+          ) : null}
+          {data.notes.map((note) => (
+            <View key={note} className="flex-row items-start gap-2.5 px-3">
+              <Info size={15} color="#9CA3AF" style={styles.note} />
+              <Text className="flex-1 text-xs font-medium leading-[18px] text-gray-500">{note}</Text>
+            </View>
+          ))}
+        </View>
+      </Columns>
     </View>
   );
 }

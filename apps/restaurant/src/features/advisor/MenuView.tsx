@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { EmptyState, FadeUp } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { count, shortVnd, vnd } from "@repo/app-ui/kit";
 import { MotiView, Plus, Pressable, Tag, UtensilsCrossed, haptic } from "@repo/ui";
 import type { Briefing, MenuClass, MenuItemInsight } from "@/services/restaurant-api/advisor";
@@ -61,7 +61,7 @@ export function MenuView({ data }: { data: Briefing }) {
     );
   };
   return (
-    <View className="gap-3">
+    <Columns>
       {menu.length > 0 ? (
         <Surface className="gap-2">
           <View className="flex-row gap-2">{KINDS.slice(0, 2).map(tile)}</View>
@@ -135,7 +135,7 @@ export function MenuView({ data }: { data: Briefing }) {
           </View>
         </FadeUp>
       ) : null}
-    </View>
+    </Columns>
   );
 }
 

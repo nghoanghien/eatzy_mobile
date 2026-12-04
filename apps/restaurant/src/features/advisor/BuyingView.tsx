@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { EmptyState, FadeUp } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Button, Pill, openPage, shortVnd, vnd } from "@repo/app-ui/kit";
 import { Boxes, Clock, PackageCheck, TrendingDown, Truck, type LucideIcon } from "@repo/ui";
 import type { Briefing, PurchaseItem } from "@/services/restaurant-api/advisor";
@@ -58,11 +58,13 @@ export function BuyingView({ data }: { data: Briefing }) {
           note="At your last prices"
         />
       </Row>
-      {items.map((item, i) => (
-        <FadeUp key={item.ingredientId} delay={Math.min(i, 5) * 50}>
-          <PurchaseCard item={item} />
-        </FadeUp>
-      ))}
+      <Columns>
+        {items.map((item, i) => (
+          <FadeUp key={item.ingredientId} delay={Math.min(i, 5) * 50}>
+            <PurchaseCard item={item} />
+          </FadeUp>
+        ))}
+      </Columns>
       {data.drifts.length > 0 ? (
         <>
           <Heading title="Used more than planned" />

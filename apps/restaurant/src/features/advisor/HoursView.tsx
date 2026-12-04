@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { EmptyState, FadeUp } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Button, shortVnd } from "@repo/app-ui/kit";
 import { Clock, Moon } from "@repo/ui";
 import type { Briefing } from "@/services/restaurant-api/advisor";
@@ -25,60 +25,62 @@ export function HoursView({ data, onHours }: { data: Briefing; onHours: () => vo
   const sum = (field: "ordersPerWeek" | "profitPerWeek") => missedHours.reduce((all, row) => all + row[field], 0);
   return (
     <View className="gap-3">
-      {missedHours.length > 0 ? (
-        <>
-          <Row>
-            <Tile
-              look="black"
-              label="Missed orders"
-              value={String(Math.round(sum("ordersPerWeek")))}
-              note="A week, while closed"
-            />
-            <Tile label="Missed profit" value={shortVnd(sum("profitPerWeek"))} note="A week, estimated" />
-          </Row>
-          <Heading title="When customers look and find you closed" />
-          <Surface className="gap-5">
-            {missedHours.map((row) => (
-              <View key={`${row.day}-${row.hour}`} className="gap-2">
-                <View className="flex-row items-end justify-between gap-3">
-                  <View className="flex-1">
-                    <Text className="text-[15px] font-bold tracking-tight text-[#1A1A1A]">
-                      {DAYS[row.day]}, {hourText(row.hour)}
-                    </Text>
-                    <Text className="mt-0.5 text-xs font-medium text-gray-500">
-                      {Math.round(row.viewsPerWeek)} views, about {Math.round(row.ordersPerWeek)} orders a week
-                    </Text>
-                  </View>
-                  <Text className="text-sm font-bold text-lime-600">+{shortVnd(row.profitPerWeek)}</Text>
-                </View>
-                <Meter value={row.profitPerWeek / most} color="#84CC16" />
-              </View>
-            ))}
-          </Surface>
-        </>
-      ) : null}
-      {quietHours.length > 0 ? (
-        <FadeUp delay={80}>
+      <Columns>
+        {missedHours.length > 0 ? (
           <View className="gap-3">
-            <Heading title="Hours that cost more than they bring" />
-            <Surface className="gap-4">
-              {quietHours.map((row) => (
-                <View key={row.hour} className="flex-row items-center gap-3">
-                  <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-                    <Moon size={18} color="#4B5563" />
+            <Row>
+              <Tile
+                look="black"
+                label="Missed orders"
+                value={String(Math.round(sum("ordersPerWeek")))}
+                note="A week, while closed"
+              />
+              <Tile label="Missed profit" value={shortVnd(sum("profitPerWeek"))} note="A week, estimated" />
+            </Row>
+            <Heading title="When customers look and find you closed" />
+            <Surface className="gap-5">
+              {missedHours.map((row) => (
+                <View key={`${row.day}-${row.hour}`} className="gap-2">
+                  <View className="flex-row items-end justify-between gap-3">
+                    <View className="flex-1">
+                      <Text className="text-[15px] font-bold tracking-tight text-[#1A1A1A]">
+                        {DAYS[row.day]}, {hourText(row.hour)}
+                      </Text>
+                      <Text className="mt-0.5 text-xs font-medium text-gray-500">
+                        {Math.round(row.viewsPerWeek)} views, about {Math.round(row.ordersPerWeek)} orders a week
+                      </Text>
+                    </View>
+                    <Text className="text-sm font-bold text-lime-600">+{shortVnd(row.profitPerWeek)}</Text>
                   </View>
-                  <View className="flex-1">
-                    <Text className="text-[15px] font-bold text-[#1A1A1A]">{hourText(row.hour)}</Text>
-                    <Text className="mt-0.5 text-xs font-medium text-gray-500">
-                      Brings {shortVnd(row.profit)} an hour, staff costs {shortVnd(row.staffCost)}
-                    </Text>
-                  </View>
+                  <Meter value={row.profitPerWeek / most} color="#84CC16" />
                 </View>
               ))}
             </Surface>
           </View>
-        </FadeUp>
-      ) : null}
+        ) : null}
+        {quietHours.length > 0 ? (
+          <FadeUp delay={80}>
+            <View className="gap-3">
+              <Heading title="Hours that cost more than they bring" />
+              <Surface className="gap-4">
+                {quietHours.map((row) => (
+                  <View key={row.hour} className="flex-row items-center gap-3">
+                    <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100">
+                      <Moon size={18} color="#4B5563" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-[15px] font-bold text-[#1A1A1A]">{hourText(row.hour)}</Text>
+                      <Text className="mt-0.5 text-xs font-medium text-gray-500">
+                        Brings {shortVnd(row.profit)} an hour, staff costs {shortVnd(row.staffCost)}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </Surface>
+            </View>
+          </FadeUp>
+        ) : null}
+      </Columns>
       {data.hoursNote ? (
         <Text className="px-3 text-xs font-medium leading-[18px] text-gray-400">{data.hoursNote}</Text>
       ) : null}

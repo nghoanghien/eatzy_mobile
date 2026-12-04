@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { FadeUp } from "@repo/app-ui";
+import { Columns, FadeUp } from "@repo/app-ui";
 import { Pill } from "@repo/app-ui/kit";
 import { ChevronRight, Pressable, Smile } from "@repo/ui";
 import type { Briefing, ReplyDraft, ReviewAlert } from "@/services/restaurant-api/advisor";
@@ -35,40 +35,42 @@ export function ReviewsView({ data, sentIds, onDraft }: ReviewsViewProps) {
           note={drafts.length > 0 ? `${drafts.length} drafts are ready` : "Nothing is waiting"}
         />
       </Row>
-      {alerts.map((alert, i) => (
-        <FadeUp key={alert.code} delay={i * 60}>
-          <AlertCard alert={alert} />
-        </FadeUp>
-      ))}
-      {drafts.length > 0 ? (
-        <FadeUp delay={100}>
-          <View className="gap-3">
-            <Heading title="Answers to send" note="Read them first" />
-            <Surface className="py-2">
-              {drafts.map((draft, i) => (
-                <Pressable
-                  key={draft.reviewId}
-                  onPress={() => onDraft(draft)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Read the answer and send it"
-                  className={`flex-row items-center gap-3 py-3.5 active:opacity-60 ${i > 0 ? "border-t border-gray-100" : ""}`}
-                >
-                  <View className="flex-1 gap-1.5">
-                    <Stars rating={draft.rating} />
-                    <Text numberOfLines={2} className="text-sm font-semibold leading-5 text-[#1A1A1A]">
-                      {draft.comment || "No comment"}
-                    </Text>
-                    <Text numberOfLines={1} className="text-[13px] font-medium text-gray-500">
-                      {draft.draft}
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color="#9CA3AF" />
-                </Pressable>
-              ))}
-            </Surface>
-          </View>
-        </FadeUp>
-      ) : null}
+      <Columns>
+        {alerts.map((alert, i) => (
+          <FadeUp key={alert.code} delay={i * 60}>
+            <AlertCard alert={alert} />
+          </FadeUp>
+        ))}
+        {drafts.length > 0 ? (
+          <FadeUp delay={100}>
+            <View className="gap-3">
+              <Heading title="Answers to send" note="Read them first" />
+              <Surface className="py-2">
+                {drafts.map((draft, i) => (
+                  <Pressable
+                    key={draft.reviewId}
+                    onPress={() => onDraft(draft)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Read the answer and send it"
+                    className={`flex-row items-center gap-3 py-3.5 active:opacity-60 ${i > 0 ? "border-t border-gray-100" : ""}`}
+                  >
+                    <View className="flex-1 gap-1.5">
+                      <Stars rating={draft.rating} />
+                      <Text numberOfLines={2} className="text-sm font-semibold leading-5 text-[#1A1A1A]">
+                        {draft.comment || "No comment"}
+                      </Text>
+                      <Text numberOfLines={1} className="text-[13px] font-medium text-gray-500">
+                        {draft.draft}
+                      </Text>
+                    </View>
+                    <ChevronRight size={18} color="#9CA3AF" />
+                  </Pressable>
+                ))}
+              </Surface>
+            </View>
+          </FadeUp>
+        ) : null}
+      </Columns>
       {alerts.length === 0 && drafts.length === 0 ? (
         <Surface className="items-center gap-2 py-8">
           <View className="h-12 w-12 items-center justify-center rounded-full bg-lime-100">

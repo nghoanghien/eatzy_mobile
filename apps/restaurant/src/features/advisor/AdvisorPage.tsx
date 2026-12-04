@@ -9,6 +9,7 @@ import {
   ShimmerBox,
   sileo,
   useItemSheetHandle,
+  usePageSide,
   useReload,
   webTiming,
 } from "@repo/app-ui";
@@ -42,6 +43,7 @@ const TAB_ROW = 60;
 export function AdvisorPage() {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + TAB_ROW;
+  const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
   const client = useQueryClient();
   const advisor = useAdvisor();
@@ -87,7 +89,7 @@ export function AdvisorPage() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {data && !isBusy ? (

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Columns, EmptyState, sileo } from "@repo/app-ui";
 import {
   AmountField,
@@ -65,12 +65,7 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
           note={`${rows.reduce((sum, { shift }) => sum + shift.headcount * lengthOf(shift), 0)} hours of work`}
         />
       </Row>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        className="-mx-3 grow-0"
-        contentContainerClassName="gap-2 px-3 grow"
-      >
+      <View className="flex-row gap-1.5">
         {DAYS.map((name, i) => {
           const isOn = i + 1 === day;
           const amount = ofDay(i + 1).length;
@@ -84,7 +79,7 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
               accessibilityRole="tab"
               accessibilityLabel={`${name}, ${count(amount, "shift")}`}
               accessibilityState={{ selected: isOn }}
-              className={`min-w-[48px] flex-1 items-center gap-1 rounded-[20px] py-3 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-white"}`}
+              className={`flex-1 items-center gap-1 rounded-[20px] py-3 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-white"}`}
             >
               <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-600"}`}>
                 {name.slice(0, 3)}
@@ -95,7 +90,7 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       <MotiView
         key={day}
         from={{ opacity: 0, translateY: 12 }}

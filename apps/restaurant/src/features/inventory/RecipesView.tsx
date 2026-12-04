@@ -39,11 +39,11 @@ export function RecipesView({ ops, search, onOpen }: RecipesViewProps) {
   return (
     <View className="gap-3">
       <Row>
-        <Tile look="black" label="Recipes" value={`${written}/${meals.length}`} note="Dishes with ingredients" />
+        <Tile look="black" label="Recipes" value={`${written}/${meals.length}`} note="With ingredients" />
         <Tile
           label="Left after food"
           value={priced.length > 0 ? `${Math.round(margin * 100)}%` : "--"}
-          note="Of the price, on average"
+          note="Of the price"
         />
       </Row>
       <Columns least={320} most={3}>

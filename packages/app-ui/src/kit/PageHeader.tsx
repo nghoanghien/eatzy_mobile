@@ -64,6 +64,14 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
     setIsSearching(false);
   };
 
+  // The page shows another list now, so what was typed for the last one goes
+  const about = search?.placeholder;
+  const [asked, setAsked] = useState(about);
+  if (asked !== about) {
+    setAsked(about);
+    closeSearch();
+  }
+
   return (
     <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }}>
       <View style={styles.row} className="flex-row items-center px-3">

@@ -135,17 +135,18 @@ const StockCard = memo(function StockCard({ item, onOpen }: { item: StockItem; o
       className="gap-3 rounded-[32px] border border-gray-100/60 bg-white p-5 active:scale-[0.98]"
       style={styles.card}
     >
-      <View className="flex-row items-start gap-3">
-        <View className="flex-1">
-          <Text numberOfLines={1} className="text-base font-bold tracking-tight text-[#1A1A1A]">
+      <View>
+        <View className="flex-row items-center gap-3">
+          <Text numberOfLines={1} className="flex-1 text-base font-bold tracking-tight text-[#1A1A1A]">
             {ingredient.name}
           </Text>
-          <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-500">
-            {countedAt ? `Counted ${ago(countedAt)}` : "Never counted"}
-            {supplier ? `, from ${supplier.name}` : ""}
-          </Text>
+          <Pill label={label} tone={tone} />
         </View>
-        <Pill label={label} tone={tone} />
+        {/* Below the pill: with the name of the supplier it takes the whole width */}
+        <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-500">
+          {countedAt ? `Counted ${ago(countedAt)}` : "Never counted"}
+          {supplier ? `, from ${supplier.name}` : ""}
+        </Text>
       </View>
       <Meter value={fill} color={color} />
       <View className="flex-row items-end justify-between">

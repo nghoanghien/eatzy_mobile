@@ -150,7 +150,6 @@ export function InventoryPage() {
         )}
       </ScrollView>
       <PageHeader
-        key={placeholder ?? "plain"}
         title="Stock & shifts"
         search={placeholder ? { value: search, onChange: setSearch, placeholder } : undefined}
         actions={add ? [add] : []}

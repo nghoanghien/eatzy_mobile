@@ -14,6 +14,7 @@ describe("Eatzy Mobile - AlertSound Audio Engine", () => {
     playCalls: number;
     pauseCalls: number;
     removeCalls: number;
+    releaseCalls: number;
     loop: boolean;
     volume: number;
     playing: boolean;
@@ -28,6 +29,7 @@ describe("Eatzy Mobile - AlertSound Audio Engine", () => {
           playCalls: 0,
           pauseCalls: 0,
           removeCalls: 0,
+          releaseCalls: 0,
           loop: false,
           volume: 1.0,
           playing: false,
@@ -62,6 +64,11 @@ describe("Eatzy Mobile - AlertSound Audio Engine", () => {
             record.removeCalls++;
             record.playing = false;
           },
+          release: () => {
+            // A player that was released cannot be removed any more
+            assert.strictEqual(record.removeCalls, 1);
+            record.releaseCalls++;
+          },
         };
       },
       setAudioModeAsync: async () => {},
@@ -92,6 +99,16 @@ describe("Eatzy Mobile - AlertSound Audio Engine", () => {
     assert.strictEqual(createdPlayers[0]?.pauseCalls, 1);
     assert.strictEqual(createdPlayers[0]?.removeCalls, 1);
     assert.strictEqual(AlertSound.isLoopActive("kds_test"), false);
+  });
+
+  it("releases the native player at once instead of leaving it to the garbage collector", () => {
+    AlertSound.startLoop("newOrder", { key: "released" });
+    AlertSound.play("confirm");
+    AlertSound.stopAll();
+    assert.deepStrictEqual(
+      createdPlayers.map((player) => player.releaseCalls),
+      [1, 1],
+    );
   });
 
   it("should prevent duplicate loop creation for the same key", () => {

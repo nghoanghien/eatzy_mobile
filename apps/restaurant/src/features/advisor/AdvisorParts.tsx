@@ -128,7 +128,12 @@ export function AdviceCard({ advice, isFirst, canDecide, onDecide }: AdviceCardP
             <Icon size={18} color={isFirst ? "#A3E635" : "#4B5563"} strokeWidth={2.3} />
           </View>
           <Text className="flex-1 text-[13px] font-bold text-gray-500">{name}</Text>
-          {isFirst ? <Pill label="Do this first" tone="green" /> : null}
+          {isFirst ? (
+            // The pill keeps to the top of what it is in
+            <View>
+              <Pill label="Do this first" tone="green" />
+            </View>
+          ) : null}
           {hasMore ? <Turning isOpen={isOpen} /> : null}
         </View>
         <View className="gap-1">

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
-import { EmptyState, FadeUp, sileo } from "@repo/app-ui";
+import { Columns, EmptyState, FadeUp, sileo } from "@repo/app-ui";
 import { Button, Sheet, StepperField, TextField, count, type SheetState } from "@repo/app-ui/kit";
 import { Clock, Phone, Pressable, SearchX, Truck, type LucideIcon } from "@repo/ui";
 import { restaurantApi } from "@/services/restaurant-api";
@@ -32,15 +32,17 @@ export function SuppliersView({ ops, search, onOpen, onAdd }: SuppliersViewProps
   const rows = suppliers.filter(({ name }) => name.toLowerCase().includes(wanted));
   return (
     <View className="gap-3">
-      {rows.map((supplier, i) => (
-        <FadeUp key={supplier.id} delay={Math.min(i, 6) * 40}>
-          <SupplierCard
-            supplier={supplier}
-            amount={items.filter(({ ingredient }) => ingredient.supplierId === supplier.id).length}
-            onOpen={onOpen}
-          />
-        </FadeUp>
-      ))}
+      <Columns least={320} most={3}>
+        {rows.map((supplier, i) => (
+          <FadeUp key={supplier.id} delay={Math.min(i, 6) * 40}>
+            <SupplierCard
+              supplier={supplier}
+              amount={items.filter(({ ingredient }) => ingredient.supplierId === supplier.id).length}
+              onOpen={onOpen}
+            />
+          </FadeUp>
+        ))}
+      </Columns>
       {rows.length === 0 ? (
         <EmptyState className="py-12" icon={SearchX} title="Nothing found" description="Try another name." />
       ) : null}

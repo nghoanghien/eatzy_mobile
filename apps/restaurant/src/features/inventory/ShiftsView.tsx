@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { EmptyState, sileo } from "@repo/app-ui";
+import { Columns, EmptyState, sileo } from "@repo/app-ui";
 import {
   AmountField,
   Button,
@@ -113,7 +113,11 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
             onButtonPress={() => onOpen(newShift(day))}
           />
         ) : (
-          rows.map((placed) => <ShiftCard key={placed.at} placed={placed} onOpen={onOpen} />)
+          <Columns>
+            {rows.map((placed) => (
+              <ShiftCard key={placed.at} placed={placed} onOpen={onOpen} />
+            ))}
+          </Columns>
         )}
       </MotiView>
     </View>

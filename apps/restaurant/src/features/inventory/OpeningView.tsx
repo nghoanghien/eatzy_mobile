@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { FadeUp, sileo } from "@repo/app-ui";
+import { Columns, FadeUp, sileo } from "@repo/app-ui";
 import { Button, DateField, Sheet, TextField, dateOf, type SheetState } from "@repo/app-ui/kit";
 import { CalendarOff, Clock, DottedText, Edit2, Pressable, Trash2, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
@@ -75,7 +75,7 @@ export function OpeningView({ ops, onEdit, onAddClosure }: OpeningViewProps) {
     });
 
   return (
-    <View className="gap-3">
+    <Columns>
       <FadeUp>
         <View className="gap-1.5 rounded-[32px] bg-gray-200/60 p-3">
           <View className="flex-row items-center gap-3 px-1 pb-1.5 pt-1">
@@ -185,7 +185,7 @@ export function OpeningView({ ops, onEdit, onAddClosure }: OpeningViewProps) {
           </View>
         </View>
       </FadeUp>
-    </View>
+    </Columns>
   );
 }
 

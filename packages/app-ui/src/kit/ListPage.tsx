@@ -1,5 +1,5 @@
-import React, { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { FlatList, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { EmptyState, PullToRefresh, useColumns, usePageSide, usePageWidth } from "..";
@@ -54,6 +54,45 @@ interface ListPageProps<T extends { id: number | string }> {
   cardWidth?: number;
 }
 
+/** How long the rows take to appear. */
+const ROWS_MS = 400;
+
+/**
+ * Loads further rows until they fill the page. The list itself asks for them only on reaching its end, and a page that
+ * has room left, as on a tablet, cannot be scrolled to it.
+ */
+function useFilledPage(
+  { rows, hasMore, isLoadingMore, loadMore }: PagedList<unknown>,
+  isWaiting: boolean,
+  width: number,
+) {
+  const room = useRef(0);
+  const filled = useRef(0);
+  const askedAt = useRef(0);
+  const amount = rows.length;
+  useEffect(() => {
+    // The next rows answer another question
+    if (isWaiting) askedAt.current = 0;
+    if (isWaiting || !hasMore || isLoadingMore || amount === 0) return;
+    const timer = setTimeout(() => {
+      // Once for the same rows: without a connection it would ask again and again
+      if (filled.current > room.current || askedAt.current === amount) return;
+      askedAt.current = amount;
+      loadMore();
+    }, ROWS_MS);
+    return () => clearTimeout(timer);
+  }, [amount, hasMore, isLoadingMore, isWaiting, loadMore, width]);
+
+  return {
+    onLayout: (e: LayoutChangeEvent) => {
+      room.current = e.nativeEvent.layout.height;
+    },
+    onContentSizeChange: (_width: number, height: number) => {
+      filled.current = height;
+    },
+  };
+}
+
 /** The page of every list: search, filters, more rows on the way down, and a pull at the top to load it again. */
 export function ListPage<T extends { id: number | string }>({
   title,
@@ -71,7 +110,7 @@ export function ListPage<T extends { id: number | string }>({
   isFlat,
   shimmer,
   isNarrowed: isNarrowedAbove,
-  cardWidth = 340,
+  cardWidth = 320,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
   const fitting = useColumns(cardWidth);
@@ -89,6 +128,8 @@ export function ListPage<T extends { id: number | string }>({
   // The shapes of the rows stand in for them whenever other ones are on their way
   const isWaiting = list.isLoading || !!list.isStale || isReloading;
 
+  const sizes = useFilledPage(list, isWaiting, width);
+
   const render = useCallback(
     ({ item }: { item: T }) => (columns > 1 ? <View style={{ width }}>{renderItem(item)}</View> : renderItem(item)),
     [columns, renderItem, width],
@@ -105,6 +146,7 @@ export function ListPage<T extends { id: number | string }>({
         data={isWaiting ? [] : list.rows}
         renderItem={render}
         keyExtractor={(item) => String(item.id)}
+        {...sizes}
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

@@ -457,7 +457,8 @@ export function OverlayPanel({
       damping={damping}
       onRest={onRest ?? undefined}
     >
-      <View className={className} style={style} pointerEvents={pointerEvents}>
+      {/* View native đo đúng phần tử này: không có nền thì React Native gộp nó mất, panel trượt không đủ xa */}
+      <View collapsable={false} className={className} style={style} pointerEvents={pointerEvents}>
         {children}
       </View>
     </Transition>

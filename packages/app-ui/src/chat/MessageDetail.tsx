@@ -32,6 +32,7 @@ import {
 import type { OrderResponse } from "@repo/types";
 import { EmptyState } from "../ui/EmptyState";
 import { LoopView } from "../ui/LoopView";
+import { useIsTablet } from "../ui/wide";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
 import { setActiveChat } from "./feed";
@@ -287,6 +288,7 @@ export const MessageDetail = memo(function MessageDetail({
   onBack,
 }: MessageDetailProps) {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const { height: keyboard } = useKeyboardInset();
   const conversation = useRef<ConversationHandle>(null);
   const [stickyOrder, setStickyOrder] = useState<OrderResponse | null>(null);
@@ -337,9 +339,12 @@ export const MessageDetail = memo(function MessageDetail({
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View className="px-3 flex-row items-center gap-4" style={{ height: HEADER }}>
           <View className="flex-1 min-w-0 flex-row items-center gap-3">
-            <RoundButton label="Back" onPress={onBack}>
-              <ChevronLeft size={20} color="#374151" strokeWidth={2.5} />
-            </RoundButton>
+            {/* On a tablet the list stays beside it */}
+            {isTablet ? null : (
+              <RoundButton label="Back" onPress={onBack}>
+                <ChevronLeft size={20} color="#374151" strokeWidth={2.5} />
+              </RoundButton>
+            )}
             <View
               className="w-11 h-11 rounded-[18px] bg-white"
               style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}

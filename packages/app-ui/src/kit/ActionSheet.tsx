@@ -2,6 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { Overlay, OverlayBackdrop, Pressable, type LucideIcon } from "@repo/ui";
 import { SheetPanel } from "../ui/SheetPanel";
+import { useIsTablet } from "../ui/wide";
 import type { SheetState } from "./Sheet";
 
 export interface RowAction {
@@ -13,6 +14,7 @@ export interface RowAction {
 
 /** What can be done with one row of a list. */
 export function ActionSheet({ sheet, title, actions }: { sheet: SheetState; title: string; actions: RowAction[] }) {
+  const isTablet = useIsTablet();
   return (
     <Overlay
       visible={sheet.isOpen}
@@ -23,8 +25,9 @@ export function ActionSheet({ sheet, title, actions }: { sheet: SheetState; titl
     >
       <View className="flex-1 justify-end">
         <OverlayBackdrop name={sheet.backdropName} className="bg-black/40" onPress={sheet.close} />
-        <SheetPanel damping={18} maxWidth={440} bottom={16} className="bg-white px-4 pt-3">
-          <View className="mb-4 h-1.5 w-11 self-center rounded-full bg-gray-200" />
+        <SheetPanel damping={18} maxWidth={440} bottom={16} className={`bg-white px-4 ${isTablet ? "pt-6" : "pt-3"}`}>
+          {/* A window in the middle of a tablet does not look as if it could be pulled down */}
+          {isTablet ? null : <View className="mb-4 h-1.5 w-11 self-center rounded-full bg-gray-200" />}
           <Text numberOfLines={1} className="mb-2 px-3 text-lg font-bold tracking-tight text-[#1A1A1A]">
             {title}
           </Text>

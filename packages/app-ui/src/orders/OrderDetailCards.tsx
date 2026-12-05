@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  DottedText,
   FileText,
   ImageWithFallback,
   MapPin,
@@ -92,9 +93,12 @@ export function RestaurantCard({ restaurant, onPress, noRating }: RestaurantCard
           </Text>
           {onPress ? (
             <View className="flex-row items-center gap-2 pt-1">
-              <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest border-b border-white/30 pb-0.5">
+              <DottedText
+                className="text-[10px] font-black text-white/80 uppercase tracking-widest"
+                dotsClassName="border-white/50"
+              >
                 View Restaurant
-              </Text>
+              </DottedText>
               <View className="w-4 h-4 rounded-full bg-white/20 items-center justify-center">
                 <ChevronRight size={10} color="#fff" />
               </View>

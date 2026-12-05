@@ -7,6 +7,12 @@ import { useIsTablet } from "./wide";
 interface SheetPanelProps {
   /** As high as what is in it when left out. */
   height?: DimensionValue;
+  /** Of one without a height, on a phone. */
+  maxHeight?: DimensionValue;
+  /** Of the corners. */
+  radius?: number;
+  /** What is in it keeps clear of the lower edge by itself. */
+  isFlush?: boolean;
   /** On a tablet. */
   maxWidth?: number;
   damping?: number;
@@ -23,6 +29,9 @@ const EDGE = 24;
 /** Comes up from the bottom edge of a phone. On a tablet it is a window of its own in the middle of the screen. */
 export function SheetPanel({
   height,
+  maxHeight,
+  radius = 40,
+  isFlush = false,
   maxWidth = 640,
   damping,
   stiffness,
@@ -37,8 +46,14 @@ export function SheetPanel({
       <OverlayPanel
         damping={damping}
         stiffness={stiffness}
-        className={`overflow-hidden rounded-t-[40px] ${className}`}
-        style={{ height, paddingBottom: insets.bottom + bottom }}
+        className={`overflow-hidden ${className}`}
+        style={{
+          height,
+          maxHeight,
+          borderTopLeftRadius: radius,
+          borderTopRightRadius: radius,
+          paddingBottom: isFlush ? 0 : insets.bottom + bottom,
+        }}
       >
         {children}
       </OverlayPanel>
@@ -58,8 +73,8 @@ export function SheetPanel({
       }}
     >
       <View
-        className={`w-full overflow-hidden rounded-[40px] ${className}`}
-        style={{ height, maxWidth, maxHeight: "100%", paddingBottom: bottom }}
+        className={`w-full overflow-hidden ${className}`}
+        style={{ height, maxWidth, maxHeight: "100%", borderRadius: radius, paddingBottom: bottom }}
       >
         {children}
       </View>

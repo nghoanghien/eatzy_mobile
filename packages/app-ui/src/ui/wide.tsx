@@ -40,14 +40,16 @@ interface ColumnsProps {
   least?: number;
   most?: number;
   gap?: number;
+  /** On a phone, when it is another one. */
+  stackGap?: number;
   children: ReactNode;
 }
 
 /** Cards below each other on a phone. A tablet deals them out to its columns, each of which ends where it ends. */
-export function Columns({ least = 360, most = 2, gap = 12, children }: ColumnsProps) {
+export function Columns({ least = 360, most = 2, gap = 12, stackGap = gap, children }: ColumnsProps) {
   const items = React.Children.toArray(children);
   const amount = Math.min(useColumns(least, most), items.length);
-  if (amount <= 1) return <View style={{ gap }}>{items}</View>;
+  if (amount <= 1) return <View style={{ gap: stackGap }}>{items}</View>;
   return (
     <View className="flex-row items-start" style={{ gap }}>
       {Array.from({ length: amount }, (_, at) => (

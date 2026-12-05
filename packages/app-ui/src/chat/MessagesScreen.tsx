@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNod
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import { ArrowLeft, BellRing, LayoutGrid, MotiView, Pressable, Truck, User } from "@repo/ui";
+import { ArrowLeft, BellRing, LayoutGrid, MessageSquareText, MotiView, Pressable, Truck, User } from "@repo/ui";
 import { PullToRefresh } from "../ui/PullToRefresh";
+import { useIsTablet } from "../ui/wide";
 import { ChatLayer, type ChatLayerHandle } from "./ChatLayer";
 import { ChatListSheet } from "./ChatListSheet";
 import { useChatFeedStore } from "./feed";
@@ -32,6 +33,9 @@ interface MessagesScreenProps {
   notices?: ReactNode;
 }
 
+/** Of the list, where a tablet shows the open chat next to it. */
+const LIST_WIDTH = 380;
+
 /** Active orders on top, and over them a sheet with the conversations. */
 export function MessagesScreen({
   orders,
@@ -44,6 +48,7 @@ export function MessagesScreen({
   notices,
 }: MessagesScreenProps) {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const [tab, setTab] = useState<Tab>("all");
   const unread = useChatFeedStore((s) => s.unread);
   const last = useChatFeedStore((s) => s.last);
@@ -80,8 +85,8 @@ export function MessagesScreen({
     { value: "system", label: "System", icon: BellRing },
   ] as const;
 
-  return (
-    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+  const list = (
+    <>
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -136,8 +141,28 @@ export function MessagesScreen({
           </MotiView>
         )}
       </ChatListSheet>
+    </>
+  );
+  const layer = <ChatLayer ref={chat} chats={chats} onLeave={orderId ? (onLeaveChat ?? onBack) : undefined} />;
 
-      <ChatLayer ref={chat} chats={chats} onLeave={orderId ? (onLeaveChat ?? onBack) : undefined} />
+  if (isTablet)
+    return (
+      <View className="flex-1 flex-row bg-[#F7F7F7]">
+        <View className="overflow-hidden" style={{ width: LIST_WIDTH }}>
+          {list}
+        </View>
+        <View className="flex-1 items-center justify-center overflow-hidden border-l border-gray-200/70 bg-[#F9FAFB]">
+          <View className="h-20 w-20 items-center justify-center rounded-[32px] bg-gray-200/60">
+            <MessageSquareText size={32} color="#9CA3AF" />
+          </View>
+          {layer}
+        </View>
+      </View>
+    );
+  return (
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
+      {list}
+      {layer}
     </View>
   );
 }

@@ -22,6 +22,7 @@ import {
   Pressable,
 } from "@repo/ui";
 import { Scrim } from "../ui/Scrim";
+import { useIsTablet } from "../ui/wide";
 
 const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.04)" } as const;
 const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
@@ -419,9 +420,21 @@ const SLIDE_GAP = 16;
 /** Restaurant and driver cards, one per page, with dots underneath. */
 export function MobileCarousel({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
+  const isTablet = useIsTablet();
   const items = React.Children.toArray(children);
   const slideWidth = width - 24;
   const [current, setCurrent] = useState(0);
+  // Wide enough for all of them at once
+  if (isTablet)
+    return (
+      <View className="flex-row gap-4">
+        {items.map((child, i) => (
+          <View key={i} className="flex-1">
+            {child}
+          </View>
+        ))}
+      </View>
+    );
 
   return (
     <View className="gap-1">

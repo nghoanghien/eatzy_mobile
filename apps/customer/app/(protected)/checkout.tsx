@@ -15,7 +15,7 @@ import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { CheckoutShimmer } from "@/components/shimmer";
-import { PullToRefresh, sileo } from "@repo/app-ui";
+import { PullToRefresh, sileo, useIsTablet, usePageSide } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import {
@@ -237,6 +237,51 @@ export default function CheckoutPage() {
 
   const disabledCta = isCreating || isOverDistance;
 
+  const isTablet = useIsTablet();
+  const side = usePageSide(1080, 0);
+  const order =
+    stage < 1 ? (
+      <CheckoutShimmer />
+    ) : (
+      <>
+        <View onLayout={registerSection("address")}>
+          <AddressCard value={address} onPress={() => locationSheet.current?.open()} />
+        </View>
+        <View onLayout={registerSection("notes")}>
+          <NotesInput value={notes} onChange={setNotes} />
+        </View>
+        <View onLayout={registerSection("summary")}>
+          <OrderSummaryList />
+        </View>
+      </>
+    );
+  const payment =
+    stage > 1 ? (
+      <>
+        <View onLayout={registerSection("promo")}>
+          <PromoSummary
+            selectedDiscountValue={discount}
+            selectedShippingValue={shippingDiscount}
+            hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
+            onPress={() => promoSheet.current?.open()}
+          />
+        </View>
+        <View className="mt-1" onLayout={registerSection("method")}>
+          <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+        </View>
+        <View className="mt-1" onLayout={registerSection("payment")}>
+          <CheckoutSummary
+            subtotal={subtotal}
+            baseFee={baseFee}
+            discount={discount}
+            shippingDiscount={shippingDiscount}
+            isLoadingFee={isLoadingFee}
+            isOverDistance={isOverDistance}
+          />
+        </View>
+      </>
+    ) : null;
+
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <StatusBar style="dark" animated />
@@ -246,9 +291,9 @@ export default function CheckoutPage() {
         onScrollBeginDrag={endJump}
         onMomentumScrollEnd={endJump}
         scrollEventThrottle={16}
-        stickyHeaderIndices={[1]}
+        stickyHeaderIndices={isTablet ? undefined : [1]}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: side, paddingBottom: 120 + insets.bottom }}
         refreshControl={
           <PullToRefresh
             onRefresh={refresh}
@@ -275,82 +320,55 @@ export default function CheckoutPage() {
           </View>
         </View>
 
-        {/* 1: sticky section tabs */}
-        <View className="px-3 bg-[#F7F7F7]">
-          <View className="border-b-2 border-gray-300">
-            <ScrollView
-              ref={tabsRef}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingVertical: 12 }}
-            >
-              {TABS.map((t) => (
-                <Pressable
-                  key={t.id}
-                  sound="tap"
-                  onPress={() => scrollToSection(t.id)}
-                  onLayout={(e) => {
-                    tabX.current[t.id] = e.nativeEvent.layout.x;
-                  }}
-                  className="pb-1"
-                >
-                  <Text
-                    className={`text-lg font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
-                    style={{ letterSpacing: -0.18, paddingRight: 1 }}
+        {/* 1: sticky section tabs. A tablet shows all of the sections anyway */}
+        {isTablet ? null : (
+          <View className="px-3 bg-[#F7F7F7]">
+            <View className="border-b-2 border-gray-300">
+              <ScrollView
+                ref={tabsRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingVertical: 12 }}
+              >
+                {TABS.map((t) => (
+                  <Pressable
+                    key={t.id}
+                    sound="tap"
+                    onPress={() => scrollToSection(t.id)}
+                    onLayout={(e) => {
+                      tabX.current[t.id] = e.nativeEvent.layout.x;
+                    }}
+                    className="pb-1"
                   >
-                    {t.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+                    <Text
+                      className={`text-lg font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
+                      style={{ letterSpacing: -0.18, paddingRight: 1 }}
+                    >
+                      {t.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* 2: sections */}
         <View
-          className="px-3 mt-4 gap-3"
+          className={`px-3 gap-3 ${isTablet ? "mt-2 flex-row items-start" : "mt-4"}`}
           onLayout={(e) => {
             listY.current = e.nativeEvent.layout.y;
           }}
         >
-          {stage < 1 ? (
-            <CheckoutShimmer />
+          {isTablet ? (
+            <>
+              <View className="flex-1 gap-3">{order}</View>
+              <View className="flex-1 gap-3">{payment}</View>
+            </>
           ) : (
             <>
-              <View onLayout={registerSection("address")}>
-                <AddressCard value={address} onPress={() => locationSheet.current?.open()} />
-              </View>
-              <View onLayout={registerSection("notes")}>
-                <NotesInput value={notes} onChange={setNotes} />
-              </View>
-              <View onLayout={registerSection("summary")}>
-                <OrderSummaryList />
-              </View>
-            </>
-          )}
-          {stage > 1 && (
-            <>
-              <View onLayout={registerSection("promo")}>
-                <PromoSummary
-                  selectedDiscountValue={discount}
-                  selectedShippingValue={shippingDiscount}
-                  hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-                  onPress={() => promoSheet.current?.open()}
-                />
-              </View>
-              <View className="mt-1" onLayout={registerSection("method")}>
-                <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
-              </View>
-              <View className="mt-1" onLayout={registerSection("payment")}>
-                <CheckoutSummary
-                  subtotal={subtotal}
-                  baseFee={baseFee}
-                  discount={discount}
-                  shippingDiscount={shippingDiscount}
-                  isLoadingFee={isLoadingFee}
-                  isOverDistance={isOverDistance}
-                />
-              </View>
+              {order}
+              {payment}
             </>
           )}
         </View>
@@ -363,7 +381,7 @@ export default function CheckoutPage() {
       >
         <Pressable
           onPress={handleCompleteOrder}
-          className={`h-14 rounded-[20px] flex-row items-center justify-center gap-2 active:scale-[0.98] ${disabledCta ? "bg-gray-400" : "bg-primary"}`}
+          className={`h-14 w-full max-w-[560px] self-center rounded-[20px] flex-row items-center justify-center gap-2 active:scale-[0.98] ${disabledCta ? "bg-gray-400" : "bg-primary"}`}
           style={
             disabledCta
               ? undefined

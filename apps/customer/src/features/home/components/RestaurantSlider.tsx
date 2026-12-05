@@ -18,7 +18,7 @@ import {
 import { PrefetchRestaurant } from "@/features/restaurant/components/PrefetchRestaurant";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
-import { webTiming } from "@repo/app-ui";
+import { useIsTablet, webTiming } from "@repo/app-ui";
 
 interface RestaurantSliderProps {
   restaurants: Restaurant[];
@@ -57,7 +57,8 @@ function RestaurantSlider({
   isFetchingNextPage = false,
 }: RestaurantSliderProps) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const isTablet = useIsTablet();
   const selectedLocation = useDeliveryLocationStore((s) => s.selectedLocation);
   const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
 
@@ -149,12 +150,20 @@ function RestaurantSlider({
   }
 
   const restaurant = restaurants[Math.min(activeIndex, restaurants.length - 1)];
-  const cardWidth = width * 0.65;
+  // A tablet is so wide that the height decides
+  const cardWidth = isTablet ? Math.min(width * 0.65, height * 0.32 * 1.35) : width * 0.65;
   const imageHeight = Math.round(cardWidth / 1.35);
   // `clamp(20px, 5vw, 26px)`
-  const titleSize = Math.min(26, Math.max(20, width * 0.05));
+  const titleSize = isTablet ? 32 : Math.min(26, Math.max(20, width * 0.05));
 
   const cardLeft = (width - cardWidth) / 2;
+  const nextWidth = cardWidth * 0.6;
+  // Where there is room for them, the restaurants before and after it stand at its sides
+  const hasNeighbours = isTablet && restaurants.length > 2 && cardLeft > nextWidth + 72;
+  const neighbour = (step: 1 | -1) => restaurants[(activeIndex + step + restaurants.length) % restaurants.length]!;
+  const arrow = isTablet
+    ? { top: imageHeight / 2 - 20, side: Math.max(16, cardLeft - 64) }
+    : { top: ARROW_TOP, side: 16 };
   // Web shows a 20px sliver of each neighbour and morphs it into the centre card (shared layout animation)
   const sideOffset = cardWidth / 2 + 18;
   const enterFrom = direction.current * sideOffset;
@@ -162,6 +171,36 @@ function RestaurantSlider({
   return (
     <View className="relative w-full" style={{ minHeight: 400 }}>
       <PrefetchRestaurant slug={restaurant.slug} />
+      {hasNeighbours
+        ? ([-1, 1] as const).map((step) => (
+            <MotiView
+              key={`${step}:${neighbour(step).id}`}
+              from={{ opacity: 0, translateX: step * 24 }}
+              animate={{ opacity: 0.55, translateX: 0 }}
+              transition={webTiming(350)}
+              className="absolute"
+              style={{
+                top: (imageHeight - nextWidth / 1.35) / 2,
+                left: step < 0 ? cardLeft - 80 - nextWidth : cardLeft + cardWidth + 80,
+                width: nextWidth,
+              }}
+            >
+              <Pressable onPress={step < 0 ? handlePrevious : handleNext} className="active:scale-[0.98]">
+                <View className="w-full overflow-hidden rounded-[24px]" style={{ height: nextWidth / 1.35 }}>
+                  <ImageWithFallback
+                    src={neighbour(step).imageUrl ?? ""}
+                    placeholderMode="horizontal"
+                    className="h-full w-full"
+                    contentFit="cover"
+                  />
+                </View>
+                <Text numberOfLines={1} className="mt-3 font-anton text-lg font-semibold uppercase text-white">
+                  {neighbour(step).name}
+                </Text>
+              </Pressable>
+            </MotiView>
+          ))
+        : null}
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ minHeight: 400 }, dragStyle]}>
           <AnimatePresence initial={false}>
@@ -217,15 +256,15 @@ function RestaurantSlider({
 
       <Pressable
         onPress={handlePrevious}
-        className="absolute left-4 w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
-        style={{ top: ARROW_TOP }}
+        className="absolute w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
+        style={{ top: arrow.top, left: arrow.side }}
       >
         <ChevronLeft size={20} color="#fff" />
       </Pressable>
       <Pressable
         onPress={handleNext}
-        className="absolute right-4 w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
-        style={{ top: ARROW_TOP }}
+        className="absolute w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
+        style={{ top: arrow.top, right: arrow.side }}
       >
         <ChevronRight size={20} color="#fff" />
       </Pressable>

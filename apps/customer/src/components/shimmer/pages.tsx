@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Banknote,
@@ -14,7 +14,7 @@ import {
   Star,
   Store,
 } from "@repo/ui";
-import { ShimmerBox } from "@repo/app-ui";
+import { ShimmerBox, useColumns, usePageWidth } from "@repo/app-ui";
 
 const CARD = "bg-white rounded-[40px] overflow-hidden border border-gray-100/50";
 const CARD_SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };
@@ -192,7 +192,8 @@ function Stop({ color, ring, fill, children }: StopProps) {
 
 /** Restaurant page. */
 export function RestaurantDetailShimmer() {
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
+  const columns = Math.max(2, useColumns(210, 6));
   const { top } = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
@@ -225,11 +226,11 @@ export function RestaurantDetailShimmer() {
           <ShimmerBox tone="gray100" className="h-6 w-16 rounded-full" />
         </View>
         <View className="flex-row flex-wrap gap-3">
-          {[0, 1, 2, 3].map((i) => (
+          {Array.from({ length: 2 * columns }, (_, i) => (
             <View
               key={i}
               className="bg-white rounded-[28px] overflow-hidden border border-gray-100 h-[260px]"
-              style={{ width: (width - 32 - 12) / 2, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+              style={{ width: (width - 32 - (columns - 1) * 12) / columns, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
             >
               <ShimmerBox style={{ aspectRatio: 4 / 3 }} />
               <View className="p-3 flex-1">

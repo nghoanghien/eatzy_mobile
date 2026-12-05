@@ -17,7 +17,6 @@ import {
   MessageSquare,
   MotiView,
   Overlay,
-  OverlayPanel,
   Search,
   Sparkles,
   Star,
@@ -26,7 +25,16 @@ import {
   TrendingUp,
   useOverlayState,
 } from "@repo/ui";
-import { EmptyState, OnSheetAway, PullToRefresh, SearchField, StickyBar, useIdleReady } from "@repo/app-ui";
+import {
+  EmptyState,
+  OnSheetAway,
+  PullToRefresh,
+  SearchField,
+  SheetPanel,
+  StickyBar,
+  useIdleReady,
+  useIsTablet,
+} from "@repo/app-ui";
 import { ReviewItemShimmer } from "@/components/shimmer";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 
@@ -137,6 +145,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [sortBy, setSortBy] = useState("relevant");
@@ -322,7 +331,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <OverlayPanel damping={18} className="flex-1 bg-[#F7F7F7]">
+    <SheetPanel damping={18} height="100%" radius={isTablet ? 40 : 0} isFlush maxWidth={720} className="bg-[#F7F7F7]">
       <OnSheetAway
         onAway={() => {
           setSortMenuTop(null);
@@ -425,6 +434,6 @@ const ReviewsSheet = memo(function ReviewsSheet({
           </MotiView>
         )}
       </AnimatePresence>
-    </OverlayPanel>
+    </SheetPanel>
   );
 });

@@ -18,7 +18,7 @@ import {
   OverlayPanel,
   Pressable,
 } from "@repo/ui";
-import { PullToRefresh, EmptyState, useIdleReady } from "@repo/app-ui";
+import { PullToRefresh, EmptyState, useIdleReady, useIsTablet } from "@repo/app-ui";
 import { CartOverlayShimmer } from "@/components/shimmer";
 import { useGoHome } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -31,11 +31,19 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
   useMobileBackHandler(open, onClose);
   // Built while the page is idle, so that the first tap opens it at once
   const isPrepared = useIdleReady(2500);
+  const isTablet = useIsTablet();
   return (
     <Overlay visible={open} name={CART_OVERLAY} keepMounted={isPrepared} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1">
         <OverlayBackdrop className="bg-[#0A0A0A]/40" onPress={onClose} />
-        <OverlayPanel from="right" damping={28} stiffness={220} fadeFrom={0.5} className="flex-1 bg-[#F8F9FA]">
+        <OverlayPanel
+          from="right"
+          damping={28}
+          stiffness={220}
+          fadeFrom={0.5}
+          className="flex-1 self-end bg-[#F8F9FA]"
+          style={{ width: isTablet ? 480 : "100%" }}
+        >
           <CartContent onClose={onClose} />
         </OverlayPanel>
       </View>

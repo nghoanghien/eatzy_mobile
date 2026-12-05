@@ -23,7 +23,7 @@ import DistanceWarningModal from "@/features/checkout/components/DistanceWarning
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useRestaurantWithMenu } from "@/features/restaurant";
-import { RestaurantAvatar, RestaurantHero } from "@/features/restaurant/components/RestaurantHero";
+import { RestaurantAvatar, RestaurantHero, useHeroSpace } from "@/features/restaurant/components/RestaurantHero";
 import {
   RestaurantHeader,
   RestaurantRating,
@@ -166,6 +166,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
     },
   );
 
+  const heroSpace = useHeroSpace();
   const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
   const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(0, (scrollY.value - 50) / 50), 1) }));
@@ -301,7 +302,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
         showsVerticalScrollIndicator={false}
       >
         {/* Hero + title block */}
-        <View className="relative px-4 gap-6" style={{ paddingTop: 60 + insets.top }}>
+        <View className="relative px-4 gap-6" style={{ paddingTop: heroSpace + insets.top }}>
           <RestaurantHero
             coverImageUrl={detail?.coverImageUrl}
             restaurantName={restaurant.name}

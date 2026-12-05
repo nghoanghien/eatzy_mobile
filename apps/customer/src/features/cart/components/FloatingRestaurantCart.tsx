@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useRef } from "react";
-import { useIdleReady } from "@repo/app-ui";
+import { useIdleReady, useIsTablet, usePageSide } from "@repo/app-ui";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,10 +25,14 @@ interface CartBarProps {
   onPress: () => void;
 }
 
+/** Of the bar on a tablet, where it floats. */
+const BAR_WIDTH = 520;
+
 /** Changes places with the cart sheet: goes down while that comes up, and the other way round. */
 function CartBar({ name, isShown, totalItems, totalPrice, onPress }: CartBarProps) {
   const insets = useSafeAreaInsets();
-  const underSystemBar = Math.max(insets.bottom - 8, 0);
+  const isTablet = useIsTablet();
+  const underSystemBar = isTablet ? 0 : Math.max(insets.bottom - 8, 0);
   // The last dish has been taken out: the bar leaves with what it said before
   const last = useRef({ totalItems, totalPrice });
   if (totalItems > 0) last.current = { totalItems, totalPrice };
@@ -50,6 +54,12 @@ function CartBar({ name, isShown, totalItems, totalPrice, onPress }: CartBarProp
             height: 68 + underSystemBar,
             paddingBottom: underSystemBar,
             boxShadow: "0 -10px 20px rgba(0,0,0,0.06)",
+            ...(isTablet && {
+              width: BAR_WIDTH,
+              alignSelf: "center",
+              borderRadius: 32,
+              marginBottom: insets.bottom + 16,
+            }),
           }}
         >
           <View className="flex-row items-center gap-4">
@@ -146,6 +156,7 @@ const CartSheetContent = memo(function CartSheetContent({
 /** Bottom "view cart" bar on the restaurant page + the cart sheet it opens. */
 export default function FloatingRestaurantCart({ restaurantId, restaurantName }: FloatingRestaurantCartProps) {
   const insets = useSafeAreaInsets();
+  const barSide = usePageSide(BAR_WIDTH, 0);
   const router = useRouter();
   const numericId = typeof restaurantId === "string" ? Number(restaurantId) : restaurantId;
   const { cartItems, totalItems, totalPrice, isLoading } = useRestaurantCart(numericId);
@@ -180,8 +191,8 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
         ref={fabRef}
         collapsable={false}
         pointerEvents="none"
-        className="absolute left-4 w-10 h-10 opacity-0"
-        style={{ bottom: 14 + Math.max(insets.bottom - 8, 0) }}
+        className="absolute w-10 h-10 opacity-0"
+        style={{ left: barSide + 16, bottom: 14 + (barSide > 0 ? insets.bottom + 16 : Math.max(insets.bottom - 8, 0)) }}
       />
       <CartBar
         name={barName}

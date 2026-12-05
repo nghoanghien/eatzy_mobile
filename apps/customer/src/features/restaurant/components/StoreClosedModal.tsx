@@ -1,8 +1,8 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from "@repo/ui";
+import { SheetPanel } from "@repo/app-ui";
+import { ArrowLeft, Overlay, OverlayBackdrop, X, Pressable } from "@repo/ui";
 
 interface StoreClosedModalProps {
   isOpen: boolean;
@@ -14,17 +14,12 @@ interface StoreClosedModalProps {
 
 export default function StoreClosedModal({ isOpen, name, onClose, restaurantName }: StoreClosedModalProps) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   return (
     <Overlay visible={isOpen} name={name} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/50" onPress={onClose} />
-        <OverlayPanel
-          stiffness={120}
-          className="bg-white rounded-t-[40px] overflow-hidden"
-          style={{ paddingBottom: insets.bottom }}
-        >
+        <SheetPanel stiffness={120} maxWidth={520} className="bg-white">
           <View className="flex-row items-center justify-between px-6 py-6 pb-5 bg-[#E4F8D5] rounded-[40px]">
             <View className="gap-1.5">
               <Text className="text-2xl font-anton font-bold uppercase text-[#154D1B]">STORE CLOSED</Text>
@@ -66,7 +61,7 @@ export default function StoreClosedModal({ isOpen, name, onClose, restaurantName
               </Pressable>
             </View>
           </View>
-        </OverlayPanel>
+        </SheetPanel>
       </View>
     </Overlay>
   );

@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithFallback, Star, Pressable } from "@repo/ui";
-import { Scrim } from "@repo/app-ui";
+import { Scrim, useIsTablet } from "@repo/app-ui";
 import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 
 interface RestaurantHeroProps {
@@ -14,6 +14,9 @@ interface RestaurantHeroProps {
   onToggleFavorite: (id: number, name: string) => void;
   status?: string;
 }
+
+/** How far the page starts below the top, which leaves that much more of the photo to be seen on a tablet. */
+export const useHeroSpace = () => (useIsTablet() ? 160 : 60);
 
 /** 160px cover photo (plus the status bar) that fades into the page background, with the Save (favorite) pill. */
 export function RestaurantHero({
@@ -27,9 +30,10 @@ export function RestaurantHero({
 }: RestaurantHeroProps) {
   const isClosed = !!status && status !== "OPEN";
   const { top } = useSafeAreaInsets();
+  const height = useHeroSpace() + 100;
 
   return (
-    <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: 160 + top }}>
+    <View className="absolute top-0 left-0 right-0 overflow-hidden" style={{ height: height + top }}>
       <ImageWithFallback
         src={coverImageUrl}
         placeholderMode="horizontal"

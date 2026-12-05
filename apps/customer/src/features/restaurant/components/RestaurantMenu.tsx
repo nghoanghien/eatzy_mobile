@@ -1,5 +1,6 @@
 import React from "react";
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { useColumns, usePageWidth } from "@repo/app-ui";
 import type { CartItem, Dish, MenuCategory } from "@repo/types";
 import { CheckCircle2, Pressable } from "@repo/ui";
 import DishCard from "./DishCard";
@@ -46,7 +47,7 @@ interface RestaurantMenuProps {
   onSectionLayout: (categoryId: string, y: number) => void;
 }
 
-/** Category sections with a 2-column grid of dish cards. */
+/** Category sections with a grid of dish cards, two in a row on a phone. */
 export function RestaurantMenu({
   categories,
   allDishes,
@@ -57,8 +58,8 @@ export function RestaurantMenu({
   removeItem,
   onSectionLayout,
 }: RestaurantMenuProps) {
-  const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = (screenWidth - 12 - 6) / 2;
+  const columns = Math.max(2, useColumns(210, 6));
+  const cardWidth = (usePageWidth() - 12 - (columns - 1) * 6) / columns;
   const getDishCount = (dishId: string) =>
     cartItems.filter((item) => String(item.dish.id) === dishId).reduce((sum, item) => sum + item.quantity, 0);
   const getCartItem = (dishId: string) => cartItems.find((item) => String(item.dish.id) === dishId);

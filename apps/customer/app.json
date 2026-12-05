@@ -4,6 +4,7 @@
     "slug": "eatzy-customer",
     "scheme": "eatzy-customer",
     "plugins": [
+      "../../packages/app-ui/plugins/withTabletRotation.cjs",
       [
         "expo-router",
         {

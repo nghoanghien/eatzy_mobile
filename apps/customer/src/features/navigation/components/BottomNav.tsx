@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon, playUiSound } from "@repo/ui";
-import { GlassBar, tabTarget } from "@repo/app-ui";
+import { GlassBar, tabTarget, usePageSide } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
 
@@ -49,6 +49,7 @@ const indexOfTab = (tab: string) => TABS.findIndex(({ id }) => id === tab);
 function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidden = false }: BottomNavProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const side = usePageSide(520, 8);
   const { activeOrdersCount } = useCurrentOrders();
   const isShown = useUIStore((s) => s.isBottomNavVisible);
   const isVisible = isShown && !hidden;
@@ -110,8 +111,8 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
   return (
     <View
       collapsable={false}
-      className="absolute left-2 right-2 z-40"
-      style={{ bottom: Math.max(insets.bottom, 8) }}
+      className="absolute z-40"
+      style={{ left: side, right: side, bottom: Math.max(insets.bottom, 8) }}
       pointerEvents={isVisible ? "box-none" : "none"}
     >
       <Animated.View

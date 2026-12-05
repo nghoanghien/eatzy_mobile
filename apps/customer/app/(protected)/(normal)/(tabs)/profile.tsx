@@ -21,6 +21,7 @@ import {
   ProfileMenuItem,
   PullToRefresh,
   SlidePage,
+  usePageSide,
   useSlidePages,
   useIdleReady,
 } from "@repo/app-ui";
@@ -50,6 +51,7 @@ const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> =
 
 function ProfilePage() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720, 16);
   const { confirm } = useSwipeConfirmation();
   const { show, hide } = useLoading();
   const { user, refreshUser } = useAuth();
@@ -147,7 +149,7 @@ function ProfilePage() {
         className="flex-1"
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: insets.top + 72, paddingBottom: 160, gap: 32 }}
+        contentContainerStyle={{ paddingHorizontal: side, paddingTop: insets.top + 72, paddingBottom: 160, gap: 32 }}
       >
         <MotiView
           from={{ opacity: 0, scale: 0.9 }}

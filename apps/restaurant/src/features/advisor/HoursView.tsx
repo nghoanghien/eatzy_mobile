@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
-import { Button, shortVnd } from "@repo/app-ui/kit";
+import { Button, count, shortVnd } from "@repo/app-ui/kit";
 import { Clock, Moon } from "@repo/ui";
 import type { Briefing } from "@/services/restaurant-api/advisor";
 import { Row, Tile } from "@/features/reports/ReportKit";
@@ -47,7 +47,8 @@ export function HoursView({ data, onHours }: { data: Briefing; onHours: () => vo
                         {DAYS[row.day]}, {hourText(row.hour)}
                       </Text>
                       <Text className="mt-0.5 text-xs font-medium text-gray-500">
-                        {Math.round(row.viewsPerWeek)} views, about {Math.round(row.ordersPerWeek)} orders a week
+                        {count(Math.round(row.viewsPerWeek), "view")}, about{" "}
+                        {count(Math.round(row.ordersPerWeek), "order")} a week
                       </Text>
                     </View>
                     <Text className="text-sm font-bold text-lime-600">+{shortVnd(row.profitPerWeek)}</Text>

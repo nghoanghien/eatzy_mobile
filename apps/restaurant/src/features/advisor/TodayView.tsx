@@ -105,16 +105,15 @@ function Hero({ data, onAsk }: { data: Briefing; onAsk: () => void }) {
           <Sparkles size={17} color="#1A1A1A" strokeWidth={2.4} />
         </View>
         <Text className="flex-1 text-[13px] font-bold text-white/80">{dayOf(data.asOf)}</Text>
-        {data.weather ? (
-          <View className="max-w-[58%] flex-row items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
-            <CloudSun size={13} color="#FFFFFF" />
-            <Text numberOfLines={1} className="shrink text-[11px] font-semibold text-white/90">
-              {data.weather}
-            </Text>
-          </View>
-        ) : null}
       </View>
       <Text className="mt-4 text-[22px] font-bold leading-[29px] tracking-tight text-white">{data.headline}</Text>
+      {/* The server writes a whole sentence here */}
+      {data.weather ? (
+        <View className="mt-3 flex-row items-start gap-2 self-start rounded-[18px] bg-white/10 px-3 py-2">
+          <CloudSun size={15} color="#FFFFFF" style={styles.weather} />
+          <Text className="shrink text-xs font-semibold leading-[18px] text-white/90">{data.weather}</Text>
+        </View>
+      ) : null}
       {data.narration ? (
         <Text className="mt-2 text-sm font-medium leading-[22px] text-white/70">{data.narration}</Text>
       ) : null}
@@ -197,5 +196,6 @@ const styles = StyleSheet.create({
     boxShadow: "0 0 70px 30px rgba(120,200,65,0.22)",
   },
   knob: { boxShadow: "0 1px 4px rgba(0,0,0,0.25)" },
+  weather: { marginTop: 1.5 },
   note: { marginTop: 1 },
 });

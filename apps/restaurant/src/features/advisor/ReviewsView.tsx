@@ -32,7 +32,13 @@ export function ReviewsView({ data, sentIds, onDraft }: ReviewsViewProps) {
         <Tile
           label="Answered"
           value={replyRate === null ? "--" : percent(replyRate)}
-          note={drafts.length > 0 ? `${drafts.length} drafts are ready` : "Nothing is waiting"}
+          note={
+            drafts.length > 0
+              ? drafts.length === 1
+                ? "1 draft is ready"
+                : `${drafts.length} drafts are ready`
+              : "Nothing is waiting"
+          }
         />
       </Row>
       <Columns>

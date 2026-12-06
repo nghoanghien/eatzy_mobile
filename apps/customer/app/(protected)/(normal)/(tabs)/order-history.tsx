@@ -124,7 +124,7 @@ function OrderHistoryPage() {
           setInput("");
           setQuery("");
         }}
-        placeholder="Search orders, restaurants or address..."
+        placeholder="Search your orders..."
       />
 
       <ScrollView

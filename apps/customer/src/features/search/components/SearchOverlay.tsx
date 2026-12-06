@@ -121,7 +121,7 @@ const SearchStart = memo(function SearchStart({
                 onChangeText={onChangeQuery}
                 onSubmitEditing={onSubmit}
                 returnKeyType="search"
-                placeholder="Search dishes, restaurants..."
+                placeholder="Search dishes, places..."
                 placeholderTextColor="rgba(255,255,255,0.6)"
                 className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
               />
@@ -281,7 +281,7 @@ function SearchOverlay({
                         onChangeText={setQuery}
                         onSubmitEditing={submit}
                         returnKeyType="search"
-                        placeholder="Search dishes, restaurants..."
+                        placeholder="Search dishes, places..."
                         onFocus={() => setIsBarFocused(true)}
                         onBlur={() => setIsBarFocused(false)}
                         placeholderTextColor="#D1D5DB"

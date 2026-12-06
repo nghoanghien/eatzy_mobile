@@ -41,7 +41,7 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
           damping={28}
           stiffness={220}
           fadeFrom={0.5}
-          className="flex-1 self-end bg-[#F8F9FA]"
+          className={`flex-1 self-end bg-[#F8F9FA] ${isTablet ? "rounded-l-[46px]" : ""}`}
           style={{ width: isTablet ? 480 : "100%" }}
         >
           <CartContent onClose={onClose} />
@@ -103,10 +103,7 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
   return (
     <>
       {/* Header */}
-      <View
-        className="flex-row items-center justify-between px-5 pb-5 bg-[#F8F9FA]/95"
-        style={{ paddingTop: insets.top + 20 }}
-      >
+      <View className="flex-row items-center justify-between px-5 pb-5" style={{ paddingTop: insets.top + 20 }}>
         <View className="gap-1">
           <Text className="text-3xl font-anton font-bold uppercase text-[#1A1A1A]">MY CART</Text>
           <View className="flex-row items-center gap-2 mt-1">

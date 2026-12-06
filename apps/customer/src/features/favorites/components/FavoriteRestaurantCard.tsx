@@ -1,7 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Restaurant } from "@repo/types";
-import { Heart, ImageWithFallback, MapPin, MotiView, Star, Store, Pressable } from "@repo/ui";
+import { DottedText, Heart, ImageWithFallback, MapPin, MotiView, Star, Store, Pressable } from "@repo/ui";
 import { sileo, Scrim } from "@repo/app-ui";
 import { ClosedRibbon } from "@/components/ui/ClosedRibbon";
 import { CLOSED_TILE_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
@@ -111,13 +111,13 @@ export default function FavoriteRestaurantCard({
             >
               <Store size={12} color={isClosed ? "rgba(255,255,255,0.5)" : "#fff"} />
             </View>
-            <Text
-              className={`text-[10px] font-bold border-b ${
-                isClosed ? "text-white/40 border-white/10" : "text-white/70 border-white/30"
-              }`}
-            >
-              {isClosed ? "Store Closed" : "Visit Restaurant"}
-            </Text>
+            {isClosed ? (
+              <Text className="text-[10px] font-bold text-white/40">Store Closed</Text>
+            ) : (
+              <DottedText className="text-[10px] font-bold text-white/70" dotsClassName="border-white/50">
+                Visit Restaurant
+              </DottedText>
+            )}
           </View>
         </View>
       </View>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { AnimatePresence, ImageWithFallback, MotiView } from "@repo/ui";
@@ -47,12 +47,19 @@ function BackgroundTransition({ imageUrl }: BackgroundTransitionProps) {
 
 /** Static dark layers, kept out of the cross-fade so they are only drawn once. */
 const BackgroundOverlays = React.memo(function BackgroundOverlays() {
+  // A drawing keeps the size it was first drawn in: when a tablet is turned it is made again, once the page has its new size
+  const [{ width, height }, setSize] = useState(() => Dimensions.get("window"));
   return (
     <>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.5)" }]} />
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.5)" }]}
+        onLayout={({ nativeEvent: { layout } }) =>
+          setSize((old) => (old.width === layout.width && old.height === layout.height ? old : { ...old, ...layout }))
+        }
+      />
       <Scrim to="b" from="rgba(0,0,0,0.1)" via="rgba(0,0,0,0)" end="rgba(0,0,0,0.2)" />
       {/* `radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,.5) 100%)`: CSS sizes it to the farthest corner (√2) */}
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+      <Svg key={`${width}x${height}`} width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="vignette" cx="50%" cy="50%" rx="70.7%" ry="70.7%">
             <Stop offset="0.2" stopColor="#000" stopOpacity={0} />

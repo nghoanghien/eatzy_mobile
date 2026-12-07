@@ -11,6 +11,7 @@ import {
   ProfileValue,
   SlidePage,
   useIdleReady,
+  usePageSide,
   useSlidePages,
 } from "@repo/app-ui";
 import { useAppSettingsStore, useAuthStore } from "@repo/store";
@@ -25,6 +26,7 @@ const SUB_PAGES = ["personal"] as const;
 /** The same page as in the customer app, with what an administrator has of it. */
 export function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720, 16);
   const onScroll = useNavOnScroll();
   const user = useAuthStore((s) => s.user);
   const settings = useAppSettingsStore();
@@ -68,7 +70,7 @@ export function ProfileScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: side,
           paddingTop: 20,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 32,

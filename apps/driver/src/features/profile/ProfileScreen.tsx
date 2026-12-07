@@ -9,6 +9,7 @@ import {
   ProfileMenuItem,
   SlidePage,
   useIdleReady,
+  usePageSide,
   useSlidePages,
 } from "@repo/app-ui";
 import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
@@ -58,6 +59,7 @@ interface Entry {
 
 export function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720, 16);
   const onScroll = useNavOnScroll();
   const user = useAuthStore((s) => s.user);
   const { profile } = useMyProfile();
@@ -117,7 +119,7 @@ export function ProfileScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: side,
           paddingTop: insets.top + HEADER_HEIGHT + 12,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 32,

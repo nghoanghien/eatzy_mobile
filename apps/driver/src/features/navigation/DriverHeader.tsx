@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
-import { BackdropBlur, useTabShown } from "@repo/app-ui";
+import { BackdropBlur, RAIL_SPACE, useIsTablet, useTabShown } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useCurrentTab, useNavStore, vnd } from "@repo/app-ui/kit";
 import { useAuthStore } from "@repo/store";
@@ -36,11 +36,13 @@ export function DriverHeader() {
   const isHome = useCurrentTab() === "home";
   const isPanelOpen = useHomeStore((s) => s.isPanelOpen);
   const onHome = useTabShown("home");
+  // An order sends the menu away, and what stood next to it takes its place
+  const hasRail = useNavStore((s) => !s.isNavHeld) && useIsTablet();
   return (
     <Animated.View
       pointerEvents={isHome ? "box-none" : "none"}
       importantForAccessibility={isHome ? "auto" : "no-hide-descendants"}
-      style={[styles.header, styles.overMap, { opacity: onHome }]}
+      style={[styles.header, styles.overMap, { opacity: onHome, left: hasRail ? RAIL_SPACE : 0 }]}
     >
       <Bar isAway={isPanelOpen}>
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glass]}>

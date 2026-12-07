@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderApi } from "@repo/api";
-import { BackdropBlur, SwipeSlider, sileo, webTiming } from "@repo/app-ui";
+import { BackdropBlur, SwipeSlider, sileo, useIsTablet, webTiming } from "@repo/app-ui";
 import { count } from "@repo/app-ui/kit";
 import { getErrorMessage } from "@repo/lib";
 import type { OrderResponse } from "@repo/types";
@@ -19,6 +19,8 @@ import { useLiveOrders } from "./useLiveOrders";
 
 type View_ = "brief" | "main" | "detail";
 
+/** On a tablet, where it stands at the left and leaves the rest to the map. */
+export const PANEL_WIDTH = 460;
 /** The handle, over all of the views. */
 const HANDLE = 26;
 const SPRING = { damping: 18, stiffness: 100 };
@@ -58,6 +60,7 @@ interface OrderPanelProps {
 /** The order being delivered: small over the map, or open with everything about it and the slider for the next step. */
 export function OrderPanel({ order, buttons }: OrderPanelProps) {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   // The window of React Native ends above the status bar
   const { height: screen } = useSafeAreaFrame();
   const [view, setView] = useState<View_>("brief");
@@ -108,7 +111,10 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
 
   const bottom = insets.bottom + 20;
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.place, { height: screen + SPARE }, place]}>
+    <Animated.View
+      pointerEvents="box-none"
+      style={[styles.place, isTablet && styles.aside, { height: screen + SPARE }, place]}
+    >
       <Shown isOn={!isOpen} y={10} scale={0.95} style={styles.buttons}>
         {buttons}
       </Shown>
@@ -350,6 +356,7 @@ const Action = ({ icon: Icon, label, onPress }: { icon: LucideIcon; label: strin
 
 const styles = StyleSheet.create({
   place: { position: "absolute", top: 0, left: 0, right: 0 },
+  aside: { left: 20, right: undefined, width: PANEL_WIDTH },
   panel: { boxShadow: "0 -8px 30px rgba(0,0,0,0.12)" },
   buttons: { position: "absolute", top: -152, left: 16, right: 16 },
   customer: { position: "absolute", top: -80, left: 0, right: 0 },

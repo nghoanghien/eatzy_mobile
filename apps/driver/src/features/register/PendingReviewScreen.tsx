@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { usePageSide } from "@repo/app-ui";
 import { Button } from "@repo/app-ui/kit";
 import { Check, CheckCircle, GraduationCap, MotiView, Search } from "@repo/ui";
 
@@ -14,10 +15,11 @@ const STAGES = [
 
 export function PendingReviewScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(520, 20);
   return (
     <View
-      className="flex-1 bg-[#F7F7F7] px-5"
-      style={{ paddingTop: insets.top + 56, paddingBottom: insets.bottom + 20 }}
+      className="flex-1 bg-[#F7F7F7]"
+      style={{ paddingHorizontal: side, paddingTop: insets.top + 56, paddingBottom: insets.bottom + 20 }}
     >
       <StatusBar style="dark" />
       <MotiView

@@ -46,7 +46,7 @@ export function HomeOverlay() {
           className="absolute gap-3"
           style={
             isTablet
-              ? { left: RAIL_SPACE + 8, width: CARD_WIDTH, bottom: insets.bottom + 24 }
+              ? { left: RAIL_SPACE + 12, width: CARD_WIDTH, bottom: insets.bottom + 24 }
               : { left: 16, right: 16, bottom: insets.bottom + ABOVE_NAV }
           }
         >

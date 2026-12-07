@@ -89,8 +89,10 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
   const rest = useSharedValue(screen);
   useEffect(() => {
     if (!isMeasured) return;
-    rest.value = screen - height;
-    top.value = withSpring(rest.value, SPRING);
+    // Not read back from `rest`: here a shared value still has what it had before
+    const place = screen - height;
+    rest.value = place;
+    top.value = withSpring(place, SPRING);
   }, [height, isMeasured, rest, screen, top]);
 
   // The list in the details scrolls by itself, and the slider moves sideways

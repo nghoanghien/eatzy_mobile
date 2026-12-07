@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RAIL_SPACE, useIsTablet } from "@repo/app-ui";
 import { OrderTrackingMap } from "@repo/app-ui/order-map";
@@ -19,6 +19,9 @@ const usePoint = (lng?: number | null, lat?: number | null) =>
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
+  const { width, height } = useWindowDimensions();
+  // Upright, the panel leaves too little room beside it: the way is shown above it, as on a phone
+  const isBeside = isTablet && width > height;
   const { active } = useLiveOrders();
   const place = useDriverPosition((s) => s.place);
   const recenterKey = useHomeStore((s) => s.recenterKey);
@@ -27,15 +30,15 @@ export function HomeScreen() {
   const store = usePoint(active?.restaurant?.longitude, active?.restaurant?.latitude);
   const customer = usePoint(active?.deliveryLongitude, active?.deliveryLatitude);
   const hasOrder = !!active;
-  // Kept free of what floats over the map: below on a phone, at the left on a tablet
+  // Kept free of what floats over the map: below, or at the left on a tablet that lies on its side
   const padding = useMemo(
     () => ({
       top: insets.top + HEADER_HEIGHT + 70,
-      bottom: isTablet ? 100 : hasOrder ? 420 : 280,
-      left: isTablet ? (hasOrder ? PANEL_WIDTH : RAIL_SPACE) + 80 : 60,
+      bottom: isTablet && (isBeside || !hasOrder) ? 100 : hasOrder ? 420 : 280,
+      left: isTablet && !hasOrder ? RAIL_SPACE + 80 : isBeside ? PANEL_WIDTH + 80 : 60,
       right: isTablet ? 80 : 60,
     }),
-    [insets.top, hasOrder, isTablet],
+    [insets.top, hasOrder, isTablet, isBeside],
   );
 
   return (

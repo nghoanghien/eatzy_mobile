@@ -1,17 +1,7 @@
 import type { NavTab } from "@repo/app-ui/kit";
-import {
-  LayoutDashboard,
-  Settings,
-  ShieldCheck,
-  Store,
-  TicketPercent,
-  Truck,
-  UserCircle,
-  Users,
-  Wallet,
-} from "@repo/ui";
+import { LayoutDashboard, Settings, Store, TicketPercent, Truck, UserCircle, Users, Wallet } from "@repo/ui";
 
-/** In the order of the menu on the web. */
+/** In the order of the menu on the web, without its Roles page: that one is still empty there. */
 export const TABS = [
   { id: "dashboard", name: "Overview", icon: LayoutDashboard },
   { id: "restaurants", name: "Stores", icon: Store },
@@ -20,7 +10,6 @@ export const TABS = [
   { id: "finance", name: "Finance", icon: Wallet },
   { id: "promotions", name: "Promos", icon: TicketPercent },
   { id: "system-config", name: "Settings", icon: Settings },
-  { id: "permissions", name: "Roles", icon: ShieldCheck },
   { id: "profile", name: "Profile", icon: UserCircle },
 ] as const satisfies readonly NavTab[];
 

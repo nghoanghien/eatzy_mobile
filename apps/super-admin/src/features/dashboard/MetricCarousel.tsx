@@ -1,13 +1,22 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { AdminDashboardStats } from "@repo/api";
 import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type LucideIcon } from "@repo/ui";
+import { useIsTablet, usePageWidth } from "@repo/app-ui";
 import { count, shortVnd, thousands } from "@repo/app-ui/kit";
 
 const GAP = 12;
 const SIDE = 12;
 /** Of the next card that can be seen, so that it is clear there is one. */
 const PEEK = 36;
+/** On a tablet, where more than one of them is in view. */
+const LEAST = 300;
+
+/** All three fill the page where there is room for them. */
+export function useMetricWidth() {
+  const page = usePageWidth();
+  return useIsTablet() ? Math.max(LEAST, (page - 2 * SIDE - 2 * GAP) / 3) : page - SIDE - GAP - PEEK;
+}
 
 interface Metric {
   label: string;
@@ -78,9 +87,11 @@ const metricsOf = (stats: AdminDashboardStats): Metric[] => [
 
 /** The three big numbers. The web stacks them, with only the first in full; here each is a swipe away. */
 export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
-  const width = useWindowDimensions().width - SIDE - GAP - PEEK;
+  const width = useMetricWidth();
+  const page = usePageWidth();
   const [shown, setShown] = useState(0);
   const metrics = metricsOf(stats);
+  const isAllShown = metrics.length * (width + GAP) - GAP + 2 * SIDE <= page + 1;
 
   return (
     <View>
@@ -121,14 +132,16 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
           </View>
         ))}
       </ScrollView>
-      <View className="flex-row justify-center gap-1.5 pt-1">
-        {metrics.map(({ label }, i) => (
-          <View
-            key={label}
-            className={`h-1.5 rounded-full ${i === shown ? "w-5 bg-[#1A1A1A]" : "w-1.5 bg-gray-300"}`}
-          />
-        ))}
-      </View>
+      {isAllShown ? null : (
+        <View className="flex-row justify-center gap-1.5 pt-1">
+          {metrics.map(({ label }, i) => (
+            <View
+              key={label}
+              className={`h-1.5 rounded-full ${i === shown ? "w-5 bg-[#1A1A1A]" : "w-1.5 bg-gray-300"}`}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }

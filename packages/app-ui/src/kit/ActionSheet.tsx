@@ -10,6 +10,8 @@ export interface RowAction {
   label: string;
   onPress: () => void;
   isDanger?: boolean;
+  /** Of its button in a table. */
+  tone?: "lime" | "amber";
 }
 
 /** What can be done with one row of a list. */

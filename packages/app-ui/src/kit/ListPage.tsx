@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { EmptyState, PullToRefresh, useColumns, usePageSide, usePageWidth } from "..";
+import { EmptyState, PullToRefresh, useColumns, useIsTablet, usePageSide, usePageWidth } from "..";
 import { CircleCheck, MotiView, RefreshCw, SearchX, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
@@ -11,6 +11,18 @@ import { count } from "./format";
 import { FilterSheet, type SortOptions } from "./FilterSheet";
 import { PageHeader, useHeaderHeight, type HeaderAction } from "./PageHeader";
 import { RowCardShimmer } from "./RowCard";
+import {
+  TABLE_HEAD,
+  TableEnd,
+  TableHead,
+  TableRow,
+  TableRule,
+  TableShimmer,
+  TableTop,
+  useFreshRows,
+  useTableColumns,
+  type TableOptions,
+} from "./Table";
 
 /** Room for the floating bar. */
 export const NAV_SPACE = 116;
@@ -52,6 +64,12 @@ interface ListPageProps<T extends { id: number | string }> {
   shimmer?: ReactElement;
   /** How narrow a card may be when a tablet puts several next to each other. */
   cardWidth?: number;
+  /** On a tablet, instead of cards or lines. */
+  table?: TableOptions<T>;
+  /** In front of the buttons in the header of a tablet. */
+  aside?: ReactNode;
+  /** On a tablet: beside the rows and always in sight, with all that they are filtered by. */
+  panel?: ReactNode;
 }
 
 /** How long the rows take to appear. */
@@ -111,17 +129,30 @@ export function ListPage<T extends { id: number | string }>({
   shimmer,
   isNarrowed: isNarrowedAbove,
   cardWidth = 320,
+  table: tableOptions,
+  aside,
+  panel: panelOptions,
 }: ListPageProps<T>) {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
+  const table = isTablet ? tableOptions : undefined;
+  const panel = isTablet ? panelOptions : undefined;
+  const tableColumns = useTableColumns(table?.columns);
+  const pageWidth = usePageWidth();
+  const panelWidth = panel ? Math.min(360, Math.round(pageWidth * 0.36)) : 0;
   const fitting = useColumns(cardWidth);
-  const columns = isFlat ? 1 : fitting;
+  const columns = isFlat || table ? 1 : fitting;
   const lineSide = usePageSide(FLAT_WIDTH);
-  const side = isFlat ? lineSide : SIDE;
+  const side = isFlat && !table && !panel ? lineSide : SIDE;
   // Not `flex`: a card alone in the last row would become as wide as the page
-  const width = (usePageWidth() - 2 * side - (columns - 1) * GAP_SIZE) / columns;
+  const width = (pageWidth - 2 * side - (columns - 1) * GAP_SIZE) / columns;
   const openFilters = useRef<(() => void) | null>(null);
   const onScroll = useNavOnScroll();
-  const headerHeight = useHeaderHeight(filters.badges.length > 0);
+  // In a panel they can be seen already
+  const badges = panel ? [] : filters.badges;
+  // Above the rows, unless something else stands there: then it scrolls with them
+  const isHeadFixed = !!table && !header;
+  const headerHeight = useHeaderHeight(badges.length > 0) + (isHeadFixed ? TABLE_HEAD - HEAD_OVERLAP : 0);
   const isNarrowed = !!search || filters.badges.length > 0 || !!isNarrowedAbove;
   const [resetCount, setResetCount] = useState(0);
   const { isReloading, reload } = useReload(list.refresh);
@@ -129,14 +160,29 @@ export function ListPage<T extends { id: number | string }>({
   const isWaiting = list.isLoading || !!list.isStale || isReloading;
 
   const sizes = useFilledPage(list, isWaiting, width);
+  const isFresh = useFreshRows(isWaiting);
+  const latest = useRef(table);
+  latest.current = table;
 
+  // How the columns are called apart from the others: a tablet that is turned has more of them
+  const shown = tableColumns.map(({ id }) => id).join();
   const render = useCallback(
-    ({ item }: { item: T }) => (columns > 1 ? <View style={{ width }}>{renderItem(item)}</View> : renderItem(item)),
-    [columns, renderItem, width],
+    ({ item, index }: { item: T; index: number }) =>
+      latest.current ? (
+        <TableRow {...latest.current} columns={tableColumns} item={item} index={index} isFresh={isFresh} />
+      ) : columns > 1 ? (
+        <View style={{ width }}>{renderItem(item)}</View>
+      ) : (
+        renderItem(item)
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, isFresh, renderItem, shown, width],
   );
+  const head = table ? <TableHead columns={tableColumns} actionCount={table.actionCount} sort={sort} /> : null;
+  const hasRows = !isWaiting && list.rows.length > 0;
   const skeleton = { count: isFlat ? 8 : 6 * columns, gap: isFlat ? "" : GAP, width: columns > 1 ? width : undefined };
 
-  return (
+  const page = (
     <View className="flex-1 bg-[#F7F7F7]">
       <FlatList
         // The number of columns of a list cannot change
@@ -157,8 +203,14 @@ export function ListPage<T extends { id: number | string }>({
         windowSize={9}
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.8}
-        ItemSeparatorComponent={isFlat ? Rule : Gap}
-        ListHeaderComponent={header ? <View className="pb-4">{header}</View> : null}
+        ItemSeparatorComponent={table ? TableRule : isFlat ? Rule : Gap}
+        ListHeaderComponent={
+          <>
+            {header ? <View className="pb-4">{header}</View> : null}
+            {isHeadFixed ? null : head}
+            {table && hasRows ? <TableTop /> : null}
+          </>
+        }
         contentContainerStyle={{
           paddingTop: headerHeight,
           paddingHorizontal: side,
@@ -166,7 +218,11 @@ export function ListPage<T extends { id: number | string }>({
         }}
         ListEmptyComponent={
           isWaiting ? (
-            <ListSkeleton {...skeleton}>{shimmer}</ListSkeleton>
+            table ? (
+              <TableShimmer columns={tableColumns} actionCount={table.actionCount} count={10} />
+            ) : (
+              <ListSkeleton {...skeleton}>{shimmer}</ListSkeleton>
+            )
           ) : list.isError ? (
             <EmptyState
               className="py-16"
@@ -192,16 +248,21 @@ export function ListPage<T extends { id: number | string }>({
           )
         }
         ListFooterComponent={
-          isWaiting || list.rows.length === 0 ? null : list.isLoadingMore ? (
+          !hasRows ? null : list.isLoadingMore && table ? (
+            <TableShimmer columns={tableColumns} actionCount={table.actionCount} count={2} isMore />
+          ) : list.isLoadingMore ? (
             <View className={isFlat ? "" : "pt-2"}>
               <ListSkeleton {...skeleton} count={columns > 1 ? columns : 2}>
                 {shimmer}
               </ListSkeleton>
             </View>
           ) : (
-            <View className="min-h-[88px] items-center justify-center">
-              {list.hasMore ? null : <EndOfList text={count(list.total, noun)} />}
-            </View>
+            <>
+              {table ? <TableEnd /> : null}
+              <View className="min-h-[88px] items-center justify-center">
+                {list.hasMore ? null : <EndOfList text={count(list.total, noun)} />}
+              </View>
+            </>
           )
         }
         refreshControl={
@@ -216,18 +277,42 @@ export function ListPage<T extends { id: number | string }>({
       <PageHeader
         // The words that were typed go with the filters
         key={resetCount}
-        title={title}
+        title={panel ? undefined : title}
         search={{ value: search, onChange: onSearch, placeholder: searchPlaceholder }}
-        filter={{ count: filters.badges.length, onPress: () => openFilters.current?.() }}
+        filter={panel ? undefined : { count: badges.length, onPress: () => openFilters.current?.() }}
         actions={actions}
-        badges={filters.badges.map(({ groupId, value, label }) => ({
+        aside={aside}
+        below={isHeadFixed ? <View style={{ paddingHorizontal: side }}>{head}</View> : null}
+        badges={badges.map(({ groupId, value, label }) => ({
           key: `${groupId}-${value}`,
           label,
           onRemove: () => filters.remove(groupId, value),
         }))}
         onReset={filters.reset}
       />
-      <FilterSheet opener={openFilters} filters={filters} sort={sort} />
+      {panel ? null : <FilterSheet opener={openFilters} filters={filters} sort={sort} />}
+    </View>
+  );
+  if (!panel) return page;
+  return (
+    <View className="flex-1 flex-row bg-[#F7F7F7]">
+      <ScrollView
+        style={{ width: panelWidth, flexGrow: 0 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingTop: insets.top + 21,
+          paddingLeft: SIDE + 4,
+          paddingRight: 4,
+          paddingBottom: insets.bottom + 24,
+        }}
+      >
+        <Text className="mb-4 px-1 font-anton text-[28px] font-bold uppercase leading-[38px] tracking-tight text-gray-900">
+          {title}
+        </Text>
+        {panel}
+      </ScrollView>
+      {page}
     </View>
   );
 }
@@ -235,6 +320,8 @@ export function ListPage<T extends { id: number | string }>({
 /** Between two cards. */
 const GAP = "gap-2";
 const GAP_SIZE = 8;
+/** The header above it leaves a space of its own. */
+const HEAD_OVERLAP = 8;
 /** Beside the list. */
 const SIDE = 12;
 /** Longer lines are hard to follow. */

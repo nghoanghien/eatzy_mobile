@@ -1,20 +1,19 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StickyBar, webTiming } from "..";
+import { SearchField, StickyBar, WideButton, useIsTablet, webTiming, type HeaderAction } from "..";
 import { Filter, MotiView, Pressable, Search, X, type LucideIcon } from "@repo/ui";
 
+export type { HeaderAction };
+
 const ROW = 64;
+/** On a tablet, with the search field in it. */
+const WIDE_ROW = 80;
+/** The search field is in the middle of the page only where it keeps this width. */
+const LEAST_SEARCH = 300;
+const GAP = 12;
 const BADGES = 44;
 const TYPING_MS = 400;
-
-export interface HeaderAction {
-  icon: LucideIcon;
-  label: string;
-  onPress: () => void;
-  /** Green instead of gray: the main thing to do on this page. */
-  isMain?: boolean;
-}
 
 export interface HeaderBadge {
   key: string;
@@ -23,7 +22,8 @@ export interface HeaderBadge {
 }
 
 interface PageHeaderProps {
-  title: string;
+  /** Without it the search takes the whole row of a tablet. */
+  title?: string;
   search?: { value: string; onChange: (text: string) => void; placeholder: string };
   filter?: { count: number; onPress: () => void };
   actions?: HeaderAction[];
@@ -31,19 +31,25 @@ interface PageHeaderProps {
   onReset?: () => void;
   /** Another row below the title, for what the page can jump to. */
   below?: ReactNode;
+  /** In front of the buttons, where a tablet has room for it. */
+  aside?: ReactNode;
 }
 
 /** Height of the header, for the space at the top of what scrolls under it. */
 export function useHeaderHeight(hasBadges = false) {
-  return useSafeAreaInsets().top + ROW + (hasBadges ? BADGES : 0) + 8;
+  const row = useIsTablet() ? WIDE_ROW : ROW;
+  return useSafeAreaInsets().top + row + (hasBadges ? BADGES : 0) + 8;
 }
 
 /**
  * Title on the left and small buttons on the right, over the scrolling page. The search takes the place of the whole
- * row; the filters in use hang below it and are taken off with a tap.
+ * row; the filters in use hang below it and are taken off with a tap. A tablet has room for the search field between
+ * the two, and for the names of the buttons.
  */
-export function PageHeader({ title, search, filter, actions = [], badges = [], onReset, below }: PageHeaderProps) {
+export function PageHeader(props: PageHeaderProps) {
+  const { title, search, filter, actions = [], badges = [], onReset, below, aside } = props;
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const [isSearching, setIsSearching] = useState(false);
   const [text, setText] = useState("");
   const inputRef = useRef<TextInput>(null);
@@ -74,8 +80,30 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
 
   return (
     <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }}>
-      <View style={styles.row} className="flex-row items-center px-3">
-        {isSearching && search ? (
+      <View style={isTablet ? styles.wideRow : styles.row} className="flex-row items-center px-3">
+        {isTablet ? (
+          <WideRow
+            title={title}
+            field={
+              search ? (
+                <SearchField
+                  isBar
+                  value={text}
+                  onChangeText={setText}
+                  onSubmit={() => search.onChange(wanted)}
+                  onClear={() => setText("")}
+                  placeholder={search.placeholder}
+                />
+              ) : null
+            }
+          >
+            {aside}
+            {filter ? <WideButton icon={Filter} label="Filters" onPress={filter.onPress} count={filter.count} /> : null}
+            {actions.map((action) => (
+              <WideButton key={action.label} {...action} />
+            ))}
+          </WideRow>
+        ) : isSearching && search ? (
           <MotiView
             key="search"
             from={{ opacity: 0, translateY: -10 }}
@@ -182,6 +210,50 @@ export function PageHeader({ title, search, filter, actions = [], badges = [], o
   );
 }
 
+interface WideRowProps {
+  title?: string;
+  field: ReactNode;
+  /** At the right. */
+  children: ReactNode;
+}
+
+/** The search field is in the middle of the page, unless what is next to it leaves too little room for that. */
+function WideRow({ title, field, children }: WideRowProps) {
+  const [row, setRow] = useState(0);
+  const [left, setLeft] = useState(0);
+  const [right, setRight] = useState(0);
+  const widest = Math.max(left, right);
+  const side = title && row - 2 * (widest + GAP) >= LEAST_SEARCH ? { minWidth: widest } : undefined;
+  const measure = (set: (width: number) => void) => (e: LayoutChangeEvent) =>
+    set(Math.ceil(e.nativeEvent.layout.width));
+  return (
+    <View className="flex-1 flex-row items-center" style={styles.wide} onLayout={measure(setRow)}>
+      {title ? (
+        <View className={field ? "items-start" : "flex-1 items-start"} style={side}>
+          <View onLayout={measure(setLeft)}>
+            <Text
+              numberOfLines={1}
+              className="pl-2 font-anton text-[28px] font-bold uppercase leading-[38px] tracking-tight text-gray-900"
+            >
+              {title}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+      {field ? (
+        <View className="min-w-0 flex-1 items-center">
+          <View className={`w-full ${title ? "max-w-[560px]" : ""}`}>{field}</View>
+        </View>
+      ) : null}
+      <View className="items-end" style={side}>
+        <View className="flex-row items-center gap-2" onLayout={measure(setRight)}>
+          {children}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function HeaderButton({ icon: Icon, label, onPress, isMain, count = 0 }: HeaderAction & { count?: number }) {
   const isOn = isMain || count > 0;
   return (
@@ -207,6 +279,8 @@ function HeaderButton({ icon: Icon, label, onPress, isMain, count = 0 }: HeaderA
 
 const styles = StyleSheet.create({
   row: { height: ROW },
+  wideRow: { height: WIDE_ROW },
+  wide: { gap: GAP },
   badges: { height: BADGES, flexGrow: 0 },
   field: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
   // Tailwind `shadow-md`

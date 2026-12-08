@@ -21,6 +21,7 @@ export * from "./RowCard";
 export * from "./Segmented";
 export * from "./Sheet";
 export * from "./Sortable";
+export * from "./Table";
 export * from "./Tabs";
 export * from "./chart";
 export * from "./format";

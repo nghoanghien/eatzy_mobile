@@ -13,9 +13,11 @@ interface SearchFieldProps {
   hasDivider?: boolean;
   /** Strength of the soft inner shadow. */
   inset?: number;
+  /** Lower, for a row with buttons next to it. */
+  isBar?: boolean;
 }
 
-/** Big rounded search box of the Favorites, History and Reviews pages. */
+/** Big rounded search box of the Favorites, History and Reviews pages, and of every header on a tablet. */
 export function SearchField({
   value,
   onChangeText,
@@ -24,14 +26,16 @@ export function SearchField({
   placeholder,
   hasDivider = false,
   inset = 0.09,
+  isBar = false,
 }: SearchFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
+  const size = isBar ? "text-base" : "text-lg";
   return (
     <View>
-      <FocusRing isFocused={isFocused} radius={24} />
+      <FocusRing isFocused={isFocused} radius={isBar ? 20 : 24} />
       {/* The shadow goes on the box: Android draws no inner shadow on a text input */}
       <View
-        className="h-16 justify-center rounded-3xl border-2 border-white bg-slate-50 overflow-hidden"
+        className={`${isBar ? "h-12 rounded-[20px]" : "h-16 rounded-3xl"} justify-center border-2 border-white bg-slate-50 overflow-hidden`}
         style={{ boxShadow: `inset 0 0 20px rgba(0,0,0,${inset})` }}
       >
         <View pointerEvents="none" className="absolute left-[18px] flex-row items-center gap-3">
@@ -41,7 +45,7 @@ export function SearchField({
         {/* Android wraps a long native placeholder on two lines, the web cuts it off at the edge */}
         {!value && (
           <View pointerEvents="none" className="absolute left-14 right-12 overflow-hidden">
-            <Text className="w-[500px] text-lg font-bold font-anton text-gray-300">{placeholder}</Text>
+            <Text className={`w-[500px] ${size} font-bold font-anton text-gray-300`}>{placeholder}</Text>
           </View>
         )}
         <TextInput
@@ -52,7 +56,7 @@ export function SearchField({
           onBlur={() => setIsFocused(false)}
           returnKeyType="search"
           accessibilityLabel={placeholder}
-          className="h-full pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
+          className={`h-full py-0 pl-14 pr-12 ${size} font-bold font-anton text-gray-900`}
         />
         {value ? (
           <Pressable

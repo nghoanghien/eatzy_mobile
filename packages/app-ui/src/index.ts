@@ -26,6 +26,7 @@ export * from "./ui/StickyBar";
 export * from "./ui/SwipeConfirmSheet";
 export * from "./ui/TapRipple";
 export * from "./ui/TwoColumns";
+export * from "./ui/WideButton";
 export * from "./ui/pageVisibility";
 export * from "./ui/wide";
 export * from "./navigation/SlidePage";

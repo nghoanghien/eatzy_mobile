@@ -10,7 +10,7 @@ const SIDE = 12;
 /** Of the next card that can be seen, so that it is clear there is one. */
 const PEEK = 36;
 /** On a tablet, where more than one of them is in view. */
-const LEAST = 300;
+const LEAST = 320;
 
 /** All three fill the page where there is room for them. */
 export function useMetricWidth() {

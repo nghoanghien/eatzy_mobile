@@ -11,7 +11,7 @@ export function ActivityList({ activities }: { activities: AdminDashboard["recen
   const [isLong, setIsLong] = useState(false);
   const shown = isLong ? activities : activities.slice(0, FIRST);
   return (
-    <View className="px-3">
+    <View>
       <Card
         title="Recent Activity"
         icon={Activity}

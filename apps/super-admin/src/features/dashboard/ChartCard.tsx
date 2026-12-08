@@ -19,7 +19,7 @@ export function ChartCard({ id, title, note, total, color, points, formatAxis, f
   const [isTable, setIsTable] = useState(false);
   const Icon = isTable ? ChartArea : Table2;
   return (
-    <View className="px-3">
+    <View>
       <Card>
         <View className="mb-4 flex-row items-start justify-between gap-3">
           <View className="flex-1">

@@ -16,7 +16,7 @@ interface CompletionCardProps {
 export function CompletionCard({ completedOrders, totalOrders, averageOrderValue }: CompletionCardProps) {
   const percent = totalOrders > 0 ? Math.min(100, Math.max(0, (completedOrders / totalOrders) * 100)) : 0;
   return (
-    <View className="px-3">
+    <View>
       <Card title="Completion Rate" icon={CircleCheck}>
         <View className="flex-row items-end justify-between">
           <Text className="font-anton text-[34px] font-bold leading-[46px] text-[#1A1A1A]">{percent.toFixed(1)}%</Text>

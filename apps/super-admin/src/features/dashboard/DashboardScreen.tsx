@@ -1,7 +1,7 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, PullToRefresh, ShimmerBox, useReload, webTiming } from "@repo/app-ui";
+import { Columns, EmptyState, PullToRefresh, ShimmerBox, useColumns, useReload, webTiming } from "@repo/app-ui";
 import type { AdminDashboard, AdminDashboardStats } from "@repo/api";
 import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon } from "@repo/ui";
 import {
@@ -17,7 +17,7 @@ import {
 import { ActivityList } from "./ActivityList";
 import { ChartCard } from "./ChartCard";
 import { CompletionCard } from "./CompletionCard";
-import { MetricCarousel } from "./MetricCarousel";
+import { MetricCarousel, useMetricWidth } from "./MetricCarousel";
 import { TopStores } from "./TopStores";
 import { useDashboard } from "./useDashboard";
 
@@ -68,11 +68,21 @@ function Content({ data }: { data: AdminDashboard }) {
   const { stats, revenueChartData, orderTrendData, topRestaurants, recentActivities } = data;
   const revenue = revenueChartData.reduce((sum, { value }) => sum + (value || 0), 0);
   const orders = orderTrendData.reduce((sum, { value }) => sum + (value || 0), 0);
-  const cards = [
-    <Counters stats={stats} />,
-    <MetricCarousel stats={stats} />,
-    <CompletionCard {...stats} />,
+  const isWide = useColumns(360) > 1;
+  const show = (card: React.ReactElement, i: number) => (
+    <MotiView
+      key={card.key}
+      from={{ opacity: 0, translateY: 24 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={webTiming(450, i * 70)}
+    >
+      {card}
+    </MotiView>
+  );
+  const completion = <CompletionCard key="completion" {...stats} />;
+  const orderChart = (
     <ChartCard
+      key="orders"
       id="orders"
       title="Orders"
       note="Last 7 days"
@@ -81,8 +91,11 @@ function Content({ data }: { data: AdminDashboard }) {
       points={orderTrendData}
       formatAxis={thousands}
       formatValue={(value) => count(value, "order")}
-    />,
+    />
+  );
+  const revenueChart = (
     <ChartCard
+      key="revenue"
       id="revenue"
       title="Settled GMV"
       note="Last 30 days"
@@ -91,22 +104,21 @@ function Content({ data }: { data: AdminDashboard }) {
       points={revenueChartData}
       formatAxis={shortVnd}
       formatValue={vnd}
-    />,
-    <TopStores stores={topRestaurants} />,
-    <ActivityList activities={recentActivities} />,
-  ];
+    />
+  );
+  const stores = <TopStores key="stores" stores={topRestaurants} />;
+  const activity = <ActivityList key="activity" activities={recentActivities} />;
+  // Dealt out to two columns, in an order that makes them end at about the same height
+  const cards = isWide
+    ? [completion, revenueChart, orderChart, activity, stores]
+    : [completion, orderChart, revenueChart, stores, activity];
   return (
     <View className="gap-4">
-      {cards.map((card, i) => (
-        <MotiView
-          key={i}
-          from={{ opacity: 0, translateY: 24 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={webTiming(450, i * 70)}
-        >
-          {card}
-        </MotiView>
-      ))}
+      {show(<Counters key="counters" stats={stats} />, 0)}
+      {show(<MetricCarousel key="metrics" stats={stats} />, 1)}
+      <View className="px-3">
+        <Columns gap={16}>{cards.map((card, i) => show(card, i + 2))}</Columns>
+      </View>
     </View>
   );
 }
@@ -118,11 +130,15 @@ const COUNTERS: { key: keyof AdminDashboardStats; label: string; icon: LucideIco
   { key: "totalCustomers", label: "Active customers", icon: Users },
 ];
 
+/** Two in a row, or all four where they fit, whatever the width. */
+const useCounterStyle = () => ({ flexBasis: useColumns(150, 4) === 4 ? "20%" : "45%", flexGrow: 1 }) as const;
+
 function Counters({ stats }: { stats: AdminDashboardStats }) {
+  const style = useCounterStyle();
   return (
     <View className="flex-row flex-wrap gap-2 px-3">
       {COUNTERS.map(({ key, label, icon: Icon }) => (
-        <View key={key} className="rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
+        <View key={key} className="rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={style}>
           <Text numberOfLines={1} className="text-[11px] font-bold uppercase text-gray-500">
             {label}
           </Text>
@@ -140,17 +156,19 @@ function Counters({ stats }: { stats: AdminDashboardStats }) {
 
 /** The shapes of the cards above, while they are loading. */
 function Skeleton() {
+  const style = useCounterStyle();
+  const metricWidth = useMetricWidth();
   return (
     <View className="gap-4 px-3">
       <View className="flex-row flex-wrap gap-2">
         {COUNTERS.map(({ key }) => (
-          <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={styles.counter}>
+          <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={style}>
             <ShimmerBox className="h-3 w-20 rounded-md" />
             <ShimmerBox className="h-8 w-14 rounded-lg" />
           </View>
         ))}
       </View>
-      <View className="h-[172px] justify-between rounded-[32px] bg-[#1A1A1A] p-6">
+      <View className="h-[172px] justify-between rounded-[32px] bg-[#1A1A1A] p-6" style={{ width: metricWidth }}>
         <View className="h-3 w-40 overflow-hidden rounded-md">
           <ShimmerBox tone="white10" className="h-full" />
         </View>
@@ -159,18 +177,15 @@ function Skeleton() {
           <ShimmerBox tone="white10" className="h-3 w-28 rounded-md" />
         </View>
       </View>
-      {[56, 208].map((height) => (
-        <View key={height} className="gap-4 rounded-[32px] border border-gray-100/50 bg-white p-5">
-          <ShimmerBox tone="gray100" className="h-4 w-32 rounded-md" />
-          <ShimmerBox tone="gray100" className="h-8 w-24 rounded-lg" />
-          <ShimmerBox tone="gray100" className="rounded-2xl" style={{ height }} />
-        </View>
-      ))}
+      <Columns gap={16}>
+        {[56, 208].map((height) => (
+          <View key={height} className="gap-4 rounded-[32px] border border-gray-100/50 bg-white p-5">
+            <ShimmerBox tone="gray100" className="h-4 w-32 rounded-md" />
+            <ShimmerBox tone="gray100" className="h-8 w-24 rounded-lg" />
+            <ShimmerBox tone="gray100" className="rounded-2xl" style={{ height }} />
+          </View>
+        ))}
+      </Columns>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  // Two in a row, whatever the width
-  counter: { flexBasis: "45%", flexGrow: 1 },
-});

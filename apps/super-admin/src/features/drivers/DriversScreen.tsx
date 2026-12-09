@@ -1,9 +1,16 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { driverApi } from "@repo/api";
-import { useItemSheet } from "@repo/app-ui";
+import { useIsTablet, useItemSheet } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ClipboardCheck, Eye, Lock, LockOpen, Trash2, Truck, UserPlus, useSwipeConfirmation } from "@repo/ui";
-import { ActionSheet, type FilterGroup, ListPage, type RowAction, useFilters } from "@repo/app-ui/kit";
+import {
+  ActionSheet,
+  type FilterGroup,
+  ListPage,
+  type RowAction,
+  type TableOptions,
+  useFilters,
+} from "@repo/app-ui/kit";
 import { useAccountLock } from "@/hooks/useAccountLock";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
@@ -15,6 +22,7 @@ import { DriverDetails } from "./DriverDetails";
 import { DriverOnboard } from "./DriverOnboard";
 import { KycQueue } from "./KycQueue";
 import { VEHICLE_TYPES } from "./driver";
+import { DRIVER_COLUMNS } from "./driverTable";
 
 // The server filters and sorts by the names of its own fields, not by those in its answers
 const GROUPS: FilterGroup[] = [
@@ -52,8 +60,10 @@ const load = (params: ListParams) => driverApi.getAllDriverProfiles(params);
 const REFRESHES = ["admin-drivers", "admin-kyc"] as const;
 
 const NEW_DRIVER = { id: 0 } as const;
+const NO_ACTIONS: RowAction[] = [];
 
 export function DriversScreen() {
+  const isTablet = useIsTablet();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("id,desc");
   const filters = useFilters(GROUPS);
@@ -87,15 +97,15 @@ export function DriversScreen() {
   const { open: openAudit } = audit;
   const { open: openDetails } = details;
   const { open: openActions } = actions;
-  const rowActions = useMemo<RowAction[]>(() => {
-    if (!driver) return [];
+  const actionsOf = (driver: DriverProfile): RowAction[] => {
     const isActive = driver.user.isActive !== false;
     return [
       { icon: Eye, label: "View profile", onPress: () => openDetails(driver) },
-      { icon: ClipboardCheck, label: "Review and edit", onPress: () => openAudit(driver) },
+      { icon: ClipboardCheck, label: "Review and edit", tone: "lime", onPress: () => openAudit(driver) },
       {
         icon: isActive ? Lock : LockOpen,
         label: isActive ? "Lock account" : "Unlock account",
+        tone: isActive ? "amber" : "lime",
         onPress: () => lock({ id: driver.user.id, name: driver.user.name, isActive }),
       },
       {
@@ -114,7 +124,19 @@ export function DriversScreen() {
           }),
       },
     ];
-  }, [confirm, driver, lock, openAudit, openDetails, remove]);
+  };
+  const latestActions = useRef(actionsOf);
+  latestActions.current = actionsOf;
+  const table = useMemo<TableOptions<DriverProfile>>(
+    () => ({
+      columns: DRIVER_COLUMNS,
+      // The profile opens with a tap on the row
+      actions: (item) => latestActions.current(item).slice(1),
+      actionCount: 3,
+      onPress: openDetails,
+    }),
+    [openDetails],
+  );
 
   const renderItem = useCallback(
     (item: DriverProfile) => <DriverCard driver={item} onPress={openDetails} onMore={openActions} />,
@@ -134,10 +156,12 @@ export function DriversScreen() {
         searchPlaceholder="Search name, email or ID number"
         filters={filters}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
-        header={<KycQueue onOpen={openAudit} />}
+        table={table}
+        header={isTablet ? null : <KycQueue onOpen={openAudit} />}
+        aside={<KycQueue onOpen={openAudit} isButton />}
         actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => onboard.open(NEW_DRIVER), isMain: true }]}
       />
-      <ActionSheet sheet={actions} title={driver?.user.name ?? ""} actions={rowActions} />
+      <ActionSheet sheet={actions} title={driver?.user.name ?? ""} actions={driver ? actionsOf(driver) : NO_ACTIONS} />
       <DriverDetails sheet={details} driver={latest(details.item)} onEdit={openAudit} />
       {audit.isInUse && audit.item ? (
         <DriverAudit key={`${audit.session}-${audit.item.id}`} sheet={audit} driver={audit.item} />

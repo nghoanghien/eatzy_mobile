@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { driverApi } from "@repo/api";
-import { EmptyState, ShimmerBox, useIdleReady } from "@repo/app-ui";
+import { EmptyState, ShimmerBox, useIdleReady, usePageWidth } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ChevronRight, FileCheck2, FileClock, LoadingSpinner, Pressable, RefreshCw, useOverlayState } from "@repo/ui";
 import { ago, closable, count, Pager, RoundButton, Sheet } from "@repo/app-ui/kit";
@@ -14,8 +14,14 @@ const pendingQuery = (page: number) => ({
   staleTime: 30_000,
 });
 
-/** Card over the list of drivers with the number of documents to look at, and the sheet that lists them. */
-export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void }) {
+interface KycQueueProps {
+  onOpen: (profile: DriverProfile) => void;
+  /** A button for the header, instead of a card over the list. */
+  isButton?: boolean;
+}
+
+/** Number of drivers whose papers are to be looked at, and the sheet that lists them. */
+export function KycQueue({ onOpen, isButton }: KycQueueProps) {
   const state = useOverlayState();
   const sheet = { ...closable(state), isPrepared: useIdleReady(3000) };
   const [page, setPage] = useState(0);
@@ -35,27 +41,53 @@ export function KycQueue({ onOpen }: { onOpen: (profile: DriverProfile) => void 
     },
   });
 
+  const show = () => {
+    setPage(0);
+    state.setIsOpen(true);
+  };
+  const hasRoom = usePageWidth() >= 900;
+
   return (
     <>
-      <Pressable
-        onPress={() => {
-          setPage(0);
-          state.setIsOpen(true);
-        }}
-        accessibilityRole="button"
-        className="flex-row items-center gap-4 rounded-[32px] bg-[#ECEEF0] p-5 active:scale-[0.98]"
-      >
-        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white">
-          <FileClock size={22} color="#4B5563" strokeWidth={2.3} />
-        </View>
-        <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Papers to review</Text>
-          <Text className="font-anton text-2xl font-bold leading-[34px] text-gray-800">
-            {first.isPending ? "..." : count(total, "driver")}
-          </Text>
-        </View>
-        <ChevronRight size={20} color="#6B7280" />
-      </Pressable>
+      {isButton ? (
+        <Pressable
+          onPress={show}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Papers to review: ${count(total, "driver")}`}
+          className="h-12 flex-row items-center gap-2 rounded-[20px] border-2 border-white bg-[#EAECEF] pl-3.5 pr-2.5 active:scale-95"
+          style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.08)" }}
+        >
+          <FileClock size={18} color="#6B7280" strokeWidth={2.5} />
+          {hasRoom ? (
+            <Text className="text-[13px] font-bold tracking-tight text-gray-600">Papers to review</Text>
+          ) : null}
+          <View
+            className={`h-7 min-w-[28px] items-center justify-center rounded-xl px-1.5 ${total > 0 ? "bg-amber-100" : "bg-white"}`}
+          >
+            <Text className={`text-[13px] font-bold ${total > 0 ? "text-amber-700" : "text-gray-400"}`}>
+              {first.isPending ? "··" : total}
+            </Text>
+          </View>
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={show}
+          accessibilityRole="button"
+          className="flex-row items-center gap-4 rounded-[32px] bg-[#ECEEF0] p-5 active:scale-[0.98]"
+        >
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white">
+            <FileClock size={22} color="#4B5563" strokeWidth={2.3} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Papers to review</Text>
+            <Text className="font-anton text-2xl font-bold leading-[34px] text-gray-800">
+              {first.isPending ? "..." : count(total, "driver")}
+            </Text>
+          </View>
+          <ChevronRight size={20} color="#6B7280" />
+        </Pressable>
+      )}
 
       <Sheet
         sheet={sheet}

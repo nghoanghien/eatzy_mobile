@@ -76,7 +76,7 @@ const Line = ({ icon: Icon, text }: { icon: typeof Store; text: string }) => (
   </View>
 );
 
-const Bar = ({ share, className }: { share: number; className: string }) => (
+export const Bar = ({ share, className }: { share: number; className: string }) => (
   <View className={`overflow-hidden rounded-full bg-gray-100 ${className}`}>
     <View className="h-full rounded-full bg-lime-500" style={{ width: `${share * 100}%` }} />
   </View>

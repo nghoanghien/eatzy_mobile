@@ -1,9 +1,17 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { voucherApi } from "@repo/api";
 import { useItemSheet } from "@repo/app-ui";
 import type { IBackendRes, ResultPaginationDTO, Voucher } from "@repo/types";
 import { Eye, Pause, Pencil, Play, Plus, Ticket, Trash2, useSwipeConfirmation } from "@repo/ui";
-import { ActionSheet, type FilterGroup, ListPage, type RowAction, useFilters, vnd } from "@repo/app-ui/kit";
+import {
+  ActionSheet,
+  type FilterGroup,
+  ListPage,
+  type RowAction,
+  type TableOptions,
+  useFilters,
+  vnd,
+} from "@repo/app-ui/kit";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { all, contains, either } from "@/shared/query";
@@ -11,6 +19,7 @@ import { VoucherCard, VoucherShimmer } from "./VoucherCard";
 import { VoucherDetails } from "./VoucherDetails";
 import { NEW_VOUCHER, VoucherForm, type VoucherRow } from "./VoucherForm";
 import { DISCOUNT_OPTIONS } from "./voucher";
+import { VOUCHER_COLUMNS } from "./voucherTable";
 
 const GROUPS: FilterGroup[] = [
   {
@@ -32,6 +41,7 @@ const GROUPS: FilterGroup[] = [
   },
 ];
 
+const NO_ACTIONS: RowAction[] = [];
 const load = (params: ListParams) =>
   voucherApi.getAllVouchers(params) as Promise<IBackendRes<ResultPaginationDTO<Voucher[]>>>;
 
@@ -70,15 +80,15 @@ export function PromotionsScreen() {
   const { open: openDetails } = details;
   const { open: openForm } = form;
   const { open: openActions } = actions;
-  const rowActions = useMemo<RowAction[]>(() => {
-    if (!voucher) return [];
+  const actionsOf = (voucher: Voucher): RowAction[] => {
     const { id, code, active: isActive } = voucher;
     return [
       { icon: Eye, label: "View details", onPress: () => openDetails(voucher) },
-      { icon: Pencil, label: "Edit", onPress: () => openForm(voucher) },
+      { icon: Pencil, label: "Edit", tone: "lime", onPress: () => openForm(voucher) },
       {
         icon: isActive ? Pause : Play,
         label: isActive ? "Pause" : "Resume",
+        tone: isActive ? "amber" : "lime",
         onPress: () =>
           confirm({
             title: isActive ? "Pause the campaign?" : "Resume the campaign?",
@@ -108,7 +118,19 @@ export function PromotionsScreen() {
           }),
       },
     ];
-  }, [confirm, openDetails, openForm, remove, toggle, voucher]);
+  };
+  const latestActions = useRef(actionsOf);
+  latestActions.current = actionsOf;
+  const table = useMemo<TableOptions<Voucher>>(
+    () => ({
+      columns: VOUCHER_COLUMNS,
+      // The details open with a tap on the row
+      actions: (item) => latestActions.current(item).slice(1),
+      actionCount: 3,
+      onPress: openDetails,
+    }),
+    [openDetails],
+  );
 
   const renderItem = useCallback(
     (item: Voucher) => <VoucherCard voucher={item} onPress={openDetails} onMore={openActions} />,
@@ -128,9 +150,10 @@ export function PromotionsScreen() {
         onSearch={setSearch}
         searchPlaceholder="Search code or description"
         filters={filters}
+        table={table}
         actions={[{ icon: Plus, label: "Create campaign", onPress: () => openForm(NEW_VOUCHER), isMain: true }]}
       />
-      <ActionSheet sheet={actions} title={voucher?.code ?? ""} actions={rowActions} />
+      <ActionSheet sheet={actions} title={voucher?.code ?? ""} actions={voucher ? actionsOf(voucher) : NO_ACTIONS} />
       <VoucherDetails sheet={details} voucher={latest(details.item)} onEdit={openForm} />
       {(form.isPrepared || form.isInUse) && form.item ? (
         <VoucherForm key={`${form.session}-${form.item.id}`} sheet={form} voucher={form.item} />

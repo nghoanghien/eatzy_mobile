@@ -1,9 +1,9 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { walletApi } from "@repo/api";
 import { useItemSheet } from "@repo/app-ui";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Download, Wallet } from "@repo/ui";
-import { type FilterGroup, ListPage, useFilters } from "@repo/app-ui/kit";
+import { type FilterGroup, ListPage, type TableOptions, useFilters } from "@repo/app-ui/kit";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { TRANSACTION_OPTIONS } from "@/shared/labels";
 import { all, contains, either, oneOf } from "@/shared/query";
@@ -11,6 +11,7 @@ import { ExportSheet } from "./ExportSheet";
 import { TransactionCard, TransactionShimmer } from "./TransactionCard";
 import { TransactionDetails } from "./TransactionDetails";
 import { TYPE_OPTIONS } from "./transaction";
+import { TRANSACTION_COLUMNS } from "./transactionTable";
 
 const GROUPS: FilterGroup[] = [
   { id: "status", label: "Status", options: TRANSACTION_OPTIONS },
@@ -53,6 +54,10 @@ export function FinanceScreen() {
     (row: WalletTransactionResponse) => <TransactionCard row={row} onPress={open} />,
     [open],
   );
+  const table = useMemo<TableOptions<WalletTransactionResponse>>(
+    () => ({ columns: TRANSACTION_COLUMNS, onPress: open }),
+    [open],
+  );
 
   return (
     <>
@@ -68,6 +73,7 @@ export function FinanceScreen() {
         onSearch={setSearch}
         searchPlaceholder="Search ID, type or description"
         filters={filters}
+        table={table}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
         actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open(EXPORT), isMain: true }]}
       />

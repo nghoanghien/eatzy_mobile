@@ -1,9 +1,16 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { customerApi } from "@repo/api";
 import { useItemSheet } from "@repo/app-ui";
 import type { ResCustomerProfileDTO } from "@repo/types";
 import { Eye, Lock, LockOpen, Pencil, Trash2, Users, useSwipeConfirmation } from "@repo/ui";
-import { ActionSheet, type FilterGroup, ListPage, type RowAction, useFilters } from "@repo/app-ui/kit";
+import {
+  ActionSheet,
+  type FilterGroup,
+  ListPage,
+  type RowAction,
+  type TableOptions,
+  useFilters,
+} from "@repo/app-ui/kit";
 import { useAccountLock } from "@/hooks/useAccountLock";
 import { useAdminList, type ListParams } from "@/hooks/useAdminList";
 import { useAdminMutation } from "@/hooks/useAdminMutation";
@@ -11,6 +18,7 @@ import { all, contains } from "@/shared/query";
 import { CustomerCard } from "./CustomerCard";
 import { CustomerDetails } from "./CustomerDetails";
 import { CustomerForm } from "./CustomerForm";
+import { CUSTOMER_COLUMNS } from "./customerTable";
 
 const GROUPS: FilterGroup[] = [
   {
@@ -24,6 +32,7 @@ const GROUPS: FilterGroup[] = [
   },
 ];
 
+const NO_ACTIONS: RowAction[] = [];
 const load = (params: ListParams) => customerApi.getAllCustomers(params);
 
 export function CustomersScreen() {
@@ -55,15 +64,15 @@ export function CustomersScreen() {
   const { open: openDetails } = details;
   const { open: openForm } = form;
   const { open: openActions } = actions;
-  const rowActions = useMemo<RowAction[]>(() => {
-    if (!customer) return [];
+  const actionsOf = (customer: ResCustomerProfileDTO): RowAction[] => {
     const { id, name, isActive } = customer.user;
     return [
       { icon: Eye, label: "View profile", onPress: () => openDetails(customer) },
-      { icon: Pencil, label: "Edit", onPress: () => openForm(customer) },
+      { icon: Pencil, label: "Edit", tone: "lime", onPress: () => openForm(customer) },
       {
         icon: isActive ? Lock : LockOpen,
         label: isActive ? "Lock account" : "Unlock account",
+        tone: isActive ? "amber" : "lime",
         onPress: () => lock({ id, name, isActive }),
       },
       {
@@ -82,7 +91,19 @@ export function CustomersScreen() {
           }),
       },
     ];
-  }, [confirm, customer, lock, openDetails, openForm, remove]);
+  };
+  const latestActions = useRef(actionsOf);
+  latestActions.current = actionsOf;
+  const table = useMemo<TableOptions<ResCustomerProfileDTO>>(
+    () => ({
+      columns: CUSTOMER_COLUMNS,
+      // The profile opens with a tap on the row
+      actions: (item) => latestActions.current(item).slice(1),
+      actionCount: 3,
+      onPress: openDetails,
+    }),
+    [openDetails],
+  );
 
   const renderItem = useCallback(
     (item: ResCustomerProfileDTO) => <CustomerCard customer={item} onPress={openDetails} onMore={openActions} />,
@@ -101,8 +122,13 @@ export function CustomersScreen() {
         onSearch={setSearch}
         searchPlaceholder="Search name, phone or hometown"
         filters={filters}
+        table={table}
       />
-      <ActionSheet sheet={actions} title={customer?.user.name ?? ""} actions={rowActions} />
+      <ActionSheet
+        sheet={actions}
+        title={customer?.user.name ?? ""}
+        actions={customer ? actionsOf(customer) : NO_ACTIONS}
+      />
       <CustomerDetails sheet={details} customer={latest(details.item)} onEdit={openForm} />
       {(form.isPrepared || form.isInUse) && form.item ? (
         <CustomerForm key={`${form.session}-${form.item.id}`} sheet={form} customer={form.item} />

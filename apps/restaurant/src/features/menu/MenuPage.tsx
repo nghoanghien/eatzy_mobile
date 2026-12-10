@@ -235,9 +235,11 @@ export function MenuPage() {
               onButtonPress={() => void refresh()}
             />
           ) : !dishes || isReloading ? (
-            <View>
-              {[0, 1, 2, 3].map((i) => (
-                <DishShimmer key={i} />
+            <View className="flex-row flex-wrap" style={styles.waiting}>
+              {Array.from({ length: 6 * columns }, (_, i) => (
+                <View key={i} style={{ width }}>
+                  <DishShimmer />
+                </View>
               ))}
             </View>
           ) : wanted ? (
@@ -373,6 +375,7 @@ const styles = StyleSheet.create({
   tabs: { height: TABS, flexGrow: 0 },
   heading: { height: HEADING },
   line: { gap: DISH_GAP },
+  waiting: { columnGap: DISH_GAP },
   empty: { height: EMPTY - DISH_GAP, marginBottom: DISH_GAP },
   count: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
   amount: {

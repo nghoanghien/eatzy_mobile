@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useReload } from "@repo/app-ui";
+import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useIsTablet, useReload } from "@repo/app-ui";
 import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -77,6 +77,28 @@ export function ReportsPage() {
       <ReviewsReport data={reviews.data} />
     ) : null;
   const { isReloading, reload } = useReload(reports.refresh);
+  const isTablet = useIsTablet();
+  const pickers = (
+    <>
+      <View style={isTablet ? styles.widePeriod : styles.period}>
+        <MonthPicker value={month} onChange={setMonth} />
+      </View>
+      <View style={isTablet ? styles.wideReport : styles.report}>
+        <PickerButton icon={report.icon} label="Report" value={report.label} align="right" width={190}>
+          {(close) => (
+            <PickerList
+              options={REPORTS}
+              value={tab}
+              onChoose={(next) => {
+                setTab(next);
+                close();
+              }}
+            />
+          )}
+        </PickerButton>
+      </View>
+    </>
+  );
 
   return (
     <View className="flex-1">
@@ -92,25 +114,7 @@ export function ReportsPage() {
         }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
-        <View className="mb-4 flex-row gap-2">
-          <View style={styles.period}>
-            <MonthPicker value={month} onChange={setMonth} />
-          </View>
-          <View style={styles.report}>
-            <PickerButton icon={report.icon} label="Report" value={report.label} align="right" width={190}>
-              {(close) => (
-                <PickerList
-                  options={REPORTS}
-                  value={tab}
-                  onChoose={(next) => {
-                    setTab(next);
-                    close();
-                  }}
-                />
-              )}
-            </PickerButton>
-          </View>
-        </View>
+        {isTablet ? null : <View className="mb-4 flex-row gap-2">{pickers}</View>}
         {content && !isReloading ? (
           <MotiView
             key={`${tab}-${days.from}`}
@@ -134,11 +138,13 @@ export function ReportsPage() {
         )}
       </ScrollView>
       <PageHeader
-        title="Reports center"
+        title={isTablet ? "Reports" : "Reports center"}
+        aside={pickers}
         actions={[
           {
             icon: Download,
             label: "Export the orders of this month as CSV",
+            text: "Export CSV",
             onPress: () => {
               sileo.info({ title: "Preparing the CSV", description: "All orders of the chosen month, at most 500." });
               void exportOrders();
@@ -166,4 +172,9 @@ const ReportShimmer = () => (
   </View>
 );
 
-const styles = StyleSheet.create({ period: { flex: 11 }, report: { flex: 9 } });
+const styles = StyleSheet.create({
+  period: { flex: 11 },
+  report: { flex: 9 },
+  widePeriod: { width: 156 },
+  wideReport: { width: 156 },
+});

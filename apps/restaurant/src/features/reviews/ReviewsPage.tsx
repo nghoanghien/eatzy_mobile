@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
+import { ItemSheet, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
 import { ListPage, count, thousands, useFilters, type FilterGroup } from "@repo/app-ui/kit";
 import { MessageSquare, Pressable, Star } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -8,6 +8,7 @@ import { useOrderDetails } from "@/features/orders/useOrderDetails";
 import type { ReviewDto } from "@/services/restaurant-api/reviews";
 import { ReplySheet } from "./ReplySheet";
 import { ReviewCard, ReviewShimmer } from "./ReviewCard";
+import { ReviewsPanel } from "./ReviewsPanel";
 import { useRestaurantReviews } from "./useRestaurantReviews";
 
 const FILTERS: FilterGroup[] = [
@@ -27,6 +28,7 @@ const SORTS = [
 ];
 
 export function ReviewsPage() {
+  const isTablet = useIsTablet();
   const { reviews, summary, query, reply, pending, isLoading, error, refresh } = useRestaurantReviews();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("createdAt,desc");
@@ -81,10 +83,19 @@ export function ReviewsPage() {
   const unanswered = query.hasNextPage ? 0 : reviews.filter((review) => !review.reply).length;
   const total = summary.data?.totalReviews ?? reviews.length;
 
+  const allFilters = {
+    ...filters,
+    reset: () => {
+      filters.reset();
+      setStars(null);
+    },
+  };
+  const sorting = { fields: SORTS, value: sort, onChange: setSort };
+
   return (
     <>
       <ListPage
-        title="Reviews & feedback"
+        title={isTablet ? "Reviews" : "Reviews & feedback"}
         noun="review"
         icon={MessageSquare}
         isFlat
@@ -103,50 +114,61 @@ export function ReviewsPage() {
         search={search}
         onSearch={setSearch}
         searchPlaceholder="Search reviews"
-        filters={{
-          ...filters,
-          reset: () => {
-            filters.reset();
-            setStars(null);
-          },
-        }}
+        filters={allFilters}
         isNarrowed={stars !== null}
-        sort={{ fields: SORTS, value: sort, onChange: setSort }}
+        sort={sorting}
+        panel={
+          <ReviewsPanel
+            average={summary.data?.averageRating ?? 0}
+            total={total}
+            unanswered={unanswered}
+            countOf={countOf}
+            stars={stars}
+            onStars={setStars}
+            filters={allFilters}
+            sort={sorting}
+          />
+        }
         header={
-          <View className="gap-3">
-            <View className="flex-row items-center gap-3 px-1">
-              <View className="h-9 flex-row items-center gap-1.5 rounded-full bg-primary px-3.5" style={styles.average}>
-                <Text className="font-anton text-base font-bold leading-[24px] text-[#1A1A1A]">
-                  {(summary.data?.averageRating ?? 0).toFixed(1)}
+          isTablet ? null : (
+            <View className="gap-3">
+              <View className="flex-row items-center gap-3 px-1">
+                <View
+                  className="h-9 flex-row items-center gap-1.5 rounded-full bg-primary px-3.5"
+                  style={styles.average}
+                >
+                  <Text className="font-anton text-base font-bold leading-[24px] text-[#1A1A1A]">
+                    {(summary.data?.averageRating ?? 0).toFixed(1)}
+                  </Text>
+                  <Star size={16} color="#1A1A1A" fill="#1A1A1A" />
+                </View>
+                <Text className="flex-1 text-sm font-bold text-gray-900">
+                  {count(total, "review")}
+                  {unanswered > 0 ? (
+                    <Text className="font-medium text-gray-400"> · {unanswered} without a response</Text>
+                  ) : null}
                 </Text>
-                <Star size={16} color="#1A1A1A" fill="#1A1A1A" />
               </View>
-              <Text className="flex-1 text-sm font-bold text-gray-900">
-                {count(total, "review")}
-                {unanswered > 0 ? (
-                  <Text className="font-medium text-gray-400"> · {unanswered} without a response</Text>
-                ) : null}
-              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                className="-mx-3"
+                contentContainerClassName="gap-2 px-3"
+              >
+                <StarChip label="All" amount={total} isOn={stars === null} onPress={() => setStars(null)} />
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <StarChip
+                    key={n}
+                    label={String(n)}
+                    hasStar
+                    amount={countOf[n]!}
+                    isOn={stars === n}
+                    onPress={() => setStars((now) => (now === n ? null : n))}
+                  />
+                ))}
+              </ScrollView>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              className="-mx-3"
-              contentContainerClassName="gap-2 px-3"
-            >
-              <StarChip label="All" amount={total} isOn={stars === null} onPress={() => setStars(null)} />
-              {[5, 4, 3, 2, 1].map((n) => (
-                <StarChip
-                  key={n}
-                  label={String(n)}
-                  hasStar
-                  amount={countOf[n]!}
-                  isOn={stars === n}
-                  onPress={() => setStars((now) => (now === n ? null : n))}
-                />
-              ))}
-            </ScrollView>
-          </View>
+          )
         }
       />
       <ItemSheet handle={writing} first={rows[0]} delay={1500}>

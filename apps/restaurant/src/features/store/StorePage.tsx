@@ -51,6 +51,7 @@ export function StorePage() {
   const hours = useItemSheetHandle<{ id: number }>();
   const place = useOverlayState();
   const { isReloading, reload } = useReload(refetch);
+  const isTablet = useIsTablet();
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -60,9 +61,9 @@ export function StorePage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + 12,
-          paddingHorizontal: 12,
+          paddingHorizontal: isTablet ? 32 : 12,
           paddingBottom: NAV_SPACE + insets.bottom,
-          gap: 12,
+          gap: isTablet ? 16 : 12,
         }}
         refreshControl={
           <PullToRefresh
@@ -76,7 +77,7 @@ export function StorePage() {
         {store && !isReloading ? (
           <>
             <Cover store={store} isSaving={pending} onSave={save} />
-            <Columns>
+            <Columns gap={16} stackGap={12}>
               <FadeUp delay={80}>
                 <Section icon={FileText} title="General information" onEdit={() => info.open({ id: store.id })}>
                   <Fact label="About" value={store.description || "Not set yet"} isLong />

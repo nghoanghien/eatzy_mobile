@@ -30,6 +30,8 @@ interface PlaceMapProps {
   flyVersion?: number;
   /** How far the map ends above the bottom, so that its centre is in the free area. Less than the footer covers. */
   bottomInset?: number;
+  /** Where the hint stands, below what covers the top. */
+  hintTop?: number;
 }
 
 /**
@@ -43,6 +45,7 @@ export function PlaceMap({
   onPickupChange,
   flyVersion,
   bottomInset = 0,
+  hintTop = 176,
 }: PlaceMapProps) {
   const cameraRef = useRef<{ setCamera: (config: Record<string, unknown>) => void } | null>(null);
   const lastFlyVersion = useRef(flyVersion);
@@ -121,7 +124,8 @@ export function PlaceMap({
       {isStill ? null : (
         <View
           pointerEvents="none"
-          className="absolute top-44 self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80"
+          style={{ top: hintTop }}
+          className="absolute self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80"
         >
           <Hand size={12} color="#6B7280" />
           <Text className="text-[10px] font-bold text-gray-500">{WORDS[language].hint}</Text>

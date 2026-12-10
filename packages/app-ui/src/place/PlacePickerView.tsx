@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, TextInput, View, ScrollView } from "react-native";
+import { ActivityIndicator, Text, TextInput, View, ScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DottedText,
@@ -18,6 +18,7 @@ import {
 } from "@repo/ui";
 import { FocusRing } from "../ui/FocusRing";
 import { SheetEntrance, useSheetAway } from "../ui/SheetAway";
+import { useIsTablet } from "../ui/wide";
 import { PlaceMap, type PlaceLanguage } from "./PlaceMap";
 import type { usePlaceSearch } from "./usePlaceSearch";
 
@@ -41,13 +42,17 @@ interface PlacePickerViewProps {
 
 const FROM_ABOVE = { translateY: -50, opacity: 0 };
 const FROM_BELOW = { translateY: 50, opacity: 0 };
+/** On a tablet they are cards over the map, away from its edges. */
+const TOP_WIDTH = 560;
+const BOTTOM_WIDTH = 460;
 
 /** The native map is heavy: it comes when the sheet has stopped, and goes once that is out of sight. */
 function PickerMap({
   search,
   bottomInset,
+  hintTop,
   language,
-}: Pick<PlacePickerViewProps, "search" | "language"> & { bottomInset: number }) {
+}: Pick<PlacePickerViewProps, "search" | "language"> & { bottomInset: number; hintTop?: number }) {
   const isSettled = useOverlaySettled();
   const isAway = useSheetAway();
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -63,6 +68,7 @@ function PickerMap({
       onPickupChange={search.handleMapPositionChange}
       flyVersion={search.flyVersion}
       bottomInset={bottomInset}
+      hintTop={hintTop}
     />
   ) : (
     <View className="flex-1 items-center justify-center bg-gray-50 gap-2">
@@ -74,7 +80,8 @@ function PickerMap({
 
 /**
  * Full-screen "map behind two glass drawers" picker (mobile branch of the web
- * `LocationPickerModal` / `AddressFormModal`): header + search on top, address + confirm at the bottom.
+ * `LocationPickerModal` / `AddressFormModal`): header + search on top, address + confirm at the bottom. A tablet
+ * leaves the map in sight all around them.
  */
 export function PlacePickerView({
   search,
@@ -94,15 +101,30 @@ export function PlacePickerView({
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const footerHeight = 190 + insets.bottom;
+  const isTablet = useIsTablet();
+  const { width } = useWindowDimensions();
+  const top = isTablet ? insets.top + 20 : 0;
+  // Without the results of a search, which push nothing away
+  const [topHeight, setTopHeight] = useState(142);
+  const place = (most: number) =>
+    isTablet ? { width: most, left: Math.round((width - most) / 2) } : { left: 0, right: 0 };
 
   return (
     <View className="flex-1 bg-white">
       <View className="absolute inset-0">
-        <PickerMap search={search} language={language} bottomInset={footerHeight / 2} />
+        <PickerMap
+          search={search}
+          language={language}
+          bottomInset={isTablet ? 0 : footerHeight / 2}
+          hintTop={isTablet ? top + topHeight + 12 : undefined}
+        />
       </View>
 
       {/* Locate-me button */}
-      <View className="absolute right-4" style={{ bottom: footerHeight + 16 }}>
+      <View
+        className="absolute"
+        style={isTablet ? { right: 24, bottom: insets.bottom + 24 } : { right: 16, bottom: footerHeight + 16 }}
+      >
         <Pressable
           onPress={() => void search.handleLocateUser()}
           disabled={search.isLocating}
@@ -114,10 +136,13 @@ export function PlacePickerView({
       </View>
 
       {/* Top drawer */}
-      <SheetEntrance from={FROM_ABOVE} className="absolute top-0 inset-x-0 z-20">
+      <SheetEntrance from={FROM_ABOVE} className="absolute z-20" style={{ ...place(TOP_WIDTH), top }}>
         <View
-          className="bg-[#F7F7F7]/90 rounded-b-[32px]"
-          style={{ paddingTop: insets.top, boxShadow: "0 10px 40px rgba(0,0,0,0.1)" }}
+          onLayout={({ nativeEvent }) => {
+            if (search.suggestions.length === 0) setTopHeight(nativeEvent.layout.height);
+          }}
+          className={isTablet ? "rounded-[36px] bg-[#F7F7F7]/95 px-1.5 pb-1" : "rounded-b-[32px] bg-[#F7F7F7]/90"}
+          style={{ paddingTop: isTablet ? 6 : insets.top, boxShadow: "0 10px 40px rgba(0,0,0,0.1)" }}
         >
           <View className="px-3 pt-3 flex-row items-center justify-between">
             <View className="flex-1 pr-3">
@@ -210,10 +235,14 @@ export function PlacePickerView({
       </SheetEntrance>
 
       {/* Bottom drawer */}
-      <SheetEntrance from={FROM_BELOW} className="absolute bottom-0 left-0 right-0 z-20">
+      <SheetEntrance
+        from={FROM_BELOW}
+        className="absolute z-20"
+        style={{ ...place(BOTTOM_WIDTH), bottom: isTablet ? insets.bottom + 24 : 0 }}
+      >
         <View
-          className="bg-white/90 rounded-t-[36px] p-3 gap-2"
-          style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 -10px 40px rgba(0,0,0,0.05)" }}
+          className={`gap-2 p-3 ${isTablet ? "rounded-[32px] bg-white/95" : "rounded-t-[36px] bg-white/90"}`}
+          style={{ paddingBottom: isTablet ? 12 : insets.bottom + 8, boxShadow: "0 -10px 40px rgba(0,0,0,0.05)" }}
         >
           {onOpenSaved ? (
             <Pressable

@@ -12,6 +12,7 @@ import { useStoreList } from "@/shared/useStoreList";
 import { LEDGER_FILTERS, ledgerQuestion } from "./ledger";
 import { LedgerDetails } from "./LedgerDetails";
 import { LedgerRow, LedgerRowShimmer } from "./LedgerRow";
+import { ledgerColumns } from "./ledgerTable";
 
 /** The smallest payout. */
 const LEAST = 50_000;
@@ -47,6 +48,7 @@ export function WalletPage() {
     (row: LedgerEntry) => <LedgerRow row={row} isHidden={isHidden} onPress={open} />,
     [isHidden, open],
   );
+  const table = useMemo(() => ({ columns: ledgerColumns(isHidden), onPress: open }), [isHidden, open]);
 
   const { confirm } = useSwipeConfirmation();
   const [isWithdrawing, setIsWithdrawing] = useState(false);
@@ -100,6 +102,7 @@ export function WalletPage() {
           onSearch={setSearch}
           searchPlaceholder="Search ID or description"
           filters={filters}
+          table={table}
           header={
             <BalanceCard
               balance={balance.data}

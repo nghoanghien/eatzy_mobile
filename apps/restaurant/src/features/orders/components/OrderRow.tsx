@@ -6,7 +6,7 @@ import { MapPin, Package, Pressable, User, XCircle } from "@repo/ui";
 import type { RestaurantOrder } from "../types/order.types";
 
 /** Without the zip code, which nobody needs on the way. */
-const shortAddress = (address = "") =>
+export const shortAddress = (address = "") =>
   address
     .replace(/,\s*\d{5}\s*(?=,|$)/g, "")
     .replace(/\b\d{5}\b\s*,?\s*/g, "")

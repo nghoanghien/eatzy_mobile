@@ -9,6 +9,7 @@ import {
   useFilters,
   type FilterGroup,
   type FilterValues,
+  type TableOptions,
 } from "@repo/app-ui/kit";
 import { FileText } from "@repo/ui";
 import { OrderRow, OrderRowShimmer, cancelledRibbon } from "@/features/orders/components/OrderRow";
@@ -18,6 +19,7 @@ import { restaurantApi } from "@/services/restaurant-api";
 import { useStoreList } from "@/shared/useStoreList";
 import { emptyHistoryFilters, historyFilter } from "./history";
 import { HistoryDetails } from "./HistoryDetails";
+import { HISTORY_COLUMNS } from "./historyTable";
 
 const FILTERS: FilterGroup[] = [
   { id: "days", label: "Time", kind: "days", describe: describeEnds(dateOf) },
@@ -105,6 +107,7 @@ export function HistoryPage() {
     ),
     [open],
   );
+  const table = useMemo<TableOptions<RestaurantOrder>>(() => ({ columns: HISTORY_COLUMNS, onPress: open }), [open]);
 
   return (
     <>
@@ -119,6 +122,7 @@ export function HistoryPage() {
         onSearch={setSearch}
         searchPlaceholder="Search ID or customer"
         filters={filters}
+        table={table}
       />
       <ItemSheet handle={details} first={list.rows[0]} delay={4000}>
         {(sheet) => <HistoryDetails sheet={sheet} order={sheet.item} />}

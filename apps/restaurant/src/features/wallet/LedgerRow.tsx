@@ -1,16 +1,16 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ShimmerBox } from "@repo/app-ui";
-import { dateTimeOf, signedVnd, vnd } from "@repo/app-ui/kit";
+import { dateTimeOf, signedVnd, vnd, type Tone } from "@repo/app-ui/kit";
 import { Ban, Clock, HandCoins, Pressable, Receipt, RefreshCw, Wallet, type LucideIcon } from "@repo/ui";
 import { getWalletTransactionTitle } from "@repo/types";
 import type { LedgerEntry } from "@/services/restaurant-api/wallet";
 import { isIncoming } from "./ledger";
 
-const STATES: Record<string, { label: string; tone: string }> = {
-  SUCCESS: { label: "Success", tone: "text-lime-500" },
-  PENDING: { label: "Processing", tone: "text-amber-500" },
-  FAILED: { label: "Failed", tone: "text-red-500" },
+export const STATES: Record<string, { label: string; tone: string; pill: Tone }> = {
+  SUCCESS: { label: "Success", tone: "text-lime-500", pill: "green" },
+  PENDING: { label: "Processing", tone: "text-amber-500", pill: "amber" },
+  FAILED: { label: "Failed", tone: "text-red-500", pill: "red" },
 };
 
 const iconOf = ({ status, transactionType, order }: LedgerEntry): LucideIcon =>
@@ -30,9 +30,20 @@ interface LedgerRowProps {
   onPress: (row: LedgerEntry) => void;
 }
 
+export function LedgerIcon({ row }: { row: LedgerEntry }) {
+  const Icon = iconOf(row);
+  return (
+    <View
+      className="h-10 w-10 items-center justify-center rounded-2xl border border-slate-100 bg-white"
+      style={styles.icon}
+    >
+      <Icon size={20} color={isIncoming(row) ? "#65A30D" : "#475569"} />
+    </View>
+  );
+}
+
 /** One movement of the wallet. */
 export const LedgerRow = React.memo(function LedgerRow({ row, isHidden, onPress }: LedgerRowProps) {
-  const Icon = iconOf(row);
   const state = STATES[row.status] ?? { label: row.status, tone: "text-gray-500" };
   return (
     <Pressable
@@ -41,12 +52,7 @@ export const LedgerRow = React.memo(function LedgerRow({ row, isHidden, onPress 
       accessibilityLabel={`${getWalletTransactionTitle(row)}, ${signedVnd(row.amount)}`}
       className="flex-row items-center gap-3 rounded-[24px] px-1 py-3.5 active:scale-[0.98]"
     >
-      <View
-        className="h-10 w-10 items-center justify-center rounded-2xl border border-slate-100 bg-white"
-        style={styles.icon}
-      >
-        <Icon size={20} color={isIncoming(row) ? "#65A30D" : "#475569"} />
-      </View>
+      <LedgerIcon row={row} />
       <View className="flex-1">
         <Text numberOfLines={1} className="text-[15px] font-bold tracking-tight text-slate-900">
           {getWalletTransactionTitle(row)}

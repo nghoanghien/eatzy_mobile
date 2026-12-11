@@ -58,7 +58,7 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
   return (
     <View className="gap-3">
       <Row>
-        <Tile look="black" label="Wages a week" value={shortVnd(total(shifts))} note={count(shifts.length, "shift")} />
+        <Tile label="Wages a week" value={shortVnd(total(shifts))} note={count(shifts.length, "shift")} />
         <Tile
           label={DAYS[day - 1]!}
           value={shortVnd(total(rows.map(({ shift }) => shift)))}

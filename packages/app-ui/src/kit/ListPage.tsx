@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState, type ReactElement, typ
 import { FlatList, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { EmptyState, PullToRefresh, useColumns, useIsTablet, usePageSide, usePageWidth } from "..";
+import { EmptyState, PullToRefresh, useColumns, useIsTablet, usePageSide, usePageWidth, useSide } from "..";
 import { CircleCheck, MotiView, RefreshCw, SearchX, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
@@ -143,7 +143,8 @@ export function ListPage<T extends { id: number | string }>({
   const fitting = useColumns(cardWidth);
   const columns = isFlat || table ? 1 : fitting;
   const lineSide = usePageSide(FLAT_WIDTH);
-  const side = isFlat && !table && !panel ? lineSide : SIDE;
+  const free = useSide();
+  const side = isFlat && !table && !panel ? lineSide : free;
   // Not `flex`: a card alone in the last row would become as wide as the page
   const width = (pageWidth - 2 * side - (columns - 1) * GAP_SIZE) / columns;
   const openFilters = useRef<(() => void) | null>(null);
@@ -302,7 +303,7 @@ export function ListPage<T extends { id: number | string }>({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + 21,
-          paddingLeft: SIDE + 4,
+          paddingLeft: Math.max(free, PANEL_SIDE),
           paddingRight: 4,
           paddingBottom: insets.bottom + 24,
         }}
@@ -322,8 +323,8 @@ const GAP = "gap-2";
 const GAP_SIZE = 8;
 /** The header above it leaves a space of its own. */
 const HEAD_OVERLAP = 8;
-/** Beside the list. */
-const SIDE = 12;
+/** At the left of the panel, at least. */
+const PANEL_SIDE = 16;
 /** Longer lines are hard to follow. */
 const FLAT_WIDTH = 760;
 const Gap = () => <View className="h-2" />;

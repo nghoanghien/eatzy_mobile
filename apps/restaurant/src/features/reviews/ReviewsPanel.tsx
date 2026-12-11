@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Choice, count, thousands, type Filters, type SortOptions } from "@repo/app-ui/kit";
 import { ArrowDown, ArrowUp, Check, MotiView, Pressable, Star } from "@repo/ui";
 import { Stars } from "./ReviewCard";
@@ -48,7 +48,7 @@ export function ReviewsPanel(props: ReviewsPanelProps) {
               >
                 <Text className={`w-2.5 text-[13px] font-bold ${isOn ? "text-lime-800" : "text-gray-600"}`}>{n}</Text>
                 <Star size={13} color="#78C841" fill="#78C841" />
-                <View className={`h-2 flex-1 overflow-hidden rounded-full ${isOn ? "bg-white" : "bg-gray-100"}`}>
+                <View className={`h-2 flex-1 overflow-hidden rounded-full ${isOn ? "bg-white" : "bg-gray-200"}`}>
                   <MotiView
                     from={{ width: "0%" }}
                     animate={{ width: `${total > 0 ? ((countOf[n] ?? 0) / total) * 100 : 0}%` }}
@@ -114,10 +114,8 @@ export function ReviewsPanel(props: ReviewsPanelProps) {
 }
 
 const Box = ({ title, children }: { title?: string; children: ReactNode }) => (
-  <View className="rounded-[28px] border border-gray-100/60 bg-white p-4" style={styles.box}>
+  <View className="rounded-[28px] border-4 border-gray-200 p-4">
     {title ? <Text className="mb-3 text-sm font-bold tracking-tight text-[#1A1A1A]">{title}</Text> : null}
     {children}
   </View>
 );
-
-const styles = StyleSheet.create({ box: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" } });

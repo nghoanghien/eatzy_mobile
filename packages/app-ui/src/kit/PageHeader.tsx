@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { SearchField, StickyBar, WideButton, useIsTablet, webTiming, type HeaderAction } from "..";
+import { SearchField, StickyBar, WideButton, useIsTablet, useSide, webTiming, type HeaderAction } from "..";
 import { Filter, MotiView, Pressable, Search, X, type LucideIcon } from "@repo/ui";
 
 export type { HeaderAction };
@@ -50,6 +50,7 @@ export function PageHeader(props: PageHeaderProps) {
   const { title, search, filter, actions = [], badges = [], onReset, below, aside } = props;
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
+  const side = useSide();
   const [isSearching, setIsSearching] = useState(false);
   const [text, setText] = useState("");
   const inputRef = useRef<TextInput>(null);
@@ -80,7 +81,10 @@ export function PageHeader(props: PageHeaderProps) {
 
   return (
     <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }}>
-      <View style={isTablet ? styles.wideRow : styles.row} className="flex-row items-center px-3">
+      <View
+        style={[isTablet ? styles.wideRow : styles.row, { paddingHorizontal: side }]}
+        className="flex-row items-center"
+      >
         {isTablet ? (
           <WideRow
             title={title}
@@ -185,7 +189,8 @@ export function PageHeader(props: PageHeaderProps) {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.badges}
-          contentContainerClassName="items-center gap-2 px-3"
+          contentContainerClassName="items-center gap-2"
+          contentContainerStyle={{ paddingHorizontal: side }}
         >
           {badges.map(({ key, label, onRemove }) => (
             <Pressable
@@ -219,6 +224,8 @@ interface WideRowProps {
 
 /** The search field is in the middle of the page, unless what is next to it leaves too little room for that. */
 function WideRow({ title, field, children }: WideRowProps) {
+  // In line with what is below it, once that has room at its side
+  const inset = useSide() > 12 ? "" : "pl-2";
   const [row, setRow] = useState(0);
   const [left, setLeft] = useState(0);
   const [right, setRight] = useState(0);
@@ -233,7 +240,7 @@ function WideRow({ title, field, children }: WideRowProps) {
           <View onLayout={measure(setLeft)}>
             <Text
               numberOfLines={1}
-              className="pl-2 font-anton text-[28px] font-bold uppercase leading-[38px] tracking-tight text-gray-900"
+              className={`${inset} font-anton text-[28px] font-bold uppercase leading-[38px] tracking-tight text-gray-900`}
             >
               {title}
             </Text>

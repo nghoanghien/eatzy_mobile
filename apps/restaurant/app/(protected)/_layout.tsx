@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { BackdropSource, sileo } from "@repo/app-ui";
+import { BackdropSource, sileo, SideContext, useIsTablet } from "@repo/app-ui";
 import { NavBar, openPage, useCurrentTab } from "@repo/app-ui/kit";
 import { SCREEN_AWAKE_TAGS, useMobileExitGuard, useScreenAwake } from "@repo/hooks";
 import { useAppSettingsStore } from "@repo/store";
@@ -33,9 +33,14 @@ function KeepAwake() {
   return null;
 }
 
+/** Beside the pages. */
+const SIDE = 12;
+const WIDE_SIDE = 32;
+
 /** Everything behind the sign in: the pages, and the bar that floats over them. */
 export default function ProtectedLayout() {
   const { status, user, epoch } = useRestaurantSession();
+  const isTablet = useIsTablet();
   if (status !== "authenticated" || user?.role.name !== "RESTAURANT") return <Redirect href="/login" />;
 
   return (
@@ -46,7 +51,9 @@ export default function ProtectedLayout() {
         <ExitGuard />
         <OverlayBackground>
           <BackdropSource>
-            <Slot />
+            <SideContext.Provider value={isTablet ? WIDE_SIDE : SIDE}>
+              <Slot />
+            </SideContext.Provider>
           </BackdropSource>
           <NavBar tabs={TABS} onOpen={openPage} />
           <InboxSheet />

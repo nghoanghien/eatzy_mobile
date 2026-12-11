@@ -11,6 +11,7 @@ import {
   useItemSheetHandle,
   usePageWidth,
   useReload,
+  useSide,
 } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, Segmented, count, useNavOnScroll, type Segment } from "@repo/app-ui/kit";
 import {
@@ -90,6 +91,7 @@ export function OrdersScreen() {
     };
   }, [at, openOrder, orderId]);
 
+  const side = useSide();
   const segments: Segment<RestaurantTab>[] = [
     {
       id: "pending",
@@ -125,7 +127,10 @@ export function OrdersScreen() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
-      <View className="flex-row items-center justify-between gap-3 pl-5 pr-3" style={{ paddingTop: insets.top + 12 }}>
+      <View
+        className="flex-row items-center justify-between gap-3"
+        style={{ paddingTop: insets.top + 12, paddingLeft: Math.max(side, 20), paddingRight: side }}
+      >
         <Text
           numberOfLines={1}
           className="flex-1 font-anton text-[26px] font-bold uppercase leading-[34px] tracking-tight text-gray-900"
@@ -138,7 +143,7 @@ export function OrdersScreen() {
         </View>
       </View>
       {hasBoard ? (
-        <View className="flex-1 flex-row gap-3 px-3 pt-4">
+        <View className="flex-1 flex-row gap-3 pt-4" style={{ paddingHorizontal: side }}>
           {segments.map(({ id, label, count: amount, badge }) => (
             <View key={id} className="flex-1 overflow-hidden rounded-t-[36px] bg-gray-200/50">
               <View className="flex-row items-center justify-between px-6 pb-1 pt-5">
@@ -158,7 +163,7 @@ export function OrdersScreen() {
         </View>
       ) : (
         <>
-          <View className="px-3 pb-1 pt-3">
+          <View className="pb-1 pt-3" style={{ paddingHorizontal: side }}>
             <Segmented segments={segments} value={tab} onChange={setTab} />
           </View>
           <MotiView
@@ -207,8 +212,10 @@ function Lane({ id, orders, kitchen, isReloading, onRefresh, onOpen }: LaneProps
   const onScroll = useNavOnScroll();
   const pageWidth = usePageWidth();
   const fitting = useColumns(320, 2);
-  const columns = pageWidth >= BOARD_WIDTH ? 1 : fitting;
-  const width = (pageWidth - 2 * 12 - (columns - 1) * GAP) / columns;
+  const side = useSide();
+  const isBoard = pageWidth >= BOARD_WIDTH;
+  const columns = isBoard ? 1 : fitting;
+  const width = (pageWidth - 2 * side - (columns - 1) * GAP) / columns;
   // The shapes of the rows stand in for them whenever other ones are on their way
   const isWaiting = kitchen.isLoading || isReloading;
   return (
@@ -231,7 +238,10 @@ function Lane({ id, orders, kitchen, isReloading, onRefresh, onOpen }: LaneProps
       showsVerticalScrollIndicator={false}
       ItemSeparatorComponent={Gap}
       onEndReached={kitchen.loadMore}
-      contentContainerStyle={[styles.list, { paddingBottom: NAV_SPACE + insets.bottom }]}
+      contentContainerStyle={[
+        styles.list,
+        { paddingHorizontal: isBoard ? 12 : side, paddingBottom: NAV_SPACE + insets.bottom },
+      ]}
       ListEmptyComponent={
         isWaiting ? (
           <View className="gap-4">
@@ -325,7 +335,7 @@ function OpenButton() {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 12, paddingTop: 12 },
+  list: { paddingTop: 12 },
   row: { gap: GAP },
   footer: { minHeight: 88, justifyContent: "center", alignItems: "center" },
   open: { boxShadow: "0 4px 6px -1px rgba(132,204,22,0.3)" },

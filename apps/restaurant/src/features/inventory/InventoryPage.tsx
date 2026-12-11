@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Columns,
   EmptyState,
   ItemSheet,
   PullToRefresh,
@@ -92,10 +93,28 @@ export function InventoryPage() {
   );
 
   const adding: Partial<Record<StockTab, HeaderAction>> = {
-    stock: { icon: Plus, label: "Add an ingredient", onPress: () => openIngredient(NEW), isMain: true },
-    suppliers: { icon: Plus, label: "Add a supplier", onPress: () => openSupplier(NEW), isMain: true },
-    shifts: { icon: Plus, label: "Add a shift", onPress: () => openPlaced(newShift(day)), isMain: true },
-    hours: { icon: Plus, label: "Add a day off", onPress: () => openClosure(NEW), isMain: true },
+    stock: {
+      icon: Plus,
+      label: "Add an ingredient",
+      text: "Add ingredient",
+      onPress: () => openIngredient(NEW),
+      isMain: true,
+    },
+    suppliers: {
+      icon: Plus,
+      label: "Add a supplier",
+      text: "Add supplier",
+      onPress: () => openSupplier(NEW),
+      isMain: true,
+    },
+    shifts: {
+      icon: Plus,
+      label: "Add a shift",
+      text: "Add shift",
+      onPress: () => openPlaced(newShift(day)),
+      isMain: true,
+    },
+    hours: { icon: Plus, label: "Add a day off", text: "Add day off", onPress: () => openClosure(NEW), isMain: true },
   };
   const add = adding[tab];
   const placeholder = SEARCHES[tab];
@@ -232,8 +251,10 @@ const StockShimmer = () => (
       <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
     </View>
     <ShimmerBox tone="gray100" className="h-[52px] rounded-3xl" />
-    {[0, 1, 2, 3].map((row) => (
-      <ShimmerBox key={row} tone="gray100" className="h-[142px] rounded-[32px]" />
-    ))}
+    <Columns least={320} most={3}>
+      {[0, 1, 2, 3, 4, 5].map((card) => (
+        <ShimmerBox key={card} tone="gray100" className="h-[142px] rounded-[32px]" />
+      ))}
+    </Columns>
   </View>
 );

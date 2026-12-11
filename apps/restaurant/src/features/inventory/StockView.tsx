@@ -47,7 +47,6 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
     <View className="gap-3">
       <Row>
         <Tile
-          look="black"
           label="In stock"
           value={shortVnd(
             items.reduce((sum, { onHand, ingredient }) => sum + Math.max(0, onHand) * ingredient.unitCost, 0),
@@ -143,7 +142,7 @@ const StockCard = memo(function StockCard({ item, onOpen }: { item: StockItem; o
           <Pill label={label} tone={tone} />
         </View>
         {/* Below the pill: with the name of the supplier it takes the whole width */}
-        <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-500">
+        <Text numberOfLines={2} className="mt-0.5 text-xs font-medium leading-[17px] text-gray-500">
           {countedAt ? `Counted ${ago(countedAt)}` : "Never counted"}
           {supplier ? `, from ${supplier.name}` : ""}
         </Text>

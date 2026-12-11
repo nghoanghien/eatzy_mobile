@@ -1,8 +1,20 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Columns, FadeUp, LoopView, sileo } from "@repo/app-ui";
-import { count, shortVnd } from "@repo/app-ui/kit";
-import { AnimatePresence, ArrowUp, CheckCheck, CloudSun, Info, MotiView, Pressable, Sparkles } from "@repo/ui";
+import { Columns, FadeUp, ItemSheet, LoopView, sileo, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
+import { Button, Sheet, count, shortVnd, type SheetState } from "@repo/app-ui/kit";
+import {
+  AnimatePresence,
+  ArrowUp,
+  CheckCheck,
+  ChevronRight,
+  CloudSun,
+  DottedText,
+  Info,
+  MessageCircle,
+  MotiView,
+  Pressable,
+  Sparkles,
+} from "@repo/ui";
 import type { Briefing, PrepItem } from "@/services/restaurant-api/advisor";
 import { tellFailure } from "@/shared/tell";
 import { AdviceCard, Heading, Surface } from "./AdvisorParts";
@@ -23,9 +35,10 @@ interface TodayViewProps {
 
 export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
   const { todo, doneCount, decide } = advisor;
+  const isTablet = useIsTablet();
   return (
     <View className="gap-3">
-      <Hero data={data} onAsk={onAsk} />
+      {isTablet ? <Hero data={data} onAsk={onAsk} /> : <Brief data={data} onAsk={onAsk} />}
       <Columns>
         <View className="gap-3">
           <FadeUp delay={80}>
@@ -87,6 +100,80 @@ export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
         </View>
       </Columns>
     </View>
+  );
+}
+
+const BRIEFING = { id: 1 };
+
+/** On a phone: what the day is about, straight on the page. The rest of it opens in a sheet. */
+function Brief({ data, onAsk }: { data: Briefing; onAsk: () => void }) {
+  const { handle, open } = useItemSheetHandle<{ id: number }>();
+  return (
+    <View className="px-2 pt-1">
+      <Text className="text-xs font-semibold text-gray-400">{dayOf(data.asOf)}</Text>
+      <Text numberOfLines={3} className="mt-1 text-lg font-bold leading-[25px] tracking-tight text-[#1A1A1A]">
+        {data.headline}
+      </Text>
+      {data.weather || data.narration ? (
+        <Pressable
+          onPress={() => open(BRIEFING)}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="View the whole briefing"
+          className="mt-2 flex-row items-center gap-1 self-start active:opacity-60"
+        >
+          <DottedText className="text-[13px] font-bold tracking-tight text-lime-600" dotsClassName="border-lime-600">
+            View details
+          </DottedText>
+          <ChevronRight size={14} color="#65A30D" strokeWidth={2.8} />
+        </Pressable>
+      ) : null}
+      <ItemSheet handle={handle} first={BRIEFING} delay={1600}>
+        {(sheet) =>
+          sheet.isPrepared || sheet.isInUse ? <BriefingSheet sheet={sheet} data={data} onAsk={onAsk} /> : null
+        }
+      </ItemSheet>
+    </View>
+  );
+}
+
+function BriefingSheet({ sheet, data, onAsk }: { sheet: SheetState; data: Briefing; onAsk: () => void }) {
+  return (
+    <Sheet
+      sheet={sheet}
+      title="Briefing"
+      subtitle={dayOf(data.asOf)}
+      icon={Sparkles}
+      height="70%"
+      footer={
+        <Button
+          label="Ask about it"
+          icon={MessageCircle}
+          onPress={() => {
+            sheet.close();
+            onAsk();
+          }}
+        />
+      }
+    >
+      <Surface className="gap-3">
+        <Text className="text-xl font-bold leading-[27px] tracking-tight text-[#1A1A1A]">{data.headline}</Text>
+        {data.narration ? (
+          <Text className="text-[15px] font-medium leading-6 text-gray-600">{data.narration}</Text>
+        ) : null}
+      </Surface>
+      {data.weather ? (
+        <Surface className="flex-row items-start gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-full bg-sky-50">
+            <CloudSun size={19} color="#0284C7" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[13px] font-bold text-gray-500">Weather</Text>
+            <Text className="mt-0.5 text-sm font-semibold leading-[21px] text-[#1A1A1A]">{data.weather}</Text>
+          </View>
+        </Surface>
+      ) : null}
+    </Sheet>
   );
 }
 

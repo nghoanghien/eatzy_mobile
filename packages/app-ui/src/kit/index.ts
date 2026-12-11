@@ -11,6 +11,7 @@ export * from "./ManageWallet";
 export * from "./amount";
 export * from "./FilterSheet";
 export * from "./ImageViewer";
+export * from "./LineTabs";
 export * from "./ListPage";
 export * from "./NavBar";
 export * from "./PageHeader";

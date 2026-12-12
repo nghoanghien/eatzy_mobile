@@ -19,7 +19,7 @@ export const stateName = (order: RestaurantOrder) => STATES[order.rawOrderStatus
 
 const money = (value: number | null) => (value === null ? "Pending" : vnd(value));
 
-const optionsText = ({ options }: OrderItem) =>
+export const optionsText = ({ options }: OrderItem) =>
   [options?.variant, ...(options?.addons ?? [])]
     .flatMap((option) => (option ? [option.price > 0 ? `${option.name} (+${vnd(option.price)})` : option.name] : []))
     .join(", ");

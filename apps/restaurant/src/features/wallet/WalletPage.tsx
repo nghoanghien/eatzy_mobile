@@ -2,9 +2,17 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ItemSheet, SlidePage, sileo, useIdleReady, useItemSheetHandle, useSlidePages } from "@repo/app-ui";
-import { ListPage, ManageWallet, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
-import { Eye, EyeOff, Plus, Pressable, Wallet, useSwipeConfirmation } from "@repo/ui";
+import {
+  ItemSheet,
+  SlidePage,
+  sileo,
+  useIdleReady,
+  useIsTablet,
+  useItemSheetHandle,
+  useSlidePages,
+} from "@repo/app-ui";
+import { ListPage, ManageWallet, closable, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
+import { Eye, EyeOff, Plus, Pressable, Wallet, useOverlayState, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { restaurantApi, restaurantConfig } from "@/services/restaurant-api";
 import type { LedgerEntry } from "@/services/restaurant-api/wallet";
@@ -13,6 +21,7 @@ import { LEDGER_FILTERS, ledgerQuestion } from "./ledger";
 import { LedgerDetails } from "./LedgerDetails";
 import { LedgerRow, LedgerRowShimmer } from "./LedgerRow";
 import { ledgerColumns } from "./ledgerTable";
+import { WalletWindow } from "./WalletWindow";
 
 /** The smallest payout. */
 const LEAST = 50_000;
@@ -36,6 +45,8 @@ export function WalletPage() {
   });
   const { refetch: refetchBalance } = balance;
   const isKnown = balance.data !== undefined;
+  const isTablet = useIsTablet();
+  const info = useOverlayState();
   useFocusEffect(
     useCallback(() => {
       if (isKnown) void refetchBalance();
@@ -86,6 +97,19 @@ export function WalletPage() {
       });
   };
 
+  const openInfo = () => {
+    if (isKnown) void refetchBalance();
+    info.setIsOpen(true);
+  };
+  const card = (
+    <BalanceCard
+      balance={balance.data}
+      isHidden={isHidden}
+      onToggle={() => setIsHidden((is) => !is)}
+      onWithdraw={isTablet ? undefined : () => showWithdrawal(true)}
+    />
+  );
+
   return (
     <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
       {/* Below the page that slides over it, with its header */}
@@ -103,14 +127,12 @@ export function WalletPage() {
           searchPlaceholder="Search ID or description"
           filters={filters}
           table={table}
-          header={
-            <BalanceCard
-              balance={balance.data}
-              isHidden={isHidden}
-              onToggle={() => setIsHidden((is) => !is)}
-              onWithdraw={() => showWithdrawal(true)}
-            />
+          actions={
+            isTablet
+              ? [{ icon: Wallet, label: "Open the wallet", text: "Wallet", isMain: true, onPress: openInfo }]
+              : undefined
           }
+          header={isTablet ? undefined : card}
         />
       </View>
       <SlidePage away={awayOf("withdraw")} isOpen={isWithdrawing} isPrepared={isPrepared}>
@@ -131,6 +153,26 @@ export function WalletPage() {
           }
         />
       </SlidePage>
+      {isTablet ? (
+        <WalletWindow
+          sheet={closable(info)}
+          card={card}
+          facts={[
+            { label: "Owner", value: user?.name || "Not set yet" },
+            { label: "Email", value: user?.email || "Not set yet" },
+            { label: "Smallest withdrawal", value: vnd(LEAST) },
+            { label: "Transfer fee", value: "No fee" },
+          ]}
+          onWithdraw={
+            isKnown
+              ? () => {
+                  info.setIsOpen(false);
+                  showWithdrawal(true);
+                }
+              : undefined
+          }
+        />
+      ) : null}
       <ItemSheet handle={details} first={list.rows[0]} delay={6000}>
         {(sheet) => <LedgerDetails sheet={sheet} row={sheet.item} />}
       </ItemSheet>
@@ -142,7 +184,8 @@ interface BalanceCardProps {
   balance?: number;
   isHidden: boolean;
   onToggle: () => void;
-  onWithdraw: () => void;
+  /** Without it the button is somewhere else. */
+  onWithdraw?: () => void;
 }
 
 function BalanceCard({ balance, isHidden, onToggle, onWithdraw }: BalanceCardProps) {
@@ -150,15 +193,17 @@ function BalanceCard({ balance, isHidden, onToggle, onWithdraw }: BalanceCardPro
   return (
     <View className="overflow-hidden rounded-[32px] bg-[#1A1A1A] p-6" style={styles.card}>
       <View style={styles.glow} />
-      <Pressable
-        onPress={onWithdraw}
-        disabled={balance === undefined}
-        accessibilityRole="button"
-        className="absolute right-0 top-0 h-10 flex-row items-center gap-1.5 rounded-bl-[20px] rounded-tr-[32px] bg-lime-400 px-4 active:opacity-80"
-      >
-        <Plus size={14} color="#000000" strokeWidth={3} />
-        <Text className="text-xs font-bold text-black">Withdraw</Text>
-      </Pressable>
+      {onWithdraw ? (
+        <Pressable
+          onPress={onWithdraw}
+          disabled={balance === undefined}
+          accessibilityRole="button"
+          className="absolute right-0 top-0 h-10 flex-row items-center gap-1.5 rounded-bl-[20px] rounded-tr-[32px] bg-lime-400 px-4 active:opacity-80"
+        >
+          <Plus size={14} color="#000000" strokeWidth={3} />
+          <Text className="text-xs font-bold text-black">Withdraw</Text>
+        </Pressable>
+      ) : null}
       <Text className="text-[10px] font-bold uppercase tracking-[2px] text-gray-400">Available balance</Text>
       {balance === undefined ? (
         <View className="mt-3 h-10 w-44 rounded-xl bg-white/10" />

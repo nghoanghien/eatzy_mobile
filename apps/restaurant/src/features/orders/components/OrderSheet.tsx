@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useIsTablet } from "@repo/app-ui";
 import { Sheet, timeOf, type SheetState } from "@repo/app-ui/kit";
 import {
   CheckCircle,
@@ -14,6 +15,7 @@ import {
 import { REJECTION_REASONS } from "../constants/order.constants";
 import type { RestaurantOrder } from "../types/order.types";
 import { OrderReceipt } from "./OrderReceipt";
+import { OrderWindow } from "./OrderWindow";
 
 export interface OrderActions {
   accept: (id: string) => Promise<boolean>;
@@ -33,6 +35,7 @@ interface OrderSheetProps {
 export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
   const [isRejecting, setIsRejecting] = useState(false);
   useEffect(() => setIsRejecting(false), [sheet.session, order?.id]);
+  const isTablet = useIsTablet();
   if (!order) return null;
 
   const done = async (work: Promise<boolean>) => {
@@ -46,12 +49,18 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
         code={order.code}
       />
     ) : (
-      <MotiView key="actions" from={SHIFT_DOWN} animate={AT_REST} transition={TURN} className="flex-1 gap-2.5">
+      <MotiView
+        key="actions"
+        from={SHIFT_DOWN}
+        animate={AT_REST}
+        transition={TURN}
+        className={isTablet ? "flex-1 flex-row gap-4" : "flex-1 gap-2.5"}
+      >
         <Pressable
           onPress={() => void done(actions.accept(order.id))}
           disabled={actions.isBusy}
           accessibilityRole="button"
-          className={`h-[54px] flex-row items-center justify-center gap-3 rounded-3xl active:scale-[0.98] ${
+          className={`${BUTTON} ${isTablet ? "h-[60px] flex-1 rounded-2xl" : "h-[54px] rounded-3xl"} gap-3 ${
             actions.isBusy ? "bg-gray-400" : "bg-[#1A1A1A]"
           }`}
           style={styles.main}
@@ -71,7 +80,7 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
           onPress={() => setIsRejecting(true)}
           disabled={actions.isBusy}
           accessibilityRole="button"
-          className="h-[54px] flex-row items-center justify-center gap-2 rounded-3xl border-2 border-gray-200 bg-white active:scale-[0.98] active:border-red-100 active:bg-red-50"
+          className={`${BUTTON} ${isTablet ? "h-[60px] flex-1 rounded-2xl" : "h-[54px] rounded-3xl"} gap-2 border-2 border-gray-200 bg-white active:border-red-100 active:bg-red-50`}
         >
           <XCircle size={20} color="#6B7280" />
           <Text className="text-base font-bold text-gray-500">Reject Order</Text>
@@ -99,6 +108,7 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
     </Pressable>
   ) : null;
 
+  if (isTablet) return <OrderWindow sheet={sheet} order={order} footer={footer} />;
   return (
     <Sheet
       sheet={sheet}
@@ -111,6 +121,7 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
   );
 }
 
+const BUTTON = "flex-row items-center justify-center active:scale-[0.98]";
 const SHIFT_DOWN = { opacity: 0, translateY: 10, translateX: 0 };
 const SHIFT_RIGHT = { opacity: 0, translateX: 20, translateY: 0 };
 const AT_REST = { opacity: 1, translateY: 0, translateX: 0 };

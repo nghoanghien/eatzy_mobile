@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
-import { AppModal, EmptyState, ShimmerBox, TransactionInfo } from "@repo/app-ui";
+import { AppModal, EmptyState, ShimmerBox, TransactionInfo, useIsTablet } from "@repo/app-ui";
 import { RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Ban, ChevronLeft, MotiView, Pressable, X } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { OrderReceipt } from "@/features/orders/components/OrderReceipt";
+import { OrderWindow } from "@/features/orders/components/OrderWindow";
 import { mapOrderResponseToRestaurantOrder } from "@/features/orders/utils/order.mappers";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { LedgerEntry } from "@/services/restaurant-api/wallet";
+import { LedgerWindow } from "./LedgerWindow";
 import { typeOf } from "./ledger";
 
 const SLIDE = { type: "timing", duration: 200 } as const;
@@ -19,10 +21,14 @@ interface LedgerDetailsProps {
   row: LedgerEntry | null;
 }
 
-/** The transaction, with its order one step further inside the same sheet. */
+/**
+ * The transaction, with its order one step further inside the same sheet. A tablet shows the order at once, as the web
+ * does: its table already has what there is to say about the transaction.
+ */
 export function LedgerDetails({ sheet, row }: LedgerDetailsProps) {
   const { epoch } = useRestaurantSession();
   const [isOrder, setIsOrder] = useState(false);
+  const isTablet = useIsTablet();
   useEffect(() => setIsOrder(false), [sheet.session]);
 
   const orderId = row?.order?.id;
@@ -30,11 +36,22 @@ export function LedgerDetails({ sheet, row }: LedgerDetailsProps) {
     queryKey: ["auth-restaurant", epoch, "order", orderId],
     queryFn: async ({ signal }) =>
       mapOrderResponseToRestaurantOrder(await restaurantApi.orders.detail(orderId!, signal)),
-    enabled: !!orderId && isOrder,
+    enabled: !!orderId && (isOrder || (isTablet && sheet.isInUse)),
     retry: false,
     meta: { persist: false, skipGlobalError: true },
   });
   if (!row) return null;
+  if (isTablet)
+    return orderId ? (
+      <OrderWindow
+        sheet={sheet}
+        order={order.data ?? null}
+        id={String(orderId)}
+        onRetry={order.isError ? () => void order.refetch() : undefined}
+      />
+    ) : (
+      <LedgerWindow sheet={sheet} row={row} />
+    );
 
   return (
     <AppModal

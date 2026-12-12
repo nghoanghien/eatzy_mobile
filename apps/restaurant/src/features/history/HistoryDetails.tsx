@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
+import { useIsTablet } from "@repo/app-ui";
 import { Sheet, count, dateTimeOf, vnd, type SheetState } from "@repo/app-ui/kit";
 import {
   AlertCircle,
@@ -17,6 +18,7 @@ import {
 } from "@repo/ui";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { stateName } from "@/features/orders/components/OrderReceipt";
+import { OrderWindow } from "@/features/orders/components/OrderWindow";
 import type { RestaurantOrder } from "@/features/orders/types/order.types";
 
 const MICRO = "text-[9px] font-black uppercase leading-[12px] tracking-widest";
@@ -25,7 +27,9 @@ const METHODS: Record<string, string> = { COD: "Cash", CASH: "Cash", VNPAY: "VNP
 /** An order that is over: who, where to, what, and what the store earned with it. */
 export function HistoryDetails({ sheet, order }: { sheet: SheetState; order: RestaurantOrder | null }) {
   const { restaurant } = useRestaurantIdentity();
+  const isTablet = useIsTablet();
   if (!order) return null;
+  if (isTablet) return <OrderWindow sheet={sheet} order={order} />;
   const isOff = order.status === "cancelled";
   const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const StatusIcon = isOff ? AlertCircle : order.status === "completed" ? CheckCircle : Clock;

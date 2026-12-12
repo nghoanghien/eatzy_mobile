@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { sileo } from "@repo/app-ui";
 import {
@@ -47,14 +47,16 @@ const written = (lines: Line[]): RecipeLineWrite[] =>
     ingredientId === null ? [] : [{ ingredientId, qtyPerPortion: number(qty), wastePct: number(waste) / 100 }],
   );
 
-interface RecipeSheetProps {
-  sheet: SheetState;
+interface RecipeFormProps {
   meal: Meal;
   ops: StoreOps;
+  onSaved: () => void;
+  /** The fields scroll, the button stays below them. */
+  children: (fields: ReactNode, button: ReactNode) => ReactNode;
 }
 
 /** What goes into one portion, what that costs, and how long the dish keeps. */
-export function RecipeSheet({ sheet, meal, ops }: RecipeSheetProps) {
+export function RecipeForm({ meal, ops, onSaved, children }: RecipeFormProps) {
   const { dish } = meal;
   const [first] = useState(() => ({
     lines: linesOf(meal),
@@ -95,7 +97,7 @@ export function RecipeSheet({ sheet, meal, ops }: RecipeSheetProps) {
             ...(keeps ? { perishability: keeps } : {}),
           });
       }, ["recipes", "dishes"]);
-      sheet.close();
+      onSaved();
       sileo.success({ title: "Recipe saved", description: dish.name });
     } catch (error) {
       tellFailure("Could not save the recipe", error);
@@ -105,20 +107,8 @@ export function RecipeSheet({ sheet, meal, ops }: RecipeSheetProps) {
   };
 
   const left = dish.price > 0 ? Math.round((1 - cost / dish.price) * 100) : null;
-  return (
-    <Sheet
-      sheet={sheet}
-      title={dish.name}
-      isForm
-      footer={
-        <Button
-          label="Save recipe"
-          isLoading={isSaving}
-          disabled={!isRecipeChanged && !isDishChanged}
-          onPress={() => void save()}
-        />
-      }
-    >
+  return children(
+    <>
       <View className="flex-row rounded-[32px] bg-[#1A1A1A] px-6 py-5">
         <View className="flex-1">
           <Text className="text-xs font-semibold text-gray-400">Ingredients of one portion</Text>
@@ -191,9 +181,25 @@ export function RecipeSheet({ sheet, meal, ops }: RecipeSheetProps) {
         ) : null}
         <ChoiceField label="How long it keeps once made" options={KEEPS} value={keeps} onChange={setKeeps} />
       </View>
-    </Sheet>
+    </>,
+    <Button
+      label="Save recipe"
+      isLoading={isSaving}
+      disabled={!isRecipeChanged && !isDishChanged}
+      onPress={() => void save()}
+    />,
   );
 }
+
+export const RecipeSheet = ({ sheet, meal, ops }: { sheet: SheetState; meal: Meal; ops: StoreOps }) => (
+  <RecipeForm meal={meal} ops={ops} onSaved={sheet.close}>
+    {(fields, button) => (
+      <Sheet sheet={sheet} title={meal.dish.name} isForm footer={button}>
+        {fields}
+      </Sheet>
+    )}
+  </RecipeForm>
+);
 
 interface LineRowProps {
   line: Line;

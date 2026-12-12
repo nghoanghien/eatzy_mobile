@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { sileo } from "@repo/app-ui";
 import {
   AmountField,
   Button,
@@ -11,100 +10,17 @@ import {
   Segmented,
   Sheet,
   TextField,
-  type SheetState,
 } from "@repo/app-ui/kit";
-import { LayoutGrid, MotiView, Pressable, useSwipeConfirmation } from "@repo/ui";
-import { restaurantApi } from "@/services/restaurant-api";
-import { dishCreateSchema, dishUpdateSchema, type CategoryDto, type DishDto } from "@/services/restaurant-api/menu";
-import { tellFailure, tellIncomplete } from "@/shared/tell";
-import { uploadPicture } from "@/shared/upload";
-import { draftFromDish, emptyDish, fieldsFromDraft, type DishDraft } from "./dishDraft";
+import { LayoutGrid, MotiView, Pressable } from "@repo/ui";
 import { OptionGroups } from "./OptionGroups";
-import type { useRestaurantMenu } from "./useRestaurantMenu";
+import { useDishForm, type DishFormProps } from "./useDishForm";
 
-const STEPS = [-10, -1, 1, 10];
+export const STEPS = [-10, -1, 1, 10];
 
-interface DishSheetProps {
-  sheet: SheetState;
-  /** None for a new one. */
-  dish?: DishDto;
-  categories: CategoryDto[];
-  menu: ReturnType<typeof useRestaurantMenu>;
-}
-
-export function DishSheet({ sheet, dish, categories, menu }: DishSheetProps) {
-  const { confirm } = useSwipeConfirmation();
+export function DishSheet(props: DishFormProps) {
+  const { sheet, dish, categories } = props;
   const [part, setPart] = useState<"info" | "options">("info");
-  const [first] = useState<DishDraft>(() =>
-    dish ? draftFromDish(dish) : { ...emptyDish(), price: "0", categoryId: categories[0]?.id },
-  );
-  const [draft, setDraft] = useState(first);
-  const [isChecked, setIsChecked] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const set = (patch: Partial<DishDraft>) => setDraft((now) => ({ ...now, ...patch }));
-
-  const stock = Number(draft.quantity) || 0;
-  const missing = {
-    name: draft.name.trim().length < 2 ? "At least 2 letters." : undefined,
-    categoryId: draft.categoryId === undefined ? "Choose a category." : undefined,
-    price: Number(draft.price) > 0 ? undefined : "Enter the price.",
-  };
-  const isInfoWrong = Object.values(missing).some(Boolean);
-  const wrongGroup = draft.groups
-    .map(({ name, min, max, options }) => {
-      if (!name.trim()) return "A group has no name.";
-      const label = `“${name.trim()}”`;
-      if (options.length === 0) return `${label} has no options.`;
-      if (options.some((option) => !option.name.trim())) return `An option of ${label} has no name.`;
-      if (Number(min || 0) > options.length || Number(max || 0) > options.length)
-        return `${label} has only ${options.length} to choose from.`;
-      if (max.trim() && Number(min || 0) > Number(max)) return `The min of ${label} is above its max.`;
-      return "";
-    })
-    .find(Boolean);
-  const isChanged = JSON.stringify(draft) !== JSON.stringify(first);
-
-  const save = async () => {
-    setIsSending(true);
-    try {
-      await menu.write(async (guard) => {
-        const imageUrl = await uploadPicture(draft.imageUrl, "dishes");
-        guard();
-        const fields = fieldsFromDraft({ ...draft, imageUrl });
-        if (dish)
-          await restaurantApi.menu.updateDish(
-            dishUpdateSchema.parse({ ...fields, id: dish.id, restaurantId: menu.owner, categoryId: draft.categoryId }),
-          );
-        else
-          await restaurantApi.menu.createDish(
-            dishCreateSchema.parse({ ...fields, restaurant: { id: menu.owner }, category: { id: draft.categoryId } }),
-          );
-      });
-      sheet.close();
-      sileo.success({ title: dish ? "Dish saved" : "Dish added", description: draft.name.trim() });
-    } catch (error) {
-      tellFailure("Could not save the dish", error);
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const ask = () => {
-    if (isInfoWrong || wrongGroup) {
-      setIsChecked(true);
-      setPart(isInfoWrong ? "info" : "options");
-      if (isInfoWrong) tellIncomplete("Look for the fields in red.");
-      else tellIncomplete(wrongGroup);
-      return;
-    }
-    confirm({
-      title: dish ? "Save this dish?" : "Add this dish?",
-      description: `“${draft.name.trim()}” will be on your menu like this.`,
-      confirmText: dish ? "Slide to save" : "Slide to add",
-      type: "success",
-      onConfirm: save,
-    });
-  };
+  const { draft, set, stock, faults, isChecked, isChanged, isSending, ask } = useDishForm(props, setPart);
 
   return (
     <Sheet
@@ -157,9 +73,9 @@ export function DishSheet({ sheet, dish, categories, menu }: DishSheetProps) {
               onChangeText={(name) => set({ name })}
               placeholder="Broken rice with grilled pork"
               maxLength={120}
-              error={isChecked ? missing.name : undefined}
+              error={faults.name}
             />
-            <Labelled label="Category" isRequired error={isChecked ? missing.categoryId : undefined}>
+            <Labelled label="Category" isRequired error={faults.categoryId}>
               <PickerButton
                 isField
                 icon={LayoutGrid}
@@ -183,7 +99,7 @@ export function DishSheet({ sheet, dish, categories, menu }: DishSheetProps) {
               isRequired
               value={Number(draft.price) || 0}
               onChange={(price) => set({ price: String(price) })}
-              error={isChecked ? missing.price : undefined}
+              error={faults.price}
             />
             <AmountField
               label="Stock"

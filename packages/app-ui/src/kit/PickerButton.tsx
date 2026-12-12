@@ -14,6 +14,8 @@ interface PickerButtonProps {
   align?: "left" | "right";
   /** Looks like the text fields around it. */
   isField?: boolean;
+  /** Drawn in place of the button. */
+  face?: ReactNode;
   children: (close: () => void) => ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function PickerButton({
   width,
   align = "left",
   isField,
+  face,
   children,
 }: PickerButtonProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -40,24 +43,32 @@ export function PickerButton({
         accessibilityLabel={`${label}: ${value}`}
         accessibilityState={{ expanded: !!anchor }}
         className={`flex-row items-center gap-2 active:scale-[0.98] ${
-          isField
-            ? "h-14 rounded-3xl border border-gray-200 bg-white px-4"
-            : "h-[50px] rounded-[20px] border-2 border-white bg-slate-50 px-3"
+          face
+            ? ""
+            : isField
+              ? "h-14 rounded-3xl border border-gray-200 bg-white px-4"
+              : "h-[50px] rounded-[20px] border-2 border-white bg-slate-50 px-3"
         }`}
-        style={isField ? undefined : styles.button}
+        style={isField || face ? undefined : styles.button}
       >
-        <View className="h-7 w-7 items-center justify-center rounded-lg bg-gray-100">
-          <Icon size={16} color="#6B7280" />
-        </View>
-        <View className="flex-1">
-          <Text className="text-[9px] font-bold uppercase leading-[12px] tracking-wider text-gray-400">{label}</Text>
-          <Text numberOfLines={1} className="text-xs font-bold leading-[16px] text-gray-900">
-            {value}
-          </Text>
-        </View>
-        <MotiView animate={{ rotate: anchor ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 200 }}>
-          <ChevronDown size={14} color="#9CA3AF" />
-        </MotiView>
+        {face ?? (
+          <>
+            <View className="h-7 w-7 items-center justify-center rounded-lg bg-gray-100">
+              <Icon size={16} color="#6B7280" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-[9px] font-bold uppercase leading-[12px] tracking-wider text-gray-400">
+                {label}
+              </Text>
+              <Text numberOfLines={1} className="text-xs font-bold leading-[16px] text-gray-900">
+                {value}
+              </Text>
+            </View>
+            <MotiView animate={{ rotate: anchor ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 200 }}>
+              <ChevronDown size={14} color="#9CA3AF" />
+            </MotiView>
+          </>
+        )}
       </Pressable>
       <Overlay visible={!!anchor} onRequestClose={close}>
         {anchor ? (

@@ -47,14 +47,14 @@ interface SheetProps {
  * What is built ahead is there at once. A sheet that is only built at the tap slides in with a skeleton, and gets the
  * rest when it has stopped: to build a long form on the way makes it halt again and again.
  */
-function Filled({ children }: { children: ReactNode }) {
+export function Filled({ waiting = <SheetSkeleton />, children }: { waiting?: ReactNode; children: ReactNode }) {
   const isMoving = useOverlayMoving();
   const [isFilled, setIsFilled] = useState(!isMoving);
   const [, startTransition] = useTransition();
   useEffect(() => {
     if (!isMoving) startTransition(() => setIsFilled(true));
   }, [isMoving, startTransition]);
-  return isFilled ? children : <SheetSkeleton />;
+  return isFilled ? children : waiting;
 }
 
 /** Tall bottom sheet of the details and the forms. */

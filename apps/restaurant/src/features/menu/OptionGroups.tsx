@@ -3,20 +3,7 @@ import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Ringed, Sortable, moved } from "@repo/app-ui/kit";
 import { CheckCircle, ChevronDown, ListPlus, MotiView, Plus, Pressable, Trash2 } from "@repo/ui";
 import type { GroupDraft, OptionDraft } from "./dishDraft";
-
-/** The customer app shows the group with this name first, and counts it into the price of the dish. */
-const MAIN = /^variant\b[\s:-]*/i;
-
-let nextKey = 0;
-const newOption = (): OptionDraft => ({ key: `new-${++nextKey}`, id: null, name: "", price: "0", available: true });
-const newGroup = (): GroupDraft => ({
-  key: `new-${++nextKey}`,
-  id: null,
-  name: "",
-  min: "0",
-  max: "1",
-  options: [newOption()],
-});
+import { isMainGroup, newGroup, newOption, priceDigits, withGroup, withMain, withOption } from "./optionDraft";
 
 interface OptionGroupsProps {
   groups: GroupDraft[];
@@ -28,18 +15,7 @@ interface OptionGroupsProps {
 /** What customers can choose with a dish: sizes, toppings and so on. */
 export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
-  const patch = (key: string, next: Partial<GroupDraft>) =>
-    onChange(groups.map((group) => (group.key === key ? { ...group, ...next } : group)));
-
-  const setMain = (key: string) =>
-    onChange(
-      groups.map((group) => {
-        const plain = group.name.replace(MAIN, "");
-        if (group.key !== key) return MAIN.test(group.name) ? { ...group, name: plain } : group;
-        if (MAIN.test(group.name)) return { ...group, name: plain };
-        return { ...group, name: plain ? `Variant: ${plain}` : "Variant", min: "1", max: "1" };
-      }),
-    );
+  const patch = (key: string, next: Partial<GroupDraft>) => onChange(withGroup(groups, key, next));
 
   return (
     <>
@@ -58,12 +34,10 @@ export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps)
       ) : null}
       <Sortable items={groups} keyOf={(group) => group.key} onMove={(from, to) => onChange(moved(groups, from, to))}>
         {(group, _, handle) => {
-          const isMain = MAIN.test(group.name);
+          const isMain = isMainGroup(group);
           const isOpen = !closed.has(group.key);
           const change = (key: string, next: Partial<OptionDraft>) =>
-            patch(group.key, {
-              options: group.options.map((option) => (option.key === key ? { ...option, ...next } : option)),
-            });
+            patch(group.key, { options: withOption(group.options, key, next) });
           return (
             <View
               className={`overflow-hidden rounded-[28px] border-2 ${isMain ? "border-lime-300 bg-lime-50" : "border-gray-100 bg-white"}`}
@@ -118,7 +92,7 @@ export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps)
                 </View>
                 <View className="flex-row items-center gap-2 pl-1">
                   <Pressable
-                    onPress={() => setMain(group.key)}
+                    onPress={() => onChange(withMain(groups, group.key))}
                     accessibilityRole="switch"
                     accessibilityState={{ checked: isMain }}
                     className={`h-9 flex-row items-center gap-1.5 rounded-xl px-3 active:scale-95 ${isMain ? "bg-primary" : "bg-gray-200/70"}`}
@@ -169,9 +143,7 @@ export function OptionGroups({ groups, onChange, isChecked }: OptionGroupsProps)
                               <Text className="text-xs font-bold text-gray-400">+</Text>
                               <TextInput
                                 value={option.price}
-                                onChangeText={(price) =>
-                                  change(option.key, { price: price.replace(/\D/g, "").replace(/^0+(?=\d)/, "") })
-                                }
+                                onChangeText={(price) => change(option.key, { price: priceDigits(price) })}
                                 onFocus={onFocus}
                                 onBlur={() => {
                                   onBlur();

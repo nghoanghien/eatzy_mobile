@@ -7,6 +7,7 @@ export * from "./hooks/useItemSheet";
 export * from "./hooks/useReload";
 export * from "./motion";
 export * from "./ui/AppModal";
+export * from "./ui/BlurredBackdrop";
 export * from "./ui/DatePickerPopover";
 export * from "./ui/EmptyState";
 export * from "./ui/FadeMask";

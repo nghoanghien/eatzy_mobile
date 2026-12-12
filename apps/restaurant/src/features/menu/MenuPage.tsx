@@ -15,9 +15,11 @@ import {
   PullToRefresh,
   sileo,
   useColumns,
+  useIsTablet,
   useItemSheetHandle,
   usePageWidth,
   useReload,
+  useSide,
 } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import {
@@ -36,13 +38,12 @@ import { tellFailure } from "@/shared/tell";
 import { CategorySheet } from "./CategorySheet";
 import { DISH_GAP, DISH_HEIGHT, DishRow, DishShimmer } from "./DishRow";
 import { DishSheet } from "./DishSheet";
+import { DishWindow } from "./DishWindow";
 import { useRestaurantMenu } from "./useRestaurantMenu";
 
 const TABS = 56;
 const HEADING = 60;
 const EMPTY = 84;
-/** Beside the list. */
-const SIDE = 12;
 
 type Line =
   | { kind: "heading"; key: string; category: CategoryDto; amount: number }
@@ -60,8 +61,11 @@ const NO_LINES: Line[] = [];
 export function MenuPage() {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + TABS;
+  const isTablet = useIsTablet();
+  const DishForm = isTablet ? DishWindow : DishSheet;
   const columns = useColumns(340);
-  const width = (usePageWidth() - 2 * SIDE - (columns - 1) * DISH_GAP) / columns;
+  const side = useSide();
+  const width = (usePageWidth() - 2 * side - (columns - 1) * DISH_GAP) / columns;
   const menu = useRestaurantMenu();
   const { confirm } = useSwipeConfirmation();
   const [search, setSearch] = useState("");
@@ -223,7 +227,7 @@ export function MenuPage() {
         keyboardDismissMode="on-drag"
         initialNumToRender={6}
         windowSize={9}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: SIDE, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop: top, paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
         ListEmptyComponent={
           isBroken && !isReloading ? (
             <EmptyState
@@ -301,7 +305,7 @@ export function MenuPage() {
       <ItemSheet handle={dishSheet} first={hasCategories ? NEW : null} delay={2000} isKeyed version={categories[0]?.id}>
         {(sheet, formKey) =>
           (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
-            <DishSheet key={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
+            <DishForm key={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
           ) : null
         }
       </ItemSheet>
@@ -324,6 +328,7 @@ interface CategoriesProps {
 
 /** The open one stays in sight while the page scrolls. */
 function Categories({ items, active, onOpen }: CategoriesProps) {
+  const side = useSide();
   const scroller = useRef<ScrollView>(null);
   const places = useRef<Record<number, number>>({});
   const shown = useRef(active);
@@ -340,7 +345,8 @@ function Categories({ items, active, onOpen }: CategoriesProps) {
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       style={styles.tabs}
-      contentContainerClassName="items-center gap-2 px-3 pb-2"
+      contentContainerClassName="items-center gap-2 pb-2"
+      contentContainerStyle={{ paddingHorizontal: side }}
     >
       {items.map(({ id, name, amount }, i) => {
         const isOn = i === active;

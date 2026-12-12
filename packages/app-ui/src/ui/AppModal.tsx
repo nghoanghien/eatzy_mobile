@@ -2,6 +2,7 @@ import React from "react";
 import { View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Overlay, OverlayBackdrop } from "@repo/ui";
+import { BlurredBackdrop } from "./BlurredBackdrop";
 import { SheetPanel } from "./SheetPanel";
 
 interface AppModalProps {
@@ -25,6 +26,8 @@ interface AppModalProps {
   onRequestClose?: () => void;
   /** Close on backdrop press. Defaults to true. */
   dismissible?: boolean;
+  /** The page behind it goes out of focus. */
+  isBlurred?: boolean;
   /** Build it before it is opened, for sheets that take long to render. */
   keepMounted?: boolean;
 }
@@ -43,6 +46,7 @@ export function AppModal({
   height = "85%",
   className = "",
   dismissible = true,
+  isBlurred = false,
   keepMounted = false,
   onRequestClose = onClose,
 }: AppModalProps) {
@@ -62,7 +66,11 @@ export function AppModal({
         </View>
       ) : (
         <View className="flex-1 justify-end">
-          <OverlayBackdrop name={backdropName} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
+          {isBlurred ? (
+            <BlurredBackdrop name={backdropName} onPress={dismissible ? onClose : undefined} />
+          ) : (
+            <OverlayBackdrop name={backdropName} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
+          )}
           <SheetPanel damping={18} height={height} className={`bg-[#F8F9FA] ${className}`}>
             {children}
           </SheetPanel>

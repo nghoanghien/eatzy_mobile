@@ -1,10 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Columns, FadeUp, ItemSheet, LoopView, sileo, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
+import { Columns, FadeUp, ItemSheet, sileo, useItemSheetHandle } from "@repo/app-ui";
 import { Button, Sheet, count, shortVnd, type SheetState } from "@repo/app-ui/kit";
 import {
   AnimatePresence,
-  ArrowUp,
   CheckCheck,
   ChevronRight,
   CloudSun,
@@ -35,10 +34,9 @@ interface TodayViewProps {
 
 export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
   const { todo, doneCount, decide } = advisor;
-  const isTablet = useIsTablet();
   return (
     <View className="gap-3">
-      {isTablet ? <Hero data={data} onAsk={onAsk} /> : <Brief data={data} onAsk={onAsk} />}
+      <Brief data={data} onAsk={onAsk} />
       <Columns>
         <View className="gap-3">
           <FadeUp delay={80}>
@@ -105,11 +103,14 @@ export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
 
 const BRIEFING = { id: 1 };
 
-/** On a phone: what the day is about, straight on the page. The rest of it opens in a sheet. */
+/** Of the briefing at the top, which stays short enough to read on a tablet. */
+export const BRIEF_WIDTH = 640;
+
+/** What the day is about, straight on the page. The rest of it opens in a sheet. */
 function Brief({ data, onAsk }: { data: Briefing; onAsk: () => void }) {
   const { handle, open } = useItemSheetHandle<{ id: number }>();
   return (
-    <View className="px-2 pt-1">
+    <View className="px-2 pt-1" style={{ maxWidth: BRIEF_WIDTH }}>
       <Text className="text-xs font-semibold text-gray-400">{dayOf(data.asOf)}</Text>
       <Text numberOfLines={3} className="mt-1 text-lg font-bold leading-[25px] tracking-tight text-[#1A1A1A]">
         {data.headline}
@@ -177,48 +178,6 @@ function BriefingSheet({ sheet, data, onAsk }: { sheet: SheetState; data: Briefi
   );
 }
 
-function Hero({ data, onAsk }: { data: Briefing; onAsk: () => void }) {
-  return (
-    <View className="overflow-hidden rounded-[36px] bg-[#1A1A1A] p-5" style={styles.hero}>
-      <LoopView
-        from={{ opacity: 0.35, scale: 0.9 }}
-        to={{ opacity: 0.7, scale: 1.15 }}
-        duration={3600}
-        reverse
-        style={styles.glow}
-      />
-      <View className="flex-row items-center gap-2.5">
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-lime-400">
-          <Sparkles size={17} color="#1A1A1A" strokeWidth={2.4} />
-        </View>
-        <Text className="flex-1 text-[13px] font-bold text-white/80">{dayOf(data.asOf)}</Text>
-      </View>
-      <Text className="mt-4 text-[22px] font-bold leading-[29px] tracking-tight text-white">{data.headline}</Text>
-      {/* The server writes a whole sentence here */}
-      {data.weather ? (
-        <View className="mt-3 flex-row items-start gap-2 self-start rounded-[18px] bg-white/10 px-3 py-2">
-          <CloudSun size={15} color="#FFFFFF" style={styles.weather} />
-          <Text className="shrink text-xs font-semibold leading-[18px] text-white/90">{data.weather}</Text>
-        </View>
-      ) : null}
-      {data.narration ? (
-        <Text className="mt-2 text-sm font-medium leading-[22px] text-white/70">{data.narration}</Text>
-      ) : null}
-      <Pressable
-        onPress={onAsk}
-        accessibilityRole="button"
-        accessibilityLabel="Ask the advisor"
-        className="mt-5 h-12 flex-row items-center rounded-full bg-white/10 pl-5 pr-1.5 active:scale-[0.98]"
-      >
-        <Text className="flex-1 text-sm font-medium text-white/60">Ask about your store</Text>
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-lime-400">
-          <ArrowUp size={17} color="#1A1A1A" strokeWidth={2.8} />
-        </View>
-      </Pressable>
-    </View>
-  );
-}
-
 /** All on one scale, so that the dishes can be compared. */
 function Prep({ items }: { items: PrepItem[] }) {
   const most = Math.max(1, ...items.map(({ high, recommended }) => Math.max(high, recommended ?? 0)));
@@ -271,18 +230,6 @@ function Prep({ items }: { items: PrepItem[] }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { boxShadow: "0 12px 30px rgba(0,0,0,0.15)" },
-  glow: {
-    position: "absolute",
-    right: -70,
-    top: -90,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: "rgba(120,200,65,0.22)",
-    boxShadow: "0 0 70px 30px rgba(120,200,65,0.22)",
-  },
   knob: { boxShadow: "0 1px 4px rgba(0,0,0,0.25)" },
-  weather: { marginTop: 1.5 },
   note: { marginTop: 1 },
 });

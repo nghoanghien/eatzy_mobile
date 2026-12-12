@@ -5,7 +5,7 @@ import { BarChart, Donut, Pill, count, dateTimeOf, thousands, vnd, type Tone } f
 import { CheckCircle, ChefHat, Clock, Package, Pressable, Search, Truck, XCircle, type LucideIcon } from "@repo/ui";
 import type { ReportOrder } from "@/services/restaurant-api/reports";
 import { orderMetrics } from "./orderMetrics";
-import { Panel, Tile, Tiles } from "./ReportKit";
+import { Pair, Panel, Tile, Tiles } from "./ReportKit";
 
 const PAYMENT: Record<string, { label: string; color: string }> = {
   COD: { label: "Cash", color: "#84CC16" },
@@ -66,23 +66,25 @@ export function OrdersReport({ orders, onOpen }: { orders: ReportOrder[]; onOpen
         />
         <Tile look="lime" label="Settled GMV" value={vnd(stats.gmv)} note="Delivered and paid" />
       </Tiles>
-      <Columns gap={8}>
+      <Pair>
         <Panel title="Payment methods">
           <Donut slices={slices} center={thousands(stats.total)} caption={stats.total === 1 ? "order" : "orders"} />
         </Panel>
         <Panel title="Orders by hour">
-          <BarChart
-            bars={stats.hours.map(({ label, count: value }) => ({ label: label.slice(0, 2), value }))}
-            every={4}
-            describe={({ label, value }) => `${label}:00 · ${count(value, "order")}`}
-          />
-          {peak.count > 0 ? (
-            <Text className="text-center text-xs font-medium text-gray-400">
-              Busiest at {peak.label}, with {count(peak.count, "order")}
-            </Text>
-          ) : null}
+          <View className="grow justify-center gap-4">
+            <BarChart
+              bars={stats.hours.map(({ label, count: value }) => ({ label: label.slice(0, 2), value }))}
+              every={4}
+              describe={({ label, value }) => `${label}:00 · ${count(value, "order")}`}
+            />
+            {peak.count > 0 ? (
+              <Text className="text-center text-xs font-medium text-gray-400">
+                Busiest at {peak.label}, with {count(peak.count, "order")}
+              </Text>
+            ) : null}
+          </View>
         </Panel>
-      </Columns>
+      </Pair>
       <Panel title="All orders" aside={<Text className="text-xs font-semibold text-gray-400">{found.length}</Text>}>
         <View className="h-12 flex-row items-center rounded-2xl border border-gray-200 bg-white px-3.5">
           <Search size={16} color="#9CA3AF" />

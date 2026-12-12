@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
-import { Columns } from "@repo/app-ui";
+import { Columns, useIsTablet } from "@repo/app-ui";
 import { AreaChart, EndOfList, count, dateOf, shortVnd, thousands, vnd } from "@repo/app-ui/kit";
 import { CheckCircle, Crown, XCircle, type LucideIcon } from "@repo/ui";
 import type { FullReport, RevenueRow } from "@/services/restaurant-api/reports";
@@ -117,6 +117,7 @@ const Small = ({ label, value }: { label: string; value: string }) => (
 );
 
 export function RevenueReport({ rows }: { rows: RevenueRow[] }) {
+  const isTablet = useIsTablet();
   const sum = (key: "foodRevenue" | "commissionAmount" | "discountAmount" | "netRevenue") =>
     rows.reduce((total, row) => total + row[key], 0);
   // The last day first, and only days with something in them
@@ -130,7 +131,9 @@ export function RevenueReport({ rows }: { rows: RevenueRow[] }) {
         <Tile label="Commission" value={vnd(sum("commissionAmount"))} />
         <Tile label="Discounts" value={vnd(sum("discountAmount"))} />
       </Tiles>
-      <RevenueChart id="daily-revenue" rows={rows} />
+      <View className={isTablet ? "mt-1.5" : ""}>
+        <RevenueChart id="daily-revenue" rows={rows} />
+      </View>
       <Panel title="Day by day">
         <View className="gap-3">
           <Columns least={300} most={3}>

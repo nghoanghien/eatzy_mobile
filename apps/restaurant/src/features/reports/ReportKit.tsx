@@ -1,4 +1,4 @@
-import React, { type ReactNode } from "react";
+import React, { createContext, useContext, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useIsTablet } from "@repo/app-ui";
 import { MICRO } from "@repo/app-ui/kit";
@@ -62,10 +62,31 @@ export function Tiles({ children }: { children: ReactNode }) {
   );
 }
 
+const PairContext = createContext(false);
+
+/** Two panels next to each other on a tablet, both as high as the higher one or as `height`. */
+export function Pair({ height, children }: { height?: number; children: ReactNode }) {
+  const isTablet = useIsTablet();
+  if (!isTablet) return <View className="gap-2">{children}</View>;
+  return (
+    <PairContext.Provider value>
+      <View className="flex-row gap-2" style={{ height }}>
+        {React.Children.map(children, (panel) => (
+          <View className="flex-1">{panel}</View>
+        ))}
+      </View>
+    </PairContext.Provider>
+  );
+}
+
 /** White card around a chart or a list. */
 export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  const isInPair = useContext(PairContext);
   return (
-    <View className="gap-4 rounded-[32px] border border-gray-100/60 bg-white p-5" style={styles.panel}>
+    <View
+      className={`gap-4 rounded-[32px] border border-gray-100/60 bg-white p-5 ${isInPair ? "grow shrink" : ""}`}
+      style={styles.panel}
+    >
       <View className="flex-row items-center justify-between gap-3">
         <Text className="flex-1 text-base font-bold tracking-tight text-gray-500">{title}</Text>
         {aside}

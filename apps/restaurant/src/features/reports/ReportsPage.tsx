@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useIsTablet, useReload } from "@repo/app-ui";
+import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useIsTablet, useReload, useSide } from "@repo/app-ui";
 import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
 import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
@@ -14,6 +14,7 @@ import { MenuReport } from "./MenuReport";
 import { OverviewReport, RevenueReport } from "./MoneyReports";
 import { MonthPicker, daysOf, thisMonth } from "./MonthPicker";
 import { OrdersReport } from "./OrdersReport";
+import { Row, Tiles } from "./ReportKit";
 import { ReviewsReport } from "./ReviewsReport";
 import { shareCsv } from "./shareCsv";
 import { useRestaurantReports, type ReportTab } from "./useRestaurantReports";
@@ -78,6 +79,7 @@ export function ReportsPage() {
     ) : null;
   const { isReloading, reload } = useReload(reports.refresh);
   const isTablet = useIsTablet();
+  const side = useSide();
   const pickers = (
     <>
       <View style={isTablet ? styles.widePeriod : styles.period}>
@@ -109,7 +111,7 @@ export function ReportsPage() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingHorizontal: 12,
+          paddingHorizontal: side,
           paddingBottom: NAV_SPACE + insets.bottom,
         }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
@@ -134,7 +136,7 @@ export function ReportsPage() {
             onButtonPress={() => void reports.refresh()}
           />
         ) : (
-          <ReportShimmer />
+          <ReportShimmer tab={tab} />
         )}
       </ScrollView>
       <PageHeader
@@ -159,18 +161,39 @@ export function ReportsPage() {
   );
 }
 
-const ReportShimmer = () => (
-  <View className="gap-2">
-    {[0, 1].map((row) => (
-      <View key={row} className="flex-row gap-2">
-        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
-        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+function ReportShimmer({ tab }: { tab: ReportTab }) {
+  const isTablet = useIsTablet();
+  if (isTablet && tab === "reviews")
+    return (
+      <View className="flex-row items-start gap-2">
+        <View className="flex-1 gap-2">
+          <ShimmerBox tone="gray100" className="h-[126px] rounded-[32px]" />
+          <Row>
+            <ShimmerBox tone="gray100" className="h-[88px] flex-1 rounded-[32px]" />
+            <ShimmerBox tone="gray100" className="h-[88px] flex-1 rounded-[32px]" />
+          </Row>
+          <ShimmerBox tone="gray100" className="h-[92px] rounded-[32px]" />
+          <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+        </View>
+        <ShimmerBox tone="gray100" className="h-[620px] flex-1 rounded-[32px]" />
       </View>
-    ))}
-    <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
-    <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
-  </View>
-);
+    );
+  return (
+    <View className="gap-2">
+      <Tiles>
+        {[0, 1, 2, 3].map((tile) => (
+          <ShimmerBox
+            key={tile}
+            tone="gray100"
+            className={`${isTablet ? "h-[96px]" : "h-[118px]"} flex-1 rounded-[32px]`}
+          />
+        ))}
+      </Tiles>
+      <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
+      <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   period: { flex: 11 },

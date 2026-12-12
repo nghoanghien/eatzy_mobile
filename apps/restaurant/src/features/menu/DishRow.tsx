@@ -10,40 +10,36 @@ export const DISH_HEIGHT = 140;
 export const DISH_GAP = 8;
 const TINY = "text-[8px] font-black uppercase leading-[11px] text-gray-400";
 
-interface DishRowProps {
-  dish: DishDto;
-  onOpen: (dish: DishDto) => void;
-  onDelete: (dish: DishDto) => void;
+interface DishFaceProps {
+  photo?: string | null;
+  name: string;
+  note: string;
+  price: number;
+  /** On the photo. */
+  chip: string;
+  /** It goes gray, with these words around its edge instead of the chip. */
+  outText?: string;
 }
 
-/** The dish card of the web on a phone. */
-export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
-  const isOut = dish.availabilityQuantity <= 0;
-  const dim = isOut ? "opacity-60" : "";
+/** The dish card of the web on a phone, without its buttons. */
+export function DishFace({ photo, name, note, price, chip, outText }: DishFaceProps) {
+  const dim = outText ? "opacity-60" : "";
   return (
-    <Pressable
-      onPress={() => onOpen(dish)}
-      accessibilityRole="button"
-      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? ", out of stock" : ""}`}
-      className="active:scale-[0.98]"
-      style={styles.row}
-    >
+    <>
       <View className="flex-1 flex-row rounded-[40px] bg-white" style={styles.card}>
         <View className="overflow-hidden rounded-l-[40px]" style={styles.photo}>
-          <View className="flex-1" style={isOut ? styles.gray : undefined}>
+          <View className="flex-1" style={outText ? styles.gray : undefined}>
             <ImageWithFallback
-              source={dish.imageUrl}
+              source={photo}
               placeholderMode="horizontal"
               containerClassName="h-full w-full"
               contentFit="cover"
             />
           </View>
-          {isOut ? null : (
+          {outText ? null : (
             <View className="absolute bottom-3 right-3 flex-row items-center gap-1 rounded-xl border border-white/5 bg-black/40 px-2 py-1">
               <Package size={12} color="rgba(255,255,255,0.8)" strokeWidth={2.5} />
-              <Text className="text-[10px] font-semibold leading-[14px] text-white/80">
-                Quantity: {dish.availabilityQuantity}
-              </Text>
+              <Text className="text-[10px] font-semibold leading-[14px] text-white/80">{chip}</Text>
             </View>
           )}
         </View>
@@ -51,10 +47,10 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
           <View>
             <Text className={`${TINY} mb-1 tracking-widest`}>Dish</Text>
             <Text numberOfLines={1} className={`text-base font-bold leading-5 tracking-tight text-gray-700 ${dim}`}>
-              {dish.name}
+              {name}
             </Text>
             <Text numberOfLines={1} className="mt-0.5 text-[10px] font-medium italic text-gray-400 opacity-60">
-              {dish.description || "No description yet"}
+              {note}
             </Text>
           </View>
           <View className="border-t border-gray-50 pt-2">
@@ -63,18 +59,49 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
               className={`font-anton text-xl font-semibold leading-[28px] tracking-tight text-gray-700 ${dim}`}
               style={styles.price}
             >
-              {vnd(dish.price)}
+              {vnd(price)}
             </Text>
           </View>
         </View>
       </View>
+      {outText ? <OutRibbon text={outText} /> : null}
+    </>
+  );
+}
 
-      {isOut ? <OutOfStock /> : null}
+/** A tap on the card does this. */
+export const EditMark = () => (
+  <View pointerEvents="none" className={BUTTON} style={styles.button}>
+    <Edit2 size={16} color="#9CA3AF" />
+  </View>
+);
 
+interface DishRowProps {
+  dish: DishDto;
+  onOpen: (dish: DishDto) => void;
+  onDelete: (dish: DishDto) => void;
+}
+
+export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
+  const isOut = dish.availabilityQuantity <= 0;
+  return (
+    <Pressable
+      onPress={() => onOpen(dish)}
+      accessibilityRole="button"
+      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? ", out of stock" : ""}`}
+      className="active:scale-[0.98]"
+      style={styles.row}
+    >
+      <DishFace
+        photo={dish.imageUrl}
+        name={dish.name}
+        note={dish.description || "No description yet"}
+        price={dish.price}
+        chip={`Quantity: ${dish.availabilityQuantity}`}
+        outText={isOut ? "Out of stock" : undefined}
+      />
       <View className="absolute bottom-3 right-3 flex-row gap-1.5" pointerEvents="box-none">
-        <View pointerEvents="none" className={BUTTON} style={styles.button}>
-          <Edit2 size={16} color="#9CA3AF" />
-        </View>
+        <EditMark />
         <Pressable
           onPress={() => onDelete(dish)}
           hitSlop={4}
@@ -93,7 +120,7 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
 const BUTTON = "h-9 w-9 items-center justify-center rounded-2xl bg-gray-100";
 
 /** Wrapped around the left edge of the card. */
-const OutOfStock = () => (
+const OutRibbon = ({ text }: { text: string }) => (
   <MotiView
     from={{ opacity: 0, translateX: -25 }}
     animate={{ opacity: 1, translateX: 0 }}
@@ -106,9 +133,7 @@ const OutOfStock = () => (
       style={styles.ribbon}
     >
       <Package size={14} color="#FFFFFF" strokeWidth={3} />
-      <Text className="font-anton text-xs font-black uppercase leading-[18px] tracking-widest text-white">
-        Out of stock
-      </Text>
+      <Text className="font-anton text-xs font-black uppercase leading-[18px] tracking-widest text-white">{text}</Text>
     </View>
     <View style={styles.fold} />
   </MotiView>

@@ -13,12 +13,14 @@ import {
   useReload,
   webTiming,
 } from "@repo/app-ui";
-import { NAV_SPACE, PageHeader, Tabs, useHeaderHeight, useNavOnScroll, type HeaderAction } from "@repo/app-ui/kit";
-import { ChefHat, Clock, MotiView, Package, Plus, RefreshCw, Truck, Users } from "@repo/ui";
+import { NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll, type HeaderAction } from "@repo/app-ui/kit";
+import { MotiView, Plus, RefreshCw } from "@repo/ui";
+import { DishShimmer } from "@/features/menu/DishRow";
 import { HoursSheet } from "@/features/store/HoursSheet";
 import { serializeSchedule, parseSchedule } from "@/features/store/schedule";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { Ingredient, Supplier } from "@/services/restaurant-api/ops";
+import { PAGE_TABS, PageTabs } from "@/shared/PageTabs";
 import { IngredientSheet } from "./IngredientSheet";
 import { MoveSheet } from "./MoveSheet";
 import { ClosureSheet, OpeningView } from "./OpeningView";
@@ -32,19 +34,18 @@ import { useStockTab, type StockTab } from "./stockTab";
 import { useStoreOps, type Meal, type StockItem } from "./useStoreOps";
 
 const TABS = [
-  { id: "stock", label: "Stock", icon: Package },
-  { id: "recipes", label: "Recipes", icon: ChefHat },
-  { id: "suppliers", label: "Suppliers", icon: Truck },
-  { id: "shifts", label: "Shifts", icon: Users },
-  { id: "hours", label: "Hours", icon: Clock },
-] as const satisfies readonly { id: StockTab; label: string; icon: typeof Clock }[];
+  { id: "stock", label: "Stock" },
+  { id: "recipes", label: "Recipes" },
+  { id: "suppliers", label: "Suppliers" },
+  { id: "shifts", label: "Shifts" },
+  { id: "hours", label: "Hours" },
+] as const satisfies readonly { id: StockTab; label: string }[];
 
 const SEARCHES: Partial<Record<StockTab, string>> = {
   stock: "Search ingredients",
   recipes: "Search dishes",
   suppliers: "Search suppliers",
 };
-const TAB_ROW = 60;
 /** Monday is 1. */
 const todayOfWeek = () => new Date().getDay() || 7;
 
@@ -53,7 +54,7 @@ const NEW = { id: 0 };
 
 export function InventoryPage() {
   const insets = useSafeAreaInsets();
-  const top = useHeaderHeight() + TAB_ROW;
+  const top = useHeaderHeight() + PAGE_TABS;
   const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
   const isVisible = useIsPageVisible();
@@ -165,18 +166,14 @@ export function InventoryPage() {
             onButtonPress={() => void reload()}
           />
         ) : (
-          <StockShimmer />
+          <StockShimmer isDishes={tab === "recipes"} />
         )}
       </ScrollView>
       <PageHeader
         title="Stock & shifts"
         search={placeholder ? { value: search, onChange: setSearch, placeholder } : undefined}
         actions={add ? [add] : []}
-        below={
-          <View className="px-4 pb-3">
-            <Tabs tabs={TABS} value={tab} onChange={setTab} />
-          </View>
-        }
+        below={<PageTabs tabs={TABS} value={tab} onChange={setTab} />}
       />
 
       <ItemSheet handle={moveSheet} first={null} delay={0} isKeyed>
@@ -244,17 +241,21 @@ function PlanningHours({ sheet, schedule, write }: PlanningHoursProps) {
   );
 }
 
-const StockShimmer = () => (
+const StockShimmer = ({ isDishes }: { isDishes: boolean }) => (
   <View className="gap-3">
     <View className="flex-row gap-2">
       <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
       <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
     </View>
-    <ShimmerBox tone="gray100" className="h-[52px] rounded-3xl" />
-    <Columns least={320} most={3}>
-      {[0, 1, 2, 3, 4, 5].map((card) => (
-        <ShimmerBox key={card} tone="gray100" className="h-[142px] rounded-[32px]" />
-      ))}
+    {isDishes ? null : <ShimmerBox tone="gray100" className="h-[52px] rounded-3xl" />}
+    <Columns {...(isDishes ? { least: 340 } : { least: 320, most: 3 })}>
+      {[0, 1, 2, 3, 4, 5].map((card) =>
+        isDishes ? (
+          <DishShimmer key={card} />
+        ) : (
+          <ShimmerBox key={card} tone="gray100" className="h-[142px] rounded-[32px]" />
+        ),
+      )}
     </Columns>
   </View>
 );

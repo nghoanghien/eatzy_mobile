@@ -181,7 +181,12 @@ export function ListPage<T extends { id: number | string }>({
   );
   const head = table ? <TableHead columns={tableColumns} actionCount={table.actionCount} sort={sort} /> : null;
   const hasRows = !isWaiting && list.rows.length > 0;
-  const skeleton = { count: isFlat ? 8 : 6 * columns, gap: isFlat ? "" : GAP, width: columns > 1 ? width : undefined };
+  const skeleton = {
+    isInstant: isFlat,
+    count: isFlat ? 6 : 6 * columns,
+    gap: isFlat ? "" : GAP,
+    width: columns > 1 ? width : undefined,
+  };
 
   const page = (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -203,7 +208,8 @@ export function ListPage<T extends { id: number | string }>({
         maxToRenderPerBatch={6}
         windowSize={9}
         onEndReached={list.loadMore}
-        onEndReachedThreshold={0.8}
+        // Lines keep the shapes of the next ones at their end, where they are meant to be seen
+        onEndReachedThreshold={isFlat ? 0.25 : 0.8}
         ItemSeparatorComponent={table ? TableRule : isFlat ? Rule : Gap}
         ListHeaderComponent={
           <>
@@ -251,7 +257,7 @@ export function ListPage<T extends { id: number | string }>({
         ListFooterComponent={
           !hasRows ? null : list.isLoadingMore && table ? (
             <TableShimmer columns={tableColumns} actionCount={table.actionCount} count={2} isMore />
-          ) : list.isLoadingMore ? (
+          ) : list.isLoadingMore || (isFlat && !table && list.hasMore) ? (
             <View className={isFlat ? "" : "pt-2"}>
               <ListSkeleton {...skeleton} count={columns > 1 ? columns : 2}>
                 {shimmer}
@@ -351,24 +357,38 @@ interface ListSkeletonProps {
   gap?: string;
   /** Of each, where several lie next to each other. */
   width?: number;
+  /** There from the first frame, as the answer to a tap. Else one after the other. */
+  isInstant?: boolean;
   /** One row. */
   children?: ReactElement;
 }
 
-export function ListSkeleton({ count = 5, gap = GAP, width, children = <RowCardShimmer /> }: ListSkeletonProps) {
+export function ListSkeleton({
+  count = 5,
+  gap = GAP,
+  width,
+  isInstant,
+  children = <RowCardShimmer />,
+}: ListSkeletonProps) {
   return (
     <View className={`${width ? "flex-row flex-wrap" : ""} ${gap}`}>
-      {Array.from({ length: count }, (_, i) => (
-        <MotiView
-          key={i}
-          from={{ opacity: 0, translateY: 10 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 400, delay: i * 50 }}
-          style={width ? { width } : undefined}
-        >
-          {children}
-        </MotiView>
-      ))}
+      {Array.from({ length: count }, (_, i) =>
+        isInstant ? (
+          <View key={i} style={width ? { width } : undefined}>
+            {children}
+          </View>
+        ) : (
+          <MotiView
+            key={i}
+            from={{ opacity: 0, translateY: 10 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 400, delay: i * 50 }}
+            style={width ? { width } : undefined}
+          >
+            {children}
+          </MotiView>
+        ),
+      )}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ItemSheet, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
-import { ListPage, count, thousands, useFilters, type FilterGroup } from "@repo/app-ui/kit";
+import { ListPage, count, thousands, useFilters, useSettled, useShownRows, type FilterGroup } from "@repo/app-ui/kit";
 import { MessageSquare, Pressable, Star } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
 import { useOrderDetails } from "@/features/orders/useOrderDetails";
@@ -22,6 +22,8 @@ const FILTERS: FilterGroup[] = [
     ],
   },
 ];
+/** How many the list shows at once. */
+const STEP = 10;
 const SORTS = [
   { value: "createdAt", label: "Time" },
   { value: "rating", label: "Rating" },
@@ -36,8 +38,12 @@ export function ReviewsPage() {
   const filters = useFilters(FILTERS);
   const wantedReply = filters.values.reply?.[0];
 
-  // The server sends them all at once
-  const rows = useMemo(() => {
+  // The panel answers a tap at once, and so do the shapes of the list. The rows follow
+  const question = useMemo(() => ({ search, sort, stars, wantedReply }), [search, sort, stars, wantedReply]);
+  const { settled, isWaiting } = useSettled(question);
+  // They are all in memory
+  const found = useMemo(() => {
+    const { search, sort, stars, wantedReply } = settled;
     const wanted = search.toLowerCase();
     const [field, direction] = sort.split(",");
     const sign = direction === "asc" ? 1 : -1;
@@ -53,7 +59,8 @@ export function ReviewsPage() {
           sign * (field === "rating" ? a.rating - b.rating : 0) ||
           (field === "rating" ? -1 : sign) * (Date.parse(a.createdAt) - Date.parse(b.createdAt)),
       );
-  }, [reviews, search, sort, stars, wantedReply]);
+  }, [reviews, settled]);
+  const { rows, ...more } = useShownRows(found, { question: settled, step: STEP, isIncomplete: query.hasNextPage });
 
   const { handle: writing, open } = useItemSheetHandle<ReviewDto>();
   const { handle: details, loadingId, openOrder } = useOrderDetails();
@@ -102,12 +109,11 @@ export function ReviewsPage() {
         shimmer={<ReviewShimmer />}
         list={{
           rows,
-          total: rows.length,
+          total: found.length,
           isLoading,
           isError: !!error && !query.data,
-          hasMore: false,
-          isLoadingMore: false,
-          loadMore: () => {},
+          isStale: isWaiting,
+          ...more,
           refresh,
         }}
         renderItem={renderItem}

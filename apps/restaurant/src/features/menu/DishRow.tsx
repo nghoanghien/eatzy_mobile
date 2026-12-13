@@ -17,12 +17,14 @@ interface DishFaceProps {
   price: number;
   /** On the photo. */
   chip: string;
+  /** The chip turns red: not much of it is left. */
+  isLow?: boolean;
   /** It goes gray, with these words around its edge instead of the chip. */
   outText?: string;
 }
 
 /** The dish card of the web on a phone, without its buttons. */
-export function DishFace({ photo, name, note, price, chip, outText }: DishFaceProps) {
+export function DishFace({ photo, name, note, price, chip, isLow, outText }: DishFaceProps) {
   const dim = outText ? "opacity-60" : "";
   return (
     <>
@@ -37,9 +39,17 @@ export function DishFace({ photo, name, note, price, chip, outText }: DishFacePr
             />
           </View>
           {outText ? null : (
-            <View className="absolute bottom-3 right-3 flex-row items-center gap-1 rounded-xl border border-white/5 bg-black/40 px-2 py-1">
-              <Package size={12} color="rgba(255,255,255,0.8)" strokeWidth={2.5} />
-              <Text className="text-[10px] font-semibold leading-[14px] text-white/80">{chip}</Text>
+            <View
+              className={`absolute bottom-3 right-3 flex-row items-center gap-1 rounded-xl border px-2 py-1 ${
+                isLow ? "border-white/20 bg-red-600" : "border-white/5 bg-black/40"
+              }`}
+            >
+              <Package size={12} color={isLow ? "#FFFFFF" : "rgba(255,255,255,0.8)"} strokeWidth={2.5} />
+              <Text
+                className={`text-[10px] leading-[14px] ${isLow ? "font-bold text-white" : "font-semibold text-white/80"}`}
+              >
+                {chip}
+              </Text>
             </View>
           )}
         </View>

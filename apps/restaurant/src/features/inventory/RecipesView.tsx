@@ -5,6 +5,7 @@ import { count, vnd } from "@repo/app-ui/kit";
 import { ChefHat, Pressable, SearchX } from "@repo/ui";
 import { DISH_HEIGHT, DishFace, EditMark } from "@/features/menu/DishRow";
 import { Row, Tile } from "@/features/reports/ReportKit";
+import { LOW_PORTIONS } from "./kitchen";
 import type { Meal, StoreOps } from "./useStoreOps";
 
 interface RecipesViewProps {
@@ -75,6 +76,7 @@ const MealCard = memo(function MealCard({ meal, onOpen }: { meal: Meal; onOpen: 
         note={left ? `Costs ${vnd(dish.costPrice)}, ${left}` : "What it costs is not known yet"}
         price={dish.price}
         chip={lines.length === 0 ? "No recipe yet" : count(portions ?? 0, "portion")}
+        isLow={portions !== null && portions < LOW_PORTIONS}
         outText={lines.length > 0 && portions === 0 ? "Cannot be cooked" : undefined}
       />
       <View className="absolute bottom-3 right-3">

@@ -11,10 +11,9 @@ import {
   useItemSheetHandle,
   usePageSide,
   useReload,
-  webTiming,
 } from "@repo/app-ui";
-import { NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll, type HeaderAction } from "@repo/app-ui/kit";
-import { MotiView, Plus, RefreshCw } from "@repo/ui";
+import { NAV_SPACE, PageHeader, Panes, useHeaderHeight, useNavOnScroll, type HeaderAction } from "@repo/app-ui/kit";
+import { Plus, RefreshCw } from "@repo/ui";
 import { DishShimmer } from "@/features/menu/DishRow";
 import { HoursSheet } from "@/features/store/HoursSheet";
 import { serializeSchedule, parseSchedule } from "@/features/store/schedule";
@@ -133,29 +132,26 @@ export function InventoryPage() {
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {!ops.isLoading && !ops.isError && !isReloading ? (
-          <MotiView
-            key={tab}
-            from={{ opacity: 0, translateX: 24 * direction.current }}
-            animate={{ opacity: 1, translateX: 0 }}
-            transition={webTiming(260)}
-          >
-            {tab === "stock" ? (
-              <StockView ops={ops} search={search} onOpen={openMove} onAdd={() => openIngredient(NEW)} />
-            ) : tab === "recipes" ? (
-              <RecipesView ops={ops} search={search} onOpen={openRecipe} />
-            ) : tab === "suppliers" ? (
-              <SuppliersView
-                ops={ops}
-                search={search}
-                onOpen={(value) => openSupplier({ id: value.id, value })}
-                onAdd={() => openSupplier(NEW)}
-              />
-            ) : tab === "shifts" ? (
-              <ShiftsView shifts={ops.shifts} day={day} onDay={setDay} onOpen={openPlaced} />
-            ) : (
-              <OpeningView ops={ops} onEdit={() => openHours(NEW)} onAddClosure={() => openClosure(NEW)} />
-            )}
-          </MotiView>
+          <Panes value={tab} direction={direction.current} waiting={<StockShimmer tab={tab} />}>
+            {(id) =>
+              id === "stock" ? (
+                <StockView ops={ops} search={search} onOpen={openMove} onAdd={() => openIngredient(NEW)} />
+              ) : id === "recipes" ? (
+                <RecipesView ops={ops} search={search} onOpen={openRecipe} />
+              ) : id === "suppliers" ? (
+                <SuppliersView
+                  ops={ops}
+                  search={search}
+                  onOpen={(value) => openSupplier({ id: value.id, value })}
+                  onAdd={() => openSupplier(NEW)}
+                />
+              ) : id === "shifts" ? (
+                <ShiftsView shifts={ops.shifts} day={day} onDay={setDay} onOpen={openPlaced} />
+              ) : (
+                <OpeningView ops={ops} onEdit={() => openHours(NEW)} onAddClosure={() => openClosure(NEW)} />
+              )
+            }
+          </Panes>
         ) : ops.isError && !isReloading ? (
           <EmptyState
             className="py-16"
@@ -166,7 +162,7 @@ export function InventoryPage() {
             onButtonPress={() => void reload()}
           />
         ) : (
-          <StockShimmer isDishes={tab === "recipes"} />
+          <StockShimmer tab={tab} />
         )}
       </ScrollView>
       <PageHeader
@@ -241,21 +237,52 @@ function PlanningHours({ sheet, schedule, write }: PlanningHoursProps) {
   );
 }
 
-const StockShimmer = ({ isDishes }: { isDishes: boolean }) => (
-  <View className="gap-3">
-    <View className="flex-row gap-2">
-      <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
-      <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
-    </View>
-    {isDishes ? null : <ShimmerBox tone="gray100" className="h-[52px] rounded-3xl" />}
-    <Columns {...(isDishes ? { least: 340 } : { least: 320, most: 3 })}>
-      {[0, 1, 2, 3, 4, 5].map((card) =>
-        isDishes ? (
-          <DishShimmer key={card} />
-        ) : (
-          <ShimmerBox key={card} tone="gray100" className="h-[142px] rounded-[32px]" />
-        ),
+/** The shapes of each part, few enough to be there right after a tap. */
+function StockShimmer({ tab }: { tab: StockTab }) {
+  if (tab === "hours")
+    return (
+      <Columns>
+        <ShimmerBox tone="gray100" className="h-[460px] rounded-[32px]" />
+        <ShimmerBox tone="gray100" className="h-[220px] rounded-[32px]" />
+      </Columns>
+    );
+  const cards = (className: string) =>
+    [0, 1, 2, 3, 4, 5].map((card) => (
+      <ShimmerBox key={card} tone="gray100" className={`rounded-[32px] ${className}`} />
+    ));
+  if (tab === "suppliers")
+    return (
+      <Columns least={320} most={3}>
+        {cards("h-[150px]")}
+      </Columns>
+    );
+  return (
+    <View className="gap-3">
+      <View className="flex-row gap-2">
+        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+        <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+      </View>
+      {tab === "recipes" ? (
+        <Columns least={340}>
+          {[0, 1, 2, 3, 4, 5].map((card) => (
+            <DishShimmer key={card} />
+          ))}
+        </Columns>
+      ) : (
+        <>
+          <ShimmerBox
+            tone="gray100"
+            className={tab === "shifts" ? "h-[62px] rounded-[20px]" : "h-[52px] rounded-3xl"}
+          />
+          {tab === "shifts" ? (
+            <Columns>{cards("h-[126px]").slice(0, 4)}</Columns>
+          ) : (
+            <Columns least={320} most={3}>
+              {cards("h-[142px]")}
+            </Columns>
+          )}
+        </>
       )}
-    </Columns>
-  </View>
-);
+    </View>
+  );
+}

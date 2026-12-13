@@ -66,7 +66,7 @@ export function OptionsCard({ form, dishId, onClose }: OptionsCardProps) {
           <Pressable
             onPress={add}
             accessibilityRole="button"
-            className="h-10 flex-row items-center gap-2 rounded-xl bg-primary px-4 active:scale-95"
+            className="h-10 flex-row items-center gap-2 rounded-[20px] bg-primary px-5 active:scale-95"
             style={styles.add}
           >
             <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
@@ -89,7 +89,7 @@ export function OptionsCard({ form, dishId, onClose }: OptionsCardProps) {
         <KeyboardAwareScreen safeBottom={false} bottomOffset={48} contentContainerStyle={styles.groups}>
           <Filled waiting={<Waiting />}>
             {groups.length === 0 ? (
-              <View className="h-40 items-center justify-center rounded-3xl border-2 border-dashed border-gray-200">
+              <View className="h-40 items-center justify-center rounded-[32px] border-2 border-dashed border-gray-200">
                 <Text className="text-sm font-bold text-gray-400">No option groups yet</Text>
                 <Text className="mt-1 text-xs text-gray-400">Press “Add group” to start</Text>
               </View>
@@ -172,10 +172,10 @@ function Recipe({ dishId, onSaved }: { dishId: number; onSaved: () => void }) {
 const Waiting = () => (
   <>
     {[0, 1, 2].map((i) => (
-      <View key={i} className="h-[112px] rounded-3xl border border-gray-200 bg-white p-4">
+      <View key={i} className="h-[112px] rounded-[32px] border border-gray-200 bg-white p-4">
         <ShimmerBox tone="gray100" className="h-6 w-1/2 rounded-md" />
         <View className="flex-1" />
-        <ShimmerBox tone="gray100" className="h-8 w-full rounded-lg" />
+        <ShimmerBox tone="gray100" className="h-8 w-full rounded-2xl" />
       </View>
     ))}
   </>
@@ -199,14 +199,14 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
   const change = (key: string, next: Partial<OptionDraft>) => onChange({ options: withOption(options, key, next) });
   return (
     <View
-      className={`overflow-hidden rounded-3xl ${isMain ? "border-2 border-primary bg-lime-50" : "border border-gray-200 bg-white"}`}
+      className={`overflow-hidden rounded-[32px] ${isMain ? "border-2 border-primary bg-lime-50" : "border border-gray-200 bg-white"}`}
       style={styles.group}
     >
       <View className={`gap-3 p-4 ${isMain ? "bg-primary/10" : "bg-gray-50/50"}`}>
         <View className="flex-row items-center gap-2">
           {handle}
           {isMain ? (
-            <View className="rounded-md bg-primary px-2 py-0.5">
+            <View className="rounded-full bg-primary px-2.5 py-0.5">
               <Text className="text-[10px] font-bold uppercase text-white">Main variant</Text>
             </View>
           ) : null}
@@ -224,7 +224,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
             hitSlop={4}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${group.name || "the group"}`}
-            className="h-9 w-9 items-center justify-center rounded-lg active:bg-red-50"
+            className="h-9 w-9 items-center justify-center rounded-full active:bg-red-50"
           >
             <Trash2 size={18} color="#9CA3AF" />
           </Pressable>
@@ -234,7 +234,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
             accessibilityRole="button"
             accessibilityLabel={isOpen ? "Close" : "Open"}
             accessibilityState={{ expanded: isOpen }}
-            className="h-9 w-9 items-center justify-center rounded-lg active:bg-gray-200"
+            className="h-9 w-9 items-center justify-center rounded-full active:bg-gray-200"
           >
             <MotiView animate={{ rotate: isOpen ? "180deg" : "0deg" }} transition={TURN}>
               <ChevronDown size={20} color="#6B7280" />
@@ -247,7 +247,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
             hitSlop={4}
             accessibilityRole="switch"
             accessibilityState={{ checked: isMain }}
-            className={`h-8 flex-row items-center gap-1.5 rounded-lg px-3 active:scale-95 ${isMain ? "bg-primary" : "bg-gray-200"}`}
+            className={`h-8 flex-row items-center gap-1.5 rounded-2xl px-3.5 active:scale-95 ${isMain ? "bg-primary" : "bg-gray-200"}`}
           >
             {isMain ? <CheckCircle size={12} color="#FFFFFF" strokeWidth={3} /> : null}
             <Text className={`text-xs font-bold ${isMain ? "text-white" : "text-gray-500"}`}>
@@ -269,7 +269,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
             onMove={(from, to) => onChange({ options: moved(options, from, to) })}
           >
             {(option, _, optionHandle) => (
-              <View className="h-[54px] flex-row items-center gap-3 rounded-xl border border-gray-100 bg-white px-2">
+              <View className="h-[54px] flex-row items-center gap-3 rounded-[24px] border border-gray-100 bg-white px-2">
                 {optionHandle}
                 <TextInput
                   value={option.name}
@@ -288,7 +288,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
                   keyboardType="number-pad"
                   selectTextOnFocus
                   accessibilityLabel="Added to the price"
-                  className="h-9 w-[120px] rounded-lg bg-gray-50 px-3 text-right text-sm font-bold text-[#1A1A1A]"
+                  className="h-9 w-[120px] rounded-2xl bg-gray-50 px-3 text-right text-sm font-bold text-[#1A1A1A]"
                   style={styles.flat}
                 />
                 <Text className="text-xs font-bold text-gray-400">đ</Text>
@@ -305,7 +305,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
                   hitSlop={4}
                   accessibilityRole="button"
                   accessibilityLabel={`Delete ${option.name || "the option"}`}
-                  className="h-9 w-8 items-center justify-center rounded-lg active:bg-red-50"
+                  className="h-9 w-9 items-center justify-center rounded-full active:bg-red-50"
                 >
                   <Trash2 size={16} color="#D1D5DB" />
                 </Pressable>
@@ -315,7 +315,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
           <Pressable
             onPress={() => onChange({ options: [...options, newOption()] })}
             accessibilityRole="button"
-            className="h-12 items-center justify-center rounded-xl border-2 border-dashed border-gray-200 active:bg-gray-50"
+            className="h-12 items-center justify-center rounded-[24px] border-2 border-dashed border-gray-200 active:bg-gray-50"
           >
             <Text className="text-sm font-bold text-gray-400">+ Add option</Text>
           </Pressable>
@@ -345,7 +345,7 @@ const Limit = ({ label, value, isFixed, onChange }: LimitProps) => (
       selectTextOnFocus
       maxLength={2}
       accessibilityLabel={`${label} choices`}
-      className={`h-8 w-12 rounded-lg border border-gray-200 bg-white text-center text-sm font-bold text-[#1A1A1A] ${isFixed ? "opacity-50" : ""}`}
+      className={`h-8 w-12 rounded-2xl border border-gray-200 bg-white text-center text-sm font-bold text-[#1A1A1A] ${isFixed ? "opacity-50" : ""}`}
       style={styles.flat}
     />
   </View>

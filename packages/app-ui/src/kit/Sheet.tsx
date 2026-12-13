@@ -40,6 +40,8 @@ interface SheetProps {
   footer?: ReactNode;
   /** Has fields: keeps the one being typed in above the keyboard. */
   isForm?: boolean;
+  /** The page behind it goes out of focus. */
+  isBlurred?: boolean;
   children: ReactNode;
 }
 
@@ -59,7 +61,7 @@ export function Filled({ waiting = <SheetSkeleton />, children }: { waiting?: Re
 
 /** Tall bottom sheet of the details and the forms. */
 export function Sheet(props: SheetProps) {
-  const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm } = props;
+  const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm, isBlurred } = props;
   const children = <Filled>{props.children}</Filled>;
   return (
     <AppModal
@@ -69,6 +71,7 @@ export function Sheet(props: SheetProps) {
       keepMounted={sheet.isPrepared}
       onClose={sheet.close}
       height={height}
+      isBlurred={isBlurred}
     >
       <SheetHeader title={title} subtitle={subtitle} icon={icon} aside={aside} onClose={sheet.close} />
       {isForm ? (

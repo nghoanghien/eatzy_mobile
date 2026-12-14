@@ -5,6 +5,7 @@ import { tellOverlay } from "@repo/ui";
 export const CART_OVERLAY = "cart";
 export const ORDERS_OVERLAY = "orders";
 export const SEARCH_OVERLAY = "search";
+export const MENU_OVERLAY = "menu";
 export const LOCATION_OVERLAY = "location";
 export const SAVED_ADDRESSES_OVERLAY = "saved-addresses";
 
@@ -69,7 +70,10 @@ export const useUIStore = create<UIState>((set) => ({
     tellOverlay(SAVED_ADDRESSES_OVERLAY, open);
     set({ isSavedAddressesOpen: open });
   },
-  setMenuOpen: (open) => set({ isMenuOpen: open }),
+  setMenuOpen: (open) => {
+    tellOverlay(MENU_OVERLAY, open);
+    set({ isMenuOpen: open });
+  },
   setRecommendedMode: (active) => set({ isRecommendedMode: active }),
   setSearchOpen: (open) => {
     tellOverlay(SEARCH_OVERLAY, open);

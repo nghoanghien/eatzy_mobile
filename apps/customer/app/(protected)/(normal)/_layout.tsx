@@ -4,13 +4,15 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
+import TabletHeader from "@/features/navigation/components/TabletHeader";
+import TabletMenu from "@/features/navigation/components/TabletMenu";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
 import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawer";
 import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
-import { useCurrentPathname } from "@repo/app-ui";
+import { useCurrentPathname, useIsTablet } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 import { useGoHome } from "@/hooks/useGoHome";
 import { sileo, BackdropSource } from "@repo/app-ui";
@@ -50,6 +52,7 @@ export default function NormalLayout() {
   const [pathname, setPathname] = useState("/home");
   const router = useRouter();
   const goHome = useGoHome();
+  const isTablet = useIsTablet();
 
   const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
@@ -105,6 +108,7 @@ export default function NormalLayout() {
   const closeCart = useCallback(() => setCartOpen(false), [setCartOpen]);
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
+  const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
   const openMessages = useCallback(() => router.push("/messages"), [router]);
   const leaveResults = useCallback(() => {
     clearSearch();
@@ -117,15 +121,8 @@ export default function NormalLayout() {
     if (!isHome) goHome();
   }, [isHome, isSearchMode, isRecommendedMode, leaveResults, goHome]);
 
-  return (
-    <View className="flex-1 bg-[#F7F7F7]">
-      <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
-      <BackdropSource>
-        <Stack
-          screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }}
-        />
-      </BackdropSource>
-
+  const phoneBars = (
+    <>
       <HeaderFade tab="home" isHidden={isTabCovered || !effectiveSearchMode} />
       <HeaderFade tab="profile" isHidden={isTabCovered} />
       <HomeHeader
@@ -156,6 +153,37 @@ export default function NormalLayout() {
         isOrdersOpen={ordersOpen}
         hidden={isTabCovered || effectiveSearchMode}
       />
+    </>
+  );
+  // Everything the bottom bar leads to is in the menu, which leaves all of the height to the pages
+  const tabletBars = (
+    <>
+      {isMessages ? null : (
+        <TabletHeader
+          cover={isRestaurantDetail ? "restaurant" : isTabCovered ? "page" : null}
+          isList={effectiveSearchMode}
+          onMenuPress={openMenu}
+          onLogoPress={handleLogoPress}
+          onOrdersPress={openOrders}
+          onMessagesPress={openMessages}
+          onSearchPress={openSearch}
+          onCartPress={openCart}
+        />
+      )}
+      <TabletMenu onHome={handleLogoPress} />
+    </>
+  );
+
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
+      <BackdropSource>
+        <Stack
+          screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }}
+        />
+      </BackdropSource>
+
+      {isTablet ? tabletBars : phoneBars}
 
       <CartOverlay open={cartOpen} onClose={closeCart} />
       <CurrentOrdersDrawer open={ordersOpen} onClose={closeOrders} />

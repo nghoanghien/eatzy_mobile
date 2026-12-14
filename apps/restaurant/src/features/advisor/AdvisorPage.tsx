@@ -3,6 +3,7 @@ import { ScrollView, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Columns,
   EmptyState,
   ItemSheet,
   PullToRefresh,
@@ -11,10 +12,9 @@ import {
   useItemSheetHandle,
   usePageSide,
   useReload,
-  webTiming,
 } from "@repo/app-ui";
-import { NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
-import { MessageCircle, MotiView, RefreshCw, Sparkles } from "@repo/ui";
+import { NAV_SPACE, PageHeader, Panes, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
+import { MessageCircle, RefreshCw, Sparkles } from "@repo/ui";
 import { openStock } from "@/features/inventory/stockTab";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { ReplyDraft } from "@/services/restaurant-api/advisor";
@@ -40,14 +40,57 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export function AdvisorPage() {
+  const client = useQueryClient();
+  const advisor = useAdvisor();
+  const chat = useAdvisorChat();
+  const { handle: chatSheet, open: openChat } = useItemSheetHandle<{ id: number }>();
+  const { handle: draftSheet, open: openDraft } = useItemSheetHandle<ReplyDraft & { id: number }>();
+  const [sentIds, setSentIds] = useState<ReadonlySet<number>>(new Set());
+  const send = useCallback(
+    async (reviewId: number, text: string) => {
+      await restaurantApi.reviews.reply(reviewId, text, true);
+      setSentIds((now) => new Set(now).add(reviewId));
+      void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[4] === "reviews" });
+    },
+    [client],
+  );
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <Parts
+        advisor={advisor}
+        sentIds={sentIds}
+        onAsk={() => openChat(CHAT)}
+        onDraft={(draft) => openDraft({ ...draft, id: draft.reviewId })}
+      />
+      <ItemSheet handle={chatSheet} first={CHAT} delay={2200}>
+        {(sheet) =>
+          sheet.isPrepared || sheet.isInUse ? <ChatSheet sheet={sheet} chat={chat} hasModel={advisor.hasModel} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={draftSheet} first={null} delay={0} isKeyed>
+        {(sheet, formKey) =>
+          sheet.item ? <DraftSheet key={formKey} sheet={sheet} draft={sheet.item} onSend={send} /> : null
+        }
+      </ItemSheet>
+    </View>
+  );
+}
+
+interface PartsProps {
+  advisor: ReturnType<typeof useAdvisor>;
+  /** Of the reviews that were answered here. */
+  sentIds: ReadonlySet<number>;
+  onAsk: () => void;
+  onDraft: (draft: ReplyDraft) => void;
+}
+
+/** Apart from the sheets, which a tap on a tab would draw again as well. */
+function Parts({ advisor, sentIds, onAsk, onDraft }: PartsProps) {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + PAGE_TABS;
   const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
-  const client = useQueryClient();
-  const advisor = useAdvisor();
-  const chat = useAdvisorChat();
-  const { data, error, hasModel } = advisor;
+  const { data, error } = advisor;
   const [tab, setTab] = useState<Tab>("today");
   const [direction, setDirection] = useState(1);
   const scroll = useRef<ScrollView>(null);
@@ -68,21 +111,9 @@ export function AdvisorPage() {
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const { handle: chatSheet, open: openChat } = useItemSheetHandle<{ id: number }>();
-  const { handle: draftSheet, open: openDraft } = useItemSheetHandle<ReplyDraft & { id: number }>();
-  const [sentIds, setSentIds] = useState<ReadonlySet<number>>(new Set());
-  const send = useCallback(
-    async (reviewId: number, text: string) => {
-      await restaurantApi.reviews.reply(reviewId, text, true);
-      setSentIds((now) => new Set(now).add(reviewId));
-      void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[4] === "reviews" });
-    },
-    [client],
-  );
-
   const isBusy = isReloading || isWriting;
   return (
-    <View className="flex-1 bg-[#F7F7F7]">
+    <>
       <ScrollView
         ref={scroll}
         onScroll={onScroll}
@@ -92,28 +123,21 @@ export function AdvisorPage() {
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {data && !isBusy ? (
-          <MotiView
-            key={tab}
-            from={{ opacity: 0, translateX: 24 * direction }}
-            animate={{ opacity: 1, translateX: 0 }}
-            transition={webTiming(260)}
-          >
-            {tab === "today" ? (
-              <TodayView data={data} advisor={advisor} onAsk={() => openChat({ id: 1 })} />
-            ) : tab === "buying" ? (
-              <BuyingView data={data} />
-            ) : tab === "reviews" ? (
-              <ReviewsView
-                data={data}
-                sentIds={sentIds}
-                onDraft={(draft) => openDraft({ ...draft, id: draft.reviewId })}
-              />
-            ) : tab === "menu" ? (
-              <MenuView data={data} />
-            ) : (
-              <HoursView data={data} onHours={() => openStock("hours")} />
-            )}
-          </MotiView>
+          <Panes value={tab} direction={direction} waiting={<AdvisorShimmer tab={tab} />}>
+            {(id) =>
+              id === "today" ? (
+                <TodayView data={data} advisor={advisor} onAsk={onAsk} />
+              ) : id === "buying" ? (
+                <BuyingView data={data} />
+              ) : id === "reviews" ? (
+                <ReviewsView data={data} sentIds={sentIds} onDraft={onDraft} />
+              ) : id === "menu" ? (
+                <MenuView data={data} />
+              ) : (
+                <HoursView data={data} onHours={() => openStock("hours")} />
+              )
+            }
+          </Panes>
         ) : error && !isBusy ? (
           <EmptyState
             className="py-16"
@@ -124,7 +148,7 @@ export function AdvisorPage() {
             onButtonPress={() => void reload()}
           />
         ) : (
-          <AdvisorShimmer />
+          <AdvisorShimmer tab={tab} />
         )}
       </ScrollView>
       <PageHeader
@@ -140,37 +164,54 @@ export function AdvisorPage() {
             icon: MessageCircle,
             label: "Ask the advisor",
             text: "Ask",
-            onPress: () => openChat({ id: 1 }),
+            onPress: onAsk,
             isMain: true,
           },
         ]}
         below={<PageTabs tabs={TABS} value={tab} onChange={choose} />}
       />
-      <ItemSheet handle={chatSheet} first={CHAT} delay={2200}>
-        {(sheet) =>
-          sheet.isPrepared || sheet.isInUse ? <ChatSheet sheet={sheet} chat={chat} hasModel={hasModel} /> : null
-        }
-      </ItemSheet>
-      <ItemSheet handle={draftSheet} first={null} delay={0} isKeyed>
-        {(sheet, formKey) =>
-          sheet.item ? <DraftSheet key={formKey} sheet={sheet} draft={sheet.item} onSend={send} /> : null
-        }
-      </ItemSheet>
-    </View>
+    </>
   );
 }
 
 const CHAT = { id: 1 };
 
-const AdvisorShimmer = () => (
-  <View className="gap-3">
-    <View className="gap-2.5 px-2 pt-2" style={{ maxWidth: BRIEF_WIDTH }}>
-      <ShimmerBox tone="gray100" className="h-3.5 w-28 rounded-md" />
-      <ShimmerBox className="h-5 w-11/12 rounded-md" />
-      <ShimmerBox className="h-5 w-3/5 rounded-md" />
+/** The shapes of each part, few enough to be there right after a tap. */
+function AdvisorShimmer({ tab }: { tab: Tab }) {
+  const cards = (
+    <Columns>
+      {CARDS[tab].map((className, i) => (
+        <ShimmerBox key={i} tone="gray100" className={`rounded-[32px] ${className}`} />
+      ))}
+    </Columns>
+  );
+  if (tab === "menu") return cards;
+  return (
+    <View className="gap-3">
+      {tab === "today" ? (
+        <>
+          <View className="gap-2.5 px-2 pt-2" style={{ maxWidth: BRIEF_WIDTH }}>
+            <ShimmerBox tone="gray100" className="h-3.5 w-28 rounded-md" />
+            <ShimmerBox className="h-5 w-11/12 rounded-md" />
+            <ShimmerBox className="h-5 w-3/5 rounded-md" />
+          </View>
+          <ShimmerBox tone="gray100" className="ml-2 mt-2 h-5 w-24 rounded-md" />
+        </>
+      ) : (
+        <View className="flex-row gap-2">
+          <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+          <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
+        </View>
+      )}
+      {cards}
     </View>
-    <ShimmerBox tone="gray100" className="ml-2 mt-2 h-5 w-24 rounded-md" />
-    <ShimmerBox tone="gray100" className="h-[210px] rounded-[32px]" />
-    <ShimmerBox tone="gray100" className="h-[150px] rounded-[32px]" />
-  </View>
-);
+  );
+}
+
+const CARDS: Record<Tab, string[]> = {
+  today: ["h-[210px]", "h-[380px]", "h-[150px]"],
+  buying: ["h-[170px]", "h-[170px]", "h-[170px]", "h-[170px]"],
+  reviews: ["h-[190px]", "h-[260px]"],
+  menu: ["h-[420px]", "h-[300px]"],
+  hours: ["h-[300px]", "h-[240px]"],
+};

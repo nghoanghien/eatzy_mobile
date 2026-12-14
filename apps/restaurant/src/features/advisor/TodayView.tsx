@@ -178,6 +178,10 @@ function BriefingSheet({ sheet, data, onAsk }: { sheet: SheetState; data: Briefi
   );
 }
 
+/** To one decimal: the server counts in averages, and their difference has a long tail. */
+const moreThanUsual = ({ recommended, usual }: PrepItem) =>
+  recommended === null || usual === null ? 0 : Math.round((recommended - usual) * 10) / 10;
+
 /** All on one scale, so that the dishes can be compared. */
 function Prep({ items }: { items: PrepItem[] }) {
   const most = Math.max(1, ...items.map(({ high, recommended }) => Math.max(high, recommended ?? 0)));
@@ -191,8 +195,8 @@ function Prep({ items }: { items: PrepItem[] }) {
                 {item.name}
               </Text>
               <Text className="mt-0.5 text-xs font-medium text-gray-500">
-                {item.recommended !== null && item.usual !== null && item.recommended !== item.usual
-                  ? `${Math.abs(item.recommended - item.usual)} ${item.recommended > item.usual ? "more" : "fewer"} than usual`
+                {moreThanUsual(item)
+                  ? `${Math.abs(moreThanUsual(item))} ${moreThanUsual(item) > 0 ? "more" : "fewer"} than usual`
                   : `Sells about ${Math.round(item.likely)}`}
                 {item.profitGain ? (
                   <Text className="font-bold text-lime-600"> · +{shortVnd(item.profitGain)} profit</Text>

@@ -1,17 +1,17 @@
 import React from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Columns, Scrim, ShimmerBox, ShimmerEnter, SweepLight, useColumns, usePageWidth } from "@repo/app-ui";
+import { Scrim, ShimmerBox, ShimmerEnter, SweepLight } from "@repo/app-ui";
+import { useFavoriteGrid, useHistoryGrid } from "@/shared/tablet";
 
 const times = (count: number) => Array.from({ length: count }, (_, i) => i);
 const SHADOW_SM = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" };
 
 /** Favourites: photo cards, two in a row on a phone. */
 export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
-  const columns = Math.max(2, useColumns(230, 5));
-  const width = (usePageWidth() - 24 - (columns - 1) * 8) / columns;
+  const { columns, gap, cardWidth: width } = useFavoriteGrid();
   return (
-    <View className="flex-row flex-wrap gap-2">
-      {times(count).map((i) => (
+    <View className="flex-row flex-wrap" style={{ gap }}>
+      {times(Math.max(count, 2 * columns)).map((i) => (
         <ShimmerEnter key={i} index={i} style={{ width }}>
           <View className="rounded-[32px] overflow-hidden bg-gray-100" style={[SHADOW_SM, { aspectRatio: 4 / 5 }]}>
             <ShimmerBox className="absolute inset-0" />
@@ -41,10 +41,11 @@ export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
 
 /** Orders history. */
 export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number; isStill?: boolean }) {
+  const { columns, gap, cardWidth: width } = useHistoryGrid();
   return (
-    <Columns gap={10} most={3}>
-      {times(count).map((i) => (
-        <ShimmerEnter key={i} index={i} isStill={isStill}>
+    <View className="flex-row flex-wrap" style={{ gap }}>
+      {times(columns > 1 ? 4 * columns : count).map((i) => (
+        <ShimmerEnter key={i} index={i} isStill={isStill} style={{ width }}>
           <View
             className="h-[160px] flex-row rounded-[36px] overflow-hidden bg-white border border-gray-100"
             style={SHADOW_SM}
@@ -76,7 +77,7 @@ export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number
           </View>
         </ShimmerEnter>
       ))}
-    </Columns>
+    </View>
   );
 }
 

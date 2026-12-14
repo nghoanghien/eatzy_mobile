@@ -10,7 +10,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
+import { MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
+import { PageTitle } from "@/components/ui/PageTitle";
+import { useHeaderSpace } from "@/shared/tablet";
 import { GlassBar, PullToRefresh, useIsTablet, usePageSide } from "@repo/app-ui";
 import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard";
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
@@ -105,7 +107,8 @@ export default function OrderReviewPage() {
   const isLoading = isOrderLoading || isReviewsLoading || !order;
 
   const isTablet = useIsTablet();
-  const side = usePageSide(1000, PAGE_PADDING);
+  const headerSpace = useHeaderSpace();
+  const side = usePageSide(1040, PAGE_PADDING);
   const cardWidth = width - PAGE_PADDING * 2;
   const cardStyle = isTablet ? { flex: 1 } : { width: cardWidth };
   const cards = [
@@ -176,7 +179,7 @@ export default function OrderReviewPage() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: side, paddingTop: insets.top, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingTop: insets.top + headerSpace, paddingBottom: 100 }}
         refreshControl={
           <PullToRefresh
             onRefresh={async () => {
@@ -187,31 +190,21 @@ export default function OrderReviewPage() {
           />
         }
       >
-        <Animated.View className="flex-row items-center gap-4 pt-3 pb-2" style={headerStyle}>
-          <Pressable
-            onPress={goBack}
-            className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-            style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
-          >
-            <ArrowLeft size={20} color="#374151" />
-          </Pressable>
-          <View className="flex-1">
-            <Text
-              className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
-              style={{ lineHeight: 40, letterSpacing: -0.32 }}
-            >
-              Rate Your Experience
-            </Text>
-            <Text className="text-sm font-medium text-gray-500 mt-1">
-              {order ? `Share your feedback about #${order.id}` : "Loading order details..."}
-            </Text>
-          </View>
+        <Animated.View className="pb-2" style={headerStyle}>
+          <PageTitle
+            title="Rate Your Experience"
+            subtitle={order ? `Share your feedback about #${order.id}` : "Loading order details..."}
+            onBack={goBack}
+          />
         </Animated.View>
 
-        <View className="mt-6 justify-center" style={{ minHeight: height - 250 - insets.top }}>
+        <View
+          className="mt-6 justify-center"
+          style={{ paddingHorizontal: side, minHeight: height - 250 - headerSpace - insets.top }}
+        >
           {isTablet ? (
             // Room for both of them at once
-            <View className="flex-row items-start gap-4">
+            <View className="flex-row items-start gap-6">
               {isLoading
                 ? (["restaurant", "driver"] as const).map((variant) => (
                     <View key={variant} className="flex-1">

@@ -3,7 +3,8 @@ import { FlatList, ScrollView, Text, View, type NativeScrollEvent, type NativeSy
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import { ArrowLeft, CheckCircle2, Compass, LayoutGrid, Receipt, Store, XCircle, useLoading, Pressable } from "@repo/ui";
+import { CheckCircle2, Compass, LayoutGrid, Receipt, Store, XCircle, useLoading } from "@repo/ui";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { OrderHistoryCardShimmer } from "@/components/shimmer";
 import {
   EmptyState,
@@ -11,8 +12,7 @@ import {
   PullToRefresh,
   SearchField,
   StickyBar,
-  useColumns,
-  usePageWidth,
+  useIsTablet,
   useReload,
   type FilterChip,
 } from "@repo/app-ui";
@@ -22,6 +22,7 @@ import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useGoHome } from "@/hooks/useGoHome";
+import { useHeaderSpace, useHistoryGrid } from "@/shared/tablet";
 
 type Status = "ALL" | "DELIVERED" | "CANCELLED";
 
@@ -47,8 +48,9 @@ function OrderHistoryPage() {
   const [statusFilter, setStatusFilter] = useState<Status>("ALL");
   const detail = useRef<OrderDetailHandle>(null);
   const listRef = useRef<FlatList<Row>>(null);
-  const columns = useColumns(360);
-  const cardWidth = (usePageWidth() - 24 - (columns - 1) * 10) / columns;
+  const isTablet = useIsTablet();
+  const headerSpace = useHeaderSpace();
+  const { columns, gap, side, cardWidth } = useHistoryGrid();
   const lastY = useRef(0);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
 
@@ -87,46 +89,39 @@ function OrderHistoryPage() {
   );
 
   const title = (
-    <View
-      className="flex-row items-center gap-4 pt-3 px-3"
+    <PageTitle
+      title="Orders History"
+      subtitle="Manage and track your past orders"
+      onBack={goBack}
       onLayout={(e) => {
         titleHeight.current = e.nativeEvent.layout.height;
       }}
-    >
-      <Pressable
-        onPress={goBack}
-        className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-      >
-        <ArrowLeft size={20} color="#374151" />
-      </Pressable>
-      <View className="flex-1">
-        <Text
-          className="text-[32px] font-bold text-[#1A1A1A] font-anton"
-          style={{ lineHeight: 36, letterSpacing: -0.3 }}
-        >
-          ORDERS HISTORY
-        </Text>
-        <Text className="text-sm font-medium text-gray-500 mt-1">Manage and track your past orders</Text>
-      </View>
-    </View>
+    />
   );
 
-  const toolbar = (
+  const search = (
+    <SearchField
+      value={input}
+      onChangeText={setInput}
+      onSubmit={() => {
+        toTop();
+        setQuery(input);
+      }}
+      onClear={() => {
+        setInput("");
+        setQuery("");
+      }}
+      placeholder="Search your orders..."
+    />
+  );
+  const toolbar = isTablet ? (
+    <StickyBar className="mb-2 flex-row items-center justify-between gap-6 px-6 py-3">
+      <FilterChips chips={STATUS_FILTERS} value={statusFilter} onChange={chooseStatus} isLarge />
+      <View className="flex-1 max-w-[384px]">{search}</View>
+    </StickyBar>
+  ) : (
     <StickyBar className="py-4 px-3 mb-2 gap-3">
-      <SearchField
-        value={input}
-        onChangeText={setInput}
-        onSubmit={() => {
-          toTop();
-          setQuery(input);
-        }}
-        onClear={() => {
-          setInput("");
-          setQuery("");
-        }}
-        placeholder="Search your orders..."
-      />
-
+      {search}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -169,7 +164,7 @@ function OrderHistoryPage() {
   }, [columns, isLoading, orders]);
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top + headerSpace }}>
       <FlatList
         ref={listRef}
         data={rows}
@@ -181,9 +176,9 @@ function OrderHistoryPage() {
         windowSize={7}
         renderItem={({ item }) => {
           if (item === "toolbar") return toolbar;
-          if (item === "empty") return <View className="px-3">{empty}</View>;
+          if (item === "empty") return <View style={{ paddingHorizontal: side }}>{empty}</View>;
           return (
-            <View className="flex-row gap-2.5 px-3 pb-2.5">
+            <View className="flex-row" style={{ gap, paddingHorizontal: side, paddingBottom: gap }}>
               {item.map((order) => (
                 <View key={order.id} style={{ width: cardWidth }}>
                   <OrderHistoryCard order={order} onPress={openOrder} />

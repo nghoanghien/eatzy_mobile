@@ -4,14 +4,16 @@ import { FlatList } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { FavoriteResponse, Restaurant, RestaurantStatus } from "@repo/types";
-import { ArrowLeft, CheckCircle2, Compass, Heart, Store, useLoading, Pressable } from "@repo/ui";
+import { CheckCircle2, Compass, Heart, Store, useLoading } from "@repo/ui";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { RestaurantCardShimmer } from "@/components/shimmer";
-import { PullToRefresh, SearchField, StickyBar, EmptyState, useColumns, usePageWidth } from "@repo/app-ui";
+import { PullToRefresh, SearchField, StickyBar, EmptyState, useIsTablet } from "@repo/app-ui";
 import FavoriteRestaurantCard from "@/features/favorites/components/FavoriteRestaurantCard";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useGoHome } from "@/hooks/useGoHome";
+import { useFavoriteGrid, useHeaderSpace } from "@/shared/tablet";
 
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
@@ -21,9 +23,9 @@ function FavoritesPage() {
   const goBack = useGoBack();
   const goHome = useGoHome();
   const insets = useSafeAreaInsets();
-  const columns = Math.max(2, useColumns(230, 5));
-  // 12px at both sides, 8px between the cards
-  const cardWidth = (usePageWidth() - 24 - (columns - 1) * 8) / columns;
+  const isTablet = useIsTablet();
+  const headerSpace = useHeaderSpace();
+  const { columns, gap, side, cardWidth } = useFavoriteGrid();
   const { hide } = useLoading();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -78,39 +80,31 @@ function FavoritesPage() {
     router.push(`/restaurants/${restaurant.slug || restaurant.id}`);
   };
 
-  const title = (
-    <View className="flex-row items-center gap-4 pt-3 px-3">
-      <Pressable
-        onPress={goBack}
-        className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-      >
-        <ArrowLeft size={20} color="#374151" />
-      </Pressable>
-      <View className="flex-1">
-        <Text
-          className="text-[32px] font-bold text-[#1A1A1A] font-anton"
-          style={{ lineHeight: 36, letterSpacing: -0.3 }}
-        >
-          FAVORITES RESTAURANT
-        </Text>
-        <Text className="text-sm font-medium text-gray-500 mt-1">Your saved restaurants</Text>
-      </View>
-    </View>
-  );
+  const title = <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={goBack} />;
 
   const toolbar = (
-    <StickyBar className="py-4 px-3 mb-2">
-      <SearchField
-        value={input}
-        onChangeText={setInput}
-        onSubmit={() => setQuery(input)}
-        onClear={() => {
-          setInput("");
-          setQuery("");
-        }}
-        placeholder="Search favourite restaurants..."
-        hasDivider
-      />
+    <StickyBar
+      className={`mb-2 flex-row items-center justify-between gap-6 ${isTablet ? "py-3" : "py-4"}`}
+      style={{ paddingHorizontal: side }}
+    >
+      <View className="flex-1 max-w-[512px]">
+        <SearchField
+          value={input}
+          onChangeText={setInput}
+          onSubmit={() => setQuery(input)}
+          onClear={() => {
+            setInput("");
+            setQuery("");
+          }}
+          placeholder="Search favourite restaurants..."
+          hasDivider
+        />
+      </View>
+      {isTablet && !isLoading ? (
+        <Text className="text-sm font-bold text-gray-400">
+          {filtered.length} saved {filtered.length === 1 ? "venue" : "venues"}
+        </Text>
+      ) : null}
     </StickyBar>
   );
 
@@ -144,16 +138,16 @@ function FavoritesPage() {
   }, [columns, isLoading, filtered]);
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top + headerSpace }}>
       <FlatList
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : String(row[0]?.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
         renderItem={({ item }) => {
           if (item === "toolbar") return toolbar;
-          if (item === "empty") return <View className="px-3">{empty}</View>;
+          if (item === "empty") return <View style={{ paddingHorizontal: side }}>{empty}</View>;
           return (
-            <View className="flex-row gap-2 px-3 pb-2">
+            <View className="flex-row" style={{ gap, paddingHorizontal: side, paddingBottom: gap }}>
               {item.map((restaurant) => (
                 // The same width for a lone last card
                 <View key={restaurant.id} style={{ width: cardWidth }}>

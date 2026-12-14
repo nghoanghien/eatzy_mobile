@@ -17,13 +17,15 @@ interface FilterChipsProps<T extends string> {
   chips: readonly FilterChip<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Where there is room for it, on a tablet. */
+  isLarge?: boolean;
 }
 
 /**
  * One out of a few. The colours change with the tap, on the native driver; the page only hears of it after that, or the
  * new list would be drawn in the middle of it and hold it up.
  */
-export function FilterChips<T extends string>({ chips, value, onChange }: FilterChipsProps<T>) {
+export function FilterChips<T extends string>({ chips, value, onChange, isLarge = false }: FilterChipsProps<T>) {
   const [lights] = useState(() => new Map(chips.map((c) => [c.value, new Animated.Value(c.value === value ? 1 : 0)])));
   const chosen = useRef(value);
   const light = (next: T) => {
@@ -51,12 +53,12 @@ export function FilterChips<T extends string>({ chips, value, onChange }: Filter
           accessibilityState={{ selected: of === value }}
           className="overflow-hidden rounded-full bg-gray-100 active:scale-95"
         >
-          <Face icon={Icon} label={label} ink="#6B7280" />
+          <Face icon={Icon} label={label} ink="#6B7280" isLarge={isLarge} />
           <Animated.View
             style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: lights.get(of) }]}
             importantForAccessibility="no-hide-descendants"
           >
-            <Face icon={Icon} label={label} ink="#FFFFFF" />
+            <Face icon={Icon} label={label} ink="#FFFFFF" isLarge={isLarge} />
           </Animated.View>
         </Pressable>
       ))}
@@ -64,10 +66,17 @@ export function FilterChips<T extends string>({ chips, value, onChange }: Filter
   );
 }
 
-const Face = ({ icon: Icon, label, ink }: { icon: LucideIcon; label: string; ink: string }) => (
-  <View className="flex-row items-center gap-2 px-4 py-2">
-    <Icon size={14} color={ink} strokeWidth={2.4} />
-    <Text className="text-[11px] font-bold" style={{ color: ink }}>
+interface FaceProps {
+  icon: LucideIcon;
+  label: string;
+  ink: string;
+  isLarge: boolean;
+}
+
+const Face = ({ icon: Icon, label, ink, isLarge }: FaceProps) => (
+  <View className={`flex-row items-center gap-2 ${isLarge ? "h-11 px-5" : "px-4 py-2"}`}>
+    <Icon size={isLarge ? 16 : 14} color={ink} strokeWidth={2.4} />
+    <Text className={`font-bold ${isLarge ? "text-sm" : "text-[11px]"}`} style={{ color: ink }}>
       {label}
     </Text>
   </View>

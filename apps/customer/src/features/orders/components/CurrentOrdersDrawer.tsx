@@ -15,6 +15,7 @@ import type { OrderResponse } from "@repo/types";
 import {
   AnimatePresence,
   ArrowLeft,
+  ClipboardList,
   Compass,
   FileText,
   LoadingSpinner,
@@ -26,7 +27,7 @@ import {
   Pressable,
 } from "@repo/ui";
 import { useGoHome } from "@/hooks/useGoHome";
-import { Columns, PullToRefresh, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
+import { PullToRefresh, ShimmerBox, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
@@ -36,6 +37,7 @@ import CurrentOrderCard from "./CurrentOrderCard";
 import OrderDetailsContent from "./OrderDetailsContent";
 import OrderMapView from "./OrderMapView";
 import OrderStatusSteps from "./OrderStatusSteps";
+import OrderTab from "./OrderTab";
 
 /** Web: the 92% high panel rests 540px down and springs with these values. */
 const PANEL_REST_Y = 540;
@@ -48,8 +50,6 @@ const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0
 const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
 const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
-/** On a tablet: the order, at the left of the map. */
-const SIDE_WIDTH = 460;
 /** Smallest visible part of the panel on short screens: the driver, or the search for one. */
 const MIN_PEEK = 280;
 /** How long a new order may take to get into the list. */
@@ -57,6 +57,8 @@ const PLACED_FOR = 30_000;
 
 function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  // The list, the map and the order are next to each other there, so nothing pushes anything away
+  const isTablet = useIsTablet();
   const goHome = useGoHome();
   const { width, height } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
@@ -91,7 +93,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   // Android back: DETAIL → LIST, otherwise close
   useMobileBackHandler(open, () => {
-    if (view === "DETAIL") setView("LIST");
+    if (view === "DETAIL" && !isTablet) setView("LIST");
     else onClose();
   });
 
@@ -149,13 +151,14 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   }, [open, orders.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mount the native map only after the slide transition
+  const isOrderShown = isTablet ? open : view === "DETAIL";
   useEffect(() => {
-    if (view === "DETAIL") {
+    if (isOrderShown) {
       const timer = setTimeout(() => setIsMapVisible(true), 600);
       return () => clearTimeout(timer);
     }
     setIsMapVisible(false);
-  }, [view]);
+  }, [isOrderShown]);
 
   // ----- Bottom panel (drag between peek and fully open) -----
   const panelHeight = height * PANEL_HEIGHT_RATIO;
@@ -217,7 +220,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const contentScroll = Gesture.Native();
   const contentPan = makePan(false).simultaneousWithExternalGesture(contentScroll);
 
-  const isTablet = useIsTablet();
   const orderTitle = (
     <>
       <View className="px-3 py-3 flex-row items-center justify-between">
@@ -328,13 +330,231 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
           className="py-12"
         />
       ) : (
-        <Columns stackGap={0} most={3}>
-          {orders.map((o) => (
-            <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />
-          ))}
-        </Columns>
+        orders.map((o) => <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />)
       ),
     [isLoading, orders, openOrder],
+  );
+
+  const map =
+    isMapVisible && activeOrder ? (
+      <OrderMapView
+        restaurantLocation={
+          activeOrder.restaurant?.latitude && activeOrder.restaurant?.longitude
+            ? {
+                lat: Number(activeOrder.restaurant.latitude),
+                lng: Number(activeOrder.restaurant.longitude),
+              }
+            : undefined
+        }
+        deliveryLocation={
+          activeOrder.deliveryLatitude && activeOrder.deliveryLongitude
+            ? { lat: Number(activeOrder.deliveryLatitude), lng: Number(activeOrder.deliveryLongitude) }
+            : undefined
+        }
+        driverLocation={
+          activeOrder.driver?.latitude && activeOrder.driver?.longitude
+            ? { lat: Number(activeOrder.driver.latitude), lng: Number(activeOrder.driver.longitude) }
+            : undefined
+        }
+        orderStatus={activeOrder.orderStatus}
+        isBare={isTablet}
+      />
+    ) : (
+      <View className="flex-1 items-center justify-center gap-2 bg-gray-50/50">
+        <LoadingSpinner size={32} color="#9CA3AF" />
+        <Text className="text-sm font-medium text-gray-400">Loading map...</Text>
+      </View>
+    );
+
+  const isBroad = width >= 1000;
+  const wideMap = (
+    <View
+      className="overflow-hidden rounded-[40px] border-[6px] border-white bg-gray-100"
+      style={[{ boxShadow: TOP_SHADOW }, isBroad ? { flex: 1.15 } : { height: Math.round(height * 0.32) }]}
+    >
+      {isLoading ? <ShimmerBox className="flex-1" /> : map}
+    </View>
+  );
+  const wideOrder = isLoading ? (
+    <View className="flex-1 gap-4">
+      <ShimmerBox className="h-28 rounded-[36px]" />
+      <ShimmerBox className="flex-1 rounded-[36px]" />
+    </View>
+  ) : (
+    <Animated.ScrollView
+      key={activeOrder?.id}
+      ref={detailScroll}
+      className="flex-1"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ gap: 12, paddingBottom: insets.bottom + 24 }}
+    >
+      {activeOrder ? (
+        <View className="overflow-hidden rounded-[40px] border-4 border-white/50 bg-gray-300 p-3">
+          <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
+        </View>
+      ) : null}
+      {orderDetails}
+    </Animated.ScrollView>
+  );
+  const widePage = (
+    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+      <View className="h-[88px] flex-row items-center gap-4 px-6">
+        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-lime-500">
+          <ClipboardList size={24} color="#fff" strokeWidth={2.4} />
+        </View>
+        <View className="flex-1">
+          <Text className="font-anton text-[30px] font-bold uppercase leading-[42px] text-[#1A1A1A]">
+            Current Orders
+          </Text>
+          <Text className="-mt-1 text-sm font-medium text-gray-500">
+            {orders.length} active {orders.length === 1 ? "order" : "orders"}
+          </Text>
+        </View>
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Close"
+          className="h-12 w-12 items-center justify-center rounded-full border border-gray-100 bg-white active:scale-90"
+          style={{ boxShadow: BUTTON_SHADOW }}
+        >
+          <X size={22} color="#4B5563" />
+        </Pressable>
+      </View>
+      {!isLoading && orders.length === 0 ? (
+        <View className="flex-1 justify-center px-6 pb-20">{cards}</View>
+      ) : (
+        <View className="flex-1 flex-row gap-5 px-6">
+          <ScrollView
+            style={{ width: isBroad ? "24%" : "30%", flexGrow: 0, marginHorizontal: -6 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12, paddingHorizontal: 6, paddingTop: 4, paddingBottom: insets.bottom + 24 }}
+            refreshControl={<PullToRefresh onRefresh={refresh} disabled={isLoading} />}
+          >
+            {isLoading
+              ? [0, 1, 2].map((i) => <ShimmerBox key={i} className="h-36 rounded-[28px]" />)
+              : orders.map((o) => (
+                  <OrderTab key={o.id} order={o} isOn={o.id === activeOrder?.id} onPress={setActiveOrderId} />
+                ))}
+          </ScrollView>
+          {isBroad ? (
+            <>
+              <View className="flex-row" style={{ flex: 1.15, paddingBottom: insets.bottom + 24 }}>
+                {wideMap}
+              </View>
+              <View className="flex-1">{wideOrder}</View>
+            </>
+          ) : (
+            <View className="flex-1 gap-4">
+              {wideMap}
+              {wideOrder}
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  );
+
+  const phonePages = (
+    <AnimatePresence initial={false}>
+      {view === "LIST" ? (
+        <MotiView
+          key="list"
+          from={{ translateX: -width }}
+          animate={{ translateX: 0 }}
+          exit={{ translateX: -width }}
+          transition={isDirect ? AT_ONCE : VIEW_SPRING}
+          className="absolute inset-0 bg-[#F7F7F7]"
+        >
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+            stickyHeaderIndices={[0]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <PullToRefresh
+                onRefresh={refresh}
+                disabled={isLoading}
+                pullText="Pull to refresh"
+                releaseText="Release to refresh"
+                refreshingText="Updating..."
+              />
+            }
+          >
+            {/* Same place and size as the titles of History and Favorites */}
+            <StickyBar
+              className="flex-row items-center gap-4 mb-1 px-3"
+              style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+            >
+              <Pressable
+                onPress={onClose}
+                className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+              >
+                <ArrowLeft size={20} color="#374151" />
+              </Pressable>
+              <View>
+                <Text
+                  className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
+                  style={{ lineHeight: 36, letterSpacing: -0.3 }}
+                >
+                  Current Orders
+                </Text>
+                <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
+              </View>
+            </StickyBar>
+
+            <View className="pt-2 px-3">{cards}</View>
+          </ScrollView>
+        </MotiView>
+      ) : (
+        <MotiView
+          key="detail"
+          from={{ translateX: width }}
+          animate={{ translateX: 0 }}
+          exit={{ translateX: width }}
+          transition={isDirect ? AT_ONCE : VIEW_SPRING}
+          className="absolute inset-0 bg-black overflow-hidden"
+        >
+          {/* Background map */}
+          <View className="absolute inset-0 bg-gray-100">{map}</View>
+
+          {/* Top card: title + stepper (slides away while the panel is dragged up) */}
+          <Animated.View
+            onLayout={(e) => {
+              topHeight.value = e.nativeEvent.layout.height;
+            }}
+            style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
+            className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
+          >
+            {orderTitle}
+          </Animated.View>
+
+          {/* Draggable bottom panel */}
+          <Animated.View
+            style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
+            className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
+          >
+            <GestureDetector gesture={handlePan}>
+              <View className="w-full h-8 items-center justify-center pt-2">
+                <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
+              </View>
+            </GestureDetector>
+            <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
+              <Animated.ScrollView
+                ref={detailScroll}
+                onScroll={onDetailScroll}
+                scrollEventThrottle={16}
+                overScrollMode="never"
+                bounces={false}
+                scrollEnabled={expanded}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
+              >
+                {orderDetails}
+              </Animated.ScrollView>
+            </GestureDetector>
+          </Animated.View>
+        </MotiView>
+      )}
+    </AnimatePresence>
   );
 
   return (
@@ -344,159 +564,9 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       keepMounted={isPrepared}
       opaque
       animationType="slide"
-      onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
+      onRequestClose={() => (view === "DETAIL" && !isTablet ? setView("LIST") : onClose())}
     >
-      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">
-        <AnimatePresence initial={false}>
-          {view === "LIST" ? (
-            <MotiView
-              key="list"
-              from={{ translateX: -width }}
-              animate={{ translateX: 0 }}
-              exit={{ translateX: -width }}
-              transition={isDirect ? AT_ONCE : VIEW_SPRING}
-              className="absolute inset-0 bg-[#F7F7F7]"
-            >
-              <ScrollView
-                className="flex-1"
-                contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-                stickyHeaderIndices={[0]}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                  <PullToRefresh
-                    onRefresh={refresh}
-                    disabled={isLoading}
-                    pullText="Pull to refresh"
-                    releaseText="Release to refresh"
-                    refreshingText="Updating..."
-                  />
-                }
-              >
-                {/* Same place and size as the titles of History and Favorites */}
-                <StickyBar
-                  className="flex-row items-center gap-4 mb-1 px-3"
-                  style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
-                >
-                  <Pressable
-                    onPress={onClose}
-                    className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-                  >
-                    <ArrowLeft size={20} color="#374151" />
-                  </Pressable>
-                  <View>
-                    <Text
-                      className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
-                      style={{ lineHeight: 36, letterSpacing: -0.3 }}
-                    >
-                      Current Orders
-                    </Text>
-                    <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
-                  </View>
-                </StickyBar>
-
-                <View className="pt-2 px-3">{cards}</View>
-              </ScrollView>
-            </MotiView>
-          ) : (
-            <MotiView
-              key="detail"
-              from={{ translateX: width }}
-              animate={{ translateX: 0 }}
-              exit={{ translateX: width }}
-              transition={isDirect ? AT_ONCE : VIEW_SPRING}
-              className="absolute inset-0 bg-black overflow-hidden"
-            >
-              {/* Background map */}
-              <View className="absolute inset-0 bg-gray-100" style={isTablet ? { left: SIDE_WIDTH } : undefined}>
-                {isMapVisible && activeOrder ? (
-                  <OrderMapView
-                    restaurantLocation={
-                      activeOrder.restaurant?.latitude && activeOrder.restaurant?.longitude
-                        ? {
-                            lat: Number(activeOrder.restaurant.latitude),
-                            lng: Number(activeOrder.restaurant.longitude),
-                          }
-                        : undefined
-                    }
-                    deliveryLocation={
-                      activeOrder.deliveryLatitude && activeOrder.deliveryLongitude
-                        ? { lat: Number(activeOrder.deliveryLatitude), lng: Number(activeOrder.deliveryLongitude) }
-                        : undefined
-                    }
-                    driverLocation={
-                      activeOrder.driver?.latitude && activeOrder.driver?.longitude
-                        ? { lat: Number(activeOrder.driver.latitude), lng: Number(activeOrder.driver.longitude) }
-                        : undefined
-                    }
-                    orderStatus={activeOrder.orderStatus}
-                  />
-                ) : (
-                  <View className="flex-1 items-center justify-center gap-2 bg-gray-50/50">
-                    <LoadingSpinner size={32} color="#9CA3AF" />
-                    <Text className="text-sm font-medium text-gray-400">Loading map...</Text>
-                  </View>
-                )}
-              </View>
-
-              {isTablet ? (
-                <View
-                  className="absolute bottom-0 left-0 top-0 z-20 bg-[#F7F7F7]"
-                  style={{ width: SIDE_WIDTH, paddingTop: insets.top, boxShadow: TOP_SHADOW }}
-                >
-                  {orderTitle}
-                  <Animated.ScrollView
-                    ref={detailScroll}
-                    className="mt-3 flex-1"
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
-                  >
-                    {orderDetails}
-                  </Animated.ScrollView>
-                </View>
-              ) : (
-                <>
-                  {/* Top card: title + stepper (slides away while the panel is dragged up) */}
-                  <Animated.View
-                    onLayout={(e) => {
-                      topHeight.value = e.nativeEvent.layout.height;
-                    }}
-                    style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
-                    className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
-                  >
-                    {orderTitle}
-                  </Animated.View>
-
-                  {/* Draggable bottom panel */}
-                  <Animated.View
-                    style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
-                    className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
-                  >
-                    <GestureDetector gesture={handlePan}>
-                      <View className="w-full h-8 items-center justify-center pt-2">
-                        <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
-                      </View>
-                    </GestureDetector>
-                    <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
-                      <Animated.ScrollView
-                        ref={detailScroll}
-                        onScroll={onDetailScroll}
-                        scrollEventThrottle={16}
-                        overScrollMode="never"
-                        bounces={false}
-                        scrollEnabled={expanded}
-                        showsVerticalScrollIndicator={false}
-                        contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
-                      >
-                        {orderDetails}
-                      </Animated.ScrollView>
-                    </GestureDetector>
-                  </Animated.View>
-                </>
-              )}
-            </MotiView>
-          )}
-        </AnimatePresence>
-      </View>
+      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{isTablet ? widePage : phonePages}</View>
     </Overlay>
   );
 }

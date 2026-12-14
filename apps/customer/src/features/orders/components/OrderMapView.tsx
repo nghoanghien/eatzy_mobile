@@ -11,7 +11,11 @@ interface OrderMapViewProps {
   deliveryLocation?: LatLng;
   driverLocation?: LatLng;
   orderStatus?: string;
+  /** Nothing floats over the map: it is in a card of its own. */
+  isBare?: boolean;
 }
+
+const BARE_PADDING = { top: 88, bottom: 56, left: 56, right: 56 };
 
 const isValid = (p?: LatLng): p is LatLng => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 
@@ -40,6 +44,7 @@ export default function OrderMapView({
   deliveryLocation,
   driverLocation,
   orderStatus,
+  isBare = false,
 }: OrderMapViewProps) {
   // Realtime position (falls back to the REST value until a socket frame arrives)
   const liveDriver = useDriverLocation(driverLocation);
@@ -74,6 +79,7 @@ export default function OrderMapView({
       customerLocation={customer}
       driverLocation={driver}
       orderStatus={toTrackingStatus(orderStatus)}
+      padding={isBare ? BARE_PADDING : undefined}
     />
   );
 }

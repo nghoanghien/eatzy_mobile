@@ -13,12 +13,16 @@ export interface SubPageShell {
   refreshControl?: React.ReactElement<RefreshControlProps>;
   /** Read out for the button that leaves the page. */
   backLabel?: string;
+  /** In a panel next to the menu of a tablet: there is nothing to go back to. */
+  isPanel?: boolean;
 }
 
 interface ProfileSubPageProps extends SubPageShell {
   children: React.ReactNode;
   /** Stays at the bottom of the screen, over the content. */
   footer?: React.ReactNode;
+  /** At the right of the title. */
+  actions?: React.ReactNode;
   onEndReached?: () => void;
 }
 
@@ -31,10 +35,13 @@ export function ProfileSubPage({
   refreshControl,
   children,
   footer,
+  actions,
   onEndReached,
+  isPanel = false,
 }: ProfileSubPageProps) {
   const insets = useSafeAreaInsets();
-  const side = usePageSide(720);
+  const pageSide = usePageSide(720);
+  const side = isPanel ? 28 : pageSide;
 
   const checkEnd = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 200) onEndReached?.();
@@ -49,25 +56,34 @@ export function ProfileSubPage({
         stickyHeaderIndices={[0]}
         onMomentumScrollEnd={checkEnd}
         onScrollEndDrag={checkEnd}
-        contentContainerStyle={{ paddingHorizontal: side, paddingBottom: insets.bottom + 100 }}
+        contentContainerStyle={{ paddingHorizontal: side, paddingBottom: isPanel ? 32 : insets.bottom + 100 }}
       >
         <FadeMask style={{ marginBottom: 8, marginHorizontal: -side }}>
-          <View className="bg-[#F7F7F7] pb-4" style={{ paddingTop: insets.top + 16, paddingHorizontal: side }}>
+          <View
+            className={`pb-4 ${isPanel ? "bg-white" : "bg-[#F7F7F7]"}`}
+            style={{ paddingTop: isPanel ? 22 : insets.top + 16, paddingHorizontal: side }}
+          >
             <View className="flex-row items-center gap-4">
-              <Pressable
-                onPress={onBack}
-                accessibilityLabel={backLabel}
-                className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-                style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
-              >
-                <ArrowLeft size={20} color="#374151" />
-              </Pressable>
+              {isPanel ? null : (
+                <Pressable
+                  onPress={onBack}
+                  accessibilityLabel={backLabel}
+                  className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+                  style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+                >
+                  <ArrowLeft size={20} color="#374151" />
+                </Pressable>
+              )}
               <View className="flex-1">
-                <Text className="text-[32px] leading-[40px] font-bold text-[#1A1A1A] font-anton uppercase tracking-tight">
+                <Text
+                  className="font-bold text-[#1A1A1A] font-anton uppercase tracking-tight"
+                  style={isPanel ? { fontSize: 38, lineHeight: 50 } : { fontSize: 32, lineHeight: 40 }}
+                >
                   {title}
                 </Text>
                 {subtitle ? <Text className="text-sm font-medium text-gray-500 mt-0.5">{subtitle}</Text> : null}
               </View>
+              {actions}
             </View>
           </View>
         </FadeMask>

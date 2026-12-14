@@ -26,6 +26,8 @@ interface ManageWalletProps {
   /** The smallest amount. */
   least?: number;
   onBack: () => void;
+  /** Not a page of its own, but in a panel of one. */
+  isPanel?: boolean;
   onRefresh: () => Promise<unknown>;
   onContinue: (way: MoneyWay, amount: number) => void;
 }
@@ -41,6 +43,7 @@ export function ManageWallet({
   start = ways[0] ?? "in",
   least = LEAST,
   onBack,
+  isPanel = false,
   onRefresh,
   onContinue,
 }: ManageWalletProps) {
@@ -80,7 +83,10 @@ export function ManageWallet({
   };
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top + 8 }}>
+    <View
+      className={`flex-1 ${isPanel ? "bg-white" : "bg-[#F7F7F7]"}`}
+      style={{ paddingTop: isPanel ? 16 : insets.top + 8 }}
+    >
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side }}
@@ -175,7 +181,7 @@ export function ManageWallet({
         </View>
 
         {/* Keypad */}
-        <View className="mt-auto px-4 gap-4" style={{ paddingBottom: insets.bottom + 32 }}>
+        <View className="mt-auto px-4 gap-4" style={{ paddingBottom: isPanel ? 24 : insets.bottom + 32 }}>
           <Pressable
             disabled={!canContinue}
             onPress={() => onContinue(way, amount)}

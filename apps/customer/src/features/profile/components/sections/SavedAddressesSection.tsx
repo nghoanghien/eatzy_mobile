@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IAddress } from "@repo/types";
 import { MapPin, MotiView, Plus, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { SavedAddressesShimmer } from "@/components/shimmer";
-import { EmptyState, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
+import { Columns, EmptyState, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "../modals/AddressFormModal";
 import SavedAddressCard from "../SavedAddressCard";
@@ -42,21 +42,24 @@ export default function SavedAddressesSection({ shell }: { shell: SubPageShell }
     else createAddress(data, options);
   };
 
-  const footer = (
+  const add = (
+    <Pressable
+      onPress={() => openForm(null)}
+      className={`bg-[#1A1A1A] rounded-[24px] flex-row items-center justify-center gap-3 active:scale-95 ${shell.isPanel ? "h-12 px-6" : "h-[52px]"}`}
+      style={{ boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" }}
+    >
+      <Plus size={18} color="#fff" strokeWidth={3} />
+      <Text className="text-white font-bold text-sm">Add New Address</Text>
+    </Pressable>
+  );
+  const footer = shell.isPanel ? null : (
     <View className="bg-white p-4 border-t border-gray-100" style={{ paddingBottom: 16 + insets.bottom }}>
-      <Pressable
-        onPress={() => openForm(null)}
-        className="h-[52px] bg-[#1A1A1A] rounded-[24px] flex-row items-center justify-center gap-3 active:scale-95"
-        style={{ boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" }}
-      >
-        <Plus size={18} color="#fff" strokeWidth={3} />
-        <Text className="text-white font-bold text-sm">Add New Address</Text>
-      </Pressable>
+      {add}
     </View>
   );
 
   return (
-    <ProfileSubPage {...shell} footer={footer}>
+    <ProfileSubPage {...shell} footer={footer} actions={shell.isPanel ? add : null}>
       <MotiView
         from={{ opacity: 0, translateY: 20 }}
         animate={{ opacity: 1, translateY: 0 }}
@@ -73,15 +76,17 @@ export default function SavedAddressesSection({ shell }: { shell: SubPageShell }
             className="py-12"
           />
         ) : (
-          addresses.map((addr, n) => (
-            <SavedAddressCard
-              key={addr.id ?? n}
-              address={addr}
-              onPress={() => openForm(addr)}
-              onDelete={() => handleDelete(addr)}
-              isDeleting={isDeleting}
-            />
-          ))
+          <Columns least={320} stackGap={8}>
+            {addresses.map((addr, n) => (
+              <SavedAddressCard
+                key={addr.id ?? n}
+                address={addr}
+                onPress={() => openForm(addr)}
+                onDelete={() => handleDelete(addr)}
+                isDeleting={isDeleting}
+              />
+            ))}
+          </Columns>
         )}
       </MotiView>
 

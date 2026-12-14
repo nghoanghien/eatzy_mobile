@@ -7,16 +7,18 @@ import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTran
 interface WalletManageViewProps {
   onBack: () => void;
   defaultType: "TOPUP" | "WITHDRAW";
+  isPanel?: boolean;
 }
 
 /** Full-screen amount keypad for top-up / withdraw with dynamic quick-amount chips. */
-export default function WalletManageView({ onBack, defaultType }: WalletManageViewProps) {
+export default function WalletManageView({ onBack, defaultType, isPanel }: WalletManageViewProps) {
   const { wallet, refresh } = useCustomerWalletTransactions();
   return (
     <ManageWallet
       balance={wallet?.balance ?? 0}
       start={defaultType === "TOPUP" ? "in" : "out"}
       onBack={onBack}
+      isPanel={isPanel}
       onRefresh={refresh}
       onContinue={(way, amount) =>
         sileo.info({

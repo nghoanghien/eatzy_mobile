@@ -2,18 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Bell,
-  CreditCard,
-  HelpCircle,
-  LogOut,
-  MapPin,
-  MotiView,
-  ShieldCheck,
-  User,
-  useLoading,
-  useSwipeConfirmation,
-} from "@repo/ui";
+import { Bell, CreditCard, HelpCircle, LogOut, MapPin, MotiView, ShieldCheck, User, useLoading } from "@repo/ui";
 import {
   FadeUp,
   ProfileCard,
@@ -21,12 +10,14 @@ import {
   ProfileMenuItem,
   PullToRefresh,
   SlidePage,
+  useIsTablet,
   usePageSide,
   useSlidePages,
   useIdleReady,
 } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useLogout } from "@/features/auth/hooks/useLogout";
+import { useConfirmLogout } from "@/features/auth/hooks/useConfirmLogout";
+import { WidePage, WideProfile, type ProfileSection } from "@/features/profile/components/WideProfile";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
@@ -38,12 +29,11 @@ import { useCustomerWalletTransactions } from "@/features/profile/hooks/useCusto
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 
-type MobileSection = "personal" | "addresses" | "payment";
 type WalletView = "main" | "topup" | "withdraw";
 
 const SUB_PAGES = ["personal", "addresses", "payment", "topup", "withdraw"] as const;
 
-const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> = {
+const SECTION_META: Record<ProfileSection, { title: string; subtitle: string }> = {
   personal: { title: "PERSONAL INFO", subtitle: "Manage your biography and profile" },
   addresses: { title: "SAVED ADDRESSES", subtitle: "Your delivery locations" },
   payment: { title: "WALLET & PAYMENT", subtitle: "Manage your balance and transactions" },
@@ -52,17 +42,19 @@ const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> =
 function ProfilePage() {
   const insets = useSafeAreaInsets();
   const side = usePageSide(720, 16);
-  const { confirm } = useSwipeConfirmation();
-  const { show, hide } = useLoading();
+  const isTablet = useIsTablet();
+  const { hide } = useLoading();
   const { user, refreshUser } = useAuth();
   const { profile, refresh: refreshProfile } = useCustomerProfile();
   const { refresh: refreshAddresses } = useCustomerAddresses();
   const { refresh: refreshWallet } = useCustomerWalletTransactions();
-  const { handleLogout: performLogout } = useLogout();
+  const handleLogout = useConfirmLogout();
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
 
-  const [section, setSection] = useState<MobileSection | null>(null);
+  const [section, setSection] = useState<ProfileSection | null>(null);
+  // A tablet always shows one of them, next to the menu
+  const shown = section ?? (isTablet ? "personal" : null);
   const [walletView, setWalletView] = useState<WalletView>("main");
 
   // Built while the menu is on screen, so that a tap only has to slide them in
@@ -76,7 +68,7 @@ function ProfilePage() {
     },
     [setBottomNavVisible, setHeaderVisible],
   );
-  const openSection = (next: MobileSection | null) => {
+  const openSection = (next: ProfileSection | null) => {
     slideTo(next ? [next] : []);
     requestAnimationFrame(() => {
       setChromeVisible(next === null);
@@ -88,10 +80,11 @@ function ProfilePage() {
     requestAnimationFrame(() => setWalletView(next));
   };
 
-  const isSubPageOpen = section !== null || walletView !== "main";
+  const isSubPageOpen = (section !== null && !isTablet) || walletView !== "main";
 
   useMobileBackHandler(isSubPageOpen, () => {
-    if (walletView !== "main") openWallet("main");
+    if (isTablet) setWalletView("main");
+    else if (walletView !== "main") openWallet("main");
     else openSection(null);
   });
 
@@ -103,19 +96,6 @@ function ProfilePage() {
   );
 
   useEffect(() => () => setChromeVisible(true), [setChromeVisible]);
-
-  const handleLogout = () => {
-    confirm({
-      title: "Log Out",
-      description: "Are you sure you want to log out of the application?",
-      confirmText: "Swipe to log out",
-      type: "danger",
-      onConfirm: async () => {
-        show();
-        performLogout();
-      },
-    });
-  };
 
   // Merge real account data over the placeholder profile
   const displayProfile = {
@@ -132,15 +112,61 @@ function ProfilePage() {
   };
 
   const handleRefresh = useCallback(async () => {
-    if (section === "personal") await refreshProfile();
-    else if (section === "addresses") await refreshAddresses();
-    else if (section === "payment") await refreshWallet();
+    if (shown === "personal") await refreshProfile();
+    else if (shown === "addresses") await refreshAddresses();
+    else if (shown === "payment") await refreshWallet();
     else await refreshUser();
-  }, [section, refreshProfile, refreshAddresses, refreshWallet, refreshUser]);
+  }, [shown, refreshProfile, refreshAddresses, refreshWallet, refreshUser]);
 
   const refreshControl = <PullToRefresh onRefresh={handleRefresh} />;
 
-  const shellOf = (id: MobileSection) => ({ ...SECTION_META[id], onBack: () => openSection(null), refreshControl });
+  const shellOf = (id: ProfileSection) => ({
+    ...SECTION_META[id],
+    onBack: () => openSection(null),
+    refreshControl,
+    isPanel: isTablet,
+  });
+  const card = (
+    <ProfileCard
+      name={displayProfile.name}
+      note={displayProfile.email || "No email yet"}
+      photo={displayProfile.profilePhoto}
+      gender={displayProfile.gender}
+    />
+  );
+
+  if (isTablet)
+    return (
+      <WideProfile
+        card={card}
+        section={shown ?? "personal"}
+        onSection={(next) => {
+          setSection(next);
+          setWalletView("main");
+        }}
+        onLogout={handleLogout}
+      >
+        <WidePage isOpen={shown === "personal"} isPrepared={isPrepared}>
+          <PersonalInfoSection profile={displayProfile} shell={shellOf("personal")} />
+        </WidePage>
+        <WidePage isOpen={shown === "addresses"} isPrepared={isPrepared}>
+          <SavedAddressesSection shell={shellOf("addresses")} />
+        </WidePage>
+        <WidePage isOpen={shown === "payment" && walletView === "main"} isPrepared={isPrepared}>
+          <PaymentMethodsSection
+            shell={shellOf("payment")}
+            onOpenManage={(type) => setWalletView(type === "TOPUP" ? "topup" : "withdraw")}
+          />
+        </WidePage>
+        <WidePage isOpen={shown === "payment" && walletView !== "main"} isPrepared={false}>
+          <WalletManageView
+            onBack={() => setWalletView("main")}
+            defaultType={walletView === "withdraw" ? "WITHDRAW" : "TOPUP"}
+            isPanel
+          />
+        </WidePage>
+      </WideProfile>
+    );
 
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
@@ -156,12 +182,7 @@ function ProfilePage() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "timing", duration: 500 }}
         >
-          <ProfileCard
-            name={displayProfile.name}
-            note={displayProfile.email || "No email yet"}
-            photo={displayProfile.profilePhoto}
-            gender={displayProfile.gender}
-          />
+          {card}
         </MotiView>
 
         <FadeUp delay={100}>

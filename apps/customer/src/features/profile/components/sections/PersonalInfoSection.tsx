@@ -5,6 +5,7 @@ import { Calendar, Check, Edit3, Home, MapPin, MotiView, Phone, User, X, type Lu
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   sileo,
+  Columns,
   DatePickerPopover,
   parseDate,
   type Anchor,
@@ -93,14 +94,19 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
   const shownDate = parseDate(profile.dateOfBirth);
   const formDate = parseDate(form.dateOfBirth);
 
-  const footer = (
-    <View className="flex-row items-center gap-3 p-4" style={{ paddingBottom: 16 + insets.bottom }}>
+  const isPanel = !!shell.isPanel;
+  const size = isPanel ? "px-6" : "flex-1";
+  const buttons = (
+    <View
+      className={`flex-row items-center gap-3 ${isPanel ? "" : "p-4"}`}
+      style={isPanel ? undefined : { paddingBottom: 16 + insets.bottom }}
+    >
       {isEditing ? (
         <>
           <Pressable
             onPress={handleSave}
             disabled={isUpdating}
-            className="flex-1 h-12 bg-[#1A1A1A] rounded-[20px] flex-row items-center justify-center gap-3 active:scale-95"
+            className={`${size} h-12 bg-[#1A1A1A] rounded-[20px] flex-row items-center justify-center gap-3 active:scale-95`}
             style={{ opacity: isUpdating ? 0.5 : 1, boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)" }}
           >
             {isUpdating ? (
@@ -122,7 +128,7 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
       ) : (
         <Pressable
           onPress={() => setIsEditing(true)}
-          className="flex-1 h-[52px] bg-white border-2 border-slate-100 rounded-[20px] flex-row items-center justify-center gap-3 active:scale-95"
+          className={`${size} h-[52px] bg-white border-2 border-slate-100 rounded-[20px] flex-row items-center justify-center gap-3 active:scale-95`}
           style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
         >
           <Edit3 size={16} color="#1A1A1A" strokeWidth={3} />
@@ -133,100 +139,102 @@ export default function PersonalInfoSection({ profile, shell }: PersonalInfoSect
   );
 
   return (
-    <ProfileSubPage {...shell} footer={footer}>
+    <ProfileSubPage {...shell} footer={isPanel ? null : buttons} actions={isPanel ? buttons : null}>
       <MotiView
         from={{ opacity: 0, translateY: 10 }}
         animate={{ opacity: 1, translateY: 0 }}
         transition={{ type: "timing", duration: 300 }}
-        className="gap-5 px-1 mt-6"
+        className="px-1 mt-6"
       >
-        <Field label="Full Name" isEditing={isEditing}>
-          {isEditing ? (
-            <Input icon={User} value={form.name} onChangeText={(v) => set("name", v)} />
-          ) : (
-            <ProfileValue icon={User} text={profile.name} />
-          )}
-        </Field>
+        <Columns least={260} gap={20}>
+          <Field label="Full Name" isEditing={isEditing}>
+            {isEditing ? (
+              <Input icon={User} value={form.name} onChangeText={(v) => set("name", v)} />
+            ) : (
+              <ProfileValue icon={User} text={profile.name} />
+            )}
+          </Field>
 
-        <Field label="Phone Number" isEditing={isEditing}>
-          {isEditing ? (
-            <Input icon={Phone} value={form.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" />
-          ) : (
-            <ProfileValue icon={Phone} text={profile.phone || "Not updated"} />
-          )}
-        </Field>
+          <Field label="Phone Number" isEditing={isEditing}>
+            {isEditing ? (
+              <Input icon={Phone} value={form.phone} onChangeText={(v) => set("phone", v)} keyboardType="phone-pad" />
+            ) : (
+              <ProfileValue icon={Phone} text={profile.phone || "Not updated"} />
+            )}
+          </Field>
 
-        <Field label="Gender" isEditing={isEditing}>
-          {isEditing ? (
-            <GenderSwitch value={form.gender.toUpperCase()} onChange={(v) => set("gender", v)} />
-          ) : (
-            <View style={[styles.view, INSET_SHADOW]} className="h-14 flex-row items-center gap-4 px-5">
-              <View
-                className="w-7 h-7 rounded-lg bg-white border border-slate-100 items-center justify-center"
-                style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+          <Field label="Gender" isEditing={isEditing}>
+            {isEditing ? (
+              <GenderSwitch value={form.gender.toUpperCase()} onChange={(v) => set("gender", v)} />
+            ) : (
+              <View style={[styles.view, INSET_SHADOW]} className="h-14 flex-row items-center gap-4 px-5">
+                <View
+                  className="w-7 h-7 rounded-lg bg-white border border-slate-100 items-center justify-center"
+                  style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+                >
+                  <User size={16} color="#9CA3AF" />
+                </View>
+                <Text className="text-[#1A1A1A] font-bold text-base">
+                  {GENDER_NAMES[profile.gender?.toUpperCase() ?? ""] ?? "Not updated"}
+                </Text>
+              </View>
+            )}
+          </Field>
+
+          <Field label="Date of Birth" isEditing={isEditing}>
+            {isEditing ? (
+              <Pressable
+                ref={dateRef}
+                onPress={() =>
+                  dateRef.current?.measureInWindow((x, y, width, height) => setDateAnchor({ x, y, width, height }))
+                }
+                style={[styles.edit, INSET_SHADOW]}
+                className="h-[60px] flex-row items-center pl-12 pr-6"
               >
-                <User size={16} color="#9CA3AF" />
-              </View>
-              <Text className="text-[#1A1A1A] font-bold text-base">
-                {GENDER_NAMES[profile.gender?.toUpperCase() ?? ""] ?? "Not updated"}
-              </Text>
-            </View>
-          )}
-        </Field>
+                <View style={styles.icon}>
+                  <Calendar size={18} color="#D1D5DB" />
+                </View>
+                <Text className={`flex-1 text-base font-bold ${formDate ? "text-gray-900" : "text-gray-300"}`}>
+                  {formDate
+                    ? [formDate.day, formDate.month + 1, formDate.year].map((n) => String(n).padStart(2, "0")).join("/")
+                    : "Choose date of birth"}
+                </Text>
+                {dateAnchor && formDate ? <X size={14} color="#9CA3AF" /> : null}
+              </Pressable>
+            ) : (
+              <ProfileValue
+                icon={Calendar}
+                text={shownDate ? `${shownDate.month + 1}/${shownDate.day}/${shownDate.year}` : "Not updated"}
+              />
+            )}
+          </Field>
 
-        <Field label="Date of Birth" isEditing={isEditing}>
-          {isEditing ? (
-            <Pressable
-              ref={dateRef}
-              onPress={() =>
-                dateRef.current?.measureInWindow((x, y, width, height) => setDateAnchor({ x, y, width, height }))
-              }
-              style={[styles.edit, INSET_SHADOW]}
-              className="h-[60px] flex-row items-center pl-12 pr-6"
-            >
-              <View style={styles.icon}>
-                <Calendar size={18} color="#D1D5DB" />
-              </View>
-              <Text className={`flex-1 text-base font-bold ${formDate ? "text-gray-900" : "text-gray-300"}`}>
-                {formDate
-                  ? [formDate.day, formDate.month + 1, formDate.year].map((n) => String(n).padStart(2, "0")).join("/")
-                  : "Choose date of birth"}
-              </Text>
-              {dateAnchor && formDate ? <X size={14} color="#9CA3AF" /> : null}
-            </Pressable>
-          ) : (
-            <ProfileValue
-              icon={Calendar}
-              text={shownDate ? `${shownDate.month + 1}/${shownDate.day}/${shownDate.year}` : "Not updated"}
-            />
-          )}
-        </Field>
+          <Field label="Hometown" isEditing={isEditing}>
+            {isEditing ? (
+              <Input icon={Home} value={form.hometown} onChangeText={(v) => set("hometown", v)} />
+            ) : (
+              <ProfileValue icon={Home} text={profile.hometown || "Not updated"} />
+            )}
+          </Field>
 
-        <Field label="Hometown" isEditing={isEditing}>
-          {isEditing ? (
-            <Input icon={Home} value={form.hometown} onChangeText={(v) => set("hometown", v)} />
-          ) : (
-            <ProfileValue icon={Home} text={profile.hometown || "Not updated"} />
-          )}
-        </Field>
-
-        <Field label="Contact Address" isEditing={isEditing}>
-          {isEditing ? (
-            <Input icon={MapPin} value={form.address} onChangeText={(v) => set("address", v)} multiline />
-          ) : (
-            <View
-              style={[styles.view, INSET_SHADOW]}
-              className="rounded-[28px] min-h-[100px] flex-row items-start gap-4 p-5"
-            >
-              <View className="mt-1">
-                <MapPin size={22} color="#9CA3AF" />
+          <Field label="Contact Address" isEditing={isEditing}>
+            {isEditing ? (
+              <Input icon={MapPin} value={form.address} onChangeText={(v) => set("address", v)} multiline />
+            ) : (
+              <View
+                style={[styles.view, INSET_SHADOW]}
+                className="rounded-[28px] min-h-[100px] flex-row items-start gap-4 p-5"
+              >
+                <View className="mt-1">
+                  <MapPin size={22} color="#9CA3AF" />
+                </View>
+                <Text className="flex-1 text-[#1A1A1A] font-bold text-base leading-[26px]">
+                  {profile.address || "Contact address not updated"}
+                </Text>
               </View>
-              <Text className="flex-1 text-[#1A1A1A] font-bold text-base leading-[26px]">
-                {profile.address || "Contact address not updated"}
-              </Text>
-            </View>
-          )}
-        </Field>
+            )}
+          </Field>
+        </Columns>
       </MotiView>
 
       <DatePickerPopover

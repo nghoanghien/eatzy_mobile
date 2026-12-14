@@ -27,8 +27,11 @@ import {
   LoopView,
   SheetEntrance,
   useIdleReady,
+  useIsTablet,
   usePageSide,
+  WideButton,
 } from "@repo/app-ui";
+import { TABLET_HEADER } from "@/shared/tablet";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
 
@@ -51,6 +54,13 @@ const TAP_SPRING = { stiffness: 180, damping: 10 };
 const HOME_SHADOW = { boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" };
 const QUICK_SEARCH_TAGS = ["Cơm", "Phở/Bún", "Trà sữa", "Cà phê", "Ăn vặt", "Healthy"];
 const DEFAULT_FILTERS: SearchFilterValues = { minPrice: 0, maxPrice: 500000, sort: "recommended", category: null };
+
+const countFilters = ({ minPrice, maxPrice, sort, category }: SearchFilterValues) =>
+  [minPrice > 0 || maxPrice < DEFAULT_FILTERS.maxPrice, sort !== DEFAULT_FILTERS.sort, !!category].filter(Boolean)
+    .length;
+
+/** What the bar at the top of a tablet has at the left and at the right of the search field. */
+const WIDE_BAR = { left: 212, right: 148 };
 
 const BAR_SPRING = { type: "spring", damping: 18, stiffness: 150 } as const;
 const TAG_FROM = { opacity: 0, scale: 0.8, translateY: 10 };
@@ -91,9 +101,16 @@ const SearchStart = memo(function SearchStart({
   const side = usePageSide(640, 16);
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const input = useRef<TextInput>(null);
+  const isTablet = useIsTablet();
+  const barDrop = (screenHeight - insets.top) * 0.16;
   const barFrom = useMemo(
-    () => ({ opacity: 0, scale: 0.2, translateX: screenWidth / 2 - 40, translateY: -58 }),
-    [screenWidth],
+    () => ({
+      opacity: 0,
+      scale: 0.2,
+      translateX: screenWidth / 2 - (isTablet ? 150 : 40),
+      translateY: isTablet ? -barDrop : -58,
+    }),
+    [screenWidth, isTablet, barDrop],
   );
 
   return (
@@ -106,15 +123,19 @@ const SearchStart = memo(function SearchStart({
           <SheetEntrance
             from={barFrom}
             transition={BAR_SPRING}
-            style={{ marginHorizontal: side, marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
+            style={{ marginHorizontal: side, marginTop: insets.top + barDrop }}
           >
-            <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
+            <Glass
+              className={`flex-row items-center bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden ${
+                isTablet ? "gap-4 px-7 h-20 rounded-[36px]" : "gap-3 px-5 h-16 rounded-[28px]"
+              }`}
+            >
               {isSearching && (
                 <LoopView from={{ translateX: -200 }} to={{ translateX: 400 }} duration={1500} style={styles.sweep}>
                   <View className="flex-1 bg-white/20" />
                 </LoopView>
               )}
-              <Search size={24} color="#fff" />
+              <Search size={isTablet ? 30 : 24} color="#fff" />
               <TextInput
                 ref={input}
                 value={query}
@@ -123,7 +144,7 @@ const SearchStart = memo(function SearchStart({
                 returnKeyType="search"
                 placeholder="Search dishes, places..."
                 placeholderTextColor="rgba(255,255,255,0.6)"
-                className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
+                className={`flex-1 text-white font-semibold font-anton min-w-0 ${isTablet ? "text-2xl" : "text-xl"}`}
               />
               <Pressable
                 onPress={onClose}
@@ -135,8 +156,8 @@ const SearchStart = memo(function SearchStart({
           </SheetEntrance>
 
           <View
-            className="flex-row flex-wrap gap-2 justify-center"
-            style={{ paddingHorizontal: side, marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
+            className={`flex-row flex-wrap justify-center ${isTablet ? "gap-3" : "gap-2"}`}
+            style={{ paddingHorizontal: side, marginTop: isTablet ? 32 : (screenHeight - insets.top) * 0.12 - 64 }}
           >
             {QUICK_SEARCH_TAGS.map((tag, index) => (
               <SheetEntrance key={tag} from={TAG_FROM} transition={TAG_SPRINGS[index]}>
@@ -145,9 +166,9 @@ const SearchStart = memo(function SearchStart({
                     onChangeQuery(tag);
                     onSearch?.(tag);
                   }}
-                  className="px-4 py-2 rounded-2xl bg-white/10 border border-white/20 active:scale-95"
+                  className={`rounded-2xl bg-white/10 border border-white/20 active:scale-95 ${isTablet ? "px-6 py-3" : "px-4 py-2"}`}
                 >
-                  <Text className="text-white/90 text-sm font-medium">{tag}</Text>
+                  <Text className={`text-white/90 font-medium ${isTablet ? "text-base" : "text-sm"}`}>{tag}</Text>
                 </Pressable>
               </SheetEntrance>
             ))}
@@ -182,7 +203,7 @@ function SearchOverlay({
   const isPrepared = useIdleReady(1800);
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
-  const barSide = usePageSide(720, 0);
+  const isTablet = useIsTablet();
   const { totalItems } = useCart();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
 
@@ -226,6 +247,47 @@ function SearchOverlay({
     onReturnHome?.();
   };
 
+  const field = (
+    <View className="flex-1">
+      <FocusRing isFocused={isBarFocused} radius={24} />
+      <View
+        className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden"
+        style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
+      >
+        <View className="absolute left-5 z-20">
+          <SearchIcon isFocused={isBarFocused} />
+        </View>
+        {isSearching && (
+          <LoopView from={{ translateX: -200 }} to={{ translateX: 500 }} duration={1200} style={styles.sweep}>
+            <View className="flex-1 bg-gray-400/20" />
+          </LoopView>
+        )}
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={submit}
+          returnKeyType="search"
+          placeholder="Search dishes, places..."
+          onFocus={() => setIsBarFocused(true)}
+          onBlur={() => setIsBarFocused(false)}
+          placeholderTextColor="#D1D5DB"
+          className={`pl-14 pr-12 font-bold font-anton text-gray-900 ${isTablet ? "h-12 py-0 text-base" : "py-4 text-lg"}`}
+        />
+        {query ? (
+          <Pressable
+            onPress={() => {
+              setQuery("");
+              onSearch?.("");
+            }}
+            className="absolute right-3 w-8 h-8 rounded-xl bg-gray-200/50 items-center justify-center z-20"
+          >
+            <X size={16} color="#6B7280" />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+
   return (
     <>
       {/* 1. Full overlay with quick tags */}
@@ -251,60 +313,33 @@ function SearchOverlay({
               exit={{ opacity: 0 }}
               transition={{ type: "timing", duration: 300 }}
               className="absolute top-0 inset-x-0 z-[50]"
+              style={
+                isTablet ? { top: insets.top, height: TABLET_HEADER, ...WIDE_BAR, justifyContent: "center" } : undefined
+              }
             >
-              <FadeMask>
-                <View
-                  className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50"
-                  style={{ paddingTop: insets.top + 12 }}
-                >
-                  <View style={{ marginHorizontal: barSide }}>
-                    <FocusRing isFocused={isBarFocused} radius={24} />
-                    <View
-                      className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden"
-                      style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
-                    >
-                      <View className="absolute left-5 z-20">
-                        <SearchIcon isFocused={isBarFocused} />
-                      </View>
-                      {isSearching && (
-                        <LoopView
-                          from={{ translateX: -200 }}
-                          to={{ translateX: 500 }}
-                          duration={1200}
-                          style={styles.sweep}
-                        >
-                          <View className="flex-1 bg-gray-400/20" />
-                        </LoopView>
-                      )}
-                      <TextInput
-                        value={query}
-                        onChangeText={setQuery}
-                        onSubmitEditing={submit}
-                        returnKeyType="search"
-                        placeholder="Search dishes, places..."
-                        onFocus={() => setIsBarFocused(true)}
-                        onBlur={() => setIsBarFocused(false)}
-                        placeholderTextColor="#D1D5DB"
-                        className="py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
-                      />
-                      {query ? (
-                        <Pressable
-                          onPress={() => {
-                            setQuery("");
-                            onSearch?.("");
-                          }}
-                          className="absolute right-3 w-8 h-8 rounded-xl bg-gray-200/50 items-center justify-center z-20"
-                        >
-                          <X size={16} color="#6B7280" />
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  </View>
+              {isTablet ? (
+                <View className="flex-row items-center gap-3">
+                  {field}
+                  <WideButton
+                    icon={Filter}
+                    label="Filters"
+                    onPress={() => setFilterOpen(true)}
+                    count={countFilters(filters)}
+                  />
                 </View>
-              </FadeMask>
+              ) : (
+                <FadeMask>
+                  <View
+                    className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50"
+                    style={{ paddingTop: insets.top + 12 }}
+                  >
+                    <View className="flex-row">{field}</View>
+                  </View>
+                </FadeMask>
+              )}
             </MotiView>
 
-            {!isCartOpen && (
+            {!isCartOpen && !isTablet && (
               <MotiView
                 key="search-actions"
                 from={{ translateY: 100, opacity: 0 }}

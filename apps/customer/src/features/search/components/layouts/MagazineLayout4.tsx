@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View } from "react-native";
-import type { Dish } from "@repo/types";
+import type { Dish, MenuCategory } from "@repo/types";
 import { ImageWithFallback, Star } from "@repo/ui";
 import { Reveal, TapRipple } from "@repo/app-ui";
 import { useOpenRestaurant } from "./useOpenRestaurant";
@@ -43,12 +43,8 @@ function Section({ no, title, dishes, x }: { no: string; title: string; dishes: 
   );
 }
 
-/** Layout 4 — "Contemporary dining selection": fashion-style header and two category sections. */
-export default function MagazineLayout4({ restaurant, dishes, menuCategories }: MagazineLayoutProps) {
-  const open = useOpenRestaurant(restaurant.slug);
-  const first = menuCategories[0];
-  const second = menuCategories[1];
-
+/** The dishes of its two sections. */
+export function splitInSections(dishes: Dish[], [first, second]: MenuCategory[]) {
   let cat1 = dishes.filter((d) => d.menuCategoryId === first?.id).slice(0, 4);
   let cat2 = dishes.filter((d) => d.menuCategoryId === second?.id).slice(0, 4);
 
@@ -63,6 +59,16 @@ export default function MagazineLayout4({ restaurant, dishes, menuCategories }: 
     cat1 = all.slice(0, mid);
     cat2 = all.slice(mid);
   }
+  return { first: cat1, second: cat2 };
+}
+
+/** Layout 4 — "Contemporary dining selection": fashion-style header and two category sections. */
+export default function MagazineLayout4({ restaurant, dishes, menuCategories }: MagazineLayoutProps) {
+  const open = useOpenRestaurant(restaurant.slug);
+  const first = menuCategories[0];
+  const second = menuCategories[1];
+
+  const { first: cat1, second: cat2 } = splitInSections(dishes, menuCategories);
 
   return (
     <Reveal y={30} duration={600} margin={100} className="mb-12">

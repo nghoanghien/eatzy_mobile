@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
-import { Text, View } from "react-native";
 import { MotiView, Search, Sparkles } from "@repo/ui";
 import { EmptyState } from "@repo/app-ui";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
+import { FeedHeading } from "./FeedHeading";
 import { HighlightLine } from "./HighlightLine";
 import MagazineFeed from "./MagazineFeed";
 
@@ -84,19 +84,14 @@ export default function SearchResults({
       endMessage={`Showing all ${displayCount} results`}
       header={
         <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 400 }} className="mb-12">
-          <View className="flex-row items-center gap-4 mb-4">
-            <View className="w-12 h-1 bg-black" />
-            <Text className="text-[10px] font-anton font-bold text-amber-600 uppercase tracking-[4px]">Dispatch Selection</Text>
-          </View>
-          <Text className="text-5xl font-anton font-bold text-black mb-4 uppercase tracking-tighter leading-[48px]">
-            CURATED{"\n"}DISCOVERIES
-          </Text>
-          <HighlightLine
-            before={isLoading ? "Locating matches for" : "Found"}
-            highlight={isLoading ? undefined : String(displayCount)}
-            after={isLoading ? undefined : "venues matching"}
-            quote={`"${searchQuery}"${isLoading ? "..." : ""}`}
-          />
+          <FeedHeading kicker="Dispatch Selection" title={"Curated\nDiscoveries"}>
+            <HighlightLine
+              before={isLoading ? "Locating matches for" : "Found"}
+              highlight={isLoading ? undefined : String(displayCount)}
+              after={isLoading ? undefined : "venues matching"}
+              quote={`"${searchQuery}"${isLoading ? "..." : ""}`}
+            />
+          </FeedHeading>
         </MotiView>
       }
       empty={

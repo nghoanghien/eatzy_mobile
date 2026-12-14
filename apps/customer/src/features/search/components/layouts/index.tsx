@@ -12,10 +12,24 @@ import MagazineLayout8 from "./MagazineLayout8";
 import MagazineLayout9 from "./MagazineLayout9";
 import MagazineLayout10 from "./MagazineLayout10";
 import MagazineLayout11 from "./MagazineLayout11";
+import WideLayout1 from "./wide/WideLayout1";
+import WideLayout2 from "./wide/WideLayout2";
+import WideLayout3 from "./wide/WideLayout3";
+import WideLayout4 from "./wide/WideLayout4";
+import WideLayout5 from "./wide/WideLayout5";
+import WideLayout6 from "./wide/WideLayout6";
+import WideLayout7 from "./wide/WideLayout7";
+import WideLayout9 from "./wide/WideLayout9";
+import WideLayout10 from "./wide/WideLayout10";
+import { WideLayout11, WideLayout8 } from "./wide/WidePanel";
+import { WideShimmer } from "./wide/WideShimmer";
+import { useIsTablet } from "@repo/app-ui";
 import { ShimmerBox } from "@/components/shimmer";
 
+type Layouts = Record<number, React.ComponentType<React.ComponentProps<typeof MagazineLayout1>>>;
+
 /** Same `layoutType` → component mapping as the web `renderLayout` switch (1-11, default 1). */
-const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof MagazineLayout1>>> = {
+const LAYOUTS: Layouts = {
   1: MagazineLayout1,
   2: MagazineLayout2,
   3: MagazineLayout3,
@@ -29,14 +43,34 @@ const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof Ma
   11: MagazineLayout11,
 };
 
+/** The same ones on a tablet, laid out as on the web in a wide window. */
+const WIDE_LAYOUTS: Layouts = {
+  1: WideLayout1,
+  2: WideLayout2,
+  3: WideLayout3,
+  4: WideLayout4,
+  5: WideLayout5,
+  6: WideLayout6,
+  7: WideLayout7,
+  8: WideLayout8,
+  9: WideLayout9,
+  10: WideLayout10,
+  11: WideLayout11,
+};
+
 export const MagazineItem = memo(function MagazineItem({ item }: { item: RestaurantWithMenu }) {
   const { restaurant, dishes, menuCategories, layoutType, distance } = item;
-  const Layout = LAYOUTS[layoutType] ?? MagazineLayout1;
+  const layouts = useIsTablet() ? WIDE_LAYOUTS : LAYOUTS;
+  const Layout = layouts[layoutType] ?? layouts[1]!;
   return <Layout restaurant={restaurant} dishes={dishes} menuCategories={menuCategories} distance={distance} />;
 });
 
 /** Cream placeholder of the feed (web `MagazineLayout8Shimmer`). */
 export function MagazineShimmer() {
+  return useIsTablet() ? <WideShimmer /> : <NarrowShimmer />;
+}
+
+function NarrowShimmer() {
   return (
     <View className="mb-16 p-12 bg-[#F5E6D3]" style={{ opacity: 0.8 }}>
       <View className="flex-row justify-between mb-6">

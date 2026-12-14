@@ -1,9 +1,10 @@
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
-import { useColumns, usePageWidth } from "@repo/app-ui";
+import { useIsTablet, usePageWidth } from "@repo/app-ui";
 import type { CartItem, Dish, MenuCategory } from "@repo/types";
 import { CheckCircle2, Pressable } from "@repo/ui";
 import DishCard from "./DishCard";
+import { useWideRestaurant } from "./WideRestaurant";
 
 interface RestaurantCategoryTabsProps {
   categories: MenuCategory[];
@@ -13,9 +14,18 @@ interface RestaurantCategoryTabsProps {
 
 /** Sticky horizontal category tabs (scroll-spy highlights the active one). */
 export function RestaurantCategoryTabs({ categories, activeCategoryId, onSelect }: RestaurantCategoryTabsProps) {
+  const isTablet = useIsTablet();
   return (
     <View className="bg-[#F7F7F7] border-b-2 border-gray-300">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24, paddingHorizontal: 16, paddingVertical: 16 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={
+          isTablet
+            ? { gap: 32, paddingHorizontal: 8, paddingVertical: 10 }
+            : { gap: 24, paddingHorizontal: 16, paddingVertical: 16 }
+        }
+      >
         {categories.map((c, idx) => (
           <Pressable
             key={c.id && c.id !== "NaN" ? c.id : `cat-tab-${idx}`}
@@ -24,7 +34,7 @@ export function RestaurantCategoryTabs({ categories, activeCategoryId, onSelect 
             className="pb-1"
           >
             <Text
-              className={`text-[20px] font-bold uppercase font-anton ${activeCategoryId === c.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
+              className={`${isTablet ? "text-[26px]" : "text-[20px]"} font-bold uppercase font-anton ${activeCategoryId === c.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
               style={{ letterSpacing: -0.2 }}
             >
               {c.name}
@@ -58,14 +68,18 @@ export function RestaurantMenu({
   removeItem,
   onSectionLayout,
 }: RestaurantMenuProps) {
-  const columns = Math.max(2, useColumns(210, 6));
-  const cardWidth = (usePageWidth() - 12 - (columns - 1) * 6) / columns;
+  const isTablet = useIsTablet();
+  const pageWidth = usePageWidth();
+  const wide = useWideRestaurant();
+  const columns = isTablet ? wide.columns : 2;
+  const gap = isTablet ? 16 : 6;
+  const cardWidth = ((isTablet ? wide.right : pageWidth - 12) - (columns - 1) * gap) / columns;
   const getDishCount = (dishId: string) =>
     cartItems.filter((item) => String(item.dish.id) === dishId).reduce((sum, item) => sum + item.quantity, 0);
   const getCartItem = (dishId: string) => cartItems.find((item) => String(item.dish.id) === dishId);
 
   return (
-    <View className="px-1.5 gap-12">
+    <View className={isTablet ? "gap-12" : "px-1.5 gap-12"}>
       {categories.map((c, idx) => {
         const dishes = allDishes.filter((dish) => dish.menuCategoryId === c.id);
         return (
@@ -74,10 +88,14 @@ export function RestaurantMenu({
             onLayout={(e) => onSectionLayout(c.id, e.nativeEvent.layout.y)}
           >
             <View className="items-center mb-6">
-              <Text className="text-[20px] font-bold text-[#1A1A1A] uppercase tracking-wide font-anton">{c.name}</Text>
+              <Text
+                className={`${isTablet ? "text-[24px]" : "text-[20px]"} font-bold text-[#1A1A1A] uppercase tracking-wide font-anton`}
+              >
+                {c.name}
+              </Text>
             </View>
 
-            <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+            <View className="flex-row flex-wrap" style={{ gap }}>
               {dishes.map((d) => {
                 const cartItem = getCartItem(d.id);
                 return (

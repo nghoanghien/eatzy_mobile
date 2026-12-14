@@ -17,6 +17,7 @@ import {
   MessageSquare,
   MotiView,
   Overlay,
+  OverlayBackdrop,
   Search,
   Sparkles,
   Star,
@@ -120,6 +121,7 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
  */
 export const ReviewsModal = memo(
   forwardRef<ReviewsHandle, { restaurant: Restaurant }>(function ReviewsModal({ restaurant }, ref) {
+    const isTablet = useIsTablet();
     const { name, isOpen, setIsOpen } = useOverlayState();
     const close = useCallback(() => setIsOpen(false), [setIsOpen]);
     useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
@@ -129,6 +131,7 @@ export const ReviewsModal = memo(
       <>
         {isOpen && <StatusBar style="dark" animated />}
         <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
+          {isTablet ? <OverlayBackdrop className="bg-black/40" onPress={close} /> : null}
           <ReviewsSheet restaurant={restaurant} onClose={close} />
         </Overlay>
       </>
@@ -225,6 +228,120 @@ const ReviewsSheet = memo(function ReviewsSheet({
     </StickyBar>
   );
 
+  /** Beside the reviews on a tablet: the rating, and the bars of what it is made of, which filter too. */
+  const overview = (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ padding: 28, paddingBottom: 28 + insets.bottom, gap: 24 }}
+    >
+      <View className="flex-row items-center gap-3">
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Back"
+          className="w-11 h-11 rounded-full bg-white items-center justify-center border border-gray-100 active:scale-95"
+          style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+        >
+          <ArrowLeft size={20} color="#374151" />
+        </Pressable>
+        <View className="flex-1 min-w-0">
+          <Text className="text-[28px] leading-[38px] font-anton font-bold uppercase tracking-tight text-[#1A1A1A]">
+            Reviews
+          </Text>
+          <Text numberOfLines={1} className="text-xs font-medium text-gray-500">
+            {restaurant.name}
+          </Text>
+        </View>
+      </View>
+
+      <View
+        className="items-center rounded-[32px] bg-white px-4 py-6"
+        style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.04)" }}
+      >
+        <Text className="font-anton text-[72px] font-bold leading-[90px] text-[#1A1A1A]">
+          {rating.toFixed(1).replace(".", ",")}
+        </Text>
+        <View className="flex-row gap-1">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Star key={i} size={18} color="#FACC15" fill={i <= Math.round(rating) ? "#FACC15" : "transparent"} />
+          ))}
+        </View>
+        <Text className="mt-2 text-sm font-medium text-gray-500">{total} reviews</Text>
+      </View>
+
+      <View className="gap-1">
+        <View className="mb-1 h-7 flex-row items-center justify-between">
+          <Text className="text-sm font-bold text-gray-900">Rating breakdown</Text>
+          {selectedRating ? (
+            <Pressable onPress={() => setSelectedRating(null)} hitSlop={8} className="active:opacity-60">
+              <Text className="text-xs font-bold text-lime-700">Clear filter</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {[5, 4, 3, 2, 1].map((stars) => {
+          const isActive = selectedRating === stars;
+          return (
+            <Pressable
+              key={stars}
+              sound="tap"
+              onPress={() => setSelectedRating(isActive ? null : stars)}
+              accessibilityLabel={`${stars} stars, ${counts[stars]} reviews`}
+              className={`h-11 flex-row items-center gap-3 rounded-2xl px-3 ${isActive ? "bg-lime-100" : "active:bg-gray-100"}`}
+              style={{ opacity: selectedRating && !isActive ? 0.45 : 1 }}
+            >
+              <Text className="w-3 text-center text-sm font-bold text-[#1A1A1A]">{stars}</Text>
+              <Star size={13} color="#1A1A1A" fill="#1A1A1A" />
+              <View className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${total > 0 ? (counts[stars]! / total) * 100 : 0}%` }}
+                />
+              </View>
+              <Text className="min-w-[24px] text-right text-xs font-bold text-gray-500">{counts[stars]}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+
+  const sort = (
+    <Pressable
+      ref={sortButton}
+      collapsable={false}
+      sound="open"
+      onPress={openSort}
+      accessibilityLabel={`Sort by: ${sortLabel}`}
+      className={`min-w-[140px] flex-row items-center gap-2 px-4 bg-slate-50 border-2 border-white rounded-[20px] ${isTablet ? "h-12" : "py-2.5"}`}
+      style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
+    >
+      <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
+        <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
+      </MotiView>
+      <View className="w-px h-3 bg-gray-200" />
+      <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">{sortLabel}</Text>
+    </Pressable>
+  );
+  const search = (
+    <SearchField
+      value={searchQuery}
+      onChangeText={setSearchQuery}
+      onSubmit={() => setActiveSearch(searchQuery)}
+      onClear={() => {
+        setSearchQuery("");
+        setActiveSearch("");
+      }}
+      placeholder="Search reviews by content..."
+      inset={0.05}
+      isBar={isTablet}
+    />
+  );
+  const toolbar = (
+    <StickyBar className="mb-3 flex-row items-center gap-3 px-6 pb-3 pt-7">
+      <View className="flex-1">{search}</View>
+      {sort}
+    </StickyBar>
+  );
+
   const filters = (
     <View className="px-4 gap-4 pb-6">
       <ScrollView
@@ -271,34 +388,10 @@ const ReviewsSheet = memo(function ReviewsSheet({
 
       <View className="flex-row items-center justify-between pl-2">
         <Text className="text-sm font-bold text-gray-900">{found} reviews</Text>
-        <Pressable
-          ref={sortButton}
-          collapsable={false}
-          sound="open"
-          onPress={openSort}
-          accessibilityLabel={`Sort by: ${sortLabel}`}
-          className="min-w-[140px] flex-row items-center gap-2 px-4 py-2.5 bg-slate-50 border-2 border-white rounded-[20px]"
-          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
-        >
-          <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
-            <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
-          </MotiView>
-          <View className="w-px h-3 bg-gray-200" />
-          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">{sortLabel}</Text>
-        </Pressable>
+        {sort}
       </View>
 
-      <SearchField
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        onSubmit={() => setActiveSearch(searchQuery)}
-        onClear={() => {
-          setSearchQuery("");
-          setActiveSearch("");
-        }}
-        placeholder="Search reviews by content..."
-        inset={0.05}
-      />
+      {search}
     </View>
   );
 
@@ -331,56 +424,67 @@ const ReviewsSheet = memo(function ReviewsSheet({
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <SheetPanel damping={18} height="100%" radius={isTablet ? 40 : 0} isFlush maxWidth={720} className="bg-[#F7F7F7]">
+    <SheetPanel damping={18} height="100%" radius={isTablet ? 40 : 0} isFlush maxWidth={1050} className="bg-[#F7F7F7]">
       <OnSheetAway
         onAway={() => {
           setSortMenuTop(null);
           list.current?.scrollToOffset({ offset: 0, animated: false });
         }}
       />
-      <FlatList
-        ref={list}
-        data={rows}
-        keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
-        renderItem={({ item, index }) => {
-          if (item === "filters") return filters;
-          if (item === "empty") return empty;
-          return <ReviewCard review={item} isLast={index === rows.length - 1} />;
-        }}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.8}
-        ListHeaderComponent={title}
-        stickyHeaderIndices={STICKY_TITLE}
-        ListFooterComponent={
-          isListed && isFetchingMore ? (
-            <View className="px-6 pt-4">
-              <ReviewItemShimmer />
-            </View>
-          ) : isListed && !hasMore && reviews.length >= 3 ? (
-            <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
-              <View className="h-px bg-gray-400 w-16" />
-              <View className="items-center gap-2">
-                <CheckCircle2 size={16} color="#9CA3AF" />
-                <Text className="text-[11px] font-bold text-gray-400 uppercase font-anton tracking-widest">
-                  End of list
+      <View className="flex-1 flex-row">
+        {isTablet ? <View className="w-[36%] max-w-[380px] border-r border-gray-200/80">{overview}</View> : null}
+        <FlatList
+          className="flex-1"
+          ref={list}
+          data={rows}
+          keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
+          renderItem={({ item, index }) => {
+            if (item === "filters")
+              return isTablet ? (
+                <Text className="mb-5 px-7 text-sm font-bold text-gray-900">
+                  {found} {found === 1 ? "review" : "reviews"}
                 </Text>
+              ) : (
+                filters
+              );
+            if (item === "empty") return empty;
+            return <ReviewCard review={item} isLast={index === rows.length - 1} />;
+          }}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.8}
+          ListHeaderComponent={isTablet ? toolbar : title}
+          stickyHeaderIndices={STICKY_TITLE}
+          ListFooterComponent={
+            isListed && isFetchingMore ? (
+              <View className="px-6 pt-4">
+                <ReviewItemShimmer />
               </View>
-              <View className="h-px bg-gray-400 w-16" />
-            </View>
-          ) : null
-        }
-        refreshControl={
-          <PullToRefresh
-            onRefresh={refresh}
-            pullText="Pull to refresh reviews"
-            releaseText="Release to refresh"
-            refreshingText="Loading new reviews..."
-          />
-        }
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        showsVerticalScrollIndicator={false}
-      />
+            ) : isListed && !hasMore && reviews.length >= 3 ? (
+              <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
+                <View className="h-px bg-gray-400 w-16" />
+                <View className="items-center gap-2">
+                  <CheckCircle2 size={16} color="#9CA3AF" />
+                  <Text className="text-[11px] font-bold text-gray-400 uppercase font-anton tracking-widest">
+                    End of list
+                  </Text>
+                </View>
+                <View className="h-px bg-gray-400 w-16" />
+              </View>
+            ) : null
+          }
+          refreshControl={
+            <PullToRefresh
+              onRefresh={refresh}
+              pullText="Pull to refresh reviews"
+              releaseText="Release to refresh"
+              refreshingText="Loading new reviews..."
+            />
+          }
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+          showsVerticalScrollIndicator={false}
+        />
+      </View>
 
       <View ref={page} collapsable={false} pointerEvents="none" className="absolute inset-0" />
       {isSortOpen && <Pressable className="absolute inset-0" sound="close" onPress={() => setSortMenuTop(null)} />}

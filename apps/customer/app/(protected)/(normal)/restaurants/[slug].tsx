@@ -23,7 +23,7 @@ import DistanceWarningModal from "@/features/checkout/components/DistanceWarning
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useRestaurantWithMenu } from "@/features/restaurant";
-import { RestaurantAvatar, RestaurantHero, useHeroSpace } from "@/features/restaurant/components/RestaurantHero";
+import { HERO_SPACE, RestaurantAvatar, RestaurantHero } from "@/features/restaurant/components/RestaurantHero";
 import {
   RestaurantHeader,
   RestaurantRating,
@@ -32,11 +32,12 @@ import {
 import { RestaurantCategoryTabs, RestaurantMenu } from "@/features/restaurant/components/RestaurantMenu";
 import { RestaurantVouchers } from "@/features/restaurant/components/RestaurantVouchers";
 import { ReviewsModal, type ReviewsHandle } from "@/features/restaurant/components/ReviewsModal";
+import { WideHero, WideInfo, useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
 import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal";
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { RestaurantDetailShimmer } from "@/components/shimmer";
 import { useUIStore } from "@/store/uiStore";
-import { sileo, black, Scrim } from "@repo/app-ui";
+import { sileo, black, Scrim, useIsTablet } from "@repo/app-ui";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useScreenStages } from "@/hooks/useScreenStages";
@@ -136,7 +137,10 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   const sectionY = useRef<Record<string, number>>({});
   const sectionTops = useSharedValue<{ id: string; top: number }[]>([]);
   const spiedId = useSharedValue<string | null>(null);
-  const headerHeight = TOP_BAR_HEIGHT + insets.top;
+  // On a tablet the menu scrolls by itself, below the bar at the top of the app
+  const isTablet = useIsTablet();
+  const wide = useWideRestaurant();
+  const headerHeight = isTablet ? 0 : TOP_BAR_HEIGHT + insets.top;
 
   const syncSectionTops = useCallback(() => {
     sectionTops.value = categories
@@ -166,7 +170,6 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
     },
   );
 
-  const heroSpace = useHeroSpace();
   const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
   const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(0, (scrollY.value - 50) / 50), 1) }));
@@ -179,7 +182,10 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   const scrollToCategory = (id: string) => {
     const top = sectionY.current[id];
     if (top === undefined) return;
-    scrollRef.current?.scrollTo({ y: menuY.current + top - TABS_SCROLL_OFFSET - insets.top, animated: true });
+    scrollRef.current?.scrollTo({
+      y: menuY.current + top - (isTablet ? 84 : TABS_SCROLL_OFFSET + insets.top),
+      animated: true,
+    });
   };
 
   const handleDishPress = (dish: Dish) => {
@@ -228,10 +234,82 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
 
   const isClosed = restaurant.status !== "OPEN";
 
-  return (
-    <View className="flex-1 bg-[#F7F7F7]">
-      <PageStatusBar isDark={isBarSolid && !isClosed} />
+  const tabs = (
+    <Animated.View
+      style={[{ zIndex: 40 }, tabsStyle]}
+      onLayout={(e) => {
+        tabsY.value = e.nativeEvent.layout.y;
+      }}
+    >
+      <RestaurantCategoryTabs categories={categories} activeCategoryId={activeCategoryId} onSelect={scrollToCategory} />
+    </Animated.View>
+  );
+  const menu = (
+    <View
+      className="mt-6"
+      onLayout={(e) => {
+        menuY.current = e.nativeEvent.layout.y;
+        syncSectionTops();
+      }}
+    >
+      <RestaurantMenu
+        categories={categories}
+        allDishes={apiDishes}
+        cartItems={cartItems}
+        isUpdating={isUpdating}
+        onDishPress={handleDishPress}
+        updateItemQuantity={updateItemQuantity}
+        removeItem={removeItem}
+        onSectionLayout={(id, y) => {
+          sectionY.current[id] = y;
+          syncSectionTops();
+        }}
+      />
+    </View>
+  );
+  const shipping = {
+    isLoading: isLoadingShipping,
+    distance,
+    baseFee,
+    finalFee,
+    hasFreeship,
+    isOverDistance,
+  };
 
+  const widePage = (
+    <View className="flex-1 flex-row" style={{ paddingTop: wide.top, paddingHorizontal: wide.side, gap: wide.gap }}>
+      <View style={{ width: wide.left }}>
+        <WideInfo
+          restaurant={restaurant}
+          avatarUrl={detail?.avatarUrl}
+          shipping={shipping}
+          onBack={goBack}
+          onReviews={() => reviews.current?.open()}
+        />
+      </View>
+      <Animated.ScrollView
+        ref={scrollRef}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+      >
+        <WideHero
+          coverImageUrl={detail?.coverImageUrl}
+          restaurantId={numericRestaurantId}
+          isClosed={isClosed}
+          isSaved={favorited}
+          isSaving={isMutating}
+          onToggleSaved={() => numericRestaurantId && toggleFavorite(numericRestaurantId, restaurant.name)}
+        />
+        {tabs}
+        {menu}
+      </Animated.ScrollView>
+    </View>
+  );
+
+  const phonePage = (
+    <>
       {/* Closed banner */}
       {isClosed && (
         <MotiView
@@ -302,7 +380,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
         showsVerticalScrollIndicator={false}
       >
         {/* Hero + title block */}
-        <View className="relative px-4 gap-6" style={{ paddingTop: heroSpace + insets.top }}>
+        <View className="relative px-4 gap-6" style={{ paddingTop: HERO_SPACE + insets.top }}>
           <RestaurantHero
             coverImageUrl={detail?.coverImageUrl}
             restaurantName={restaurant.name}
@@ -319,14 +397,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
               <RestaurantHeader restaurant={restaurant}>
                 <View className="flex-row items-center gap-2 mt-1">
                   <RestaurantRating rating={restaurant.rating} onPress={() => reviews.current?.open()} />
-                  <RestaurantShipping
-                    isLoading={isLoadingShipping}
-                    distance={distance}
-                    baseFee={baseFee}
-                    finalFee={finalFee}
-                    hasFreeship={hasFreeship}
-                    isOverDistance={isOverDistance}
-                  />
+                  <RestaurantShipping {...shipping} />
                 </View>
               </RestaurantHeader>
             </View>
@@ -337,43 +408,16 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
           </View>
         </View>
 
-        {/* Sticky category tabs */}
-        <Animated.View
-          style={[{ zIndex: 40 }, tabsStyle]}
-          onLayout={(e) => {
-            tabsY.value = e.nativeEvent.layout.y;
-          }}
-        >
-          <RestaurantCategoryTabs
-            categories={categories}
-            activeCategoryId={activeCategoryId}
-            onSelect={scrollToCategory}
-          />
-        </Animated.View>
-
-        {/* Menu */}
-        <View
-          className="mt-6"
-          onLayout={(e) => {
-            menuY.current = e.nativeEvent.layout.y;
-            syncSectionTops();
-          }}
-        >
-          <RestaurantMenu
-            categories={categories}
-            allDishes={apiDishes}
-            cartItems={cartItems}
-            isUpdating={isUpdating}
-            onDishPress={handleDishPress}
-            updateItemQuantity={updateItemQuantity}
-            removeItem={removeItem}
-            onSectionLayout={(id, y) => {
-              sectionY.current[id] = y;
-              syncSectionTops();
-            }}
-          />
-        </View>
+        {tabs}
+        {menu}
       </Animated.ScrollView>
+    </>
+  );
+
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      <PageStatusBar isDark={isTablet || (isBarSolid && !isClosed)} />
+      {isTablet ? widePage : phonePage}
 
       <DishCustomizeDrawer
         ref={dishDrawer}

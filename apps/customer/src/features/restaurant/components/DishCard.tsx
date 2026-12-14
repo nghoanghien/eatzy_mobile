@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ImageWithFallback, Minus, Plus, Pressable } from "@repo/ui";
-import { Scrim } from "@repo/app-ui";
+import { Scrim, useIsTablet } from "@repo/app-ui";
 
 interface DishCardProps {
   dish: Dish;
@@ -16,6 +16,7 @@ interface DishCardProps {
 
 /** Portrait dish tile: photo, gradient, price chip and add / stepper controls. */
 export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoading }: DishCardProps) {
+  const isTablet = useIsTablet();
   const variantGroup =
     (dish.optionGroups ?? []).find((g) =>
       String(g.title || "")
@@ -30,7 +31,7 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
   return (
     <Pressable
       onPress={onPress}
-      className="relative w-full overflow-hidden rounded-[28px] bg-white active:scale-[0.98]"
+      className={`relative w-full overflow-hidden bg-white active:scale-[0.98] ${isTablet ? "rounded-[34px]" : "rounded-[28px]"}`}
       style={{ aspectRatio: 4 / 5, boxShadow: "0 0 20px rgba(0,0,0,0.08)" }}
     >
       <View className="absolute inset-0">
@@ -58,12 +59,12 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
         </View>
       )}
 
-      <View className="flex-1 p-3 justify-end z-10">
+      <View className={`flex-1 justify-end z-10 ${isTablet ? "p-4" : "p-3"}`}>
         <View className="gap-2">
           <View className="gap-0.5">
             <Text
               numberOfLines={2}
-              className="text-base font-anton font-semibold text-white uppercase tracking-wide leading-5"
+              className={`font-anton font-semibold text-white uppercase tracking-wide ${isTablet ? "text-xl leading-[27px]" : "text-base leading-5"}`}
               style={{
                 textShadowColor: "rgba(0,0,0,0.8)",
                 textShadowOffset: { width: 0, height: 2 },
@@ -72,14 +73,18 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
             >
               {dish.name}
             </Text>
-            <Text numberOfLines={1} className="text-[9px] text-white/50 font-medium">
+            <Text numberOfLines={1} className={`text-white/50 font-medium ${isTablet ? "text-[11px]" : "text-[9px]"}`}>
               {dish.description}
             </Text>
           </View>
 
           <View className="flex-row items-center justify-between gap-1">
             <View className="bg-white/95 px-2.5 py-1 rounded-[14px] border border-white/20">
-              <Text className="text-[13px] font-black font-anton uppercase text-primary">{formatVnd(minPrice)}</Text>
+              <Text
+                className={`font-black font-anton uppercase text-primary ${isTablet ? "text-base" : "text-[13px]"}`}
+              >
+                {formatVnd(minPrice)}
+              </Text>
             </View>
 
             {count > 0 ? (

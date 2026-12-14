@@ -33,9 +33,35 @@ function VoucherChip({ voucher }: { voucher: Voucher }) {
 }
 
 /** Horizontal voucher strip shown under the restaurant title. */
-export function RestaurantVouchers({ restaurantId }: { restaurantId: number | null }) {
+export function RestaurantVouchers({
+  restaurantId,
+  isOnPhoto = false,
+}: {
+  restaurantId: number | null;
+  /** On a glass strip, over the photo of a tablet. */
+  isOnPhoto?: boolean;
+}) {
   const { data: vouchers = [] } = useRestaurantVouchers(restaurantId);
   if (vouchers.length === 0) return null;
+  if (isOnPhoto)
+    return (
+      <View className="max-w-full flex-row items-center overflow-hidden rounded-[30px] border border-white/20 bg-black/45">
+        <View className="py-3 pl-5 pr-1">
+          <Text className="font-anton text-lg uppercase leading-[26px] text-white">Vouchers</Text>
+          <Text className="text-[11px] font-medium text-white/70">Great deals</Text>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="shrink"
+          contentContainerStyle={{ padding: 12, gap: 10 }}
+        >
+          {vouchers.slice(0, 6).map((v) => (
+            <VoucherChip key={v.id} voucher={v} />
+          ))}
+        </ScrollView>
+      </View>
+    );
 
   return (
     <ScrollView

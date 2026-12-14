@@ -14,7 +14,8 @@ import {
   Star,
   Store,
 } from "@repo/ui";
-import { ShimmerBox, useColumns, usePageWidth } from "@repo/app-ui";
+import { ShimmerBox, useIsTablet, usePageWidth } from "@repo/app-ui";
+import { useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
 
 const CARD = "bg-white rounded-[40px] overflow-hidden border border-gray-100/50";
 const CARD_SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };
@@ -192,8 +193,59 @@ function Stop({ color, ring, fill, children }: StopProps) {
 
 /** Restaurant page. */
 export function RestaurantDetailShimmer() {
+  return useIsTablet() ? <WideRestaurantShimmer /> : <PhoneRestaurantShimmer />;
+}
+
+/** The two columns of a tablet. */
+function WideRestaurantShimmer() {
+  const { top, side, gap, left, right, isBroad, columns } = useWideRestaurant();
+  return (
+    <View
+      className="flex-1 flex-row overflow-hidden bg-[#F7F7F7]"
+      style={{ paddingTop: top, paddingHorizontal: side, gap }}
+    >
+      <View className="gap-5 pt-1" style={{ width: left }}>
+        <ShimmerBox className="h-11 w-11 rounded-full" />
+        <View className="gap-3">
+          <ShimmerBox className="h-12 w-full rounded-2xl" />
+          <ShimmerBox className="h-12 w-2/3 rounded-2xl" />
+        </View>
+        <View className="gap-2">
+          <ShimmerBox tone="gray100" className="h-4 w-full rounded" />
+          <ShimmerBox tone="gray100" className="h-4 w-5/6 rounded" />
+        </View>
+        <ShimmerBox tone="gray100" className="h-5 w-3/4 rounded" />
+        <View className="flex-row gap-4 border-y border-gray-200 py-4">
+          <ShimmerBox className="h-10 flex-1 rounded-xl" />
+          <ShimmerBox className="h-10 flex-1 rounded-xl" />
+        </View>
+        <ShimmerBox className="w-full rounded-[36px]" style={{ aspectRatio: isBroad ? 16 / 11 : 1 }} />
+      </View>
+      <View className="flex-1">
+        <ShimmerBox className="mb-3 w-full rounded-[40px]" style={{ aspectRatio: 16 / 8 }} />
+        <View className="flex-row gap-8 overflow-hidden border-b-2 border-gray-200 px-2 py-4">
+          {[0, 1, 2, 3].map((i) => (
+            <ShimmerBox key={i} className="h-8 w-28 rounded-lg" />
+          ))}
+        </View>
+        <ShimmerBox className="my-6 h-7 w-40 self-center rounded-lg" />
+        <View className="flex-row flex-wrap" style={{ gap: 16 }}>
+          {Array.from({ length: 2 * columns }, (_, i) => (
+            <ShimmerBox
+              key={i}
+              className="rounded-[34px]"
+              style={{ width: (right - (columns - 1) * 16) / columns, aspectRatio: 4 / 5 }}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function PhoneRestaurantShimmer() {
   const width = usePageWidth();
-  const columns = Math.max(2, useColumns(210, 6));
+  const columns = 2;
   const { top } = useSafeAreaInsets();
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">

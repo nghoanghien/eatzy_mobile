@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useRef } from "react";
-import { useIdleReady, useIsTablet, usePageSide } from "@repo/app-ui";
+import { useIdleReady, useIsTablet } from "@repo/app-ui";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,14 +25,14 @@ interface CartBarProps {
   onPress: () => void;
 }
 
-/** Of the bar on a tablet, where it floats. */
-const BAR_WIDTH = 520;
+/** Between the button of a tablet and the edges of the screen. */
+const CORNER = 28;
 
 /** Changes places with the cart sheet: goes down while that comes up, and the other way round. */
 function CartBar({ name, isShown, totalItems, totalPrice, onPress }: CartBarProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
-  const underSystemBar = isTablet ? 0 : Math.max(insets.bottom - 8, 0);
+  const underSystemBar = Math.max(insets.bottom - 8, 0);
   // The last dish has been taken out: the bar leaves with what it said before
   const last = useRef({ totalItems, totalPrice });
   if (totalItems > 0) last.current = { totalItems, totalPrice };
@@ -45,40 +45,63 @@ function CartBar({ name, isShown, totalItems, totalPrice, onPress }: CartBarProp
       importantForAccessibility={isShown ? "auto" : "no-hide-descendants"}
     >
       <Transition name={name} isOpen={isShown} kind="bottom" closedOpacity={0} stiffness={120} damping={18} isEager>
-        <Pressable
-          onPress={onPress}
-          pressSpring={{ stiffness: 120, damping: 18 }}
-          className="bg-primary rounded-t-[32px] px-4 flex-row items-center justify-between active:scale-[0.96]"
-          style={{
-            // Only the strip above the system bar counts as the bar, with everything in the middle of it
-            height: 68 + underSystemBar,
-            paddingBottom: underSystemBar,
-            boxShadow: "0 -10px 20px rgba(0,0,0,0.06)",
-            ...(isTablet && {
-              width: BAR_WIDTH,
-              alignSelf: "center",
-              borderRadius: 32,
-              marginBottom: insets.bottom + 16,
-            }),
-          }}
-        >
-          <View className="flex-row items-center gap-4">
+        {isTablet ? (
+          <Pressable
+            onPress={onPress}
+            accessibilityLabel="My cart"
+            pressSpring={{ stiffness: 120, damping: 18 }}
+            className="h-[72px] flex-row items-center gap-4 self-end rounded-full bg-primary pl-3 pr-8 active:scale-95"
+            style={{
+              marginRight: CORNER,
+              marginBottom: insets.bottom + CORNER,
+              boxShadow: "0 16px 36px rgba(0,0,0,0.22)",
+            }}
+          >
             <View>
-              <View className="w-10 h-10 rounded-full bg-black/10 items-center justify-center">
-                <ShoppingBag size={20} color="#1A1A1A" />
+              <View className="h-12 w-12 items-center justify-center rounded-full bg-black/10">
+                <ShoppingBag size={24} color="#1A1A1A" />
               </View>
-              <View className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white items-center justify-center border-2 border-primary">
-                <Text className="text-[#154D1B] font-bold text-[10px]">{last.current.totalItems}</Text>
+              <View className="absolute -right-1 -top-1 h-6 min-w-[24px] items-center justify-center rounded-full border-2 border-primary bg-white px-1">
+                <Text className="text-[11px] font-bold text-[#154D1B]">{last.current.totalItems}</Text>
               </View>
             </View>
-            <Text className="font-anton font-bold text-lg text-[#1A1A1A]">{formatVnd(last.current.totalPrice)}</Text>
-          </View>
+            <View>
+              <Text className="text-[11px] font-bold uppercase tracking-wider text-[#1A1A1A]/60">My Cart</Text>
+              <Text className="font-anton text-lg font-bold leading-[26px] text-[#1A1A1A]">
+                {formatVnd(last.current.totalPrice)}
+              </Text>
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onPress}
+            pressSpring={{ stiffness: 120, damping: 18 }}
+            className="bg-primary rounded-t-[32px] px-4 flex-row items-center justify-between active:scale-[0.96]"
+            style={{
+              // Only the strip above the system bar counts as the bar, with everything in the middle of it
+              height: 68 + underSystemBar,
+              paddingBottom: underSystemBar,
+              boxShadow: "0 -10px 20px rgba(0,0,0,0.06)",
+            }}
+          >
+            <View className="flex-row items-center gap-4">
+              <View>
+                <View className="w-10 h-10 rounded-full bg-black/10 items-center justify-center">
+                  <ShoppingBag size={20} color="#1A1A1A" />
+                </View>
+                <View className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white items-center justify-center border-2 border-primary">
+                  <Text className="text-[#154D1B] font-bold text-[10px]">{last.current.totalItems}</Text>
+                </View>
+              </View>
+              <Text className="font-anton font-bold text-lg text-[#1A1A1A]">{formatVnd(last.current.totalPrice)}</Text>
+            </View>
 
-          <View className="flex-row items-center gap-2 bg-black/10 px-4 py-2.5 rounded-2xl">
-            <Text className="text-[13px] font-anton font-bold uppercase text-[#1A1A1A]">Details</Text>
-            <ChevronRight size={16} color="#1A1A1A" strokeWidth={3} />
-          </View>
-        </Pressable>
+            <View className="flex-row items-center gap-2 bg-black/10 px-4 py-2.5 rounded-2xl">
+              <Text className="text-[13px] font-anton font-bold uppercase text-[#1A1A1A]">Details</Text>
+              <ChevronRight size={16} color="#1A1A1A" strokeWidth={3} />
+            </View>
+          </Pressable>
+        )}
       </Transition>
     </View>
   );
@@ -156,7 +179,7 @@ const CartSheetContent = memo(function CartSheetContent({
 /** Bottom "view cart" bar on the restaurant page + the cart sheet it opens. */
 export default function FloatingRestaurantCart({ restaurantId, restaurantName }: FloatingRestaurantCartProps) {
   const insets = useSafeAreaInsets();
-  const barSide = usePageSide(BAR_WIDTH, 0);
+  const isTablet = useIsTablet();
   const router = useRouter();
   const numericId = typeof restaurantId === "string" ? Number(restaurantId) : restaurantId;
   const { cartItems, totalItems, totalPrice, isLoading } = useRestaurantCart(numericId);
@@ -192,7 +215,11 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
         collapsable={false}
         pointerEvents="none"
         className="absolute w-10 h-10 opacity-0"
-        style={{ left: barSide + 16, bottom: 14 + (barSide > 0 ? insets.bottom + 16 : Math.max(insets.bottom - 8, 0)) }}
+        style={
+          isTablet
+            ? { right: CORNER + 120, bottom: insets.bottom + CORNER + 16 }
+            : { left: 16, bottom: 14 + Math.max(insets.bottom - 8, 0) }
+        }
       />
       <CartBar
         name={barName}

@@ -7,6 +7,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { Pressable } from "@repo/ui";
+import { useIsTablet } from "@repo/app-ui";
 import Svg, { Path } from "react-native-svg";
 import Animated, {
   interpolateColor,
@@ -24,14 +25,20 @@ interface CategoryScrollerProps {
   onCategoryChange: (index: number) => void;
 }
 
-const ITEM_SPACING = 40;
-const CONTAINER_HEIGHT = 160;
-/** Baseline of the labels: web `bottom-2` + `pb-12`. */
-const LABEL_BOTTOM = 56;
-const INACTIVE_SIZE = 28;
-const ACTIVE_SIZE = 40;
-/** How much wider/taller the centred label is than the others. */
-const GROWTH = ACTIVE_SIZE / INACTIVE_SIZE - 1;
+interface ScrollerSize {
+  gap: number;
+  height: number;
+  /** Baseline of the labels: web `bottom-*` + `pb-12`. */
+  labelBottom: number;
+  fontSize: number;
+  /** How much wider/taller the centred label is than the others. */
+  growth: number;
+}
+
+const PHONE: ScrollerSize = { gap: 40, height: 160, labelBottom: 56, fontSize: 28, growth: 40 / 28 - 1 };
+const TABLET: ScrollerSize = { gap: 60, height: 240, labelBottom: 88, fontSize: 54, growth: 80 / 54 - 1 };
+export const useScrollerSize = () => (useIsTablet() ? TABLET : PHONE);
+
 const RULER_SEGMENT = 500;
 const RULER_HEIGHT = 48;
 
@@ -52,28 +59,37 @@ interface Focus {
 interface CategoryItemProps {
   name: string;
   index: number;
+  size: ScrollerSize;
   focus: SharedValue<Focus>;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
 }
 
-/** Single category label: grows from 28 to 40 and turns white as it reaches the screen centre. */
-const CategoryItem = React.memo(function CategoryItem({ name, index, focus, onPress, onLayout }: CategoryItemProps) {
+/** Single category label: grows and turns white as it reaches the screen centre. */
+const CategoryItem = React.memo(function CategoryItem({
+  name,
+  index,
+  size,
+  focus,
+  onPress,
+  onLayout,
+}: CategoryItemProps) {
+  const { growth, fontSize } = size;
   const style = useAnimatedStyle(() => {
     const { left, t, leftWidth, rightWidth } = focus.value;
     const weight = index === left ? 1 - t : index === left + 1 ? t : 0;
 
     // The web changes the real font size, so neighbours are pushed away and the 40px gap is kept.
     // Scaling does not take part in layout: reproduce the push with a translation.
-    const leftGrowth = (leftWidth * GROWTH * (1 - t)) / 2;
-    const rightGrowth = (rightWidth * GROWTH * t) / 2;
+    const leftGrowth = (leftWidth * growth * (1 - t)) / 2;
+    const rightGrowth = (rightWidth * growth * t) / 2;
     const shift =
       (index > left ? leftGrowth : index < left ? -leftGrowth : 0) +
       (index > left + 1 ? rightGrowth : index < left + 1 ? -rightGrowth : 0);
 
     return {
       opacity: 0.7 + 0.3 * weight,
-      transform: [{ translateX: shift }, { scale: 1 + GROWTH * weight }],
+      transform: [{ translateX: shift }, { scale: 1 + growth * weight }],
     };
   });
 
@@ -91,9 +107,9 @@ const CategoryItem = React.memo(function CategoryItem({ name, index, focus, onPr
           className="font-anton font-bold uppercase"
           style={[
             {
-              fontSize: INACTIVE_SIZE,
-              lineHeight: INACTIVE_SIZE,
-              letterSpacing: -0.28,
+              fontSize,
+              lineHeight: fontSize,
+              letterSpacing: -0.01 * fontSize,
               textShadowColor: "rgba(0,0,0,0.7)",
               textShadowRadius: 14,
               textShadowOffset: { width: 0, height: 2 },
@@ -137,6 +153,7 @@ const Ruler = React.memo(function Ruler({ scrollX, width }: { scrollX: SharedVal
 
 function CategoryScroller({ categories, activeIndex, onCategoryChange }: CategoryScrollerProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const size = useScrollerSize();
   const scrollRef = useRef<Animated.ScrollView>(null);
   const scrollX = useSharedValue(0);
   const itemLayouts = useSharedValue<ItemLayout[]>([]);
@@ -226,11 +243,11 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   };
 
   return (
-    <View className="relative w-full overflow-hidden" style={{ height: CONTAINER_HEIGHT }}>
+    <View className="relative w-full overflow-hidden" style={{ height: size.height }}>
       {/* Ruler + centre indicator */}
       <View pointerEvents="none" className="absolute inset-0">
         <Ruler scrollX={scrollX} width={screenWidth} />
-        <View className="absolute left-1/2 -ml-[1.4px] w-[2.8px] h-12 bg-white rounded-full" style={{ top: 128 }} />
+        <View className="absolute left-1/2 -ml-[1.4px] w-[2.8px] h-12 bg-white rounded-full" style={{ top: size.height - 32 }} />
       </View>
 
       {/* Category text layer (full height so the ruler can be dragged too) */}
@@ -255,12 +272,12 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
           if (Math.abs(v) < 0.1) settle(e.nativeEvent.contentOffset.x);
         }}
         decelerationRate="fast"
-        style={{ height: CONTAINER_HEIGHT }}
+        style={{ height: size.height }}
         contentContainerStyle={{
           paddingHorizontal: screenWidth / 2,
-          paddingBottom: LABEL_BOTTOM,
+          paddingBottom: size.labelBottom,
           alignItems: "flex-end",
-          gap: ITEM_SPACING,
+          gap: size.gap,
         }}
       >
         {infinite.map((category, displayIndex) => (
@@ -268,6 +285,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
             key={`${category.id}-${displayIndex}`}
             name={category.name}
             index={displayIndex}
+            size={size}
             focus={focus}
             onLayout={handleItemLayout(displayIndex)}
             onPress={() => {

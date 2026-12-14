@@ -13,12 +13,12 @@ import {
   useOverlayName,
   useOverlayState,
 } from "@repo/ui";
-import { BackdropBlur, HAS_MORPH, Morph, type MorphBox, useIdleReady } from "@repo/app-ui";
+import { BackdropBlur, HAS_MORPH, Morph, type MorphBox, useIdleReady, useIsTablet } from "@repo/app-ui";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 
-const CHIP_RIGHT = 12;
 const PANEL_RIGHT = 24;
-const PANEL_WIDTH = 280;
+/** Between the chip and the edge of the screen, and how wide the panel is. */
+const useSize = () => (useIsTablet() ? { chipRight: 24, panelWidth: 340 } : { chipRight: 12, panelWidth: 280 });
 /** The opening swings a little past its end, and the background has to reach that far. */
 const SWING = 32;
 
@@ -86,13 +86,14 @@ interface MorphingPanelProps extends PanelProps {
 /** The chip itself, growing into the panel (web: shared `layoutId="all-categories"`). */
 function MorphingPanel({ chip, chipTop, panelTop, onClosed, ...panel }: MorphingPanelProps) {
   const { width } = useWindowDimensions();
+  const { chipRight, panelWidth } = useSize();
   const isClosing = useOverlayClosing();
   const onOverlayRest = useOverlayRest();
   const [height, setHeight] = useState(0);
-  const chipLeft = width - CHIP_RIGHT - chip.width;
-  const panelLeft = width - PANEL_RIGHT - PANEL_WIDTH;
+  const chipLeft = width - chipRight - chip.width;
+  const panelLeft = width - PANEL_RIGHT - panelWidth;
   const chipBox: MorphBox = [chipLeft, chipTop, chip.width, chip.height, 12];
-  const panelBox: MorphBox = [panelLeft, panelTop, PANEL_WIDTH, height, 16];
+  const panelBox: MorphBox = [panelLeft, panelTop, panelWidth, height, 16];
 
   return (
     <Morph
@@ -121,7 +122,7 @@ function MorphingPanel({ chip, chipTop, panelTop, onClosed, ...panel }: Morphing
       <View
         collapsable={false}
         className="absolute"
-        style={{ left: panelLeft, top: panelTop, width: PANEL_WIDTH }}
+        style={{ left: panelLeft, top: panelTop, width: panelWidth }}
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       >
         <Panel {...panel} />
@@ -156,6 +157,7 @@ export const AllCategories = memo(function AllCategories({
   panelTop,
 }: AllCategoriesProps) {
   const { height: screenHeight } = useWindowDimensions();
+  const { chipRight, panelWidth } = useSize();
   const [chip, setChip] = useState({ width: 0, height: 0 });
   const { name: name, isOpen: isOpen, setIsOpen: setIsOpen } = useOverlayState();
   /** The chip is away for as long as the panel is anything but the chip. */
@@ -185,8 +187,8 @@ export const AllCategories = memo(function AllCategories({
         from={{ opacity: 0, translateY: 80 }}
         animate={{ opacity: 1, translateY: 0 }}
         transition={{ type: "timing", duration: 600 }}
-        className="absolute right-3 z-30"
-        style={{ top: chipTop }}
+        className="absolute z-30"
+        style={{ top: chipTop, right: chipRight }}
       >
         <View style={{ opacity: isAway ? 0 : 1 }}>
           <Pressable
@@ -220,7 +222,7 @@ export const AllCategories = memo(function AllCategories({
             from="right"
             fadeFrom={0}
             className="absolute right-6 rounded-2xl border border-white/20 overflow-hidden"
-            style={{ top: panelTop, width: PANEL_WIDTH }}
+            style={{ top: panelTop, width: panelWidth }}
           >
             <View pointerEvents="none" className="absolute inset-0">
               <PanelBackground />

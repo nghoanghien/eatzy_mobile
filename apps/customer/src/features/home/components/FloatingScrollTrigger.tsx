@@ -1,7 +1,8 @@
 import React from "react";
 import { Easing, Text, View } from "react-native";
 import { MotiView, ChevronDown, Pressable } from "@repo/ui";
-import { LoopView } from "@repo/app-ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LoopView, useIsTablet } from "@repo/app-ui";
 
 const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1);
 
@@ -10,11 +11,15 @@ interface Props {
 }
 
 function FloatingScrollTrigger({ onPress }: Props) {
+  const insets = useSafeAreaInsets();
+  // Nothing at the bottom of a tablet to stay clear of
+  const place = useIsTablet() ? { bottom: insets.bottom + 28, right: 28 } : { bottom: 112, right: 12 };
   return (
     <MotiView
       from={{ opacity: 0, translateY: 50 }}
       animate={{ opacity: 1, translateY: 0 }}
-      className="absolute bottom-28 right-3 z-40"
+      className="absolute z-40"
+      style={place}
     >
       <Pressable onPress={onPress} className="flex-row items-center gap-2 active:scale-95">
         <LoopView from={{ translateY: 0 }} to={{ translateY: -10 }} duration={1500} easing={EASE_IN_OUT} reverse>

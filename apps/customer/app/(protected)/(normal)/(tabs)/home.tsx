@@ -10,7 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
-import { PullToRefresh, LoopView, EASE_WEB } from "@repo/app-ui";
+import { PullToRefresh, LoopView, EASE_WEB, useIsTablet } from "@repo/app-ui";
 import {
   AllCategories,
   BackgroundTransition,
@@ -22,6 +22,7 @@ import {
   RestaurantSlider,
 } from "@/features/home/components";
 import { FeedLayer } from "@/features/home/components/FeedLayer";
+import { HomeBell } from "@/features/home/components/HomeBell";
 import { useHomePage } from "@/features/home/hooks/useHomePage";
 import { useDistanceWarning } from "@/features/home/hooks/useDistanceWarning";
 import { DeliveryLocationButton, useDeliveryLocation } from "@/features/location";
@@ -32,10 +33,18 @@ import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCurrentPathname } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
+import { TABLET_HEADER } from "@/shared/tablet";
 
 const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */
 const HOME_EXIT_MS = 1000;
+/** The height of the address on Home, with the space under it. */
+const ADDRESS_HEIGHT = 48;
+/** On a tablet: the categories, and the restaurants with what is said about the one in the middle. */
+const WIDE_RULER = 240;
+const WIDE_SLIDER = 440;
+/** On a tablet: where the address starts, after the menu and the logo. */
+const WIDE_ADDRESS_LEFT = 200;
 
 /** What Home does with the address. Apart from the page, which would render again on every change of tab. */
 function HomeRoute({ onRecommend, onBack }: { onRecommend: () => void; onBack: (() => void) | null }) {
@@ -82,9 +91,16 @@ function HomePage() {
   const { height: screenHeight } = useWindowDimensions();
   // The web page starts below the status bar: its `vh` is the height that is left
   const vh = (screenHeight - insets.top) / 100;
-  const contentTop = insets.top + 14 * vh;
+  const isTablet = useIsTablet();
+  // What is left of the height of a tablet goes above and below, a little more of it below
+  const spare = Math.max(0, screenHeight - insets.top - TABLET_HEADER - WIDE_RULER - WIDE_SLIDER);
+  const contentTop = insets.top + (isTablet ? TABLET_HEADER + spare * 0.4 : 14 * vh);
   // `h-[28vh]`, which flexbox shrinks when the slider (min 400) and the bottom nav (`pb-24`) need the room
-  const rulerSectionHeight = Math.max(160, Math.min(28 * vh, screenHeight - contentTop - 400 - 96));
+  const rulerSectionHeight = isTablet
+    ? WIDE_RULER
+    : Math.max(160, Math.min(28 * vh, screenHeight - contentTop - 400 - 96));
+  const addressTop = insets.top + 9.3 * vh;
+  const chipTop = insets.top + (isTablet ? TABLET_HEADER + 12 : 15.2 * vh);
   const {
     categories,
     activeCategoryIndex,
@@ -251,7 +267,7 @@ function HomePage() {
           className="flex-1"
           showsVerticalScrollIndicator={false}
           overScrollMode="never"
-          contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
+          contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: isTablet ? 24 : 96 }}
           refreshControl={
             <PullToRefresh
               onRefresh={handleRefresh}
@@ -355,31 +371,39 @@ function HomePage() {
         </ScrollView>
 
         {/* Delivery location + all categories (absolute, above the scroller) */}
-        <MotiView
-          from={{ opacity: 0, translateY: 80 }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: "timing", duration: 600 }}
-          className="absolute left-3 right-3"
-          style={{ top: insets.top + 9.3 * vh, zIndex: showDistanceWarning ? 110 : 50 }}
-          pointerEvents="box-none"
-        >
-          <DeliveryLocationButton variant="compact" />
-        </MotiView>
+        {isTablet ? null : (
+          <MotiView
+            from={{ opacity: 0, translateY: 80 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 600 }}
+            className="absolute left-3 right-3"
+            style={{ top: addressTop, zIndex: showDistanceWarning ? 110 : 50 }}
+            pointerEvents="box-none"
+          >
+            <DeliveryLocationButton variant="compact" />
+          </MotiView>
+        )}
 
         <AllCategories
           categories={categories}
           activeIndex={activeCategoryIndex}
           onSelect={handleCategoryChange}
-          chipTop={insets.top + 15.2 * vh}
-          panelTop={insets.top + 18 * vh}
+          chipTop={chipTop}
+          panelTop={isTablet ? chipTop + 44 : insets.top + 18 * vh}
         />
 
+        {isTablet ? <HomeBell /> : null}
         {!categoriesEmpty && <HomeTrigger isHomeShown={showHome} onPress={openRecommended} />}
       </Animated.View>
 
       <DistanceWarningHome
         isOpen={showDistanceWarning}
         distance={distance}
+        place={
+          isTablet
+            ? { top: insets.top + TABLET_HEADER, left: WIDE_ADDRESS_LEFT }
+            : { top: addressTop + ADDRESS_HEIGHT, left: 12 }
+        }
         onClose={() => setShowDistanceWarning(false)}
         onChangeAddress={() => setLocationPickerOpen(true)}
       />

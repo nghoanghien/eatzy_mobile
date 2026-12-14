@@ -1,9 +1,10 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 import { MapPin, MotiView, Store } from "@repo/ui";
 import { EmptyState } from "@repo/app-ui";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
+import { FeedHeading } from "@/features/search/components/FeedHeading";
 import { HighlightLine } from "@/features/search/components/HighlightLine";
 import MagazineFeed from "@/features/search/components/MagazineFeed";
 import type { RestaurantWithMenu } from "@/features/search/hooks/useSearch";
@@ -64,16 +65,9 @@ function RecommendedSection({
           transition={{ delay: 200 }}
           className="mb-12"
         >
-          <View className="flex-row items-center gap-4 mb-4">
-            <View className="w-12 h-1 bg-black" />
-            <Text className="text-[10px] font-anton font-bold text-amber-600 uppercase tracking-[4px]">
-              Curated For You
-            </Text>
-          </View>
-          <Text className="text-5xl font-anton font-bold text-black mb-4 uppercase tracking-tighter leading-[48px]">
-            DINING{"\n"}RECOMMENDATIONS
-          </Text>
-          <HighlightLine before="Elite selections" highlight="near your location" />
+          <FeedHeading kicker="Curated For You" title={"Dining\nRecommendations"}>
+            <HighlightLine before="Elite selections" highlight="near your location" />
+          </FeedHeading>
         </MotiView>
       }
       empty={

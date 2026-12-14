@@ -5,12 +5,20 @@ import { MotiView, MapPin, ChevronRight, Glass, Overlay, Pressable } from "@repo
 interface DistanceWarningHomeProps {
   isOpen: boolean;
   distance: number | null;
+  /** Of the pop-up, right below the address. */
+  place: { top: number; left: number };
   onClose: () => void;
   onChangeAddress: () => void;
 }
 
 /** Ultra-compact glass distance warning (same copy as web). */
-export default function DistanceWarningHome({ isOpen, distance, onClose, onChangeAddress }: DistanceWarningHomeProps) {
+export default function DistanceWarningHome({
+  isOpen,
+  distance,
+  place,
+  onClose,
+  onChangeAddress,
+}: DistanceWarningHomeProps) {
   const formattedDistance = useMemo(() => {
     if (distance === null) return "";
     if (distance < 2000) return `(cách ${Math.round(distance)}m)`;
@@ -20,7 +28,7 @@ export default function DistanceWarningHome({ isOpen, distance, onClose, onChang
   return (
     <Overlay visible={isOpen} onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/60" onPress={onClose}>
-        <View className="w-full pr-12 pl-3 pt-[15vh] items-start max-w-[360px]">
+        <View className="items-start" style={{ marginTop: place.top, marginLeft: place.left, width: 320 }}>
           <MotiView
             from={{ opacity: 0, scale: 0.98, translateY: 10 }}
             animate={{ opacity: 1, scale: 1, translateY: 0 }}

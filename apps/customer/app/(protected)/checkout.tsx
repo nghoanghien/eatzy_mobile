@@ -15,7 +15,7 @@ import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { CheckoutShimmer } from "@/components/shimmer";
-import { PullToRefresh, sileo, useIsTablet, usePageSide } from "@repo/app-ui";
+import { PullToRefresh, sileo, useIsTablet, usePageWidth } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import {
@@ -26,6 +26,7 @@ import {
   PromoSummary,
   RestaurantLink,
 } from "@/features/checkout/components/CheckoutCards";
+import { CheckoutSidebar } from "@/features/checkout/components/CheckoutSidebar";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import PaymentMethodSelector from "@/features/checkout/components/PaymentMethodSelector";
 import PromoSelectionModal, { type PromoSelectionHandle } from "@/features/checkout/components/PromoSelectionModal";
@@ -238,7 +239,7 @@ export default function CheckoutPage() {
   const disabledCta = isCreating || isOverDistance;
 
   const isTablet = useIsTablet();
-  const side = usePageSide(1080, 0);
+  const isBroad = usePageWidth() >= 1000;
   const order =
     stage < 1 ? (
       <CheckoutShimmer />
@@ -255,163 +256,208 @@ export default function CheckoutPage() {
         </View>
       </>
     );
-  const payment =
-    stage > 1 ? (
-      <>
-        <View onLayout={registerSection("promo")}>
-          <PromoSummary
-            selectedDiscountValue={discount}
-            selectedShippingValue={shippingDiscount}
-            hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-            onPress={() => promoSheet.current?.open()}
-          />
+  const promo = (
+    <PromoSummary
+      selectedDiscountValue={discount}
+      selectedShippingValue={shippingDiscount}
+      hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
+      onPress={() => promoSheet.current?.open()}
+    />
+  );
+  const method = (
+    <View className="mt-1" onLayout={registerSection("method")}>
+      <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+    </View>
+  );
+  const summary = (
+    <CheckoutSummary
+      subtotal={subtotal}
+      baseFee={baseFee}
+      discount={discount}
+      shippingDiscount={shippingDiscount}
+      isLoadingFee={isLoadingFee}
+      isOverDistance={isOverDistance}
+    />
+  );
+  const phonePayment = (
+    <>
+      <View onLayout={registerSection("promo")}>{promo}</View>
+      {method}
+      <View className="mt-1" onLayout={registerSection("payment")}>
+        {summary}
+      </View>
+    </>
+  );
+  // The offers beside what there is to pay, where there is room for both
+  const widePayment = (
+    <>
+      {method}
+      <View
+        className={isBroad ? "mt-1 flex-row items-start gap-3" : "mt-1 gap-3"}
+        onLayout={(e) => {
+          registerSection("promo")(e);
+          registerSection("payment")(e);
+        }}
+      >
+        <View className={isBroad ? "flex-1" : ""}>{promo}</View>
+        <View style={isBroad ? { flex: 1.3 } : undefined}>{summary}</View>
+      </View>
+    </>
+  );
+
+  const completeButton = (
+    <Pressable
+      onPress={handleCompleteOrder}
+      className={`${isTablet ? "h-16 rounded-[24px]" : "h-14 rounded-[20px]"} w-full flex-row items-center justify-center gap-2 active:scale-[0.98] ${disabledCta ? "bg-gray-400" : "bg-primary"}`}
+      style={
+        disabledCta
+          ? undefined
+          : {
+              boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)",
+            }
+      }
+    >
+      {isCreating || isLoadingFee ? (
+        <>
+          <ActivityIndicator color="#fff" />
+          <Text className="text-white text-xl font-semibold uppercase font-anton">Processing...</Text>
+        </>
+      ) : isOverDistance ? (
+        <>
+          <Text numberOfLines={1} className="shrink text-white text-xl font-semibold uppercase font-anton">
+            {isTablet ? "Too far away" : "Please choose another location"}
+          </Text>
+          <ChevronRight size={20} color="#fff" strokeWidth={3.3} />
+        </>
+      ) : (
+        <>
+          <Text className="text-white text-xl font-semibold uppercase font-anton">Complete Order</Text>
+          <View className="bg-white/20 px-2 py-0.5 rounded-lg ml-2">
+            <Text className="text-white text-sm font-bold uppercase">{formatVnd(totalPayable)}</Text>
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
+
+  const page = (
+    <ScrollView
+      className="flex-1"
+      ref={scrollRef}
+      onScroll={handleScroll}
+      onScrollBeginDrag={endJump}
+      onMomentumScrollEnd={endJump}
+      scrollEventThrottle={16}
+      stickyHeaderIndices={[1]}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: (isTablet ? 32 : 120) + insets.bottom }}
+      refreshControl={
+        <PullToRefresh
+          onRefresh={refresh}
+          pullText="Kéo để cập nhật thông tin thanh toán"
+          releaseText="Thả tay để cập nhật"
+          refreshingText="Đang cập nhật..."
+        />
+      }
+    >
+      {/* 0: header */}
+      <View className="flex-row items-center gap-4 pt-3 px-3 pb-3">
+        <Pressable
+          onPress={goBack}
+          accessibilityLabel="Back"
+          className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+        >
+          <ArrowLeft size={20} color="#374151" />
+        </Pressable>
+        <View className="flex-1">
+          <Text
+            className="font-anton font-bold text-[#1A1A1A] uppercase tracking-tight"
+            style={isTablet ? { fontSize: 38, lineHeight: 48 } : { fontSize: 24, lineHeight: 24 }}
+          >
+            Checkout
+          </Text>
+          <RestaurantLink name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
         </View>
-        <View className="mt-1" onLayout={registerSection("method")}>
-          <PaymentMethodSelector value={paymentMethod} onChange={setPaymentMethod} />
+      </View>
+
+      {/* 1: sticky section tabs */}
+      <View className="px-3 bg-[#F7F7F7]">
+        <View className="border-b-2 border-gray-300">
+          <ScrollView
+            ref={tabsRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: isTablet ? 26 : 16, paddingHorizontal: 16, paddingVertical: 12 }}
+          >
+            {TABS.map((t) => (
+              <Pressable
+                key={t.id}
+                sound="tap"
+                onPress={() => scrollToSection(t.id)}
+                onLayout={(e) => {
+                  tabX.current[t.id] = e.nativeEvent.layout.x;
+                }}
+                className="pb-1"
+              >
+                <Text
+                  className={`${isTablet ? "text-[22px]" : "text-lg"} font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
+                  style={{ letterSpacing: -0.18, paddingRight: 1 }}
+                >
+                  {t.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
-        <View className="mt-1" onLayout={registerSection("payment")}>
-          <CheckoutSummary
-            subtotal={subtotal}
-            baseFee={baseFee}
-            discount={discount}
-            shippingDiscount={shippingDiscount}
-            isLoadingFee={isLoadingFee}
-            isOverDistance={isOverDistance}
-          />
-        </View>
-      </>
-    ) : null;
+      </View>
+
+      {/* 2: sections */}
+      <View
+        className="mt-4 px-3 gap-3"
+        onLayout={(e) => {
+          listY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        {order}
+        {stage > 1 ? (isTablet ? widePayment : phonePayment) : null}
+      </View>
+    </ScrollView>
+  );
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <StatusBar style="dark" animated />
-      <ScrollView
-        ref={scrollRef}
-        onScroll={handleScroll}
-        onScrollBeginDrag={endJump}
-        onMomentumScrollEnd={endJump}
-        scrollEventThrottle={16}
-        stickyHeaderIndices={isTablet ? undefined : [1]}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: side, paddingBottom: 120 + insets.bottom }}
-        refreshControl={
-          <PullToRefresh
-            onRefresh={refresh}
-            pullText="Kéo để cập nhật thông tin thanh toán"
-            releaseText="Thả tay để cập nhật"
-            refreshingText="Đang cập nhật..."
-          />
-        }
-      >
-        {/* 0: header */}
-        <View className="flex-row items-center gap-4 pt-3 px-3 pb-3">
-          <Pressable
-            onPress={goBack}
-            accessibilityLabel="Back"
-            className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-          >
-            <ArrowLeft size={20} color="#374151" />
-          </Pressable>
+      {isTablet ? (
+        <View className="flex-1 flex-row gap-3 pl-3 pr-6">
+          <View style={{ flex: isBroad ? 1.8 : 1.35 }}>{page}</View>
           <View className="flex-1">
-            <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
-              Checkout
-            </Text>
-            <RestaurantLink name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
+            <CheckoutSidebar
+              restaurant={restaurant}
+              address={address}
+              destination={
+                selectedLocation?.latitude && selectedLocation?.longitude
+                  ? { lat: selectedLocation.latitude, lng: selectedLocation.longitude }
+                  : undefined
+              }
+              isMapShown={stage > 1}
+              onAddressPress={() => locationSheet.current?.open()}
+            >
+              {completeButton}
+            </CheckoutSidebar>
           </View>
         </View>
-
-        {/* 1: sticky section tabs. A tablet shows all of the sections anyway */}
-        {isTablet ? null : (
-          <View className="px-3 bg-[#F7F7F7]">
-            <View className="border-b-2 border-gray-300">
-              <ScrollView
-                ref={tabsRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 16, paddingHorizontal: 16, paddingVertical: 12 }}
-              >
-                {TABS.map((t) => (
-                  <Pressable
-                    key={t.id}
-                    sound="tap"
-                    onPress={() => scrollToSection(t.id)}
-                    onLayout={(e) => {
-                      tabX.current[t.id] = e.nativeEvent.layout.x;
-                    }}
-                    className="pb-1"
-                  >
-                    <Text
-                      className={`text-lg font-bold uppercase font-anton ${activeSection === t.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
-                      style={{ letterSpacing: -0.18, paddingRight: 1 }}
-                    >
-                      {t.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
+      ) : (
+        <>
+          {page}
+          {/* Fixed CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
+            style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" }}
+          >
+            {completeButton}
           </View>
-        )}
-
-        {/* 2: sections */}
-        <View
-          className={`px-3 gap-3 ${isTablet ? "mt-2 flex-row items-start" : "mt-4"}`}
-          onLayout={(e) => {
-            listY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          {isTablet ? (
-            <>
-              <View className="flex-1 gap-3">{order}</View>
-              <View className="flex-1 gap-3">{payment}</View>
-            </>
-          ) : (
-            <>
-              {order}
-              {payment}
-            </>
-          )}
-        </View>
-      </ScrollView>
-
-      {/* Fixed CTA */}
-      <View
-        className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
-        style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" }}
-      >
-        <Pressable
-          onPress={handleCompleteOrder}
-          className={`h-14 w-full max-w-[560px] self-center rounded-[20px] flex-row items-center justify-center gap-2 active:scale-[0.98] ${disabledCta ? "bg-gray-400" : "bg-primary"}`}
-          style={
-            disabledCta
-              ? undefined
-              : {
-                  boxShadow: "0 10px 15px -3px rgba(132,204,22,0.3), 0 4px 6px -4px rgba(132,204,22,0.3)",
-                }
-          }
-        >
-          {isCreating || isLoadingFee ? (
-            <>
-              <ActivityIndicator color="#fff" />
-              <Text className="text-white text-xl font-semibold uppercase font-anton">Processing...</Text>
-            </>
-          ) : isOverDistance ? (
-            <>
-              <Text className="text-white text-xl font-semibold uppercase font-anton">
-                Please choose another location
-              </Text>
-              <ChevronRight size={20} color="#fff" strokeWidth={3.3} />
-            </>
-          ) : (
-            <>
-              <Text className="text-white text-xl font-semibold uppercase font-anton">Complete Order</Text>
-              <View className="bg-white/20 px-2 py-0.5 rounded-lg ml-2">
-                <Text className="text-white text-sm font-bold uppercase">{formatVnd(totalPayable)}</Text>
-              </View>
-            </>
-          )}
-        </Pressable>
-      </View>
+        </>
+      )}
 
       {stage > 1 && (
         <>

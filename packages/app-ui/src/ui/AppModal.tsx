@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Overlay, OverlayBackdrop } from "@repo/ui";
 import { BlurredBackdrop } from "./BlurredBackdrop";
 import { SheetPanel } from "./SheetPanel";
+import { useIsTablet } from "./wide";
 
 interface AppModalProps {
   visible: boolean;
@@ -20,6 +21,8 @@ interface AppModalProps {
   variant?: "sheet" | "fullscreen";
   /** Sheet height (only for `sheet`). Defaults to 85%. */
   height?: DimensionValue;
+  /** On a tablet it comes up from the bottom edge as well, see `SheetPanel`. */
+  isDrawer?: boolean;
   /** Tailwind classes for the surface. */
   className?: string;
   /** System back button; defaults to `onClose`. */
@@ -44,6 +47,7 @@ export function AppModal({
   children,
   variant = "sheet",
   height = "85%",
+  isDrawer = false,
   className = "",
   dismissible = true,
   isBlurred = false,
@@ -51,6 +55,7 @@ export function AppModal({
   onRequestClose = onClose,
 }: AppModalProps) {
   const insets = useSafeAreaInsets();
+  const isWide = useIsTablet() && isDrawer;
 
   return (
     <Overlay
@@ -71,7 +76,14 @@ export function AppModal({
           ) : (
             <OverlayBackdrop name={backdropName} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
           )}
-          <SheetPanel damping={18} height={height} className={`bg-[#F8F9FA] ${className}`}>
+          <SheetPanel
+            damping={18}
+            height={height}
+            isDrawer={isDrawer}
+            isFlush={isWide}
+            radius={isWide ? 48 : undefined}
+            className={`bg-[#F8F9FA] ${className}`}
+          >
             {children}
           </SheetPanel>
         </View>

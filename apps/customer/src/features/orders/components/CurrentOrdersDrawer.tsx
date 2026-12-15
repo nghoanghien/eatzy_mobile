@@ -24,11 +24,13 @@ import {
   useLoading,
   useSwipeConfirmation,
   Overlay,
+  OverlayBackdrop,
   Pressable,
 } from "@repo/ui";
 import { useGoHome } from "@/hooks/useGoHome";
-import { PullToRefresh, ShimmerBox, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
+import { PullToRefresh, SheetPanel, ShimmerBox, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
+import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
@@ -57,7 +59,7 @@ const PLACED_FOR = 30_000;
 
 function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  // The list, the map and the order are next to each other there, so nothing pushes anything away
+  // The list is in its header there and the map next to the order, so nothing pushes anything away
   const isTablet = useIsTablet();
   const goHome = useGoHome();
   const { width, height } = useWindowDimensions();
@@ -366,15 +368,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       </View>
     );
 
-  const isBroad = width >= 1000;
-  const wideMap = (
-    <View
-      className="overflow-hidden rounded-[40px] border-[6px] border-white bg-gray-100"
-      style={[{ boxShadow: TOP_SHADOW }, isBroad ? { flex: 1.15 } : { height: Math.round(height * 0.32) }]}
-    >
-      {isLoading ? <ShimmerBox className="flex-1" /> : map}
-    </View>
-  );
   const wideOrder = isLoading ? (
     <View className="flex-1 gap-4">
       <ShimmerBox className="h-28 rounded-[36px]" />
@@ -386,7 +379,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       ref={detailScroll}
       className="flex-1"
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ gap: 12, paddingBottom: insets.bottom + 24 }}
+      contentContainerStyle={{ gap: 12, paddingHorizontal: 4, paddingBottom: insets.bottom + 24 }}
     >
       {activeOrder ? (
         <View className="overflow-hidden rounded-[40px] border-4 border-white/50 bg-gray-300 p-3">
@@ -397,60 +390,42 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     </Animated.ScrollView>
   );
   const widePage = (
-    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
-      <View className="h-[88px] flex-row items-center gap-4 px-6">
-        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-lime-500">
-          <ClipboardList size={24} color="#fff" strokeWidth={2.4} />
-        </View>
-        <View className="flex-1">
-          <Text className="font-anton text-[30px] font-bold uppercase leading-[42px] text-[#1A1A1A]">
-            Current Orders
-          </Text>
-          <Text className="-mt-1 text-sm font-medium text-gray-500">
-            {orders.length} active {orders.length === 1 ? "order" : "orders"}
-          </Text>
-        </View>
-        <Pressable
-          onPress={onClose}
-          accessibilityLabel="Close"
-          className="h-12 w-12 items-center justify-center rounded-full border border-gray-100 bg-white active:scale-90"
-          style={{ boxShadow: BUTTON_SHADOW }}
+    <>
+      <DrawerHeader
+        icon={ClipboardList}
+        title="Current orders"
+        subtitle={`${orders.length} active ${orders.length === 1 ? "order" : "orders"}`}
+        onClose={onClose}
+      >
+        <ScrollView
+          horizontal
+          style={{ flexGrow: 0 }}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 10, paddingHorizontal: 4, alignItems: "center" }}
         >
-          <X size={22} color="#4B5563" />
-        </Pressable>
-      </View>
+          {isLoading
+            ? [0, 1].map((i) => <ShimmerBox key={i} className="h-[64px] w-[220px] rounded-[24px]" />)
+            : orders.map((o) => (
+                <OrderTab key={o.id} order={o} isOn={o.id === activeOrder?.id} onPress={setActiveOrderId} />
+              ))}
+        </ScrollView>
+      </DrawerHeader>
       {!isLoading && orders.length === 0 ? (
         <View className="flex-1 justify-center px-6 pb-20">{cards}</View>
       ) : (
-        <View className="flex-1 flex-row gap-5 px-6">
-          <ScrollView
-            style={{ width: isBroad ? "24%" : "30%", flexGrow: 0, marginHorizontal: -6 }}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ gap: 12, paddingHorizontal: 6, paddingTop: 4, paddingBottom: insets.bottom + 24 }}
-            refreshControl={<PullToRefresh onRefresh={refresh} disabled={isLoading} />}
-          >
-            {isLoading
-              ? [0, 1, 2].map((i) => <ShimmerBox key={i} className="h-36 rounded-[28px]" />)
-              : orders.map((o) => (
-                  <OrderTab key={o.id} order={o} isOn={o.id === activeOrder?.id} onPress={setActiveOrderId} />
-                ))}
-          </ScrollView>
-          {isBroad ? (
-            <>
-              <View className="flex-row" style={{ flex: 1.15, paddingBottom: insets.bottom + 24 }}>
-                {wideMap}
-              </View>
-              <View className="flex-1">{wideOrder}</View>
-            </>
-          ) : (
-            <View className="flex-1 gap-4">
-              {wideMap}
-              {wideOrder}
+        <View className="flex-1 flex-row gap-5 px-6 pt-5">
+          <View style={{ flex: width >= 1000 ? 1.35 : 1, paddingBottom: insets.bottom + 24 }}>
+            <View
+              className="flex-1 overflow-hidden rounded-[40px] border border-gray-100 bg-white"
+              style={{ boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)" }}
+            >
+              {isLoading ? <ShimmerBox className="flex-1" /> : map}
             </View>
-          )}
+          </View>
+          <View className="flex-1">{wideOrder}</View>
         </View>
       )}
-    </View>
+    </>
   );
 
   const phonePages = (
@@ -557,6 +532,21 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     </AnimatePresence>
   );
 
+  if (isTablet)
+    return (
+      <Overlay
+        visible={open}
+        name={ORDERS_OVERLAY}
+        keepMounted={isPrepared}
+        animationType="panel"
+        onRequestClose={onClose}
+      >
+        <OverlayBackdrop className="bg-black/50" onPress={onClose} />
+        <SheetPanel isDrawer isFlush radius={48} damping={18} className="bg-[#F8F9FA]">
+          {widePage}
+        </SheetPanel>
+      </Overlay>
+    );
   return (
     <Overlay
       visible={open}
@@ -564,9 +554,9 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       keepMounted={isPrepared}
       opaque
       animationType="slide"
-      onRequestClose={() => (view === "DETAIL" && !isTablet ? setView("LIST") : onClose())}
+      onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
     >
-      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{isTablet ? widePage : phonePages}</View>
+      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
     </Overlay>
   );
 }

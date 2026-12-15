@@ -1,7 +1,7 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
-import { DriverCard, MobileCarousel, RestaurantCard } from "@repo/app-ui";
+import { DriverCard, MobileCarousel, RestaurantCard, TwoColumns, useIsTablet } from "@repo/app-ui";
 
 interface OrderPlacesProps {
   order: OrderResponse;
@@ -12,8 +12,9 @@ interface OrderPlacesProps {
 /** Who cooked the order and who brings it. */
 export function OrderPlaces({ order: { restaurant, driver }, onLeave }: OrderPlacesProps) {
   const router = useRouter();
+  const Cards = useIsTablet() ? SideBySide : MobileCarousel;
   return (
-    <MobileCarousel>
+    <Cards>
       <RestaurantCard
         restaurant={restaurant}
         noRating="4.9"
@@ -23,6 +24,8 @@ export function OrderPlaces({ order: { restaurant, driver }, onLeave }: OrderPla
         }}
       />
       <DriverCard driver={driver} noRating={{ rating: "5.0", reviews: "0" }} />
-    </MobileCarousel>
+    </Cards>
   );
 }
+
+const SideBySide = ({ children }: { children: React.ReactNode }) => <TwoColumns gap={16}>{children}</TwoColumns>;

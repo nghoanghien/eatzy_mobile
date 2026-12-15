@@ -1,5 +1,5 @@
 import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Easing } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,8 +7,11 @@ import type { OrderResponse } from "@repo/types";
 import {
   DottedText,
   AnimatePresence,
+  Check,
   ChevronRight,
+  ClipboardList,
   MotiView,
+  Star,
   X,
   Pressable,
   useOverlayClosing,
@@ -17,6 +20,7 @@ import {
   useOverlayState,
 } from "@repo/ui";
 import { OrderDetailShimmer } from "@/components/shimmer";
+import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import {
   AppModal,
   CancellationAlert,
@@ -26,8 +30,10 @@ import {
   PaymentSummary,
   PullToRefresh,
   SafetyDisclaimer,
+  ShimmerBox,
   useFade,
   useIdleReady,
+  useIsTablet,
 } from "@repo/app-ui";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useReview } from "../hooks/useReview";
@@ -56,7 +62,7 @@ const OrderDetailDrawer = memo(
     // The sheet with its skeleton waits off the screen, so that a tap only has to slide it in
     const isPrepared = useIdleReady(1500);
     return (
-      <AppModal visible={isOpen} name={name} keepMounted={isPrepared} onClose={close} height="93%">
+      <AppModal visible={isOpen} name={name} keepMounted={isPrepared} onClose={close} height="93%" isDrawer>
         <StagedOrderDetail order={order} onClose={close} />
       </AppModal>
     );
@@ -114,6 +120,9 @@ const OrderDetail = memo(function OrderDetail({
 }: OrderDetailProps & ReturnType<typeof useStages>) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
+  const { width } = useWindowDimensions();
+  const side = width >= 1000 ? 64 : 24;
   // Stays until the order has been drawn under it, or the sheet would be blank for a moment
   const skeleton = useFade(isLoading, 200);
 
@@ -164,6 +173,71 @@ const OrderDetail = memo(function OrderDetail({
     if (order) router.push(`/orders/${order.id}/review`);
   };
 
+  if (isTablet)
+    return (
+      <>
+        <DrawerHeader
+          icon={ClipboardList}
+          title="Order details"
+          subtitle={`Order ID: #${order?.id ?? ""}`}
+          onClose={onClose}
+        >
+          {showReviewPrompt && order?.orderStatus === "DELIVERED" && !isReviewLoading ? (
+            <Pressable
+              onPress={goReview}
+              className="h-12 flex-row items-center gap-2.5 rounded-[20px] bg-lime-600 pl-2 pr-4 active:scale-95"
+              style={{ boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)" }}
+            >
+              <View className="h-8 w-8 items-center justify-center rounded-xl bg-white/25">
+                {reviewedBoth ? (
+                  <Check size={16} color="#fff" strokeWidth={3} />
+                ) : (
+                  <Star size={16} color="#fff" fill="#fff" />
+                )}
+              </View>
+              <Text className="text-sm font-bold tracking-tight text-white">
+                {reviewedBoth ? "View your review" : reviewText}
+              </Text>
+              <ChevronRight size={14} color="rgba(255,255,255,0.6)" strokeWidth={3} />
+            </Pressable>
+          ) : null}
+        </DrawerHeader>
+        <View className="flex-1 flex-row">
+          <ScrollView
+            className="bg-white"
+            style={{ flex: 62 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20, paddingLeft: side, paddingBottom: insets.bottom + 48, gap: 20 }}
+          >
+            {isLoading || !order ? (
+              SKELETON
+            ) : (
+              <>
+                {top}
+                <SafetyDisclaimer />
+              </>
+            )}
+          </ScrollView>
+          <ScrollView
+            style={{ flex: 38 }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20, paddingRight: side, paddingBottom: insets.bottom + 48, gap: 20 }}
+          >
+            {hasRest && order ? (
+              <>
+                {rest}
+                {order.specialInstructions ? <OrderNotes notes={order.specialInstructions} /> : null}
+              </>
+            ) : (
+              <>
+                <ShimmerBox className="h-56 rounded-[32px]" />
+                <ShimmerBox className="h-56 rounded-[32px]" />
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </>
+    );
   return (
     <>
       <View className="bg-[#F8F9FA] px-6 py-5 border-b border-gray-100 flex-row items-center justify-between">

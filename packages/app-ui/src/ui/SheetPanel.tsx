@@ -15,6 +15,8 @@ interface SheetPanelProps {
   isFlush?: boolean;
   /** On a tablet. */
   maxWidth?: number;
+  /** On a tablet it comes up from the bottom edge as well, as wide as the screen. */
+  isDrawer?: boolean;
   damping?: number;
   stiffness?: number;
   /** Below the content, on top of what the phone keeps for itself. */
@@ -33,6 +35,7 @@ export function SheetPanel({
   radius = 40,
   isFlush = false,
   maxWidth = 640,
+  isDrawer = false,
   damping,
   stiffness,
   bottom = 0,
@@ -41,14 +44,14 @@ export function SheetPanel({
 }: SheetPanelProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
-  if (!isTablet)
+  if (!isTablet || isDrawer)
     return (
       <OverlayPanel
         damping={damping}
         stiffness={stiffness}
         className={`overflow-hidden ${className}`}
         style={{
-          height,
+          height: isTablet ? "90%" : height,
           maxHeight,
           borderTopLeftRadius: radius,
           borderTopRightRadius: radius,

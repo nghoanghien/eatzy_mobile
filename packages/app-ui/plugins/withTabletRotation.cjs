@@ -5,13 +5,13 @@ const { withAndroidManifest, withInfoPlist, withMainActivity } = fromApp("expo/c
 const { mergeContents } = fromApp("@expo/config-plugins/build/utils/generateCode");
 
 const TAG = "eatzy-tablet-rotation";
-const BLOCK = `    // Phones stay upright, as the manifest says. A tablet turns with whoever holds it
+const BLOCK = `    // Phones stay upright, as the manifest says. A tablet lies on its side, whichever of the two it is
     if (resources.configuration.smallestScreenWidthDp >= 600) {
-      requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+      requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
     }`;
-const ALL_WAYS = ["Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight"];
+const SIDEWAYS = ["LandscapeLeft", "LandscapeRight"];
 
-/** `orientation: "portrait"` of app.json goes for phones; tablets may be held either way. */
+/** `orientation: "portrait"` of app.json goes for phones; on tablets the apps are always sideways. */
 module.exports = function withTabletRotation(config) {
   config = withMainActivity(config, (mod) => {
     if (mod.modResults.language !== "kt") throw new Error("withTabletRotation needs the Kotlin MainActivity");
@@ -37,7 +37,9 @@ module.exports = function withTabletRotation(config) {
     return mod;
   });
   return withInfoPlist(config, (mod) => {
-    mod.modResults["UISupportedInterfaceOrientations~ipad"] = ALL_WAYS.map((way) => `UIInterfaceOrientation${way}`);
+    mod.modResults["UISupportedInterfaceOrientations~ipad"] = SIDEWAYS.map((way) => `UIInterfaceOrientation${way}`);
+    // An iPad only keeps to these for an app that has the screen to itself
+    mod.modResults.UIRequiresFullScreen = true;
     return mod;
   });
 };

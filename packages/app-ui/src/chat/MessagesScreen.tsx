@@ -155,6 +155,8 @@ export function MessagesScreen({
           <View className="h-20 w-20 items-center justify-center rounded-[32px] bg-gray-200/60">
             <MessageSquareText size={32} color="#9CA3AF" />
           </View>
+          <Text className="mt-5 text-lg font-bold text-[#1A1A1A]">Your messages</Text>
+          <Text className="mt-1 text-sm font-medium text-gray-400">Choose a chat on the left to read it here</Text>
           {layer}
         </View>
       </View>

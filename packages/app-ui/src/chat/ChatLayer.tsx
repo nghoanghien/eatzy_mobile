@@ -1,4 +1,4 @@
-import React, { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { Transition } from "@repo/ui";
 import { useItemSheet } from "../hooks/useItemSheet";
@@ -8,12 +8,15 @@ import { useBackHandler } from "./useBackHandler";
 
 export interface ChatLayerHandle {
   open: (chatId: string) => void;
+  close: () => void;
 }
 
 interface ChatLayerProps {
   chats: ChatSession[];
   /** Instead of going back to the list of chats. */
   onLeave?: () => void;
+  /** Which chat is open, for a list that stays next to it. */
+  onShow?: (chatId: string | null) => void;
 }
 
 /**
@@ -21,10 +24,10 @@ interface ChatLayerProps {
  * built ahead with the first chat: rendering all of it after the tap left the list standing there for a second.
  */
 export const ChatLayer = memo(
-  forwardRef<ChatLayerHandle, ChatLayerProps>(function ChatLayer({ chats, onLeave }, ref) {
+  forwardRef<ChatLayerHandle, ChatLayerProps>(function ChatLayer({ chats, onLeave, onShow }, ref) {
     const sheet = useItemSheet<{ id: string }>(chats[0], 700);
     const { open, close } = sheet;
-    useImperativeHandle(ref, () => ({ open: (id) => open({ id }) }), [open]);
+    useImperativeHandle(ref, () => ({ open: (id) => open({ id }), close }), [open, close]);
 
     const leave = useRef(onLeave);
     leave.current = onLeave;
@@ -42,6 +45,8 @@ export const ChatLayer = memo(
     const chat = last.current;
     const isOpen = sheet.isOpen && !!found;
     useBackHandler(isOpen, goBack);
+    const openId = isOpen && found ? found.id : null;
+    useEffect(() => onShow?.(openId), [onShow, openId]);
     const [isSettled, setIsSettled] = useState(false);
 
     if (!chat || !(sheet.isPrepared || sheet.isInUse)) return null;

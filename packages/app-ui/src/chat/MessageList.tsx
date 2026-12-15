@@ -8,19 +8,22 @@ import type { ChatSession } from "./types";
 interface MessageListProps {
   chats: ChatSession[];
   onSelectChat: (id: string) => void;
+  /** The chat that is open next to the list. */
+  openId?: string | null;
 }
 
 /** Conversation rows: avatar, name, last message preview, time and unread badge. */
-export const MessageList = memo(function MessageList({ chats, onSelectChat }: MessageListProps) {
+export const MessageList = memo(function MessageList({ chats, onSelectChat, openId }: MessageListProps) {
   return (
     <View className="px-1.5 gap-1">
       {chats.map((chat, idx) => {
         const isLast = idx === chats.length - 1;
+        const hasLine = !openId || (chat.id !== openId && chats[idx + 1]?.id !== openId);
         return (
           <View key={chat.id}>
             <Pressable
               onPress={() => onSelectChat(chat.id)}
-              className="flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] active:bg-gray-200/80"
+              className={`flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] active:bg-gray-200/80 ${chat.id === openId ? "bg-gray-200/80" : ""}`}
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
                 <ImageWithFallback
@@ -56,7 +59,7 @@ export const MessageList = memo(function MessageList({ chats, onSelectChat }: Me
                 </View>
               </View>
             </Pressable>
-            {!isLast && <View className="mx-4 h-[1.5px] bg-gray-200/80" />}
+            {!isLast && <View className={`mx-4 h-[1.5px] ${hasLine ? "bg-gray-200/80" : ""}`} />}
           </View>
         );
       })}

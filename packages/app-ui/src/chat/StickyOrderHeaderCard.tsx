@@ -73,3 +73,39 @@ export function StickyOrderHeaderCard({ order, onPress }: { order: OrderResponse
     </View>
   );
 }
+
+/** The same in one line, for the header of a chat on a tablet. */
+export function CompactOrderCard({ order, onPress }: { order: OrderResponse; onPress?: () => void }) {
+  const status = STATUS[order.orderStatus] || STATUS.PENDING;
+  return (
+    <Pressable
+      onPress={onPress}
+      className="h-14 flex-shrink flex-row overflow-hidden rounded-[20px] border border-white/40 bg-white/50 active:scale-[0.98] active:opacity-90"
+      style={{ width: 280, boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}
+    >
+      <View className="h-full w-14 overflow-hidden opacity-90">
+        <ImageWithFallback
+          src={order.restaurant?.imageUrl || ""}
+          placeholderMode="horizontal"
+          className="h-full w-full"
+          contentFit="cover"
+        />
+      </View>
+      <View className="min-w-0 flex-1 flex-row items-center justify-between gap-2 px-3">
+        <View className="min-w-0 flex-1">
+          <Text numberOfLines={1} className="text-[13px] font-bold leading-[17px] tracking-tight text-gray-700">
+            {order.restaurant?.name}
+          </Text>
+          <Text className="mt-0.5 font-anton text-[13px] leading-[19px] text-gray-500">
+            {formatVnd(order.totalAmount)}
+          </Text>
+        </View>
+        <View className="rounded-lg bg-gray-100 px-2 py-1">
+          <Text className={`text-[9px] font-bold uppercase leading-[11px] tracking-tight ${status.color}`}>
+            {status.label}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}

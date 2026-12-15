@@ -6,6 +6,9 @@ import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useUIStore } from "@/store/uiStore";
 
+/** The menu with the logo, and the current orders, see `TabletHeader`. */
+const HEADER_SIDES: [number, number] = [190, 200];
+
 export default function MessagesPage() {
   const goBack = useGoBack();
   // Deep link: /messages?orderId=123
@@ -29,6 +32,7 @@ export default function MessagesPage() {
       onBack={goBack}
       orderId={Number(orderId) || undefined}
       onLeaveChat={leaveChat}
+      barSides={HEADER_SIDES}
     />
   );
 }

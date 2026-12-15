@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNod
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import { ArrowLeft, BellRing, LayoutGrid, MessageSquareText, MotiView, Pressable, Truck, User } from "@repo/ui";
+import { ArrowLeft, BellRing, LayoutGrid, MotiView, Pressable, Truck, User } from "@repo/ui";
 import { PullToRefresh } from "../ui/PullToRefresh";
 import { useIsTablet } from "../ui/wide";
 import { ChatLayer, type ChatLayerHandle } from "./ChatLayer";
@@ -13,6 +13,7 @@ import { MessageItemShimmer } from "./MessageShimmers";
 import { MessageList } from "./MessageList";
 import { RecentOrdersList } from "./RecentOrdersList";
 import { chatIdOf, type ChatSession } from "./types";
+import { WideMessages } from "./WideMessages";
 
 type Tab = "all" | ChatSession["type"];
 
@@ -31,10 +32,9 @@ interface MessagesScreenProps {
   onLeaveChat?: () => void;
   /** What Eatzy itself has to say. None when there is nothing. */
   notices?: ReactNode;
+  /** On a tablet: what the bar of the app itself takes away at both sides of the top row. */
+  barSides?: [left: number, right: number];
 }
-
-/** Of the list, where a tablet shows the open chat next to it. */
-const LIST_WIDTH = 380;
 
 /** Active orders on top, and over them a sheet with the conversations. */
 export function MessagesScreen({
@@ -46,6 +46,7 @@ export function MessagesScreen({
   orderId,
   onLeaveChat,
   notices,
+  barSides,
 }: MessagesScreenProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
@@ -85,8 +86,27 @@ export function MessagesScreen({
     { value: "system", label: "System", icon: BellRing },
   ] as const;
 
-  const list = (
-    <>
+  const leaveOf = orderId ? (onLeaveChat ?? onBack) : undefined;
+
+  if (isTablet)
+    return (
+      <WideMessages
+        tabs={tabs}
+        tab={tab}
+        onTab={setTab}
+        chats={chats}
+        shown={shown}
+        isLoading={isLoading}
+        onRefresh={onRefresh}
+        onBack={onBack}
+        barSides={barSides}
+        layer={chat}
+        onLeave={leaveOf}
+        notices={tab === "partner" ? null : notices}
+      />
+    );
+  return (
+    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -141,30 +161,7 @@ export function MessagesScreen({
           </MotiView>
         )}
       </ChatListSheet>
-    </>
-  );
-  const layer = <ChatLayer ref={chat} chats={chats} onLeave={orderId ? (onLeaveChat ?? onBack) : undefined} />;
-
-  if (isTablet)
-    return (
-      <View className="flex-1 flex-row bg-[#F7F7F7]">
-        <View className="overflow-hidden" style={{ width: LIST_WIDTH }}>
-          {list}
-        </View>
-        <View className="flex-1 items-center justify-center overflow-hidden border-l border-gray-200/70 bg-[#F9FAFB]">
-          <View className="h-20 w-20 items-center justify-center rounded-[32px] bg-gray-200/60">
-            <MessageSquareText size={32} color="#9CA3AF" />
-          </View>
-          <Text className="mt-5 text-lg font-bold text-[#1A1A1A]">Your messages</Text>
-          <Text className="mt-1 text-sm font-medium text-gray-400">Choose a chat on the left to read it here</Text>
-          {layer}
-        </View>
-      </View>
-    );
-  return (
-    <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
-      {list}
-      {layer}
+      <ChatLayer ref={chat} chats={chats} onLeave={leaveOf} />
     </View>
   );
 }

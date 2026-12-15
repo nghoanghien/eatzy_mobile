@@ -32,16 +32,25 @@ import {
 import type { OrderResponse } from "@repo/types";
 import { EmptyState } from "../ui/EmptyState";
 import { LoopView } from "../ui/LoopView";
-import { useIsTablet } from "../ui/wide";
+import { useIsTablet, usePageWidth } from "../ui/wide";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
 import { setActiveChat } from "./feed";
 import { chatHost, chatWords } from "./host";
-import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
+import { CompactOrderCard, ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
 import { orderIdOf, type ChatSession } from "./types";
 import { useChatSession } from "./useChatSession";
+import { PANE_BOTTOM } from "./pane";
 
-const HEADER = 68;
+/** Of its header without the status bar. On a tablet the order is in it too. */
+const useHeader = () => (useIsTablet() ? 88 : 68);
+/** On a tablet it is a card with room around it. */
+function usePane() {
+  const insets = useSafeAreaInsets();
+  return useIsTablet()
+    ? { top: 0, bottom: 0, below: insets.bottom + PANE_BOTTOM }
+    : { top: insets.top, bottom: insets.bottom, below: insets.bottom };
+}
 const COMPOSER = 72;
 const PATTERN_WIDTH = 360;
 const PATTERN_HEIGHT = Math.round((PATTERN_WIDTH * 1024) / 572);
@@ -106,7 +115,8 @@ const Conversation = memo(
     { chat, isSettled, keyboard, hasOrderCard, onOrder, onAwayFromEnd },
     ref,
   ) {
-    const insets = useSafeAreaInsets();
+    const pane = usePane();
+    const header = useHeader();
     const listRef = useRef<FlatList<Row>>(null);
     const [isFar, setIsFar] = useState(false);
     const [lastVisible, setLastVisible] = useState(Infinity);
@@ -213,9 +223,9 @@ const Conversation = memo(
     );
 
     // The keyboard height is negative while it is open
-    const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - insets.bottom) }));
+    const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - pane.below) }));
 
-    const top = insets.top + HEADER + (hasOrderCard ? ORDER_CARD_SPACE : 0);
+    const top = pane.top + header + (hasOrderCard ? ORDER_CARD_SPACE : 0);
     const state = isError ? "error" : isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
     if (!isSettled) return null;
 
@@ -230,7 +240,7 @@ const Conversation = memo(
             contentContainerStyle={{
               paddingTop: top,
               paddingHorizontal: 12,
-              paddingBottom: COMPOSER + insets.bottom + 8,
+              paddingBottom: COMPOSER + pane.bottom + 8,
             }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -287,8 +297,11 @@ export const MessageDetail = memo(function MessageDetail({
   isSettled,
   onBack,
 }: MessageDetailProps) {
-  const insets = useSafeAreaInsets();
+  const pane = usePane();
+  const header = useHeader();
   const isTablet = useIsTablet();
+  /** Held upright, a tablet has the order below the name as a phone does. */
+  const isInHeader = usePageWidth() >= 900 && isTablet;
   const { height: keyboard } = useKeyboardInset();
   const conversation = useRef<ConversationHandle>(null);
   const [stickyOrder, setStickyOrder] = useState<OrderResponse | null>(null);
@@ -313,7 +326,7 @@ export const MessageDetail = memo(function MessageDetail({
 
   // The keyboard height is negative while it is open
   const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(0, keyboard.value + insets.bottom) }],
+    transform: [{ translateY: Math.min(0, keyboard.value + pane.below) }],
   }));
 
   return (
@@ -328,7 +341,7 @@ export const MessageDetail = memo(function MessageDetail({
             chat={chat}
             isSettled={isSettled}
             keyboard={keyboard}
-            hasOrderCard={!!stickyOrder}
+            hasOrderCard={!!stickyOrder && !isInHeader}
             onOrder={setStickyOrder}
             onAwayFromEnd={onAwayFromEnd}
           />
@@ -336,8 +349,8 @@ export const MessageDetail = memo(function MessageDetail({
       </View>
 
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <View className="px-3 flex-row items-center gap-4" style={{ height: HEADER }}>
+      <View style={[styles.header, { paddingTop: pane.top }]}>
+        <View className={`flex-row items-center gap-4 ${isTablet ? "px-4" : "px-3"}`} style={{ height: header }}>
           <View className="flex-1 min-w-0 flex-row items-center gap-3">
             {/* On a tablet the list stays beside it */}
             {isTablet ? null : (
@@ -346,13 +359,13 @@ export const MessageDetail = memo(function MessageDetail({
               </RoundButton>
             )}
             <View
-              className="w-11 h-11 rounded-[18px] bg-white"
+              className={isTablet ? "h-12 w-12 rounded-full bg-white" : "w-11 h-11 rounded-[18px] bg-white"}
               style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}
             >
               <ImageWithFallback
                 src={personPhoto(chat.partnerAvatar, chat.partnerName)}
                 placeholderMode="avatar"
-                containerClassName="w-full h-full rounded-[18px] overflow-hidden"
+                containerClassName={`w-full h-full overflow-hidden ${isTablet ? "rounded-full" : "rounded-[18px]"}`}
                 className="w-full h-full"
                 contentFit="cover"
               />
@@ -371,11 +384,12 @@ export const MessageDetail = memo(function MessageDetail({
               </View>
             </View>
           </View>
+          {isInHeader && stickyOrder ? <CompactOrderCard order={stickyOrder} onPress={openOrder} /> : null}
           <RoundButton label="Order info" onPress={openOrder}>
             <Info size={20} color="#4B5563" />
           </RoundButton>
         </View>
-        {stickyOrder ? (
+        {stickyOrder && !isInHeader ? (
           <MotiView
             from={{ height: 0, opacity: 0 }}
             animate={{ height: ORDER_CARD_SPACE, opacity: 1 }}
@@ -424,7 +438,7 @@ export const MessageDetail = memo(function MessageDetail({
         <Composer
           key={session}
           isSystem={chat.type === "system"}
-          bottom={insets.bottom}
+          bottom={pane.bottom}
           onTyping={() => conversation.current?.noteTyping()}
           onSend={(text) => conversation.current?.send(text)}
         />

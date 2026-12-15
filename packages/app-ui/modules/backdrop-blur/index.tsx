@@ -48,6 +48,8 @@ interface MorphProps {
   /** Moves with the overlay of this name, see `tellOverlay` of `@repo/ui`. */
   name: string;
   isOpen: boolean;
+  /** What it grows out of is hidden, so the closed box is drawn here. From the tap on it is drawn in any case. */
+  isShown: boolean;
   closedBox: MorphBox;
   openBox: MorphBox;
   /** The box has arrived. */

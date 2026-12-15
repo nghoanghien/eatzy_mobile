@@ -1,5 +1,5 @@
 import React, { useCallback } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { personPhoto } from "@repo/lib";
 import {
@@ -12,14 +12,19 @@ import {
   Overlay,
   OverlayBackdrop,
   Pressable,
+  Transition,
+  useOverlayClosing,
+  useOverlayName,
   type LucideIcon,
 } from "@repo/ui";
-import { BackdropBlur, SheetEntrance, tabTarget, useIdleReady } from "@repo/app-ui";
+import { BackdropBlur, HAS_MORPH, SheetEntrance, tabTarget, useIdleReady } from "@repo/app-ui";
+import { MorphGlass, MorphPanel } from "@/components/MorphPanel";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useConfirmLogout } from "@/features/auth/hooks/useConfirmLogout";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
 import { useGoTab, type TabPath } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { MENU_BUTTON, MenuButtonFace } from "@/features/navigation/components/TabletHeader";
 import { TABLET_HEADER } from "@/shared/tablet";
 import { MENU_OVERLAY, useUIStore } from "@/store/uiStore";
 
@@ -35,14 +40,24 @@ const PAGES: MenuPage[] = [
   { id: "order-history", label: "Order History", icon: History, path: "/order-history" },
   { id: "favorites", label: "Favorites", icon: Heart, path: "/favorites" },
 ];
+const PANEL_WIDTH = 260;
+const PANEL_RADIUS = 24;
 const PANEL_FROM = { opacity: 0, translateX: -28, scale: 0.94 };
 const PANEL_SPRING = { type: "spring", damping: 20, stiffness: 180 } as const;
 
-/** Opens from the button at the top left of every page on a tablet (web `ProtectedMenuOverlay`). */
-function TabletMenu({ onHome }: { onHome: () => void }) {
+interface TabletMenuProps {
+  /** The button lies over the photo of Home. */
+  isDark: boolean;
+  onHome: () => void;
+}
+
+/** Grows out of the button at the top left of the pages on a tablet (web `ProtectedMenuOverlay`). */
+function TabletMenu({ isDark, onHome }: TabletMenuProps) {
   const insets = useSafeAreaInsets();
   const isOpen = useUIStore((s) => s.isMenuOpen);
   const setIsOpen = useUIStore((s) => s.setMenuOpen);
+  const isButtonAway = useUIStore((s) => s.isMenuButtonAway);
+  const setButtonAway = useUIStore((s) => s.setMenuButtonAway);
   const isPrepared = useIdleReady(1500);
   const { user } = useAuth();
   const { profile } = useCustomerProfile();
@@ -60,63 +75,98 @@ function TabletMenu({ onHome }: { onHome: () => void }) {
 
   const name = user?.name || profile?.user?.name || "Eatzy Customer";
 
-  return (
-    <Overlay visible={isOpen} name={MENU_OVERLAY} keepMounted={isPrepared} onRequestClose={close}>
-      <OverlayBackdrop className="bg-black/50" onPress={close} />
-      <SheetEntrance
-        from={PANEL_FROM}
-        transition={PANEL_SPRING}
-        style={{ position: "absolute", left: 24, top: insets.top + TABLET_HEADER, width: 292 }}
+  const content = (
+    <>
+      <Pressable
+        onPress={() => open("profile", "/profile")}
+        accessibilityLabel="Profile"
+        className="flex-row items-center border-b border-white/10 p-6 active:bg-white/10"
       >
-        <View className="overflow-hidden rounded-[32px] border border-white/20">
-          <BackdropBlur radius={24} fallbackColor="rgba(38,38,38,0.96)" />
-          <View className="absolute inset-0 bg-black/50" />
-          <View className="p-3">
-            <Pressable
-              onPress={() => open("profile", "/profile")}
-              accessibilityLabel="Profile"
-              className="flex-row items-center gap-3 rounded-3xl p-2 active:scale-[0.98] active:bg-white/10"
-            >
-              <View className="h-12 w-12 overflow-hidden rounded-2xl border border-white/20">
-                <ImageWithFallback
-                  src={personPhoto(profile?.user?.avatar, name, profile?.user?.gender)}
-                  placeholderMode="avatar"
-                  containerClassName="w-full h-full"
-                  className="h-full w-full"
-                  contentFit="cover"
-                />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text numberOfLines={1} className="text-base font-bold text-white">
-                  {name}
-                </Text>
-                <Text numberOfLines={1} className="text-xs text-white/60">
-                  {user?.email || profile?.user?.email || "View your profile"}
-                </Text>
-              </View>
-              <ChevronRight size={18} color="rgba(255,255,255,0.5)" />
-            </Pressable>
-
-            <View className="mx-2 my-3 h-px bg-white/10" />
-            <Text className="mb-1 px-3 text-[10px] font-bold uppercase tracking-[2px] text-white/50">Menu</Text>
-            {PAGES.map(({ id, label, icon, path }) => (
-              <MenuRow key={id} icon={icon} label={label} onPress={() => open(id, path)} />
-            ))}
-
-            <View className="mx-2 my-2 h-px bg-white/10" />
-            <MenuRow
-              icon={LogOut}
-              label="Log Out"
-              isRed
-              onPress={() => {
-                close();
-                logOut();
-              }}
-            />
-          </View>
+        <View className="h-12 w-12 overflow-hidden rounded-2xl border border-white/20">
+          <ImageWithFallback
+            src={personPhoto(profile?.user?.avatar, name, profile?.user?.gender)}
+            placeholderMode="avatar"
+            containerClassName="w-full h-full"
+            className="h-full w-full"
+            contentFit="cover"
+          />
         </View>
-      </SheetEntrance>
+        <View className="ml-4 min-w-0 flex-1">
+          <Text numberOfLines={1} className="text-sm font-semibold text-white/90">
+            {name}
+          </Text>
+          <Text numberOfLines={1} className="text-xs text-white/70">
+            {user?.email || profile?.user?.email || "View your profile"}
+          </Text>
+        </View>
+        <ChevronRight size={16} color="rgba(255,255,255,0.3)" />
+      </Pressable>
+      <View className="px-3 py-4">
+        <Text className="mb-3 px-4 text-xs font-medium uppercase tracking-wider text-white/50">Menu</Text>
+        {PAGES.map(({ id, label, icon, path }) => (
+          <MenuRow key={id} icon={icon} label={label} onPress={() => open(id, path)} />
+        ))}
+        <MenuRow
+          icon={LogOut}
+          label="Log Out"
+          isRed
+          onPress={() => {
+            close();
+            logOut();
+          }}
+        />
+      </View>
+    </>
+  );
+  const top = insets.top + TABLET_HEADER + 8;
+
+  return (
+    <Overlay
+      visible={isOpen}
+      name={MENU_OVERLAY}
+      keepMounted={isPrepared}
+      animationType={HAS_MORPH ? "panel" : "fade"}
+      onRequestClose={close}
+    >
+      <BlurredPage />
+      <OverlayBackdrop className="bg-black/30" onPress={close} />
+      {HAS_MORPH ? (
+        <MorphPanel
+          button={[MENU_BUTTON.left, insets.top + MENU_BUTTON.top, MENU_BUTTON.size, MENU_BUTTON.size, 16]}
+          buttonFace={<MenuButtonFace isDark={isDark} />}
+          left={MENU_BUTTON.left}
+          top={top}
+          width={PANEL_WIDTH}
+          radius={PANEL_RADIUS}
+          isButtonAway={isButtonAway}
+          setButtonAway={setButtonAway}
+        >
+          {content}
+        </MorphPanel>
+      ) : (
+        <SheetEntrance
+          from={PANEL_FROM}
+          transition={PANEL_SPRING}
+          style={{ position: "absolute", left: MENU_BUTTON.left, top, width: PANEL_WIDTH }}
+        >
+          <View className="overflow-hidden rounded-[24px] border border-white/20">
+            <MorphGlass />
+            {content}
+          </View>
+        </SheetEntrance>
+      )}
     </Overlay>
+  );
+}
+
+/** Web: `backdrop-blur-md` on the backdrop. */
+function BlurredPage() {
+  return (
+    <Transition name={useOverlayName()} isOpen={!useOverlayClosing()} kind="fade" closedOpacity={0} duration={250}>
+      <View pointerEvents="none" collapsable={false} style={StyleSheet.absoluteFill}>
+        <BackdropBlur radius={12} fallbackColor="rgba(0,0,0,0.3)" />
+      </View>
+    </Transition>
   );
 }
 
@@ -128,19 +178,14 @@ interface MenuRowProps {
 }
 
 function MenuRow({ icon: Icon, label, isRed = false, onPress }: MenuRowProps) {
-  const ink = isRed ? "#F87171" : "#FFFFFF";
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="menuitem"
-      className="h-[52px] flex-row items-center gap-3 rounded-2xl px-2 active:scale-[0.98] active:bg-white/10"
+      className={`h-[56px] flex-row items-center gap-3 rounded-2xl px-4 ${isRed ? "active:bg-red-500/10" : "active:bg-white/10"}`}
     >
-      <View className={`h-10 w-10 items-center justify-center rounded-2xl ${isRed ? "bg-red-500/15" : "bg-white/10"}`}>
-        <Icon size={19} color={ink} strokeWidth={2.2} />
-      </View>
-      <Text className="text-[15px] font-semibold" style={{ color: ink }}>
-        {label}
-      </Text>
+      <Icon size={20} color={isRed ? "#F87171" : "rgba(255,255,255,0.8)"} />
+      <Text className="text-sm font-semibold text-white/90">{label}</Text>
     </Pressable>
   );
 }

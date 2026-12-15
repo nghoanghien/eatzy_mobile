@@ -389,7 +389,7 @@ function HomePage() {
           activeIndex={activeCategoryIndex}
           onSelect={handleCategoryChange}
           chipTop={chipTop}
-          panelTop={isTablet ? chipTop + 44 : insets.top + 18 * vh}
+          panelTop={isTablet ? chipTop : insets.top + 18 * vh}
         />
 
         {isTablet ? <HomeBell /> : null}

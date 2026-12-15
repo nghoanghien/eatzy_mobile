@@ -110,6 +110,7 @@ export default function NormalLayout() {
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
   const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
   const openMessages = useCallback(() => router.push("/messages"), [router]);
+  const goBack = useCallback(() => (router.canGoBack() ? router.back() : goHome()), [router, goHome]);
   const leaveResults = useCallback(() => {
     clearSearch();
     setRecommendedMode(false);
@@ -158,19 +159,18 @@ export default function NormalLayout() {
   // Everything the bottom bar leads to is in the menu, which leaves all of the height to the pages
   const tabletBars = (
     <>
-      {isMessages ? null : (
-        <TabletHeader
-          cover={isRestaurantDetail ? "restaurant" : isTabCovered ? "page" : null}
-          isList={effectiveSearchMode}
-          onMenuPress={openMenu}
-          onLogoPress={handleLogoPress}
-          onOrdersPress={openOrders}
-          onMessagesPress={openMessages}
-          onSearchPress={openSearch}
-          onCartPress={openCart}
-        />
-      )}
-      <TabletMenu onHome={handleLogoPress} />
+      <TabletHeader
+        cover={isRestaurantDetail ? "restaurant" : isMessages ? "messages" : isTabCovered ? "page" : null}
+        isList={effectiveSearchMode}
+        onMenuPress={openMenu}
+        onBackPress={goBack}
+        onLogoPress={handleLogoPress}
+        onOrdersPress={openOrders}
+        onMessagesPress={openMessages}
+        onSearchPress={openSearch}
+        onCartPress={openCart}
+      />
+      <TabletMenu isDark={isHome && !effectiveSearchMode} onHome={handleLogoPress} />
     </>
   );
 

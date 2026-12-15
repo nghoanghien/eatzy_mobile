@@ -2,31 +2,23 @@ import React, { memo, useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { List as ListIcon } from "lucide-react-native";
 import type { RestaurantCategory } from "@repo/types";
-import {
-  MotiView,
-  Overlay,
-  OverlayBackdrop,
-  OverlayPanel,
-  Pressable,
-  useOverlayClosing,
-  useOverlayRest,
-  useOverlayName,
-  useOverlayState,
-} from "@repo/ui";
-import { BackdropBlur, HAS_MORPH, Morph, type MorphBox, useIdleReady, useIsTablet } from "@repo/app-ui";
+import { MotiView, Overlay, OverlayBackdrop, OverlayPanel, Pressable, useOverlayState } from "@repo/ui";
+import { HAS_MORPH, useIdleReady, useIsTablet } from "@repo/app-ui";
+import { MorphGlass, MorphPanel } from "@/components/MorphPanel";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 
 const PANEL_RIGHT = 24;
 /** Between the chip and the edge of the screen, and how wide the panel is. */
 const useSize = () => (useIsTablet() ? { chipRight: 24, panelWidth: 340 } : { chipRight: 12, panelWidth: 280 });
-/** The opening swings a little past its end, and the background has to reach that far. */
-const SWING = 32;
 
 function Chip() {
+  const isTablet = useIsTablet();
   return (
-    <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10">
-      <ListIcon size={16} color="#fff" />
-      <Text className="text-white text-xs font-medium">All categories</Text>
+    <View
+      className={`flex-row items-center rounded-xl bg-white/10 ${isTablet ? "gap-2 px-4 py-2" : "gap-1.5 px-3 py-1.5"}`}
+    >
+      <ListIcon size={isTablet ? 20 : 16} color="#fff" />
+      <Text className={`font-medium text-white ${isTablet ? "text-sm" : "text-xs"}`}>All categories</Text>
     </View>
   );
 }
@@ -66,79 +58,6 @@ const Panel = memo(function Panel({ categories, activeIndex, onPick, maxHeight }
   );
 });
 
-/** The blurred page, which the backdrop has darkened as well (web: `backdrop-blur-xl` above the 60% black). */
-function PanelBackground() {
-  return (
-    <>
-      <BackdropBlur radius={24} fallbackColor="rgba(38,38,38,0.96)" />
-      <View className="absolute inset-0 bg-black/60" />
-    </>
-  );
-}
-
-interface MorphingPanelProps extends PanelProps {
-  chip: { width: number; height: number };
-  chipTop: number;
-  panelTop: number;
-  onClosed: () => void;
-}
-
-/** The chip itself, growing into the panel (web: shared `layoutId="all-categories"`). */
-function MorphingPanel({ chip, chipTop, panelTop, onClosed, ...panel }: MorphingPanelProps) {
-  const { width } = useWindowDimensions();
-  const { chipRight, panelWidth } = useSize();
-  const isClosing = useOverlayClosing();
-  const onOverlayRest = useOverlayRest();
-  const [height, setHeight] = useState(0);
-  const chipLeft = width - chipRight - chip.width;
-  const panelLeft = width - PANEL_RIGHT - panelWidth;
-  const chipBox: MorphBox = [chipLeft, chipTop, chip.width, chip.height, 12];
-  const panelBox: MorphBox = [panelLeft, panelTop, panelWidth, height, 16];
-
-  return (
-    <Morph
-      name={useOverlayName()}
-      isOpen={!isClosing}
-      closedBox={chipBox}
-      openBox={panelBox}
-      onRest={(isOpen) => {
-        if (!isOpen) onClosed();
-        onOverlayRest?.(isOpen);
-      }}
-    >
-      <View
-        collapsable={false}
-        pointerEvents="none"
-        className="absolute"
-        style={{
-          left: panelLeft - SWING,
-          top: Math.min(chipTop, panelTop) - SWING,
-          right: 0,
-          height: Math.abs(panelTop - chipTop) + height + 2 * SWING,
-        }}
-      >
-        <PanelBackground />
-      </View>
-      <View
-        collapsable={false}
-        className="absolute"
-        style={{ left: panelLeft, top: panelTop, width: panelWidth }}
-        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-      >
-        <Panel {...panel} />
-      </View>
-      <View
-        collapsable={false}
-        pointerEvents="none"
-        className="absolute"
-        style={{ left: chipLeft, top: chipTop, width: chip.width, height: chip.height }}
-      >
-        <Chip />
-      </View>
-    </Morph>
-  );
-}
-
 interface AllCategoriesProps {
   categories: RestaurantCategory[];
   activeIndex: number;
@@ -156,7 +75,7 @@ export const AllCategories = memo(function AllCategories({
   chipTop,
   panelTop,
 }: AllCategoriesProps) {
-  const { height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { chipRight, panelWidth } = useSize();
   const [chip, setChip] = useState({ width: 0, height: 0 });
   const { name: name, isOpen: isOpen, setIsOpen: setIsOpen } = useOverlayState();
@@ -165,10 +84,7 @@ export const AllCategories = memo(function AllCategories({
   const isPrepared = useIdleReady(1500, categories.length > 0);
   useMobileBackHandler(isOpen, () => setIsOpen(false));
 
-  const open = () => {
-    setIsAway(HAS_MORPH);
-    setIsOpen(true);
-  };
+  const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);
   const panel: PanelProps = {
     categories,
@@ -208,15 +124,18 @@ export const AllCategories = memo(function AllCategories({
       <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
         <OverlayBackdrop className="bg-black/60" onPress={close} />
         {HAS_MORPH ? (
-          <View className="absolute inset-0" pointerEvents="box-none" style={{ opacity: isAway ? 1 : 0 }}>
-            <MorphingPanel
-              {...panel}
-              chip={chip}
-              chipTop={chipTop}
-              panelTop={panelTop}
-              onClosed={() => setIsAway(false)}
-            />
-          </View>
+          <MorphPanel
+            button={[screenWidth - chipRight - chip.width, chipTop, chip.width, chip.height, 12]}
+            buttonFace={<Chip />}
+            left={screenWidth - PANEL_RIGHT - panelWidth}
+            top={panelTop}
+            width={panelWidth}
+            radius={16}
+            isButtonAway={isAway}
+            setButtonAway={setIsAway}
+          >
+            <Panel {...panel} />
+          </MorphPanel>
         ) : (
           <OverlayPanel
             from="right"
@@ -225,7 +144,7 @@ export const AllCategories = memo(function AllCategories({
             style={{ top: panelTop, width: panelWidth }}
           >
             <View pointerEvents="none" className="absolute inset-0">
-              <PanelBackground />
+              <MorphGlass />
             </View>
             <Panel {...panel} />
           </OverlayPanel>

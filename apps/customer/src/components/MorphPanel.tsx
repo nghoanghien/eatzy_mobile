@@ -1,0 +1,105 @@
+import React, { useLayoutEffect, useState, type ReactNode } from "react";
+import { View } from "react-native";
+import { useOverlayClosing, useOverlayName, useOverlayRest } from "@repo/ui";
+import { BackdropBlur, Morph, type MorphBox } from "@repo/app-ui";
+
+/** The opening swings a little past its end, and the background has to reach that far. */
+const SWING = 32;
+
+interface MorphPanelProps {
+  /** Where the button is, and how round. */
+  button: MorphBox;
+  /** What the button looks like. */
+  buttonFace: ReactNode;
+  /** Where the panel is, as high as what is in it. */
+  left: number;
+  top: number;
+  width: number;
+  radius: number;
+  /** The button itself is hidden: from when this can stand in for it until it is a button again. */
+  isButtonAway: boolean;
+  setButtonAway: (isAway: boolean) => void;
+  children: ReactNode;
+}
+
+/**
+ * A button that grows into the glass panel it opens (web: a shared `layoutId`). For an overlay of the kind `panel`, and
+ * only where `HAS_MORPH` is true.
+ */
+export function MorphPanel({
+  button,
+  buttonFace,
+  left,
+  top,
+  width,
+  radius,
+  isButtonAway,
+  setButtonAway,
+  children,
+}: MorphPanelProps) {
+  const isClosing = useOverlayClosing();
+  const onOverlayRest = useOverlayRest();
+  const [height, setHeight] = useState(0);
+  const [buttonLeft, buttonTop, buttonWidth, buttonHeight] = button;
+  // Opened for the first time, it is not measured yet and draws nothing
+  const isStandIn = height > 0 && !isClosing;
+  useLayoutEffect(() => {
+    if (isStandIn) setButtonAway(true);
+  }, [isStandIn, setButtonAway]);
+  const backLeft = Math.min(left, buttonLeft) - SWING;
+  const backTop = Math.min(top, buttonTop) - SWING;
+
+  return (
+    <Morph
+      name={useOverlayName()}
+      isOpen={!isClosing}
+      isShown={isButtonAway}
+      closedBox={button}
+      openBox={[left, top, width, height, radius]}
+      onRest={(isOpen) => {
+        if (!isOpen) setButtonAway(false);
+        onOverlayRest?.(isOpen);
+      }}
+    >
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        className="absolute"
+        style={{
+          left: backLeft,
+          top: backTop,
+          width: Math.max(left + width, buttonLeft + buttonWidth) + SWING - backLeft,
+          height: Math.max(top + height, buttonTop + buttonHeight) + SWING - backTop,
+        }}
+      >
+        <MorphGlass />
+      </View>
+      <View
+        collapsable={false}
+        className="absolute"
+        style={{ left, top, width }}
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      >
+        {children}
+      </View>
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        className="absolute"
+        style={{ left: buttonLeft, top: buttonTop, width: buttonWidth, height: buttonHeight }}
+      >
+        {buttonFace}
+      </View>
+    </Morph>
+  );
+}
+
+/** The blurred page, which the backdrop has darkened as well (web: `backdrop-blur-xl` above the dark backdrop). */
+export function MorphGlass() {
+  return (
+    <>
+      <BackdropBlur radius={24} fallbackColor="rgba(38,38,38,0.96)" />
+      <View className="absolute inset-0 bg-black/60" />
+    </>
+  );
+}

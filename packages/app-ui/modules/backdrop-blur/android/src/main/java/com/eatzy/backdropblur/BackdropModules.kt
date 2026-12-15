@@ -30,6 +30,7 @@ class MorphModule : Module() {
       Events("onRest")
       Prop("closedBox") { view: MorphView, box: List<Float> -> view.setClosedBox(box) }
       Prop("openBox") { view: MorphView, box: List<Float> -> view.setOpenBox(box) }
+      Prop("isShown") { view: MorphView, isShown: Boolean -> view.setIsShown(isShown) }
       Prop("name") { view: MorphView, name: String -> view.state.name = name }
       Prop("isOpen") { view: MorphView, isOpen: Boolean -> view.state.ask(isOpen) }
     }

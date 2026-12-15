@@ -3,7 +3,18 @@ import { Animated, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
-import { BellRing, Glass, Menu, MotiView, Pressable, Search, ShoppingCart, Truck, type LucideIcon } from "@repo/ui";
+import {
+  ArrowLeft,
+  BellRing,
+  Glass,
+  Menu,
+  MotiView,
+  Pressable,
+  Search,
+  ShoppingCart,
+  Truck,
+  type LucideIcon,
+} from "@repo/ui";
 import { tabTarget } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useFlyTarget } from "@/components/fly/flyToCart";
@@ -12,13 +23,15 @@ import { DeliveryLocationButton } from "@/features/location";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useHeaderShift } from "@/hooks/useHeaderShift";
 import { TABLET_HEADER } from "@/shared/tablet";
+import { useUIStore } from "@/store/uiStore";
 
 interface TabletHeaderProps {
   /** The page over the tabs, if there is one. */
-  cover: "restaurant" | "page" | null;
+  cover: "restaurant" | "messages" | "page" | null;
   /** Home shows a list of restaurants, with a search field in the middle of this bar. */
   isList: boolean;
   onMenuPress: () => void;
+  onBackPress: () => void;
   onLogoPress: () => void;
   onOrdersPress: () => void;
   onMessagesPress: () => void;
@@ -27,6 +40,8 @@ interface TabletHeaderProps {
 }
 
 const SIDE = 24;
+/** On the screen, without the status bar. */
+export const MENU_BUTTON = { left: SIDE, top: (TABLET_HEADER - 44) / 2, size: 44 };
 
 /** The tab on the screen, from the tap on. */
 function useTabTarget() {
@@ -40,6 +55,7 @@ function TabletHeader({
   cover,
   isList,
   onMenuPress,
+  onBackPress,
   onLogoPress,
   onOrdersPress,
   onMessagesPress,
@@ -47,6 +63,7 @@ function TabletHeader({
   onCartPress,
 }: TabletHeaderProps) {
   const insets = useSafeAreaInsets();
+  const isMenuAway = useUIStore((s) => s.isMenuButtonAway);
   const hiddenBy = useHeaderShift(300);
   const isHome = useTabTarget() === "home" && !cover;
   /** Over the photo of Home. */
@@ -68,7 +85,8 @@ function TabletHeader({
           },
         ]}
       >
-        {isDark ? null : (
+        {/* On the page with the messages, their tabs are in between */}
+        {isDark || cover === "messages" ? null : (
           <LinearGradient
             pointerEvents="none"
             colors={["#F7F7F7", "#F7F7F7", "rgba(247,247,247,0)"]}
@@ -82,7 +100,13 @@ function TabletHeader({
           pointerEvents="box-none"
         >
           <View className="min-w-0 flex-shrink flex-row items-center gap-3">
-            <BarButton isDark={isDark} label="Menu" icon={Menu} onPress={onMenuPress} />
+            {cover === "restaurant" ? (
+              <BarButton isDark={false} label="Back" icon={ArrowLeft} onPress={onBackPress} />
+            ) : (
+              <View style={{ opacity: isMenuAway ? 0 : 1 }}>
+                <BarButton isDark={isDark} label="Menu" icon={Menu} onPress={onMenuPress} />
+              </View>
+            )}
             <Pressable onPress={onLogoPress} accessibilityLabel="Home" className="active:scale-[0.96]">
               <Text
                 className={`font-anton text-[30px] font-black leading-[42px] tracking-tight ${isDark ? "text-white" : "text-gray-900"}`}
@@ -106,7 +130,7 @@ function TabletHeader({
               count={activeOrdersCount}
               onPress={onOrdersPress}
             />
-            {isHome ? null : (
+            {isHome || cover === "messages" ? null : (
               <BarButton
                 isDark={false}
                 label="Messages"
@@ -116,13 +140,24 @@ function TabletHeader({
               />
             )}
             {isDark ? <BarButton isDark label="Search" icon={Search} onPress={onSearchPress} /> : null}
-            {cover === "restaurant" ? null : (
+            {cover === "restaurant" || cover === "messages" ? null : (
               <CartButton isDark={isDark} isShort={isList && isHome} onPress={onCartPress} />
             )}
           </View>
         </View>
       </Animated.View>
     </>
+  );
+}
+
+/** The menu button as the menu grows out of it. */
+export function MenuButtonFace({ isDark }: { isDark: boolean }) {
+  return (
+    <View
+      className={`h-full w-full items-center justify-center rounded-2xl ${isDark ? "bg-white/10" : "border border-gray-200 bg-gray-100"}`}
+    >
+      <Menu size={20} strokeWidth={2.3} color={isDark ? "#FFFFFF" : "#111827"} />
+    </View>
   );
 }
 

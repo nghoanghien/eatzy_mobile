@@ -15,6 +15,8 @@ interface UIState {
   isLocationPickerOpen: boolean;
   isSavedAddressesOpen: boolean;
   isMenuOpen: boolean;
+  /** The menu button is hidden, for the menu has grown out of it. */
+  isMenuButtonAway: boolean;
   isRecommendedMode: boolean;
   isSearchOpen: boolean;
   /** Global header visibility (web: `searchHeaderVisibility` window event). */
@@ -33,6 +35,7 @@ interface UIState {
   setLocationPickerOpen: (open: boolean) => void;
   setSavedAddressesOpen: (open: boolean) => void;
   setMenuOpen: (open: boolean) => void;
+  setMenuButtonAway: (away: boolean) => void;
   setRecommendedMode: (active: boolean) => void;
   setSearchOpen: (open: boolean) => void;
   setHeaderVisible: (visible: boolean) => void;
@@ -45,6 +48,7 @@ export const useUIStore = create<UIState>((set) => ({
   isLocationPickerOpen: false,
   isSavedAddressesOpen: false,
   isMenuOpen: false,
+  isMenuButtonAway: false,
   isRecommendedMode: false,
   isSearchOpen: false,
   isHeaderVisible: true,
@@ -74,6 +78,7 @@ export const useUIStore = create<UIState>((set) => ({
     tellOverlay(MENU_OVERLAY, open);
     set({ isMenuOpen: open });
   },
+  setMenuButtonAway: (away) => set({ isMenuButtonAway: away }),
   setRecommendedMode: (active) => set({ isRecommendedMode: active }),
   setSearchOpen: (open) => {
     tellOverlay(SEARCH_OVERLAY, open);

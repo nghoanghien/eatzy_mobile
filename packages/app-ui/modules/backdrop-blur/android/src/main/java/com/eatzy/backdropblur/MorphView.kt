@@ -17,10 +17,12 @@ import expo.modules.kotlin.views.ExpoView
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * One box that turns into another, as a shared `layoutId` of framer-motion does. It covers the screen and shows only
- * what lies inside the box, so nothing in it is laid out or drawn again on the way: per frame only the outline moves.
+ * what lies inside the box. The two contents stretch along with it, as pictures: nothing is laid out or drawn again on
+ * the way.
  *
  * Its children, in this order: the background, what the open box holds and what the closed one holds. All three are
  * placed where they belong when they are at rest.
@@ -35,8 +37,9 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
   private var openBox = FloatArray(5)
   val state = OpenState(this) { setIsOpen(it) }
   private var isOpen = false
-  private var stiffness = 150f
-  private var damping = 18f
+
+  /** React has put the closed box away, so this one stands in for it even at rest. */
+  private var isShown = false
 
   /** 0: closed, 1: open. */
   private var progress = 0f
@@ -74,6 +77,11 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     run()
   }
 
+  fun setIsShown(value: Boolean) {
+    isShown = value
+    invalidate()
+  }
+
   private fun setIsOpen(value: Boolean) {
     if (isOpen == value) return
     isOpen = value
@@ -85,8 +93,14 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
   private fun run() {
     if (isRunning || !isAttachedToWindow || !isMeasured() || progress == target()) return
     isRunning = true
+    setLayers(View.LAYER_TYPE_HARDWARE)
     lastFrame = 0L
     Choreographer.getInstance().postFrameCallback(onFrame)
+  }
+
+  private fun setLayers(type: Int) {
+    getChildAt(1)?.setLayerType(type, null)
+    getChildAt(2)?.setLayerType(type, null)
   }
 
   private fun target() = if (isOpen) 1f else 0f
@@ -96,18 +110,20 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     // A frame that came late must not make the box jump
     var left = if (lastFrame == 0L) 1f / 60 else min((now - lastFrame) / 1e9f, MAX_STEP)
     lastFrame = now
+    val stiffness = if (isOpen) 150f else 100f
+    val damping = if (isOpen) 18f else 16f
     while (left > 0f) {
       val dt = min(left, 0.004f)
       speed += (stiffness * (target() - progress) - damping * speed) * dt
       progress += speed * dt
       left -= dt
     }
-    // Closing ends in the chip, without swinging past it
-    val isDone = if (isOpen) abs(1f - progress) < 0.001f && abs(speed) < 0.01f else progress <= 0.004f
+    val isDone = abs(target() - progress) < 0.001f && abs(speed) < 0.02f
     if (isDone) {
       progress = target()
       speed = 0f
       isRunning = false
+      setLayers(View.LAYER_TYPE_NONE)
     }
     apply()
     if (isDone) onRest(mapOf("isOpen" to isOpen))
@@ -122,20 +138,29 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     val y = between(1)
     box.set(x.roundToInt(), y.roundToInt(), (x + between(2)).roundToInt(), (y + between(3)).roundToInt())
     corner = between(4)
-    // Both contents travel with the corner of the box and change over in the first half of the way
-    getChildAt(0)?.alpha = (progress / 0.35f).coerceIn(0.01f, 1f)
+    // The two contents change over in the first half of the way
+    val half = (progress / 0.5f).coerceIn(0f, 1f)
+    getChildAt(0)?.alpha = half.coerceAtLeast(0.01f)
     getChildAt(1)?.let {
-      it.translationX = x - openBox[0] * density
-      it.translationY = y - openBox[1] * density
-      it.alpha = ((progress - 0.15f) / 0.45f).coerceIn(0f, 1f)
+      stretch(it, openBox)
+      it.alpha = sqrt(1f - (half - 1f) * (half - 1f))
     }
     getChildAt(2)?.let {
-      it.translationX = x - closedBox[0] * density
-      it.translationY = y - closedBox[1] * density
+      stretch(it, closedBox)
       it.alpha = (1f - progress / 0.4f).coerceIn(0f, 1f)
     }
     invalidateOutline()
     invalidate()
+  }
+
+  /** Fills the box with a child that has the size of [rest]. */
+  private fun stretch(child: View, rest: FloatArray) {
+    child.pivotX = 0f
+    child.pivotY = 0f
+    child.translationX = between(0) - rest[0] * density
+    child.translationY = between(1) - rest[1] * density
+    child.scaleX = between(2) / (rest[2] * density)
+    child.scaleY = between(3) / (rest[3] * density)
   }
 
   // React Native places the children. `ExpoView` is a `LinearLayout`, which would put them next to each other
@@ -160,10 +185,12 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     state.onDetached()
     Choreographer.getInstance().removeFrameCallback(onFrame)
     isRunning = false
+    setLayers(View.LAYER_TYPE_NONE)
     super.onDetachedFromWindow()
   }
 
   override fun dispatchDraw(canvas: Canvas) {
+    if (!isShown && !isOpen && !isRunning) return
     super.dispatchDraw(canvas)
     val half = border.strokeWidth / 2
     canvas.drawRoundRect(

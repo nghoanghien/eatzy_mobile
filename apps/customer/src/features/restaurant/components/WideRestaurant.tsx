@@ -3,33 +3,27 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { Restaurant } from "@repo/types";
-import {
-  ChevronLeft,
-  ChevronRight,
-  ImageWithFallback,
-  MapPin,
-  Navigation,
-  Pressable,
-  Star,
-  Store,
-  Truck,
-} from "@repo/ui";
-import { usePageWidth, Scrim } from "@repo/app-ui";
+import { ChevronRight, ImageWithFallback, MapPin, Navigation, Pressable, Star, Store, Truck } from "@repo/ui";
+import { usePageWidth } from "@repo/app-ui";
 import { TextShimmer } from "@/components/shimmer";
 import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 import { TABLET_HEADER } from "@/shared/tablet";
-import { RestaurantVouchers } from "./RestaurantVouchers";
+import { PhotoGlass } from "./PhotoGlass";
+import { WideVouchers } from "./WideVouchers";
 
 /** The two columns of the restaurant page on a tablet, and the dishes in the right one. */
 export function useWideRestaurant() {
   const { top } = useSafeAreaInsets();
   const width = usePageWidth();
   const isBroad = width >= 1000;
-  const side = isBroad ? 28 : 24;
-  const gap = isBroad ? 28 : 24;
-  const left = isBroad ? Math.min(380, Math.round(width * 0.3)) : 260;
+  const side = isBroad ? 28 : 20;
+  const gap = isBroad ? 28 : 20;
+  const left = isBroad ? Math.min(380, Math.round(width * 0.3)) : 240;
   const right = width - 2 * side - gap - left;
-  return { top: top + TABLET_HEADER, side, gap, left, right, isBroad, columns: right >= 700 ? 3 : 2 };
+  // However narrow, three dishes next to each other
+  const cardGap = isBroad ? 16 : 10;
+  const cardWidth = Math.floor((right - 2 * cardGap) / 3);
+  return { top: top + TABLET_HEADER, side, gap, left, right, isBroad, cardGap, cardWidth };
 }
 
 interface WideInfoProps {
@@ -43,31 +37,25 @@ interface WideInfoProps {
     hasFreeship: boolean;
     isOverDistance: boolean;
   };
-  onBack: () => void;
   onReviews: () => void;
 }
 
 /** Left column: the name, where it is, what the delivery costs, and the rating on a picture (web `RestaurantDetail`). */
-export function WideInfo({ restaurant, avatarUrl, shipping, onBack, onReviews }: WideInfoProps) {
-  const { isBroad } = useWideRestaurant();
+export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInfoProps) {
+  const { isBroad, left } = useWideRestaurant();
   const insets = useSafeAreaInsets();
-  const nameSize = isBroad ? 50 : 38;
+  const nameSize = isBroad ? 54 : 38;
+  const photoHeight = Math.round(isBroad ? (left * 11) / 16 : left);
+  const photo = avatarUrl || restaurant.imageUrl || "";
+  const rating = Number(restaurant.rating) || 0;
   const { isLoading, distance, baseFee, finalFee, hasFreeship, isOverDistance } = shipping;
   const isCheaper = hasFreeship && finalFee < baseFee;
 
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ gap: 18, paddingTop: 4, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ gap: 16, paddingTop: 4, paddingBottom: insets.bottom + 32 }}
     >
-      <Pressable
-        onPress={onBack}
-        accessibilityLabel="Back"
-        className="h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white active:scale-90"
-        style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
-      >
-        <ChevronLeft size={22} color="#1A1A1A" />
-      </Pressable>
       <Text
         className="font-anton font-bold uppercase text-[#1A1A1A]"
         style={{ fontSize: nameSize, lineHeight: Math.round(nameSize * 1.18), letterSpacing: -0.4 }}
@@ -75,30 +63,36 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onBack, onReviews }:
         {restaurant.name}
       </Text>
       {restaurant.description ? (
-        <Text className="text-[14px] leading-[22px] text-[#525252]">{restaurant.description}</Text>
+        <Text className="text-[14px] leading-[23px] text-[#555]">{restaurant.description}</Text>
       ) : null}
       {restaurant.address ? (
-        <View className="flex-row items-start gap-2.5">
-          <View className="h-7 w-7 items-center justify-center rounded-full bg-[#1A1A1A]/[0.06]">
-            <MapPin size={14} color="#1A1A1A" strokeWidth={2.25} />
-          </View>
-          <Text className="flex-1 pt-1 text-[14px] font-medium leading-[20px] text-[#1A1A1A]">
-            {restaurant.address}
-          </Text>
+        <View className="flex-row items-start gap-2">
+          <MapPin size={16} color="#555" style={{ marginTop: 2 }} />
+          <Text className="flex-1 text-[13px] leading-[20px] text-[#555]">{restaurant.address}</Text>
         </View>
       ) : null}
 
       {isLoading || distance > 0 ? (
-        <View className="flex-row items-center border-y border-gray-200 py-4">
-          <Fact icon={<Navigation size={20} color="#1A1A1A" />} label="Distance">
-            {isLoading ? <TextShimmer width={56} height={18} /> : `${distance.toFixed(1)} km`}
-          </Fact>
-          <View className="mx-3 h-9 w-px bg-gray-200" />
-          <Fact icon={<Truck size={20} color="#1A1A1A" />} label="Delivery" was={isCheaper ? formatVnd(baseFee) : null}>
+        <View className="flex-row items-center py-2">
+          <Fact icon={<Navigation size={22} color="#1A1A1A" />} isOff={isOverDistance}>
             {isLoading ? (
-              <TextShimmer width={64} height={18} />
+              <TextShimmer width={60} height={22} />
             ) : isOverDistance ? (
               "Out of range"
+            ) : (
+              `${distance.toFixed(1)} km`
+            )}
+          </Fact>
+          <View className="h-10 w-px bg-gray-200" />
+          <Fact
+            icon={<Truck size={22} color="#1A1A1A" />}
+            isOff={isOverDistance}
+            was={isCheaper && !isLoading && !isOverDistance ? formatVnd(baseFee) : null}
+          >
+            {isLoading ? (
+              <TextShimmer width={80} height={22} />
+            ) : isOverDistance ? (
+              "Unable to deliver"
             ) : (
               formatVnd(isCheaper ? finalFee : baseFee)
             )}
@@ -110,28 +104,39 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onBack, onReviews }:
         onPress={onReviews}
         accessibilityLabel="View reviews"
         className="w-full overflow-hidden rounded-[36px] bg-gray-100 active:scale-[0.98]"
-        style={{ aspectRatio: isBroad ? 16 / 11 : 1, boxShadow: "0 10px 30px rgba(0,0,0,0.1)" }}
+        style={{ height: photoHeight, boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" }}
       >
         <ImageWithFallback
-          src={avatarUrl || restaurant.imageUrl || ""}
+          src={photo}
           placeholderMode="vertical"
           className="h-full w-full"
           containerClassName="h-full w-full"
           contentFit="cover"
         />
+        {/* Like glass, over the whole width */}
         <View
-          className="absolute bottom-3 left-3 right-3 h-[68px] flex-row items-center gap-3 rounded-[26px] border border-white/60 bg-white/90 pl-4 pr-3"
-          style={{ boxShadow: "0 8px 20px rgba(0,0,0,0.12)" }}
+          className="absolute bottom-0 left-0 right-0 h-[66px] overflow-hidden rounded-full"
+          style={{ boxShadow: "0 -4px 24px rgba(0,0,0,0.18)" }}
         >
-          <Star size={22} color="#FACC15" fill="#FACC15" />
-          <Text className="font-anton text-[26px] font-bold leading-[36px] text-[#1A1A1A]">
-            {restaurant.rating ? Number(restaurant.rating).toFixed(1).replace(".", ",") : "–"}
-          </Text>
-          <Text numberOfLines={2} className="flex-1 text-xs font-bold text-gray-500">
-            View reviews
-          </Text>
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-[#1A1A1A]">
-            <ChevronRight size={18} color="#fff" />
+          <PhotoGlass src={photo} placeholderMode="vertical" width={left} height={photoHeight} opacity={0.5} />
+          <View className="flex-1 flex-row items-center justify-center gap-3 rounded-full border border-white/30">
+            <Star size={isBroad ? 24 : 20} color="#FACC15" fill="#FACC15" />
+            <Text className="font-anton text-[26px] leading-[38px] text-[#1A1A1A]">
+              {rating ? rating.toFixed(1).replace(".", ",") : "–"}
+            </Text>
+            <View className="h-8 w-px bg-[#1A1A1A]/10" />
+            <View className="items-center">
+              <Text className="text-[12px] font-bold text-[#1A1A1A]">View reviews</Text>
+              <View className="mt-0.5 flex-row gap-0.5">
+                {[1, 2, 3, 4, 5].map((i) => {
+                  const color = i <= Math.floor(rating) ? "#FACC15" : "#D1D5DB";
+                  return <Star key={i} size={8} color={color} fill={i <= Math.floor(rating) ? color : "transparent"} />;
+                })}
+              </View>
+            </View>
+            <View className="ml-1 h-8 w-8 items-center justify-center rounded-full bg-[#1A1A1A]">
+              <ChevronRight size={16} color="#fff" />
+            </View>
           </View>
         </View>
       </Pressable>
@@ -141,26 +146,27 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onBack, onReviews }:
 
 interface FactProps {
   icon: React.ReactNode;
-  label: string;
+  isOff: boolean;
   /** Struck through. */
   was?: string | null;
   children: React.ReactNode;
 }
 
-function Fact({ icon, label, was, children }: FactProps) {
+function Fact({ icon, isOff, was, children }: FactProps) {
   return (
-    <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+    <View className="min-w-0 flex-1 items-center gap-1 px-1">
       {icon}
-      <View className="min-w-0 flex-1">
-        <Text className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{label}</Text>
+      <View className="flex-row flex-wrap items-center justify-center gap-x-1.5">
+        {was ? <Text className="text-[13px] font-bold text-gray-400 line-through">{was}</Text> : null}
         {typeof children === "string" ? (
-          <Text numberOfLines={1} adjustsFontSizeToFit className="font-anton text-[17px] leading-[24px] text-[#1A1A1A]">
+          <Text
+            className={`text-center font-anton text-[18px] leading-[26px] ${isOff ? "text-gray-400" : "text-[#1A1A1A]"}`}
+          >
             {children}
           </Text>
         ) : (
           children
         )}
-        {was ? <Text className="text-[10px] font-bold text-gray-400 line-through">{was}</Text> : null}
       </View>
     </View>
   );
@@ -177,8 +183,10 @@ interface WideHeroProps {
 
 /** On top of the menu: the photo, with the vouchers on it. */
 export function WideHero({ coverImageUrl, restaurantId, isClosed, isSaved, isSaving, onToggleSaved }: WideHeroProps) {
+  const { right } = useWideRestaurant();
+  const height = Math.round(right / 2);
   return (
-    <View className="mb-3 w-full overflow-hidden rounded-[40px] bg-gray-100" style={{ aspectRatio: 16 / 8 }}>
+    <View className="mb-6 w-full overflow-hidden rounded-[40px] bg-gray-100" style={{ height }}>
       <ImageWithFallback
         src={coverImageUrl}
         placeholderMode="horizontal"
@@ -188,35 +196,37 @@ export function WideHero({ coverImageUrl, restaurantId, isClosed, isSaved, isSav
         style={isClosed ? CLOSED_PHOTO : undefined}
       />
       {isClosed ? <View style={StyleSheet.absoluteFill} className="bg-primary/20" /> : null}
-      <Scrim to="t" from="rgba(0,0,0,0.35)" end="rgba(0,0,0,0)" style={{ top: undefined, height: "50%" }} />
 
       {isClosed ? (
-        <View className="absolute left-5 top-5 h-11 flex-row items-center gap-2 rounded-2xl bg-red-600 px-4">
-          <Store size={16} color="#fff" strokeWidth={3} />
-          <Text className="font-anton text-sm uppercase tracking-wide text-white">Store closed</Text>
+        <View
+          className="absolute left-0 top-8 h-[52px] flex-row items-center gap-3 rounded-r-[32px] border-y border-r border-white/20 bg-red-600 pl-7 pr-9"
+          style={{ boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)" }}
+        >
+          <Store size={22} color="#fff" strokeWidth={3} />
+          <Text className="font-anton text-[18px] uppercase leading-[28px] tracking-[3px] text-white">
+            Store closed
+          </Text>
         </View>
-      ) : null}
+      ) : (
+        <WideVouchers restaurantId={restaurantId} src={coverImageUrl} width={right} height={height} />
+      )}
       <Pressable
         onPress={onToggleSaved}
         disabled={isSaving}
         accessibilityLabel={isSaved ? "Saved" : "Save venue"}
-        className={`absolute right-5 top-5 h-11 flex-row items-center gap-2 rounded-2xl border-2 px-4 active:scale-95 ${
-          isSaved ? "border-white/10 bg-[#1A1A1A]" : "border-white/30 bg-black/40"
+        className={`absolute right-8 top-6 h-[50px] flex-row items-center gap-3 rounded-[24px] border-2 border-white/20 px-6 active:scale-95 ${
+          isSaved ? "bg-black/60" : "bg-black/40"
         }`}
       >
         {isSaving ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
-          <Star size={17} color={isSaved ? "#FBBF24" : "#fff"} fill={isSaved ? "#FBBF24" : "transparent"} />
+          <Star size={20} color={isSaved ? "#EF4444" : "#fff"} fill={isSaved ? "#EF4444" : "transparent"} />
         )}
-        <Text className="font-anton text-[13px] uppercase tracking-widest text-white">
+        <Text className="font-anton text-[15px] uppercase leading-[24px] tracking-widest text-white">
           {isSaved ? "Saved" : "Save venue"}
         </Text>
       </Pressable>
-
-      <View className="absolute bottom-4 left-4 right-4 items-end" pointerEvents="box-none">
-        <RestaurantVouchers restaurantId={restaurantId} isOnPhoto />
-      </View>
     </View>
   );
 }

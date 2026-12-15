@@ -2,11 +2,12 @@ import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ImageWithFallback, Minus, Plus, Pressable } from "@repo/ui";
+import { ImageWithFallback, Info, Minus, Plus, Pressable } from "@repo/ui";
 import { Scrim, useIsTablet } from "@repo/app-ui";
 
 interface DishCardProps {
   dish: Dish;
+  width: number;
   count: number;
   onAdd: () => void;
   onRemove: () => void;
@@ -15,8 +16,10 @@ interface DishCardProps {
 }
 
 /** Portrait dish tile: photo, gradient, price chip and add / stepper controls. */
-export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoading }: DishCardProps) {
+export default function DishCard({ dish, width, count, onAdd, onRemove, onPress, isLoading }: DishCardProps) {
   const isTablet = useIsTablet();
+  // Not the narrow ones of a tablet that stands
+  const isLarge = isTablet && width >= 200;
   const variantGroup =
     (dish.optionGroups ?? []).find((g) =>
       String(g.title || "")
@@ -31,7 +34,7 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
   return (
     <Pressable
       onPress={onPress}
-      className={`relative w-full overflow-hidden bg-white active:scale-[0.98] ${isTablet ? "rounded-[34px]" : "rounded-[28px]"}`}
+      className={`relative w-full overflow-hidden bg-white active:scale-[0.98] ${isLarge ? "rounded-[36px]" : "rounded-[28px]"}`}
       style={{ aspectRatio: 4 / 5, boxShadow: "0 0 20px rgba(0,0,0,0.08)" }}
     >
       <View className="absolute inset-0">
@@ -59,12 +62,20 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
         </View>
       )}
 
-      <View className={`flex-1 justify-end z-10 ${isTablet ? "p-4" : "p-3"}`}>
-        <View className="gap-2">
+      {isTablet ? (
+        <View
+          className={`absolute z-10 items-center justify-center rounded-full border border-white/20 bg-white/15 ${isLarge ? "right-4 top-4 h-9 w-9" : "right-3 top-3 h-8 w-8"}`}
+        >
+          <Info size={isLarge ? 16 : 14} color="#fff" />
+        </View>
+      ) : null}
+
+      <View className={`flex-1 justify-end z-10 ${isLarge ? "p-4" : "p-3"}`}>
+        <View className={isLarge ? "gap-3.5" : "gap-2"}>
           <View className="gap-0.5">
             <Text
               numberOfLines={2}
-              className={`font-anton font-semibold text-white uppercase tracking-wide ${isTablet ? "text-xl leading-[27px]" : "text-base leading-5"}`}
+              className={`font-anton font-semibold text-white uppercase tracking-wide ${isLarge ? "text-xl leading-[27px]" : isTablet ? "text-[15px] leading-[22px]" : "text-base leading-5"}`}
               style={{
                 textShadowColor: "rgba(0,0,0,0.8)",
                 textShadowOffset: { width: 0, height: 2 },
@@ -73,15 +84,17 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
             >
               {dish.name}
             </Text>
-            <Text numberOfLines={1} className={`text-white/50 font-medium ${isTablet ? "text-[11px]" : "text-[9px]"}`}>
+            <Text numberOfLines={1} className={`text-white/50 font-medium ${isLarge ? "text-xs" : "text-[9px]"}`}>
               {dish.description}
             </Text>
           </View>
 
           <View className="flex-row items-center justify-between gap-1">
-            <View className="bg-white/95 px-2.5 py-1 rounded-[14px] border border-white/20">
+            <View
+              className={`bg-white/95 border border-white/20 ${isLarge ? "px-3 py-1.5 rounded-[16px]" : "px-2.5 py-1 rounded-[14px]"}`}
+            >
               <Text
-                className={`font-black font-anton uppercase text-primary ${isTablet ? "text-base" : "text-[13px]"}`}
+                className={`font-black font-anton uppercase text-primary ${isLarge ? "text-lg leading-[26px]" : "text-[13px]"}`}
               >
                 {formatVnd(minPrice)}
               </Text>
@@ -105,9 +118,9 @@ export default function DishCard({ dish, count, onAdd, onRemove, onPress, isLoad
             ) : (
               <Pressable
                 onPress={onAdd}
-                className="w-8 h-8 rounded-xl bg-primary items-center justify-center border border-white/20 active:scale-90"
+                className={`bg-primary items-center justify-center border border-white/20 active:scale-90 ${isLarge ? "h-10 w-10 rounded-2xl" : "h-8 w-8 rounded-xl"}`}
               >
-                <Plus size={16} color="#fff" strokeWidth={3} />
+                <Plus size={isLarge ? 20 : 16} color="#fff" strokeWidth={3} />
               </Pressable>
             )}
           </View>

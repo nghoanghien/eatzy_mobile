@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  type SharedValue,
 } from "react-native-reanimated";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -47,8 +48,17 @@ const TABS_HEIGHT = 60;
 /** Space kept above a section after tapping its tab (web: 125px). */
 const TABS_SCROLL_OFFSET = 125;
 
-/** By itself: the page need not render when another one comes over it or leaves again. */
-function PageStatusBar({ isDark }: { isDark: boolean }) {
+/** By itself: the page need not render when it is scrolled, or when another one comes over it or leaves again. */
+function PageStatusBar({ scrollY, isAlways }: { scrollY: SharedValue<number>; isAlways: boolean | null }) {
+  // Light icons over the photo, dark ones once the top bar has covered it
+  const [isBarSolid, setIsBarSolid] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.value > 50,
+    (isSolid, wasSolid) => {
+      if (isSolid !== wasSolid) runOnJS(setIsBarSolid)(isSolid);
+    },
+  );
+  const isDark = isAlways ?? isBarSolid;
   const [isFocused, setIsFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
@@ -94,11 +104,6 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
     return () => clearTimeout(timer);
   }, [hide, isLoading]);
 
-  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!activeCategoryId && categories.length > 0) setActiveCategoryId(categories[0].id);
-  }, [categories, activeCategoryId]);
-
   const numericRestaurantId = restaurant ? Number(restaurant.id) : null;
   const { addToCart, cartItems, updateItemQuantity, removeItem, isUpdating } = useRestaurantCart(numericRestaurantId);
   const { isFavorite, toggleFavorite, isMutating } = useFavorites();
@@ -137,6 +142,8 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   const sectionY = useRef<Record<string, number>>({});
   const sectionTops = useSharedValue<{ id: string; top: number }[]>([]);
   const spiedId = useSharedValue<string | null>(null);
+  const tabsOffset = useSharedValue(0);
+  const isPinned = useSharedValue(false);
   // On a tablet the menu scrolls by itself, below the bar at the top of the app
   const isTablet = useIsTablet();
   const wide = useWideRestaurant();
@@ -155,35 +162,21 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
     const probe = y + headerHeight + TABS_HEIGHT + 40;
     let current: string | null = null;
     for (const s of sectionTops.value) if (s.top <= probe) current = s.id;
-    if (current && current !== spiedId.value) {
-      spiedId.value = current;
-      runOnJS(setActiveCategoryId)(current);
-    }
+    if (current) spiedId.value = current;
+    isPinned.value = y >= tabsY.value - headerHeight;
   });
-
-  // Light status bar icons over the photo, dark ones once the top bar has covered it
-  const [isBarSolid, setIsBarSolid] = useState(false);
-  useAnimatedReaction(
-    () => scrollY.value > 50,
-    (isSolid, wasSolid) => {
-      if (isSolid !== wasSolid) runOnJS(setIsBarSolid)(isSolid);
-    },
-  );
 
   const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
   const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(0, (scrollY.value - 50) / 50), 1) }));
   const roundBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, 1 - scrollY.value / 50)) }));
-  // Web `sticky top-[55px]`: the tabs stop right under the top bar
-  const tabsStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, scrollY.value - (tabsY.value - headerHeight + 1)) }],
-  }));
+  const pinnedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: isPinned.value ? 0 : -2000 }] }));
 
   const scrollToCategory = (id: string) => {
     const top = sectionY.current[id];
     if (top === undefined) return;
     scrollRef.current?.scrollTo({
-      y: menuY.current + top - (isTablet ? 84 : TABS_SCROLL_OFFSET + insets.top),
+      y: menuY.current + top - (isTablet ? 100 : TABS_SCROLL_OFFSET + insets.top),
       animated: true,
     });
   };
@@ -234,14 +227,23 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
 
   const isClosed = restaurant.status !== "OPEN";
 
+  const tabsProps = { categories, spiedId, offset: tabsOffset, isPinned, onSelect: scrollToCategory };
   const tabs = (
-    <Animated.View
-      style={[{ zIndex: 40 }, tabsStyle]}
+    <View
       onLayout={(e) => {
         tabsY.value = e.nativeEvent.layout.y;
       }}
     >
-      <RestaurantCategoryTabs categories={categories} activeCategoryId={activeCategoryId} onSelect={scrollToCategory} />
+      <RestaurantCategoryTabs {...tabsProps} />
+    </View>
+  );
+  // Web `sticky top-[55px]`: right under the top bar
+  const pinnedTabs = (
+    <Animated.View
+      className="absolute left-0 right-0 z-40"
+      style={[{ top: isTablet ? 0 : headerHeight - 1 }, pinnedStyle]}
+    >
+      <RestaurantCategoryTabs {...tabsProps} isPinnedCopy />
     </Animated.View>
   );
   const menu = (
@@ -283,28 +285,29 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
           restaurant={restaurant}
           avatarUrl={detail?.avatarUrl}
           shipping={shipping}
-          onBack={goBack}
           onReviews={() => reviews.current?.open()}
         />
       </View>
-      <Animated.ScrollView
-        ref={scrollRef}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        className="flex-1"
-      >
-        <WideHero
-          coverImageUrl={detail?.coverImageUrl}
-          restaurantId={numericRestaurantId}
-          isClosed={isClosed}
-          isSaved={favorited}
-          isSaving={isMutating}
-          onToggleSaved={() => numericRestaurantId && toggleFavorite(numericRestaurantId, restaurant.name)}
-        />
-        {tabs}
-        {menu}
-      </Animated.ScrollView>
+      <View className="flex-1 overflow-hidden">
+        <Animated.ScrollView
+          ref={scrollRef}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+          <WideHero
+            coverImageUrl={detail?.coverImageUrl}
+            restaurantId={numericRestaurantId}
+            isClosed={isClosed}
+            isSaved={favorited}
+            isSaving={isMutating}
+            onToggleSaved={() => numericRestaurantId && toggleFavorite(numericRestaurantId, restaurant.name)}
+          />
+          {tabs}
+          {menu}
+        </Animated.ScrollView>
+        {pinnedTabs}
+      </View>
     </View>
   );
 
@@ -411,12 +414,13 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
         {tabs}
         {menu}
       </Animated.ScrollView>
+      {pinnedTabs}
     </>
   );
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
-      <PageStatusBar isDark={isTablet || (isBarSolid && !isClosed)} />
+      <PageStatusBar scrollY={scrollY} isAlways={isTablet ? true : isClosed ? false : null} />
       {isTablet ? widePage : phonePage}
 
       <DishCustomizeDrawer

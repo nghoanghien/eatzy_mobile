@@ -25,6 +25,7 @@ import {
   TrendingDown,
   TrendingUp,
   useOverlayState,
+  X,
 } from "@repo/ui";
 import {
   EmptyState,
@@ -235,14 +236,9 @@ const ReviewsSheet = memo(function ReviewsSheet({
       contentContainerStyle={{ padding: 28, paddingBottom: 28 + insets.bottom, gap: 24 }}
     >
       <View className="flex-row items-center gap-3">
-        <Pressable
-          onPress={onClose}
-          accessibilityLabel="Back"
-          className="w-11 h-11 rounded-full bg-white items-center justify-center border border-gray-100 active:scale-95"
-          style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
-        >
-          <ArrowLeft size={20} color="#374151" />
-        </Pressable>
+        <View className="h-12 w-12 items-center justify-center rounded-2xl border border-lime-100 bg-lime-50">
+          <MessageSquare size={24} color="#65A30D" />
+        </View>
         <View className="flex-1 min-w-0">
           <Text className="text-[28px] leading-[38px] font-anton font-bold uppercase tracking-tight text-[#1A1A1A]">
             Reviews
@@ -253,10 +249,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
         </View>
       </View>
 
-      <View
-        className="items-center rounded-[32px] bg-white px-4 py-6"
-        style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.04)" }}
-      >
+      <View className="items-center rounded-[32px] border-4 border-gray-200 px-4 py-6">
         <Text className="font-anton text-[72px] font-bold leading-[90px] text-[#1A1A1A]">
           {rating.toFixed(1).replace(".", ",")}
         </Text>
@@ -339,6 +332,13 @@ const ReviewsSheet = memo(function ReviewsSheet({
     <StickyBar className="mb-3 flex-row items-center gap-3 px-6 pb-3 pt-7">
       <View className="flex-1">{search}</View>
       {sort}
+      <Pressable
+        onPress={onClose}
+        accessibilityLabel="Close"
+        className="h-12 w-12 items-center justify-center rounded-full bg-gray-200/70 active:scale-90"
+      >
+        <X size={22} color="#4B5563" />
+      </Pressable>
     </StickyBar>
   );
 
@@ -424,7 +424,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <SheetPanel damping={18} height="100%" radius={isTablet ? 40 : 0} isFlush maxWidth={1050} className="bg-[#F7F7F7]">
+    <SheetPanel damping={18} height="100%" radius={isTablet ? 48 : 0} isFlush isDrawer className="bg-[#F7F7F7]">
       <OnSheetAway
         onAway={() => {
           setSortMenuTop(null);
@@ -496,7 +496,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
             animate={{ opacity: 1, translateY: 0, scale: 1 }}
             exit={{ opacity: 0, translateY: -8, scale: 0.92 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="absolute right-4 w-60 p-2 gap-1.5 bg-white rounded-[28px] border border-gray-100"
+            className={`absolute w-60 p-2 gap-1.5 bg-white rounded-[28px] border border-gray-100 ${isTablet ? "right-[84px]" : "right-4"}`}
             style={[MENU_SHADOW, { top: sortMenuTop }]}
           >
             {SORT_OPTIONS.map((option) => {

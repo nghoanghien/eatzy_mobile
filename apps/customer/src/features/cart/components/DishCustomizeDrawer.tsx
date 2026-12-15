@@ -14,7 +14,7 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { EmptyState, SheetPanel, webTiming, useIsTablet, useItemSheet } from "@repo/app-ui";
+import { EmptyState, SheetPanel, TwoColumns, webTiming, useIsTablet, useItemSheet, usePageWidth } from "@repo/app-ui";
 import {
   AlertCircle,
   AnimatePresence,
@@ -91,10 +91,9 @@ const DishCustomizeDrawer = memo(
         <View className="flex-1 justify-end">
           <OverlayBackdrop name={sheet.backdropName} className="bg-black/40" onPress={close} />
           <SheetPanel
-            radius={isTablet ? 44 : 32}
-            height={isTablet ? 700 : undefined}
+            radius={isTablet ? 48 : 32}
             maxHeight="90%"
-            maxWidth={1000}
+            isDrawer
             isFlush
             className="border-t border-gray-200 bg-[#F7F7F7]"
           >
@@ -108,6 +107,15 @@ const DishCustomizeDrawer = memo(
 
 export default DishCustomizeDrawer;
 
+const OptionList = ({ children }: { children: React.ReactNode }) => (
+  <View className="p-4 pt-0 gap-1.5">{children}</View>
+);
+const OptionPairs = ({ children }: { children: React.ReactNode }) => (
+  <View className="p-4 pt-0">
+    <TwoColumns gap={12}>{children}</TwoColumns>
+  </View>
+);
+
 interface DishOptionsProps {
   dish: Dish;
   /** Another number: a new visit, nothing chosen yet. */
@@ -120,6 +128,8 @@ interface DishOptionsProps {
 const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfirm }: DishOptionsProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
+  const isBroad = usePageWidth() >= 1000;
+  const titleSize = isBroad ? 48 : 36;
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [selectedAddonIds, setSelectedAddonIds] = useState<Record<string, Set<string>>>({});
   const [qty, setQty] = useState(1);
@@ -281,7 +291,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
 
   const quantity = (
     <View
-      className={`flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 ${isTablet ? "" : "mx-[52px] mt-5 mb-10"}`}
+      className={`flex-row items-center justify-center bg-gray-200 rounded-[32px] ${isBroad ? "gap-14 self-center px-8 py-4" : isTablet ? "gap-5 px-4 py-4" : "gap-8 px-4 py-3 mx-[52px] mt-5 mb-10"}`}
       style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
     >
       <Pressable onPress={() => changeQty(qty - 1)} className="w-8 h-8 items-center justify-center active:scale-90">
@@ -348,8 +358,8 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      className="mt-4 border-b-2 border-gray-200 mx-5 flex-grow-0"
-      contentContainerStyle={{ gap: 16, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}
+      className={`border-b-2 border-gray-200 flex-grow-0 ${isTablet ? "" : "mt-4 mx-5"}`}
+      contentContainerStyle={{ gap: isTablet ? 24 : 16, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }}
     >
       {nonVariantGroups.map((g) => {
         const count = (selectedAddonIds[g.id] ?? new Set<string>()).size;
@@ -368,7 +378,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
             className="relative px-3 py-2"
           >
             <Text
-              className={`text-lg font-semibold font-anton ${activeGroupId === g.id ? "text-[#1A1A1A]" : "text-[#555]"}`}
+              className={`${isTablet ? "text-2xl leading-[36px]" : "text-lg"} font-semibold font-anton ${activeGroupId === g.id ? "text-[#1A1A1A]" : "text-[#555]"}`}
             >
               {String(g.title || "").toUpperCase()}
             </Text>
@@ -378,9 +388,10 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
       })}
     </ScrollView>
   );
+  const Options = isBroad ? OptionPairs : OptionList;
   const groups = (
     <View
-      className="px-4 py-5 gap-5"
+      className={isTablet ? "gap-6 px-8 pb-6 pt-5" : "px-4 py-5 gap-5"}
       onLayout={(e) => {
         groupsY.current = e.nativeEvent.layout.y;
       }}
@@ -401,13 +412,18 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
               className="bg-white rounded-[32px] border border-gray-100/50"
               style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}
             >
-              <View className="px-6 py-4 flex-row items-center justify-between">
+              <View className={`px-6 flex-row items-center justify-between ${isTablet ? "py-5" : "py-4"}`}>
                 <View className="flex-row items-center gap-3 flex-1 min-w-0">
-                  <View className="w-10 h-10 rounded-full bg-lime-100 items-center justify-center">
-                    <ChefHat size={20} color="#65A30D" />
+                  <View
+                    className={`rounded-full bg-lime-100 items-center justify-center ${isTablet ? "h-12 w-12" : "w-10 h-10"}`}
+                  >
+                    <ChefHat size={isTablet ? 24 : 20} color="#65A30D" />
                   </View>
                   <View className="flex-1 min-w-0">
-                    <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-base">
+                    <Text
+                      numberOfLines={1}
+                      className={`font-bold text-[#1A1A1A] ${isTablet ? "text-lg" : "text-base"}`}
+                    >
                       {String(g.title || "")}
                     </Text>
                     {(typeof g.minSelect === "number" || typeof g.maxSelect === "number") && (
@@ -438,15 +454,17 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                       )}
                     </View>
                     {!isSatisfied && (
-                      <Text className="ml-1.5 text-[9px] font-bold tracking-tight text-red-500 uppercase">
-                        Required
+                      <Text
+                        className={`ml-1.5 font-bold tracking-tight text-red-500 uppercase ${isTablet ? "text-[11px]" : "text-[9px]"}`}
+                      >
+                        {isTablet ? "Selection required" : "Required"}
                       </Text>
                     )}
                   </View>
                 )}
               </View>
 
-              <View className="p-4 pt-0 gap-1.5">
+              <Options>
                 {(g.options ?? []).map((opt) => {
                   const active = set.has(opt.id);
                   const disable =
@@ -459,24 +477,24 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                       sound="tap"
                       onPress={() => toggleAddon(g.id, opt.id)}
                       disabled={disable}
-                      className={`flex-row items-center gap-3 p-2 rounded-[24px] border-2 ${
+                      className={`flex-row items-center border-2 ${isTablet ? "gap-3 rounded-[28px] p-2.5" : "gap-3 p-2 rounded-[24px]"} ${
                         active ? "bg-lime-50 border-lime-100" : "bg-white border-gray-50"
                       }`}
                       style={{ opacity: disable ? 0.4 : 1 }}
                     >
                       <View
-                        className={`w-9 h-9 rounded-[14px] items-center justify-center ${active ? "bg-lime-200" : "bg-gray-50"}`}
+                        className={`items-center justify-center ${isTablet ? "h-11 w-11 rounded-[18px]" : "w-9 h-9 rounded-[14px]"} ${active ? "bg-lime-200" : "bg-gray-50"}`}
                       >
                         <Utensils size={18} color={active ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.2} />
                       </View>
                       <View className="flex-1 min-w-0">
                         <Text
-                          className={`text-sm font-bold tracking-tight ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                          className={`${isTablet ? "text-[15px]" : "text-sm"} font-bold tracking-tight ${active ? "text-[#1A1A1A]" : "text-gray-500"}`}
                         >
                           {String(opt.name || "")}
                         </Text>
                         <Text
-                          className={`font-semibold ${Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
+                          className={`font-semibold ${isTablet ? "text-[13px]" : Number(opt.price || 0) === 0 ? "text-[9px]" : "text-[11px]"} ${active ? "text-lime-600/80" : "text-gray-400"}`}
                         >
                           {opt.isAvailable === false
                             ? "Unavailable"
@@ -495,7 +513,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                     </Pressable>
                   );
                 })}
-              </View>
+              </Options>
             </View>
           );
         })
@@ -552,53 +570,58 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
   if (isTablet)
     return (
       <View className="flex-row" style={{ height: "100%" }}>
-        <View className="w-[41%] border-r border-gray-200">
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ padding: 24, paddingBottom: 28, gap: 18 }}
+        <ScrollView
+          className="border-r border-gray-100 bg-white"
+          style={{ width: "40%", flexGrow: 0 }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: isBroad ? 32 : 24, paddingBottom: insets.bottom + 48, gap: 24 }}
+        >
+          <View>
+            <Text
+              className="font-anton font-extrabold uppercase text-[#1A1A1A]"
+              style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }}
+            >
+              {dish.name}
+            </Text>
+            {dish.description ? (
+              <Text className="mt-1.5 text-sm leading-[21px] text-[#555]">{dish.description}</Text>
+            ) : null}
+          </View>
+          {quantity}
+          <View
+            className="w-full overflow-hidden rounded-[44px] bg-gray-100"
+            style={{ aspectRatio: 16 / 12, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}
           >
-            <View>
-              <Text className="font-anton text-[36px] font-extrabold uppercase leading-[46px] text-[#1A1A1A]">
-                {dish.name}
-              </Text>
-              {dish.description ? (
-                <Text className="mt-1.5 text-sm leading-[21px] text-[#555]">{dish.description}</Text>
-              ) : null}
-            </View>
-            <View className="w-full overflow-hidden rounded-[40px] bg-gray-100" style={{ aspectRatio: 16 / 12 }}>
-              <ImageWithFallback
-                src={dish.imageUrl || ""}
-                placeholderMode="vertical"
-                className="h-full w-full"
-                containerClassName="h-full w-full"
-                contentFit="cover"
-              />
-            </View>
-            {quantity}
-            <View className="-mx-5">{variants}</View>
-          </ScrollView>
-        </View>
-        <View className="flex-1">
-          <View className="h-[84px] flex-row items-center justify-between gap-3 pr-5">
-            <View className="min-w-0 flex-1">
-              {nonVariantGroups.length > 0 ? (
-                groupTabs
-              ) : (
-                <Text className="px-6 font-anton text-lg uppercase text-[#1A1A1A]">Options</Text>
-              )}
-            </View>
+            <ImageWithFallback
+              src={dish.imageUrl || ""}
+              placeholderMode="vertical"
+              className="h-full w-full"
+              containerClassName="h-full w-full"
+              contentFit="cover"
+            />
+          </View>
+          <View className="-mx-5">{variants}</View>
+        </ScrollView>
+        <View className="flex-1 bg-[#F8F9FA]">
+          <View className="flex-row items-center gap-3 pl-8 pr-6 pt-5">
+            <View className="min-w-0 flex-1">{groupTabs}</View>
             <Pressable
               onPress={onClose}
               accessibilityLabel="Close"
               className="h-12 w-12 items-center justify-center rounded-full bg-gray-200/70 active:scale-90"
             >
-              <X size={20} color="#4B5563" />
+              <X size={22} color="#4B5563" />
             </Pressable>
           </View>
           <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
             {groups}
           </ScrollView>
-          <View className="items-center border-t border-gray-100 bg-white/90 px-5 py-4">{button}</View>
+          <View
+            className="items-center border-t border-gray-100 bg-white px-8 pt-5"
+            style={{ paddingBottom: insets.bottom + 20 }}
+          >
+            {button}
+          </View>
         </View>
       </View>
     );

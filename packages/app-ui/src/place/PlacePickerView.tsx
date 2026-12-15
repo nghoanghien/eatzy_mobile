@@ -135,6 +135,20 @@ export function PlacePickerView({
         </Pressable>
       </View>
 
+      {/* In the corner of the screen, away from the card with the search */}
+      {isTablet ? (
+        <View className="absolute z-20" style={{ right: 24, top }}>
+          <Pressable
+            onPress={onClose}
+            accessibilityLabel="Close"
+            className="h-14 w-14 items-center justify-center rounded-full bg-white active:scale-90"
+            style={{ boxShadow: "0 8px 24px rgba(0,0,0,0.16)" }}
+          >
+            <X size={24} color="#374151" />
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* Top drawer */}
       <SheetEntrance from={FROM_ABOVE} className="absolute z-20" style={{ ...place(TOP_WIDTH), top }}>
         <View
@@ -149,12 +163,15 @@ export function PlacePickerView({
               <Text className="text-xl font-anton font-bold text-[#1A1A1A] uppercase">{title}</Text>
               <Text className="text-[12px] font-medium text-gray-400 mt-0.5">{subtitle}</Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-90"
-            >
-              <X size={20} color="#6B7280" />
-            </Pressable>
+            {isTablet ? null : (
+              <Pressable
+                onPress={onClose}
+                accessibilityLabel="Close"
+                className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-90"
+              >
+                <X size={20} color="#6B7280" />
+              </Pressable>
+            )}
           </View>
 
           {headerExtra}

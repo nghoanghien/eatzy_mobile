@@ -29,6 +29,7 @@ import {
 import { CheckoutSidebar } from "@/features/checkout/components/CheckoutSidebar";
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import PaymentMethodSelector from "@/features/checkout/components/PaymentMethodSelector";
+import { PromoPanel } from "@/features/checkout/components/PromoPanel";
 import PromoSelectionModal, { type PromoSelectionHandle } from "@/features/checkout/components/PromoSelectionModal";
 import { useCheckout } from "@/features/checkout/hooks/useCheckout";
 import { useCreateOrder } from "@/features/checkout/hooks/useCreateOrder";
@@ -256,12 +257,28 @@ export default function CheckoutPage() {
         </View>
       </>
     );
-  const promo = (
+  const vouchers = {
+    shippingVouchers,
+    discountVouchers,
+    isVoucherEligible,
+    selectedShippingVoucherId,
+    setSelectedShippingVoucherId,
+    selectedDiscountVoucherId,
+    setSelectedDiscountVoucherId,
+    bestVoucherIds,
+    isLoadingVouchers,
+    currentOrderValue: subtotal,
+    restaurant,
+  };
+  const showVouchers = useCallback(() => promoSheet.current?.open(), []);
+  const promo = isTablet ? (
+    <PromoPanel {...vouchers} onShowAll={showVouchers} />
+  ) : (
     <PromoSummary
       selectedDiscountValue={discount}
       selectedShippingValue={shippingDiscount}
       hasVoucher={!!(selectedDiscountVoucherId || selectedShippingVoucherId)}
-      onPress={() => promoSheet.current?.open()}
+      onPress={showVouchers}
     />
   );
   const method = (
@@ -299,8 +316,8 @@ export default function CheckoutPage() {
           registerSection("payment")(e);
         }}
       >
-        <View className={isBroad ? "flex-1" : ""}>{promo}</View>
-        <View style={isBroad ? { flex: 1.3 } : undefined}>{summary}</View>
+        <View style={isBroad ? { flex: 1.5 } : undefined}>{promo}</View>
+        <View className={isBroad ? "flex-1" : ""}>{summary}</View>
       </View>
     </>
   );
@@ -372,7 +389,7 @@ export default function CheckoutPage() {
         <View className="flex-1">
           <Text
             className="font-anton font-bold text-[#1A1A1A] uppercase tracking-tight"
-            style={isTablet ? { fontSize: 38, lineHeight: 48 } : { fontSize: 24, lineHeight: 24 }}
+            style={isTablet ? { fontSize: 28, lineHeight: 38 } : { fontSize: 24, lineHeight: 24 }}
           >
             Checkout
           </Text>
@@ -429,7 +446,7 @@ export default function CheckoutPage() {
       <StatusBar style="dark" animated />
       {isTablet ? (
         <View className="flex-1 flex-row gap-3 pl-3 pr-6">
-          <View style={{ flex: isBroad ? 1.8 : 1.35 }}>{page}</View>
+          <View style={{ flex: isBroad ? 1.46 : 1.12 }}>{page}</View>
           <View className="flex-1">
             <CheckoutSidebar
               restaurant={restaurant}
@@ -440,7 +457,7 @@ export default function CheckoutPage() {
                   : undefined
               }
               isMapShown={stage > 1}
-              onAddressPress={() => locationSheet.current?.open()}
+              onPickLocation={() => locationSheet.current?.open()}
             >
               {completeButton}
             </CheckoutSidebar>
@@ -468,21 +485,7 @@ export default function CheckoutPage() {
             onSelect={selectLocation}
           />
 
-          <PromoSelectionModal
-            ref={promoSheet}
-            shippingVouchers={shippingVouchers}
-            discountVouchers={discountVouchers}
-            isVoucherEligible={isVoucherEligible}
-            selectedShippingVoucherId={selectedShippingVoucherId}
-            setSelectedShippingVoucherId={setSelectedShippingVoucherId}
-            selectedDiscountVoucherId={selectedDiscountVoucherId}
-            setSelectedDiscountVoucherId={setSelectedDiscountVoucherId}
-            bestVoucherIds={bestVoucherIds}
-            isLoadingVouchers={isLoadingVouchers}
-            currentOrderValue={subtotal}
-            restaurant={restaurant}
-            onRefresh={refresh}
-          />
+          <PromoSelectionModal ref={promoSheet} {...vouchers} onRefresh={refresh} />
 
           <DistanceWarningModal
             isOpen={showWarning}

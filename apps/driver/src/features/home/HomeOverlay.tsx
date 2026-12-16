@@ -13,7 +13,7 @@ import { home } from "./homeStore";
 
 /** Above the bar at the bottom. */
 const ABOVE_NAV = 108;
-/** On a tablet: what floats over the map, in its lower corner. */
+/** On a tablet: what floats over the map, at the bottom of it. */
 const CARD_WIDTH = 420;
 
 /** What floats over the map: offline, looking for orders, or with the order that is being delivered. */
@@ -26,7 +26,7 @@ export function HomeOverlay() {
   const { active } = useLiveOrders();
 
   const buttons = (
-    <View className="flex-row items-center justify-between">
+    <View className={`flex-row items-center ${isTablet && !active ? "justify-center gap-4" : "justify-between"}`}>
       <ConnectToggle isOnline={isOnline} isBusy={isChecking || isSwitching} onToggle={toggle} />
       <LocateButton />
     </View>
@@ -43,15 +43,19 @@ export function HomeOverlay() {
       ) : (
         <View
           pointerEvents="box-none"
-          className="absolute gap-3"
+          className={`absolute gap-3 ${isTablet ? "items-center" : ""}`}
           style={
             isTablet
-              ? { left: RAIL_SPACE + 12, width: CARD_WIDTH, bottom: insets.bottom + 24 }
+              ? { left: RAIL_SPACE, right: 0, bottom: insets.bottom + 24 }
               : { left: 16, right: 16, bottom: insets.bottom + ABOVE_NAV }
           }
         >
           {buttons}
-          {isOnline ? <SearchingCard /> : null}
+          {isOnline ? (
+            <View style={isTablet ? { width: CARD_WIDTH } : undefined}>
+              <SearchingCard />
+            </View>
+          ) : null}
         </View>
       )}
     </Animated.View>

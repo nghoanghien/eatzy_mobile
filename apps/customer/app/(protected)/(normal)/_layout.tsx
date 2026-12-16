@@ -6,6 +6,7 @@ import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
 import TabletHeader from "@/features/navigation/components/TabletHeader";
 import TabletMenu from "@/features/navigation/components/TabletMenu";
+import { backOfPage } from "@/features/navigation/backOfPage";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
 import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawer";
@@ -111,6 +112,7 @@ export default function NormalLayout() {
   const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
   const openMessages = useCallback(() => router.push("/messages"), [router]);
   const goBack = useCallback(() => (router.canGoBack() ? router.back() : goHome()), [router, goHome]);
+  const leavePage = useCallback(() => (backOfPage.current ?? goBack)(), [goBack]);
   const leaveResults = useCallback(() => {
     clearSearch();
     setRecommendedMode(false);
@@ -163,7 +165,7 @@ export default function NormalLayout() {
         cover={isRestaurantDetail ? "restaurant" : isMessages ? "messages" : isTabCovered ? "page" : null}
         isList={effectiveSearchMode}
         onMenuPress={openMenu}
-        onBackPress={goBack}
+        onBackPress={leavePage}
         onLogoPress={handleLogoPress}
         onOrdersPress={openOrders}
         onMessagesPress={openMessages}

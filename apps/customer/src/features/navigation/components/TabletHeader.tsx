@@ -100,7 +100,7 @@ function TabletHeader({
           pointerEvents="box-none"
         >
           <View className="min-w-0 flex-shrink flex-row items-center gap-3">
-            {cover === "restaurant" ? (
+            {cover === "restaurant" || cover === "messages" ? (
               <BarButton isDark={false} label="Back" icon={ArrowLeft} onPress={onBackPress} />
             ) : (
               <View style={{ opacity: isMenuAway ? 0 : 1 }}>

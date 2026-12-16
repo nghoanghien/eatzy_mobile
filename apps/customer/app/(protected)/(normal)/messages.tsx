@@ -1,12 +1,13 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { MessagesScreen } from "@repo/app-ui/chat";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
+import { backOfPage } from "@/features/navigation/backOfPage";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useUIStore } from "@/store/uiStore";
 
-/** The menu with the logo, and the current orders, see `TabletHeader`. */
+/** The back button with the logo, and the current orders, see `TabletHeader`. */
 const HEADER_SIDES: [number, number] = [190, 200];
 
 export default function MessagesPage() {
@@ -22,6 +23,10 @@ export default function MessagesPage() {
     if (from === "detail" || from === "card") setReopenOrders(true);
     goBack();
   };
+  // The back button of a tablet is not on this page
+  const leave = useRef(leaveChat);
+  leave.current = leaveChat;
+  useEffect(() => backOfPage.hold(() => leave.current()), []);
 
   return (
     <MessagesScreen

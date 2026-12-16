@@ -55,8 +55,9 @@ export const SwipeConfirmationProvider: React.FC<SwipeConfirmationProviderProps>
   });
 
   const confirm = useCallback((newConfig: SwipeConfirmationConfig) => {
-    // Only the backdrop: the sheet still has the words of the last question
+    // The words of the last question are gone before the sheet has come far enough up to read them
     tellOverlay(CONFIRM_BACKDROP, true);
+    tellOverlay(CONFIRM_OVERLAY, true);
     setConfig(newConfig);
     setIsOpen(true);
     setIsProcessing(false);

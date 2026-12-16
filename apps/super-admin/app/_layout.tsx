@@ -49,7 +49,7 @@ configureUiSound((name) => {
 });
 tabTarget.set(FIRST_TAB);
 
-const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" isBlurred />;
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

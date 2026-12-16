@@ -11,6 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { BlurredBackdrop } from "./BlurredBackdrop";
 import { LoopView } from "./LoopView";
 import { SheetPanel } from "./SheetPanel";
 import { OnSheetAway, SheetEntrance } from "./SheetAway";
@@ -56,10 +57,12 @@ const WORDS = {
 
 interface SwipeConfirmSheetProps extends SwipeConfirmationSheetProps {
   language?: keyof typeof WORDS;
+  /** The page behind it goes out of focus. */
+  isBlurred?: boolean;
 }
 
 export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
-  const { isOpen, isProcessing, config, onClose, onConfirm, language = "vi" } = props;
+  const { isOpen, isProcessing, config, onClose, onConfirm, language = "vi", isBlurred } = props;
   const words = WORDS[language];
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
@@ -77,7 +80,11 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
     >
       <OnSheetAway onAway={() => setVisit((n) => n + 1)} />
       <View className="flex-1 justify-end">
-        <OverlayBackdrop name={CONFIRM_BACKDROP} className="bg-black/50" onPress={close} />
+        {isBlurred ? (
+          <BlurredBackdrop name={CONFIRM_BACKDROP} shade="bg-black/50" onPress={close} />
+        ) : (
+          <OverlayBackdrop name={CONFIRM_BACKDROP} className="bg-black/50" onPress={close} />
+        )}
         <SheetPanel stiffness={200} damping={25} maxWidth={480} bottom={20} className="bg-white">
           <View className="px-6 pt-7">
             <Enter index={0}>

@@ -21,4 +21,4 @@ export function useCardGrid(least: number, most: number, phone: { columns: numbe
 export const useFavoriteGrid = () => useCardGrid(240, 4, { columns: 2, gap: 8 });
 
 /** Past orders, and what stands there while they load. */
-export const useHistoryGrid = () => useCardGrid(360, 3, { columns: 1, gap: 10 });
+export const useHistoryGrid = () => useCardGrid(320, 3, { columns: 1, gap: 10 });

@@ -46,9 +46,32 @@ export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
 /** Orders history. */
 export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number; isStill?: boolean }) {
   const { columns, gap, cardWidth: width } = useHistoryGrid();
+  const isTablet = useIsTablet();
+  if (isTablet)
+    return (
+      <View className="flex-row flex-wrap" style={{ gap }}>
+        {times(2 * columns).map((i) => (
+          <ShimmerEnter key={i} index={i} isStill={isStill} style={{ width }}>
+            <ShimmerBox className="justify-between rounded-[40px] p-6" style={{ aspectRatio: 7 / 8 }}>
+              <View className="flex-row justify-between">
+                <View className="h-9 w-32 rounded-[18px] bg-white/50" />
+                <View className="h-9 w-20 rounded-2xl bg-white/40" />
+              </View>
+              <View className="gap-3">
+                <View className="h-8 w-3/5 rounded-lg bg-white/50" />
+                <View className="h-4 w-2/5 rounded-md bg-white/40" />
+                <View className="h-3 w-4/5 rounded-md bg-white/40" />
+                <View className="mt-3 h-10 w-full rounded-xl bg-white/30" />
+                <View className="mt-3 h-8 w-1/2 rounded-xl bg-white/40" />
+              </View>
+            </ShimmerBox>
+          </ShimmerEnter>
+        ))}
+      </View>
+    );
   return (
     <View className="flex-row flex-wrap" style={{ gap }}>
-      {times(columns > 1 ? 5 : count).map((i) => (
+      {times(count).map((i) => (
         <ShimmerEnter key={i} index={i} isStill={isStill} style={{ width }}>
           <View
             className="h-[160px] flex-row rounded-[36px] overflow-hidden bg-white border border-gray-100"

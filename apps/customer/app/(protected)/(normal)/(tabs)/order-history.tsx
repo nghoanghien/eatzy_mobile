@@ -18,6 +18,7 @@ import {
 } from "@repo/app-ui";
 import OrderDetailDrawer, { type OrderDetailHandle } from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
+import OrderHistoryPoster from "@/features/orders/components/OrderHistoryPoster";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
@@ -49,6 +50,7 @@ function OrderHistoryPage() {
   const detail = useRef<OrderDetailHandle>(null);
   const listRef = useRef<FlatList<Row>>(null);
   const isTablet = useIsTablet();
+  const Card = isTablet ? OrderHistoryPoster : OrderHistoryCard;
   const headerSpace = useHeaderSpace();
   const { columns, gap, side, cardWidth } = useHistoryGrid();
   const lastY = useRef(0);
@@ -171,7 +173,7 @@ function OrderHistoryPage() {
         keyExtractor={(row) => (typeof row === "string" ? row : String(row[0]?.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
         // Another chip means other cards: the ones on screen first, the rest a few at a time
-        initialNumToRender={5}
+        initialNumToRender={isTablet ? 3 : 5}
         maxToRenderPerBatch={3}
         windowSize={7}
         renderItem={({ item }) => {
@@ -181,7 +183,7 @@ function OrderHistoryPage() {
             <View className="flex-row" style={{ gap, paddingHorizontal: side, paddingBottom: gap }}>
               {item.map((order) => (
                 <View key={order.id} style={{ width: cardWidth }}>
-                  <OrderHistoryCard order={order} onPress={openOrder} />
+                  <Card order={order} onPress={openOrder} />
                 </View>
               ))}
             </View>

@@ -9,8 +9,8 @@ export const HAS_BACKDROP_BLUR = Platform.OS === "ios" || (Platform.OS === "andr
 
 const isAndroid = Platform.OS === "android" && HAS_BACKDROP_BLUR;
 const NativeSource = isAndroid
-  ? requireNativeView<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>("EatzyBackdropSource")
-  : View;
+  ? requireNativeView<{ style?: StyleProp<ViewStyle>; refreshMs?: number; children?: ReactNode }>("EatzyBackdropSource")
+  : null;
 const NativeBlur = isAndroid
   ? Animated.createAnimatedComponent(
       requireNativeView<{ style?: StyleProp<ViewStyle>; radius: number; page?: number; pointerEvents?: "none" }>(
@@ -19,9 +19,23 @@ const NativeBlur = isAndroid
     )
   : null;
 
+interface BackdropSourceProps {
+  /**
+   * The glass takes a new picture at most this often. For a page that changes with every frame, as a map does: each
+   * picture draws the page once more.
+   */
+  refreshMs?: number;
+  children: ReactNode;
+}
+
 /** Wraps the page that lies behind the glass. The glass itself must be outside of it. */
-export function BackdropSource({ children }: { children: ReactNode }) {
-  return <NativeSource style={styles.source}>{children}</NativeSource>;
+export function BackdropSource({ refreshMs, children }: BackdropSourceProps) {
+  if (!NativeSource) return <View style={styles.source}>{children}</View>;
+  return (
+    <NativeSource refreshMs={refreshMs} style={styles.source}>
+      {children}
+    </NativeSource>
+  );
 }
 
 interface BackdropBlurProps {

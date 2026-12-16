@@ -11,6 +11,7 @@ import android.graphics.RenderNode
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
@@ -66,6 +67,12 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
   private var lastX = 0
   private var lastY = 0
   private var lastVersion = -1
+  private var lastTaken = 0L
+  private var isWaiting = false
+  private val lookAgain = Runnable {
+    isWaiting = false
+    invalidate()
+  }
 
   init {
     setWillNotDraw(false)
@@ -103,6 +110,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     snapshot = null
     latest = null
     isKeeping = false
+    isWaiting = false
     lastVersion = -1
   }
 
@@ -117,6 +125,17 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     val y = own[1] - other[1]
     if (source.version == lastVersion && x == lastX && y == lastY) return true
     if (y >= source.height || y + height <= 0 || !isSeen()) return true
+    val now = SystemClock.uptimeMillis()
+    // Each picture draws the page once more. Not the first one, nor when the glass itself has moved
+    val left = lastTaken + source.refreshMs - now
+    if (left > 0 && lastVersion != -1 && x == lastX && y == lastY) {
+      if (!isWaiting) {
+        isWaiting = true
+        handler.postDelayed(lookAgain, left)
+      }
+      return true
+    }
+    lastTaken = now
     lastVersion = source.version
     lastX = x
     lastY = y
@@ -129,7 +148,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     if (!isShown) return false
     var view: View? = this
     while (view != null) {
-      if (view.alpha <= 0f) return false
+      if (view.alpha <= 0f || (view is MorphView && view.isAway())) return false
       view = view.parent as? View
     }
     return true

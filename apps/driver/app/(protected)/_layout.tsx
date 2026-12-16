@@ -24,6 +24,9 @@ function ExitGuard({ isOnTabs }: { isOnTabs: boolean }) {
   return null;
 }
 
+/** How often the glass over the map takes in what has moved below it. */
+const GLASS_MS = 100;
+
 /** Everything behind the sign in: the pages, and the header and the bar that float over them. */
 export default function ProtectedLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -39,7 +42,7 @@ export default function ProtectedLayout() {
         <MessageAlerts />
         <OnDuty />
         <OverlayBackground>
-          <BackdropSource>
+          <BackdropSource refreshMs={GLASS_MS}>
             <Slot />
           </BackdropSource>
           {isOnTabs ? (

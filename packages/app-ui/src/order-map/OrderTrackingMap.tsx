@@ -1,9 +1,9 @@
 import React, { useMemo } from "react";
-import { EatzyMapView, Mapbox, RouteLine, type CameraPadding, type LngLat } from "@repo/ui";
+import { EatzyMapView, RouteLine, type CameraPadding, type LngLat } from "@repo/ui";
 import { MAPBOX_CONFIG } from "@repo/config";
 import { useDirectionsRoute } from "@repo/hooks";
 import { MapPlaceholder } from "./MapPlaceholder";
-import { DeliveryPin, DriverPin, StorePin } from "./OrderMapPins";
+import { DeliverySpot, DriverSpot, StoreSpot } from "./OrderMapPins";
 
 export type TrackingOrderStatus = "preparing" | "driver_heading_to_restaurant" | "delivering" | "delivered";
 
@@ -83,21 +83,9 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
       )}
       {pickupLine.length > 1 && <RouteLine id="order-pickup" coordinates={pickupLine} color="#2563EB" width={6} />}
 
-      {customerLocation && (
-        <Mapbox.MarkerView coordinate={customerLocation} anchor={{ x: 0.5, y: 1 }}>
-          <DeliveryPin />
-        </Mapbox.MarkerView>
-      )}
-      {restaurantLocation && (
-        <Mapbox.MarkerView coordinate={restaurantLocation} anchor={{ x: 0.5, y: 1 }}>
-          <StorePin />
-        </Mapbox.MarkerView>
-      )}
-      {driverLocation && (
-        <Mapbox.MarkerView coordinate={driverLocation} anchor={{ x: 0.5, y: 0.5 }}>
-          <DriverPin />
-        </Mapbox.MarkerView>
-      )}
+      {customerLocation && <DeliverySpot at={customerLocation} />}
+      {restaurantLocation && <StoreSpot at={restaurantLocation} />}
+      {driverLocation && <DriverSpot at={driverLocation} />}
     </EatzyMapView>
   );
 };

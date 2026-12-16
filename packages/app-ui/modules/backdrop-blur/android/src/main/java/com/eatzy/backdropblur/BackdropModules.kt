@@ -9,7 +9,9 @@ import kotlin.math.roundToInt
 class BackdropSourceModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("EatzyBackdropSource")
-    View(BackdropSourceView::class) {}
+    View(BackdropSourceView::class) {
+      Prop("refreshMs") { view: BackdropSourceView, ms: Float -> view.refreshMs = ms.toLong() }
+    }
   }
 }
 

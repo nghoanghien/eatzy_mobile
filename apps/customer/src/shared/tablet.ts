@@ -13,7 +13,8 @@ export function useCardGrid(least: number, most: number, phone: { columns: numbe
   const columns = isTablet ? wide : phone.columns;
   const gap = isTablet ? 16 : phone.gap;
   const side = isTablet ? 24 : 12;
-  return { columns, gap, side, cardWidth: (pageWidth - 2 * side - (columns - 1) * gap) / columns };
+  // Whole numbers: rounded up, the last card of a row that wraps would no longer fit in it
+  return { columns, gap, side, cardWidth: Math.floor((pageWidth - 2 * side - (columns - 1) * gap) / columns) };
 }
 
 /** Favourites, and what stands there while they load. */

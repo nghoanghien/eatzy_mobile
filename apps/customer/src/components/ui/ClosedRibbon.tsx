@@ -4,8 +4,14 @@ import { MotiView, Store } from "@repo/ui";
 
 const FOLD = 8;
 
+interface ClosedRibbonProps {
+  side: "left" | "right";
+  top: number;
+  isLarge?: boolean;
+}
+
 /** Red "Closed" ribbon that wraps around the side of a card, with the dark fold where it goes behind it. */
-export function ClosedRibbon({ side, top }: { side: "left" | "right"; top: number }) {
+export function ClosedRibbon({ side, top, isLarge = false }: ClosedRibbonProps) {
   const isLeft = side === "left";
   return (
     <MotiView
@@ -17,7 +23,7 @@ export function ClosedRibbon({ side, top }: { side: "left" | "right"; top: numbe
       style={[{ top }, isLeft ? { left: -FOLD } : { right: -FOLD }]}
     >
       <View
-        className={`flex-row items-center gap-2 bg-red-600 pl-4 pr-5 py-2 border-y ${
+        className={`flex-row items-center gap-2 bg-red-600 border-y ${isLarge ? "py-2.5 pl-5 pr-7" : "pl-4 pr-5 py-2"} ${
           isLeft ? "rounded-r-2xl border-r border-white/20" : "rounded-l-2xl border-l border-white/30"
         }`}
         style={{
@@ -26,9 +32,9 @@ export function ClosedRibbon({ side, top }: { side: "left" | "right"; top: numbe
             : "0 8px 16px rgba(0,0,0,0.3)",
         }}
       >
-        <Store size={14} color="#fff" strokeWidth={3} />
+        <Store size={isLarge ? 18 : 14} color="#fff" strokeWidth={3} />
         <Text
-          className={`font-black font-anton uppercase text-white ${isLeft ? "text-[12px] tracking-widest" : "text-[11px]"}`}
+          className={`font-black font-anton uppercase text-white ${isLeft ? "text-[12px] tracking-widest" : isLarge ? "text-[14px]" : "text-[11px]"}`}
           style={isLeft ? undefined : { letterSpacing: 1.1 }}
         >
           Closed

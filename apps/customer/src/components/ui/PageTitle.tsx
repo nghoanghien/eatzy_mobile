@@ -30,7 +30,7 @@ export function PageTitle({ title, subtitle, onBack, onLayout }: PageTitleProps)
           className="font-bold text-[#1A1A1A] font-anton uppercase"
           style={
             isTablet
-              ? { fontSize: 46, lineHeight: 56, letterSpacing: -0.4 }
+              ? { fontSize: 56, lineHeight: 72, letterSpacing: -0.56 }
               : { fontSize: 32, lineHeight: 36, letterSpacing: -0.3 }
           }
         >

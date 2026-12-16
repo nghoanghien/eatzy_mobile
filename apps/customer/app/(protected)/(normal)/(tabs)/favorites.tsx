@@ -84,7 +84,7 @@ function FavoritesPage() {
 
   const toolbar = (
     <StickyBar
-      className={`mb-2 flex-row items-center justify-between gap-6 ${isTablet ? "py-3" : "py-4"}`}
+      className={`flex-row items-center justify-between gap-6 py-4 ${isTablet ? "mb-4" : "mb-2"}`}
       style={{ paddingHorizontal: side }}
     >
       <View className="flex-1 max-w-[512px]">
@@ -101,7 +101,7 @@ function FavoritesPage() {
         />
       </View>
       {isTablet && !isLoading ? (
-        <Text className="text-sm font-bold text-gray-400">
+        <Text className="text-xs font-black uppercase tracking-[2.4px] text-gray-400">
           {filtered.length} saved {filtered.length === 1 ? "venue" : "venues"}
         </Text>
       ) : null}

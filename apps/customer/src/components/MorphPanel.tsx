@@ -11,14 +11,17 @@ interface MorphPanelProps {
   button: MorphBox;
   /** What the button looks like. */
   buttonFace: ReactNode;
-  /** Where the panel is, as high as what is in it. */
+  /** Where the panel is, as high as what is in it, or from its height on where it starts. */
   left: number;
-  top: number;
+  top: number | ((height: number) => number);
   width: number;
+  maxHeight?: number;
   radius: number;
   /** The button itself is hidden: from when this can stand in for it until it is a button again. */
   isButtonAway: boolean;
   setButtonAway: (isAway: boolean) => void;
+  /** Instead of the glass. */
+  back?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,16 +33,19 @@ export function MorphPanel({
   button,
   buttonFace,
   left,
-  top,
+  top: place,
   width,
+  maxHeight,
   radius,
   isButtonAway,
   setButtonAway,
+  back = <MorphGlass />,
   children,
 }: MorphPanelProps) {
   const isClosing = useOverlayClosing();
   const onOverlayRest = useOverlayRest();
   const [height, setHeight] = useState(0);
+  const top = typeof place === "number" ? place : place(height);
   const [buttonLeft, buttonTop, buttonWidth, buttonHeight] = button;
   // Opened for the first time, it is not measured yet and draws nothing
   const isStandIn = height > 0 && !isClosing;
@@ -72,12 +78,12 @@ export function MorphPanel({
           height: Math.max(top + height, buttonTop + buttonHeight) + SWING - backTop,
         }}
       >
-        <MorphGlass />
+        {back}
       </View>
       <View
         collapsable={false}
         className="absolute"
-        style={{ left, top, width }}
+        style={{ left, top, width, maxHeight }}
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
       >
         {children}

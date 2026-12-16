@@ -61,6 +61,8 @@ const countFilters = ({ minPrice, maxPrice, sort, category }: SearchFilterValues
 
 /** What the bar at the top of a tablet has at the left and at the right of the search field. */
 const WIDE_BAR = { left: 212, right: 148 };
+/** Of the `WideButton` in it. */
+const BUTTON = { height: 48, radius: 20 };
 
 const BAR_SPRING = { type: "spring", damping: 18, stiffness: 150 } as const;
 const TAG_FROM = { opacity: 0, scale: 0.8, translateY: 10 };
@@ -211,6 +213,10 @@ function SearchOverlay({
   const [isBarFocused, setIsBarFocused] = useState(false);
   const { name: filterName, isOpen: filterOpen, setIsOpen: setFilterOpen } = useOverlayState();
   const [filters, setFilters] = useState<SearchFilterValues>(activeFilters || DEFAULT_FILTERS);
+  // The window with the filters grows out of the button of a tablet
+  const { width: screenWidth } = useWindowDimensions();
+  const [buttonWidth, setButtonWidth] = useState(112);
+  const [isButtonAway, setIsButtonAway] = useState(false);
 
   // Leaving search entirely resets the draft state
   useEffect(() => {
@@ -246,6 +252,10 @@ function SearchOverlay({
     onClose();
     onReturnHome?.();
   };
+
+  const filterButton = (
+    <WideButton icon={Filter} label="Filters" onPress={() => setFilterOpen(true)} count={countFilters(filters)} />
+  );
 
   const field = (
     <View className="flex-1">
@@ -320,12 +330,12 @@ function SearchOverlay({
               {isTablet ? (
                 <View className="flex-row items-center gap-3">
                   {field}
-                  <WideButton
-                    icon={Filter}
-                    label="Filters"
-                    onPress={() => setFilterOpen(true)}
-                    count={countFilters(filters)}
-                  />
+                  <View
+                    style={{ opacity: isButtonAway ? 0 : 1 }}
+                    onLayout={(e) => setButtonWidth(e.nativeEvent.layout.width)}
+                  >
+                    {filterButton}
+                  </View>
                 </View>
               ) : (
                 <FadeMask>
@@ -399,6 +409,19 @@ function SearchOverlay({
         onClose={() => setFilterOpen(false)}
         filters={filters}
         onApply={handleApplyFilter}
+        keepMounted={isTablet && isSearchMode && isPrepared}
+        button={{
+          box: [
+            screenWidth - WIDE_BAR.right - buttonWidth,
+            insets.top + (TABLET_HEADER - BUTTON.height) / 2,
+            buttonWidth,
+            BUTTON.height,
+            BUTTON.radius,
+          ],
+          face: filterButton,
+          isAway: isButtonAway,
+          setIsAway: setIsButtonAway,
+        }}
       />
     </>
   );

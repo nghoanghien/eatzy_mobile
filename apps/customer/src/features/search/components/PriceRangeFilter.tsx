@@ -9,7 +9,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { useFade } from "@repo/app-ui";
+import { useFade, useIsTablet } from "@repo/app-ui";
 
 type Range = [number, number];
 
@@ -29,6 +29,8 @@ const format = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d)
 
 /** Price slider with two thumbs and matching number fields (web `PremiumPriceRangeFilter`). */
 export default function PriceRangeFilter({ min, max, step, value, onChange }: PriceRangeFilterProps) {
+  const isTablet = useIsTablet();
+  const numbers = `${isTablet ? "text-3xl" : "text-xl"} font-bold text-[#1A1A1A] tracking-tighter`;
   // Follows the finger here; the sheet only hears about it on release
   const [range, setRange] = useState<Range>(value);
   const width = useSharedValue(0);
@@ -59,16 +61,25 @@ export default function PriceRangeFilter({ min, max, step, value, onChange }: Pr
 
   return (
     <View>
-      <View className="mb-1">
-        <Text className="text-[10px] leading-[15px] font-black text-gray-400 uppercase tracking-[2px] mb-1">
-          Selected range
-        </Text>
-        <View className="flex-row flex-wrap items-baseline gap-1">
-          <Text className="text-xl font-bold text-[#1A1A1A] tracking-tighter">{format(range[0])}</Text>
-          <Text className="text-base text-gray-200 font-bold">/</Text>
-          <Text className="text-xl font-bold text-[#1A1A1A] tracking-tighter">{format(range[1])}</Text>
-          <Text className="text-xs font-black text-gray-400 ml-1">VND</Text>
+      <View className={isTablet ? "mb-6 flex-row items-end justify-between" : "mb-1"}>
+        <View>
+          <Text className="text-[10px] leading-[15px] font-black text-gray-400 uppercase tracking-[2px] mb-1">
+            Selected range
+          </Text>
+          <View className={`flex-row flex-wrap items-baseline ${isTablet ? "gap-2" : "gap-1"}`}>
+            <Text className={numbers}>{format(range[0])}</Text>
+            <Text className="text-base text-gray-200 font-bold">/</Text>
+            <Text className={numbers}>{format(range[1])}</Text>
+            <Text className={`${isTablet ? "text-sm" : "text-xs"} font-black text-gray-400 ml-1`}>VND</Text>
+          </View>
         </View>
+        {isTablet ? (
+          <View className="rounded-full border border-lime-100 bg-lime-50 px-3 py-1.5">
+            <Text className="text-[10px] font-bold uppercase leading-[15px] tracking-wider text-lime-700">
+              Flexible Search
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Far enough from the screen edge not to set off Android's back gesture */}
@@ -113,9 +124,9 @@ export default function PriceRangeFilter({ min, max, step, value, onChange }: Pr
         </View>
       </View>
 
-      <View className="flex-row gap-2">
+      <View className={`flex-row ${isTablet ? "gap-6 pt-4" : "gap-2"}`}>
         {([0, 1] as const).map((i) => (
-          <View key={i} className="flex-1 gap-1">
+          <View key={i} className={`flex-1 ${isTablet ? "gap-3" : "gap-1"}`}>
             <Text className="text-[10px] leading-[15px] font-bold text-gray-400 uppercase tracking-widest ml-1">
               {i === 0 ? "Minimum" : "Maximum"}
             </Text>
@@ -138,10 +149,16 @@ function PriceInput({
 }) {
   const [isFocused, setIsFocused] = useState(false);
   const focus = useFade(isFocused);
+  const isTablet = useIsTablet();
   return (
-    <View className="h-11 rounded-xl border-2 border-transparent bg-gray-50 justify-center">
-      <NativeAnimated.View pointerEvents="none" style={[styles.focus, { opacity: focus }]} />
-      <Text className="absolute left-3 text-gray-300 font-bold text-sm">₫</Text>
+    <View
+      className={`${isTablet ? "h-[72px] rounded-2xl" : "h-11 rounded-xl"} border-2 border-transparent bg-gray-50 justify-center`}
+    >
+      <NativeAnimated.View
+        pointerEvents="none"
+        style={[styles.focus, { opacity: focus, borderRadius: isTablet ? 16 : 12 }]}
+      />
+      <Text className={`absolute text-gray-300 font-bold ${isTablet ? "left-5 text-lg" : "left-3 text-sm"}`}>₫</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -151,7 +168,7 @@ function PriceInput({
           onBlur();
         }}
         keyboardType="number-pad"
-        className="flex-1 pl-8 pr-3 text-sm leading-[17px] font-bold tracking-tight text-[#1A1A1A]"
+        className={`flex-1 ${isTablet ? "pl-12 pr-6 text-xl leading-[26px]" : "pl-8 pr-3 text-sm leading-[17px]"} font-bold tracking-tight text-[#1A1A1A]`}
         style={styles.input}
       />
     </View>

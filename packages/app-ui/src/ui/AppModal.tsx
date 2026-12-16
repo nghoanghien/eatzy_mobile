@@ -29,6 +29,8 @@ interface AppModalProps {
   onRequestClose?: () => void;
   /** Close on backdrop press. Defaults to true. */
   dismissible?: boolean;
+  /** Of the window of a tablet. */
+  maxWidth?: number;
   /** The page behind it goes out of focus. */
   isBlurred?: boolean;
   /** Build it before it is opened, for sheets that take long to render. */
@@ -48,6 +50,7 @@ export function AppModal({
   variant = "sheet",
   height = "85%",
   isDrawer = false,
+  maxWidth,
   className = "",
   dismissible = true,
   isBlurred = false,
@@ -80,6 +83,7 @@ export function AppModal({
             damping={18}
             height={height}
             isDrawer={isDrawer}
+            maxWidth={maxWidth}
             isFlush={isWide}
             radius={isWide ? 48 : undefined}
             className={`bg-[#F8F9FA] ${className}`}

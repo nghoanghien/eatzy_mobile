@@ -1,21 +1,15 @@
-import React, { useEffect, useState, useTransition, type ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import { AppModal } from "..";
-import {
-  KeyboardAwareScreen,
-  LoadingSpinner,
-  Pressable,
-  X,
-  useOverlayMoving,
-  type LucideIcon,
-  type useOverlayState,
-} from "@repo/ui";
+import { AppModal, useIsFilled } from "..";
+import { KeyboardAwareScreen, LoadingSpinner, Pressable, X, type LucideIcon, type useOverlayState } from "@repo/ui";
 
 export interface SheetState {
   name?: string;
   backdropName?: string;
   isOpen: boolean;
   isPrepared?: boolean;
+  /** Another one: the shapes come back until the sheet has stopped, see `isInstant` of `useItemSheet`. */
+  contentKey?: string | number;
   close: () => void;
 }
 
@@ -40,8 +34,14 @@ interface SheetProps {
   footer?: ReactNode;
   /** Has fields: keeps the one being typed in above the keyboard. */
   isForm?: boolean;
-  /** The page behind it goes out of focus. */
-  isBlurred?: boolean;
+  /** Of the window of a tablet. */
+  maxWidth?: number;
+  children: ReactNode;
+}
+
+interface FilledProps {
+  contentKey?: string | number;
+  waiting?: ReactNode;
   children: ReactNode;
 }
 
@@ -49,20 +49,14 @@ interface SheetProps {
  * What is built ahead is there at once. A sheet that is only built at the tap slides in with a skeleton, and gets the
  * rest when it has stopped: to build a long form on the way makes it halt again and again.
  */
-export function Filled({ waiting = <SheetSkeleton />, children }: { waiting?: ReactNode; children: ReactNode }) {
-  const isMoving = useOverlayMoving();
-  const [isFilled, setIsFilled] = useState(!isMoving);
-  const [, startTransition] = useTransition();
-  useEffect(() => {
-    if (!isMoving) startTransition(() => setIsFilled(true));
-  }, [isMoving, startTransition]);
-  return isFilled ? children : waiting;
+export function Filled({ contentKey = "", waiting = <SheetSkeleton />, children }: FilledProps) {
+  return useIsFilled(contentKey) ? children : waiting;
 }
 
 /** Tall bottom sheet of the details and the forms. */
 export function Sheet(props: SheetProps) {
-  const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm, isBlurred } = props;
-  const children = <Filled>{props.children}</Filled>;
+  const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm, maxWidth } = props;
+  const children = <Filled contentKey={sheet.contentKey}>{props.children}</Filled>;
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -71,7 +65,8 @@ export function Sheet(props: SheetProps) {
       keepMounted={sheet.isPrepared}
       onClose={sheet.close}
       height={height}
-      isBlurred={isBlurred}
+      maxWidth={maxWidth}
+      isBlurred
     >
       <SheetHeader title={title} subtitle={subtitle} icon={icon} aside={aside} onClose={sheet.close} />
       {isForm ? (

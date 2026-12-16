@@ -45,6 +45,9 @@ export const useOverlayEntries = () => useSyncExternalStore(subscribe, () => sta
 export const useCoveredBy = () =>
   useSyncExternalStore(subscribe, () => state.entries.find((e) => e.id === state.coveredBy)?.name ?? "");
 export const useIsOverlayMoving = () => useSyncExternalStore(subscribe, () => state.moving.length > 0);
+/** Có lớp phủ khác, ngoài lớp mang tên `name`, đang mở. */
+export const useIsOtherOverlayOpen = (name: string) =>
+  useSyncExternalStore(subscribe, () => state.entries.some((e) => e.visible && e.name !== name));
 export const useHasOverlayHost = () => useSyncExternalStore(subscribe, () => state.hosts.length > 0);
 export const useIsActiveOverlayHost = (id: string) =>
   useSyncExternalStore(subscribe, () => state.hosts[state.hosts.length - 1] === id);

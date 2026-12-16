@@ -15,11 +15,14 @@ const CLEAN_UP_MS = 600;
  *
  * `isKeyed`: for a form, which is built anew for another item or visit (see `useFormKey`). `first` is then what it is
  * mostly opened with, and what it goes back to.
+ *
+ * `isInstant`: for a kit `Sheet` with a title that suits every item. It moves at the tap whichever item it is, with grey
+ * shapes in it until it has stopped.
  */
 export function useItemSheet<T extends { id: string | number }>(
   first: T | null | undefined,
   delay: number,
-  { isKeyed = false } = {},
+  { isKeyed = false, isInstant = false } = {},
 ) {
   const name = useId();
   const backdropName = `${name}-backdrop`;
@@ -51,7 +54,7 @@ export function useItemSheet<T extends { id: string | number }>(
       isUsed.current = true;
       const isReady = shownId.current === next.id && !wasUsed;
       if (isReady || !isKeyed) tellOverlay(backdropName, true);
-      if (isReady) tellOverlay(name, true);
+      if (isReady || isInstant) tellOverlay(name, true);
       setState((s) => ({
         item: next,
         isOpen: true,
@@ -59,7 +62,7 @@ export function useItemSheet<T extends { id: string | number }>(
         session: wasUsed ? s.session + 1 : s.session,
       }));
     },
-    [backdropName, isKeyed, name],
+    [backdropName, isInstant, isKeyed, name],
   );
 
   const close = useCallback(() => {
@@ -87,6 +90,7 @@ export function useItemSheet<T extends { id: string | number }>(
     isInUse,
     session,
     isPrepared,
+    contentKey: isInstant ? item?.id : undefined,
     open,
     close,
   };

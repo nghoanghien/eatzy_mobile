@@ -17,6 +17,7 @@ interface ItemSheetProps<T extends { id: string | number }> {
   first: T | null | undefined;
   delay: number;
   isKeyed?: boolean;
+  isInstant?: boolean;
   /** What the fields of a form start with, see `useFormKey`. */
   version?: unknown;
   children: (sheet: ReturnType<typeof useItemSheet<T>>, formKey: string) => ReactNode;
@@ -31,10 +32,11 @@ export function ItemSheet<T extends { id: string | number }>({
   first,
   delay,
   isKeyed,
+  isInstant,
   version,
   children,
 }: ItemSheetProps<T>) {
-  const sheet = useItemSheet(first, delay, { isKeyed });
+  const sheet = useItemSheet(first, delay, { isKeyed, isInstant });
   const formKey = useFormKey(sheet, version);
   const { open } = sheet;
   useImperativeHandle(handle, () => open, [open]);

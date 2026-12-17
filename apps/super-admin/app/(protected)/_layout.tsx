@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { BackdropSource, SessionGuard, sileo } from "@repo/app-ui";
+import { BackdropSource, SessionGuard, SideContext, sileo, useIsTablet } from "@repo/app-ui";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
@@ -17,9 +17,14 @@ function ExitGuard() {
   return null;
 }
 
+/** Beside the pages. */
+const SIDE = 12;
+const WIDE_SIDE = 32;
+
 /** Everything behind the sign in: the pages, and the bar that floats over them. */
 export default function ProtectedLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isTablet = useIsTablet();
   if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
@@ -29,7 +34,9 @@ export default function ProtectedLayout() {
       <ExitGuard />
       <OverlayBackground>
         <BackdropSource>
-          <Slot />
+          <SideContext.Provider value={isTablet ? WIDE_SIDE : SIDE}>
+            <Slot />
+          </SideContext.Provider>
         </BackdropSource>
         <NavBar tabs={TABS} onOpen={(id) => openTab(id as TabId)} />
       </OverlayBackground>

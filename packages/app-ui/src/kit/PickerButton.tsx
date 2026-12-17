@@ -38,7 +38,8 @@ export function PickerButton({
   return (
     <View ref={box} collapsable={false}>
       <Pressable
-        onPress={() => box.current?.measureInWindow((x, y, w, height) => setAnchor({ x, y, width: w, height }))}
+        // Not `measureInWindow`: that one counts from below the status bar, and the card would cover the button
+        onPress={() => box.current?.measure((_x, _y, w, height, x, y) => setAnchor({ x, y, width: w, height }))}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}`}
         accessibilityState={{ expanded: !!anchor }}

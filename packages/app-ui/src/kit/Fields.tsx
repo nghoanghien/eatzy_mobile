@@ -322,7 +322,7 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
     <Labelled {...rest}>
       <View ref={box} collapsable={false}>
         <Pressable
-          onPress={() => box.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }))}
+          onPress={() => box.current?.measure((_x, _y, width, height, x, y) => setAnchor({ x, y, width, height }))}
           accessibilityRole="button"
           accessibilityLabel={rest.label}
           className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-200 bg-white px-5"

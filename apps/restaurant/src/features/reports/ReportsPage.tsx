@@ -14,7 +14,7 @@ import { MenuReport } from "./MenuReport";
 import { OverviewReport, RevenueReport } from "./MoneyReports";
 import { MonthPicker, daysOf, thisMonth } from "./MonthPicker";
 import { OrdersReport } from "./OrdersReport";
-import { Row, Tiles } from "./ReportKit";
+import { REPORT_EDGE, Row, Tiles, useReportHeight } from "./ReportKit";
 import { ReviewsReport } from "./ReviewsReport";
 import { shareCsv } from "./shareCsv";
 import { useRestaurantReports, type ReportTab } from "./useRestaurantReports";
@@ -80,6 +80,8 @@ export function ReportsPage() {
   const { isReloading, reload } = useReload(reports.refresh);
   const isTablet = useIsTablet();
   const side = useSide();
+  // These two end where the screen does, and scroll inside
+  const isFitted = isTablet && (tab === "menu" || tab === "reviews");
   const pickers = (
     <>
       <View style={isTablet ? styles.widePeriod : styles.period}>
@@ -112,7 +114,7 @@ export function ReportsPage() {
         contentContainerStyle={{
           paddingTop: headerHeight,
           paddingHorizontal: side,
-          paddingBottom: NAV_SPACE + insets.bottom,
+          paddingBottom: (isFitted ? REPORT_EDGE : NAV_SPACE) + insets.bottom,
         }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
@@ -163,9 +165,10 @@ export function ReportsPage() {
 
 function ReportShimmer({ tab }: { tab: ReportTab }) {
   const isTablet = useIsTablet();
+  const height = useReportHeight();
   if (isTablet && tab === "reviews")
     return (
-      <View className="flex-row items-start gap-2">
+      <View className="flex-row gap-2" style={{ height }}>
         <View className="flex-1 gap-2">
           <ShimmerBox tone="gray100" className="h-[126px] rounded-[32px]" />
           <Row>
@@ -173,13 +176,14 @@ function ReportShimmer({ tab }: { tab: ReportTab }) {
             <ShimmerBox tone="gray100" className="h-[88px] flex-1 rounded-[32px]" />
           </Row>
           <ShimmerBox tone="gray100" className="h-[92px] rounded-[32px]" />
-          <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+          <ShimmerBox tone="gray100" className="flex-1 rounded-[32px]" />
         </View>
-        <ShimmerBox tone="gray100" className="h-[620px] flex-1 rounded-[32px]" />
+        <ShimmerBox tone="gray100" className="h-full flex-1 rounded-[32px]" />
       </View>
     );
+  const isMenu = isTablet && tab === "menu";
   return (
-    <View className="gap-2">
+    <View className="gap-2" style={isMenu ? { height } : undefined}>
       <Tiles>
         {[0, 1, 2, 3].map((tile) => (
           <ShimmerBox
@@ -189,8 +193,17 @@ function ReportShimmer({ tab }: { tab: ReportTab }) {
           />
         ))}
       </Tiles>
-      <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
-      <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+      {isMenu ? (
+        <View className="flex-1 flex-row gap-2">
+          <ShimmerBox tone="gray100" className="h-full flex-1 rounded-[32px]" />
+          <ShimmerBox tone="gray100" className="h-full flex-1 rounded-[32px]" />
+        </View>
+      ) : (
+        <>
+          <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
+          <ShimmerBox tone="gray100" className="h-[240px] rounded-[32px]" />
+        </>
+      )}
     </View>
   );
 }

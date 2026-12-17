@@ -1,7 +1,21 @@
 import React, { createContext, useContext, type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsTablet } from "@repo/app-ui";
-import { MICRO } from "@repo/app-ui/kit";
+import { MICRO, useHeaderHeight } from "@repo/app-ui/kit";
+
+/** Below a report that is as high as the screen. */
+export const REPORT_EDGE = 24;
+/** It does not get lower than that. */
+const LEAST = 560;
+
+/** What the header of a tablet leaves of the screen, for a report that scrolls inside and not as a page. */
+export function useReportHeight() {
+  const header = useHeaderHeight();
+  const { bottom } = useSafeAreaInsets();
+  // One less: a rounded height could still be scrolled by a hair
+  return Math.max(LEAST, Math.floor(useWindowDimensions().height - header - bottom - REPORT_EDGE) - 1);
+}
 
 const LOOKS = {
   gray: { back: "bg-gray-200/60", label: "text-gray-500", value: "text-[#1A1A1A]", note: "text-gray-400" },
@@ -79,12 +93,20 @@ export function Pair({ height, children }: { height?: number; children: ReactNod
   );
 }
 
+interface PanelProps {
+  title: string;
+  aside?: ReactNode;
+  /** Takes what is left of the height. */
+  isTall?: boolean;
+  children: ReactNode;
+}
+
 /** White card around a chart or a list. */
-export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+export function Panel({ title, aside, isTall, children }: PanelProps) {
   const isInPair = useContext(PairContext);
   return (
     <View
-      className={`gap-4 rounded-[32px] border border-gray-100/60 bg-white p-5 ${isInPair ? "grow shrink" : ""}`}
+      className={`gap-4 rounded-[32px] border border-gray-100/60 bg-white p-5 ${isInPair || isTall ? "grow shrink" : ""}`}
       style={styles.panel}
     >
       <View className="flex-row items-center justify-between gap-3">

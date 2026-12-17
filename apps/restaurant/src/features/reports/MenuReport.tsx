@@ -1,30 +1,22 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, Text, View } from "react-native";
 import { useIsTablet } from "@repo/app-ui";
-import { Donut, Segmented, count, shortVnd, thousands, useHeaderHeight } from "@repo/app-ui/kit";
+import { Donut, Segmented, count, shortVnd, thousands } from "@repo/app-ui/kit";
 import { Minus, MotiView, ShoppingCart, Star, TrendingDown, TrendingUp } from "@repo/ui";
 import type { MenuReport as MenuReportData } from "@/services/restaurant-api/reports";
-import { Pair, Panel, Tile, Tiles } from "./ReportKit";
+import { Pair, Panel, Tile, Tiles, useReportHeight } from "./ReportKit";
 
 const COLORS = ["#84CC16", "#1A1A1A", "#3B82F6", "#8B5CF6", "#EC4899"];
 const OTHER = "#9CA3AF";
-
-/** Below the two panels of a tablet. */
-const EDGE = 24;
-/** They do not get lower than that. */
-const LEAST = 480;
 
 type Dish = MenuReportData["topSellingDishes"][number];
 
 export function MenuReport({ data }: { data: MenuReportData }) {
   const isTablet = useIsTablet();
-  const header = useHeaderHeight();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const height = useReportHeight();
   const [tiles, setTiles] = useState(0);
-  /** What is left of the screen below the figures. */
-  const room = Math.max(LEAST, height - header - tiles - 8 - EDGE - insets.bottom);
+  /** What the figures leave of it. */
+  const room = height - Math.ceil(tiles) - 8;
   const [view, setView] = useState<"top" | "low">("top");
   const categories = [...data.categoryBreakdown].sort((a, b) => b.totalRevenue - a.totalRevenue);
   const revenue = categories.reduce((sum, { totalRevenue }) => sum + totalRevenue, 0);

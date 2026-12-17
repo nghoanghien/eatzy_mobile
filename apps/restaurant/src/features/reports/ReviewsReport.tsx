@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useIsTablet } from "@repo/app-ui";
 import { Avatar, Choice, dateOf, openPage, thousands } from "@repo/app-ui/kit";
 import { MotiView, Pressable, Reply, Star, ThumbsDown, ThumbsUp } from "@repo/ui";
 import type { ReviewSummary } from "@/services/restaurant-api/reviews";
-import { Panel, Row, Tile } from "./ReportKit";
+import { Panel, Row, Tile, useReportHeight } from "./ReportKit";
 
 const BARS = [
   { stars: 5, key: "fiveStar", color: "#84CC16" },
@@ -25,6 +25,7 @@ const Yellow = ({ rating, size }: { rating: number; size: number }) => (
 
 export function ReviewsReport({ data }: { data: ReviewSummary }) {
   const isTablet = useIsTablet();
+  const height = useReportHeight();
   const [stars, setStars] = useState<number | null>(null);
   const { ratingDistribution: spread, totalReviews, averageRating, responseRate, averageResponseTime } = data;
   const good = spread.fiveStar + spread.fourStar;
@@ -32,8 +33,64 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
   const goodShare = totalReviews > 0 ? (good / totalReviews) * 100 : 0;
   const recent = data.recentReviews.filter(({ rating }) => stars === null || rating === stars);
 
+  const list = (
+    <>
+      {recent.map((review) => (
+        <View key={review.id} className="gap-2 rounded-[24px] bg-gray-200/40 p-4">
+          <View className="flex-row items-center gap-2.5">
+            <Avatar name={review.customerName} size={36} radius={14} />
+            <View className="flex-1">
+              <Text numberOfLines={1} className="text-sm font-bold tracking-tight text-[#1A1A1A]">
+                {review.customerName}
+              </Text>
+              <Text className="text-xs font-medium text-gray-400">{dateOf(review.createdAt)}</Text>
+            </View>
+            <View className="items-end gap-1">
+              <Yellow rating={review.rating} size={12} />
+              <Text className="text-[11px] font-semibold text-gray-400">#{review.orderCode}</Text>
+            </View>
+          </View>
+          {review.comment ? (
+            <Text className="text-sm font-medium leading-[22px] text-[#1A1A1A]">“{review.comment}”</Text>
+          ) : null}
+          {review.dishNames.length > 0 ? (
+            <View className="flex-row flex-wrap gap-1.5">
+              {review.dishNames.map((name, i) => (
+                <View key={`${name}-${i}`} className="rounded-full bg-lime-50 px-2.5 py-1">
+                  <Text className="text-[11px] font-semibold text-lime-600">{name}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {review.reply ? (
+            <View className="gap-1 rounded-[20px] bg-white/80 p-3">
+              <View className="flex-row items-center gap-1.5">
+                <Reply size={14} color="#65A30D" />
+                <Text className="text-xs font-bold text-[#1A1A1A]">Response from the store</Text>
+              </View>
+              <Text className="text-[13px] font-medium leading-5 text-gray-600">{review.reply}</Text>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => openPage("reviews")}
+              hitSlop={8}
+              accessibilityRole="button"
+              className="flex-row items-center gap-1.5 self-start active:opacity-60"
+            >
+              <Reply size={14} color="#65A30D" />
+              <Text className="text-xs font-bold text-lime-600">Reply to this review</Text>
+            </Pressable>
+          )}
+        </View>
+      ))}
+      {recent.length === 0 ? (
+        <Text className="py-6 text-center text-sm font-medium text-gray-400">No reviews found</Text>
+      ) : null}
+    </>
+  );
+
   return (
-    <View className={isTablet ? "flex-row items-start gap-2" : "gap-2"}>
+    <View className={isTablet ? "flex-row gap-2" : "gap-2"} style={isTablet ? { height } : undefined}>
       <View className={isTablet ? "flex-1 gap-2" : "gap-2"}>
         <View className="items-center rounded-[32px] bg-[#1A1A1A] p-5">
           <Yellow rating={Math.round(averageRating)} size={20} />
@@ -66,34 +123,37 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
             {goodShare.toFixed(0)}% positive reviews (4 to 5 stars)
           </Text>
         </View>
-        <Panel title="Rating distribution">
-          {BARS.map(({ stars: n, key, color }, i) => {
-            const amount = spread[key];
-            const share = totalReviews > 0 ? (amount / totalReviews) * 100 : 0;
-            return (
-              <View key={n} className="flex-row items-center gap-3">
-                <View className="w-9 flex-row items-center gap-1">
-                  <Text className="text-sm font-bold text-gray-700">{n}</Text>
-                  <Star size={14} color="#FACC15" fill="#FACC15" />
+        <Panel title="Rating distribution" isTall={isTablet}>
+          <View className={isTablet ? "grow justify-around" : "gap-4"}>
+            {BARS.map(({ stars: n, key, color }, i) => {
+              const amount = spread[key];
+              const share = totalReviews > 0 ? (amount / totalReviews) * 100 : 0;
+              return (
+                <View key={n} className="flex-row items-center gap-3">
+                  <View className="w-9 flex-row items-center gap-1">
+                    <Text className="text-sm font-bold text-gray-700">{n}</Text>
+                    <Star size={14} color="#FACC15" fill="#FACC15" />
+                  </View>
+                  <View className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100">
+                    <MotiView
+                      from={{ width: "0%" }}
+                      animate={{ width: `${share}%` }}
+                      transition={{ type: "timing", duration: 800, delay: i * 100 }}
+                      style={{ backgroundColor: color, height: "100%", borderRadius: 6 }}
+                    />
+                  </View>
+                  <Text className="w-8 text-right text-sm font-semibold text-gray-600">{amount}</Text>
+                  <Text className="w-10 text-right text-xs font-bold text-gray-400">{share.toFixed(0)}%</Text>
                 </View>
-                <View className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100">
-                  <MotiView
-                    from={{ width: "0%" }}
-                    animate={{ width: `${share}%` }}
-                    transition={{ type: "timing", duration: 800, delay: i * 100 }}
-                    style={{ backgroundColor: color, height: "100%", borderRadius: 6 }}
-                  />
-                </View>
-                <Text className="w-8 text-right text-sm font-semibold text-gray-600">{amount}</Text>
-                <Text className="w-10 text-right text-xs font-bold text-gray-400">{share.toFixed(0)}%</Text>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
         </Panel>
       </View>
       <View className={isTablet ? "flex-1" : ""}>
         <Panel
           title="Recent reviews"
+          isTall={isTablet}
           aside={<Text className="text-xs font-semibold text-gray-400">{recent.length}</Text>}
         >
           <View className="flex-row flex-wrap gap-2">
@@ -107,57 +167,19 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
               />
             ))}
           </View>
-          {recent.map((review) => (
-            <View key={review.id} className="gap-2 rounded-[24px] bg-gray-200/40 p-4">
-              <View className="flex-row items-center gap-2.5">
-                <Avatar name={review.customerName} size={36} radius={14} />
-                <View className="flex-1">
-                  <Text numberOfLines={1} className="text-sm font-bold tracking-tight text-[#1A1A1A]">
-                    {review.customerName}
-                  </Text>
-                  <Text className="text-xs font-medium text-gray-400">{dateOf(review.createdAt)}</Text>
-                </View>
-                <View className="items-end gap-1">
-                  <Yellow rating={review.rating} size={12} />
-                  <Text className="text-[11px] font-semibold text-gray-400">#{review.orderCode}</Text>
-                </View>
-              </View>
-              {review.comment ? (
-                <Text className="text-sm font-medium leading-[22px] text-[#1A1A1A]">“{review.comment}”</Text>
-              ) : null}
-              {review.dishNames.length > 0 ? (
-                <View className="flex-row flex-wrap gap-1.5">
-                  {review.dishNames.map((name, i) => (
-                    <View key={`${name}-${i}`} className="rounded-full bg-lime-50 px-2.5 py-1">
-                      <Text className="text-[11px] font-semibold text-lime-600">{name}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              {review.reply ? (
-                <View className="gap-1 rounded-[20px] bg-white/80 p-3">
-                  <View className="flex-row items-center gap-1.5">
-                    <Reply size={14} color="#65A30D" />
-                    <Text className="text-xs font-bold text-[#1A1A1A]">Response from the store</Text>
-                  </View>
-                  <Text className="text-[13px] font-medium leading-5 text-gray-600">{review.reply}</Text>
-                </View>
-              ) : (
-                <Pressable
-                  onPress={() => openPage("reviews")}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  className="flex-row items-center gap-1.5 self-start active:opacity-60"
-                >
-                  <Reply size={14} color="#65A30D" />
-                  <Text className="text-xs font-bold text-lime-600">Reply to this review</Text>
-                </Pressable>
-              )}
-            </View>
-          ))}
-          {recent.length === 0 ? (
-            <Text className="py-6 text-center text-sm font-medium text-gray-400">No reviews found</Text>
-          ) : null}
+          {isTablet ? (
+            <ScrollView
+              nestedScrollEnabled
+              showsVerticalScrollIndicator={false}
+              // Down to the edge of the panel
+              className="-mb-5 flex-1"
+              contentContainerClassName="gap-4 pb-5"
+            >
+              {list}
+            </ScrollView>
+          ) : (
+            list
+          )}
         </Panel>
       </View>
     </View>

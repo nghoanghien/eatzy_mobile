@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { toVoucherWriteRequest, voucherApi } from "@repo/api";
+import { useIsTablet } from "@repo/app-ui";
 import { DiscountType, type Voucher } from "@repo/types";
 import { BadgePercent, CalendarDays, Info, Save, Store, useSwipeConfirmation } from "@repo/ui";
 import {
@@ -45,6 +46,10 @@ const valuesOf = (row: VoucherRow) => {
   };
 };
 type Values = ReturnType<typeof valuesOf>;
+
+/** The window of a tablet, and how wide the screen has to be for two things next to each other in it. */
+const WINDOW = 960;
+const ROOM_FOR_TWO = 800;
 
 const errorsOf = (form: Values) => ({
   code: form.code.trim() ? undefined : "Enter the campaign code",
@@ -116,11 +121,15 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
   };
 
   const isPercent = form.discountType === DiscountType.PERCENTAGE;
+  const screen = useWindowDimensions();
+  const isWide = useIsTablet() && screen.width >= ROOM_FOR_TWO;
+  const half = isWide ? "flex-1" : "";
   return (
     <Sheet
       sheet={sheet}
       title={old ? "Edit Campaign" : "New Campaign"}
       isForm
+      maxWidth={isWide ? WINDOW : undefined}
       footer={
         <Button
           label={old ? "Save changes" : "Create campaign"}
@@ -131,29 +140,34 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
         />
       }
     >
-      <Ticket {...form} totalQuantity={total} />
-
-      <Card title="General Info" icon={Info}>
-        <View className="gap-5">
-          <TextField
-            label="Campaign code"
-            isRequired
-            value={form.code}
-            onChangeText={(code) => set({ code: code.toUpperCase().replace(/\s/g, "") })}
-            placeholder="EATZYFLASH24"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            error={shown.code}
-          />
-          <TextField
-            label="Description"
-            value={form.description}
-            onChangeText={(description) => set({ description })}
-            placeholder="What it gives, and the conditions"
-            multiline
-          />
+      <View className={isWide ? "flex-row gap-3" : "gap-3"}>
+        <View className={half}>
+          <Ticket {...form} totalQuantity={total} isTall={isWide} />
         </View>
-      </Card>
+        <View className={half}>
+          <Card title="General Info" icon={Info} isTall={isWide}>
+            <View className="gap-5">
+              <TextField
+                label="Campaign code"
+                isRequired
+                value={form.code}
+                onChangeText={(code) => set({ code: code.toUpperCase().replace(/\s/g, "") })}
+                placeholder="EATZYFLASH24"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                error={shown.code}
+              />
+              <TextField
+                label="Description"
+                value={form.description}
+                onChangeText={(description) => set({ description })}
+                placeholder="What it gives, and the conditions"
+                multiline
+              />
+            </View>
+          </Card>
+        </View>
+      </View>
 
       <Card title="Discount" icon={BadgePercent}>
         <View className="gap-5">
@@ -212,44 +226,56 @@ export function VoucherForm({ sheet, voucher }: { sheet: SheetState; voucher: Vo
 
       <Card title="Time and Quantity" icon={CalendarDays}>
         <View className="gap-5">
-          <DateTimeField
-            label="Start"
-            isRequired
-            value={form.startDate}
-            onChange={(startDate) => set({ startDate, endDate: endAfter(startDate, form.endDate) })}
-            error={shown.startDate}
-          />
-          <DateTimeField
-            label="End"
-            isRequired
-            value={form.endDate}
-            onChange={(endDate) => set({ endDate })}
-            error={toUtc(form.startDate) && toUtc(form.endDate) ? errors.endDate : shown.endDate}
-          />
-          {old ? (
-            <StepperField
-              label="Add or remove uses"
-              value={form.adjustment}
-              onChange={(adjustment) => set({ adjustment })}
-              min={-(old.remainingQuantity ?? 0)}
-              step={10}
-              hint={`${count(old.remainingQuantity ?? 0, "use")} left. New total: ${thousands(total)}.`}
-            />
-          ) : (
-            <StepperField
-              label="Total quantity"
-              value={form.totalQuantity}
-              onChange={(totalQuantity) => set({ totalQuantity })}
-              min={1}
-              step={10}
-            />
-          )}
-          <StepperField
-            label="Uses per customer"
-            value={form.usageLimitPerUser}
-            onChange={(usageLimitPerUser) => set({ usageLimitPerUser })}
-            min={1}
-          />
+          <View className={isWide ? "flex-row items-start gap-4" : "gap-5"}>
+            <View className={half}>
+              <DateTimeField
+                label="Start"
+                isRequired
+                value={form.startDate}
+                onChange={(startDate) => set({ startDate, endDate: endAfter(startDate, form.endDate) })}
+                error={shown.startDate}
+              />
+            </View>
+            <View className={half}>
+              <DateTimeField
+                label="End"
+                isRequired
+                value={form.endDate}
+                onChange={(endDate) => set({ endDate })}
+                error={toUtc(form.startDate) && toUtc(form.endDate) ? errors.endDate : shown.endDate}
+              />
+            </View>
+          </View>
+          <View className={isWide ? "flex-row items-start gap-4" : "gap-5"}>
+            <View className={half}>
+              {old ? (
+                <StepperField
+                  label="Add or remove uses"
+                  value={form.adjustment}
+                  onChange={(adjustment) => set({ adjustment })}
+                  min={-(old.remainingQuantity ?? 0)}
+                  step={10}
+                  hint={`${count(old.remainingQuantity ?? 0, "use")} left. New total: ${thousands(total)}.`}
+                />
+              ) : (
+                <StepperField
+                  label="Total quantity"
+                  value={form.totalQuantity}
+                  onChange={(totalQuantity) => set({ totalQuantity })}
+                  min={1}
+                  step={10}
+                />
+              )}
+            </View>
+            <View className={half}>
+              <StepperField
+                label="Uses per customer"
+                value={form.usageLimitPerUser}
+                onChange={(usageLimitPerUser) => set({ usageLimitPerUser })}
+                min={1}
+              />
+            </View>
+          </View>
         </View>
       </Card>
     </Sheet>

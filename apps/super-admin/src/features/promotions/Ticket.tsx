@@ -17,9 +17,9 @@ type TicketProps = Pick<
 >;
 
 /** A campaign as a ticket: what a customer will see of it. */
-export function Ticket(voucher: TicketProps) {
+export function Ticket({ isTall, ...voucher }: TicketProps & { isTall?: boolean }) {
   return (
-    <View className="overflow-hidden rounded-[32px] bg-[#1A1A1A]">
+    <View className={`overflow-hidden rounded-[32px] bg-[#1A1A1A] ${isTall ? "grow justify-between" : ""}`}>
       <View className="p-6">
         <Text className="text-[13px] font-bold text-lime-400">{discountOf(voucher)}</Text>
         <Text

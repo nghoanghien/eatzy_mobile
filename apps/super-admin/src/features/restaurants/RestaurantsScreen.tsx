@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { restaurantApi } from "@repo/api";
-import { useIsPageVisible, useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useIsPageVisible, useItemSheetHandle } from "@repo/app-ui";
 import type { Restaurant } from "@repo/types";
 import { Eye, Lock, LockOpen, Pencil, Plus, Store, Trash2, useSwipeConfirmation } from "@repo/ui";
 import {
@@ -55,9 +55,9 @@ export function RestaurantsScreen() {
     isEnabled: !wantsLocked || !locked.isPending,
   });
 
-  const actions = useItemSheet<Restaurant>(list.rows[0], 2500);
-  const details = useItemSheet<Restaurant>(list.rows[0], 3500);
-  const form = useItemSheet<StoreRow>(NEW_STORE, 2000, { isKeyed: true });
+  const { handle: actionsSheet, open: openActions } = useItemSheetHandle<Restaurant>();
+  const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<Restaurant>();
+  const { handle: formSheet, open: openForm } = useItemSheetHandle<StoreRow>();
   /** The row as it is now, also after it was changed. */
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
@@ -71,16 +71,12 @@ export function RestaurantsScreen() {
   // The dashboard has a button to add a store
   const isVisible = useIsPageVisible();
   const wantsNew = useUIStore((s) => s.wantsNewStore);
-  const { open: openForm } = form;
   useEffect(() => {
     if (!isVisible || !wantsNew) return;
     useUIStore.getState().setWantsNewStore(false);
     openForm(NEW_STORE);
   }, [isVisible, openForm, wantsNew]);
 
-  const store = latest(actions.item);
-  const { open: openDetails } = details;
-  const { open: openActions } = actions;
   const actionsOf = (store: Restaurant): RowAction[] => {
     const owner = store.owner;
     const isActive = owner?.isActive !== false;
@@ -146,11 +142,24 @@ export function RestaurantsScreen() {
         table={table}
         actions={[{ icon: Plus, label: "Add Store", onPress: () => openForm(NEW_STORE), isMain: true }]}
       />
-      <ActionSheet sheet={actions} title={store?.name ?? ""} actions={store ? actionsOf(store) : NO_ACTIONS} />
-      <StoreDetails sheet={details} store={latest(details.item)} onEdit={openForm} />
-      {(form.isPrepared || form.isInUse) && form.item ? (
-        <StoreForm key={`${form.session}-${form.item.id}`} sheet={form} store={form.item} />
-      ) : null}
+      <ItemSheet handle={actionsSheet} first={list.rows[0]} delay={2500}>
+        {(sheet) => {
+          const store = latest(sheet.item);
+          return (
+            <ActionSheet sheet={sheet} title={store?.name ?? ""} actions={store ? actionsOf(store) : NO_ACTIONS} />
+          );
+        }}
+      </ItemSheet>
+      <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={3500} isInstant>
+        {(sheet) => <StoreDetails sheet={sheet} store={latest(sheet.item)} onEdit={openForm} />}
+      </ItemSheet>
+      <ItemSheet handle={formSheet} first={NEW_STORE} delay={2000} isKeyed>
+        {(sheet, formKey) =>
+          (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
+            <StoreForm key={formKey} sheet={sheet} store={sheet.item} />
+          ) : null
+        }
+      </ItemSheet>
     </>
   );
 }

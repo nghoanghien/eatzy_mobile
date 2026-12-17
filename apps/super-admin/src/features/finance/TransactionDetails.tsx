@@ -18,7 +18,7 @@ import {
 import { formatVnd } from "@repo/lib";
 import type { OrderResponse, WalletTransactionResponse } from "@repo/types";
 import { Ban, ChevronLeft, MotiView, Phone, Pressable, ShoppingBag, User, Wallet, X } from "@repo/ui";
-import { Card, InfoRow, Pill, RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
+import { Card, Filled, InfoRow, Pill, RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
 import { orderStatus } from "@/shared/labels";
 import { ownerOf, typeOf } from "./transaction";
 
@@ -54,6 +54,7 @@ export function TransactionDetails({ sheet, row }: TransactionDetailsProps) {
       onRequestClose={() => (isOrder ? setIsOrder(false) : sheet.close())}
       height="92%"
       className="bg-white"
+      isBlurred
     >
       {isOrder ? (
         <MotiView
@@ -95,12 +96,14 @@ export function TransactionDetails({ sheet, row }: TransactionDetailsProps) {
           <SheetHeader title="Transaction Details" onClose={sheet.close} />
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             <View className="px-4 pb-8 pt-6">
-              <TransactionInfo
-                transaction={row}
-                typeName={typeOf(row.transactionType)}
-                extra={extra}
-                onViewOrder={() => setIsOrder(true)}
-              />
+              <Filled contentKey={sheet.contentKey}>
+                <TransactionInfo
+                  transaction={row}
+                  typeName={typeOf(row.transactionType)}
+                  extra={extra}
+                  onViewOrder={() => setIsOrder(true)}
+                />
+              </Filled>
             </View>
           </ScrollView>
         </MotiView>

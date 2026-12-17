@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { voucherApi } from "@repo/api";
-import { useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
 import type { IBackendRes, ResultPaginationDTO, Voucher } from "@repo/types";
 import { Eye, Pause, Pencil, Play, Plus, Ticket, Trash2, useSwipeConfirmation } from "@repo/ui";
 import {
@@ -61,9 +61,9 @@ export function PromotionsScreen() {
     ]),
   });
 
-  const actions = useItemSheet<Voucher>(list.rows[0], 4000);
-  const details = useItemSheet<Voucher>(list.rows[0], 6000);
-  const form = useItemSheet<VoucherRow>(NEW_VOUCHER, 2000, { isKeyed: true });
+  const { handle: actionsSheet, open: openActions } = useItemSheetHandle<Voucher>();
+  const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<Voucher>();
+  const { handle: formSheet, open: openForm } = useItemSheetHandle<VoucherRow>();
   const latest = (item: Voucher | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -76,10 +76,6 @@ export function PromotionsScreen() {
     success: { title: "Campaign ended", description: "Its usage history is kept." },
   });
 
-  const voucher = latest(actions.item);
-  const { open: openDetails } = details;
-  const { open: openForm } = form;
-  const { open: openActions } = actions;
   const actionsOf = (voucher: Voucher): RowAction[] => {
     const { id, code, active: isActive } = voucher;
     return [
@@ -153,11 +149,28 @@ export function PromotionsScreen() {
         table={table}
         actions={[{ icon: Plus, label: "Create campaign", onPress: () => openForm(NEW_VOUCHER), isMain: true }]}
       />
-      <ActionSheet sheet={actions} title={voucher?.code ?? ""} actions={voucher ? actionsOf(voucher) : NO_ACTIONS} />
-      <VoucherDetails sheet={details} voucher={latest(details.item)} onEdit={openForm} />
-      {(form.isPrepared || form.isInUse) && form.item ? (
-        <VoucherForm key={`${form.session}-${form.item.id}`} sheet={form} voucher={form.item} />
-      ) : null}
+      <ItemSheet handle={actionsSheet} first={list.rows[0]} delay={4000}>
+        {(sheet) => {
+          const voucher = latest(sheet.item);
+          return (
+            <ActionSheet
+              sheet={sheet}
+              title={voucher?.code ?? ""}
+              actions={voucher ? actionsOf(voucher) : NO_ACTIONS}
+            />
+          );
+        }}
+      </ItemSheet>
+      <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={6000} isInstant>
+        {(sheet) => <VoucherDetails sheet={sheet} voucher={latest(sheet.item)} onEdit={openForm} />}
+      </ItemSheet>
+      <ItemSheet handle={formSheet} first={NEW_VOUCHER} delay={2000} isKeyed>
+        {(sheet, formKey) =>
+          (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
+            <VoucherForm key={formKey} sheet={sheet} voucher={sheet.item} />
+          ) : null
+        }
+      </ItemSheet>
     </>
   );
 }

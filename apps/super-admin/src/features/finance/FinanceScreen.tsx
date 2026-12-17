@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { walletApi } from "@repo/api";
-import { useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Download, Wallet } from "@repo/ui";
 import { type FilterGroup, ListPage, type TableOptions, useFilters } from "@repo/app-ui/kit";
@@ -46,10 +46,9 @@ export function FinanceScreen() {
     ]),
   };
   const list = useAdminList("admin-transactions", load, { size: 15, ...query });
-  const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 5500);
-  const exporting = useItemSheet<{ id: 0 }>(EXPORT, 2000, { isKeyed: true });
+  const { handle: detailsSheet, open } = useItemSheetHandle<WalletTransactionResponse>();
+  const { handle: exportSheet, open: openExport } = useItemSheetHandle<{ id: 0 }>();
 
-  const { open } = details;
   const renderItem = useCallback(
     (row: WalletTransactionResponse) => <TransactionCard row={row} onPress={open} />,
     [open],
@@ -75,12 +74,16 @@ export function FinanceScreen() {
         filters={filters}
         table={table}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
-        actions={[{ icon: Download, label: "Export CSV", onPress: () => exporting.open(EXPORT), isMain: true }]}
+        actions={[{ icon: Download, label: "Export CSV", onPress: () => openExport(EXPORT), isMain: true }]}
       />
-      <TransactionDetails sheet={details} row={details.item} />
-      {exporting.isPrepared || exporting.isInUse ? (
-        <ExportSheet key={exporting.session} sheet={exporting} query={query} />
-      ) : null}
+      <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={5500} isInstant>
+        {(sheet) => <TransactionDetails sheet={sheet} row={sheet.item} />}
+      </ItemSheet>
+      <ItemSheet handle={exportSheet} first={EXPORT} delay={2000} isKeyed>
+        {(sheet, formKey) =>
+          sheet.isPrepared || sheet.isInUse ? <ExportSheet key={formKey} sheet={sheet} query={query} /> : null
+        }
+      </ItemSheet>
     </>
   );
 }

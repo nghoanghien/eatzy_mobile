@@ -6,9 +6,10 @@ import { systemConfigApi } from "@repo/api";
 import {
   Columns,
   EmptyState,
+  ItemSheet,
   PullToRefresh,
   ShimmerBox,
-  useItemSheet,
+  useItemSheetHandle,
   usePageSide,
   useReload,
   webTiming,
@@ -24,7 +25,7 @@ export function SystemConfigScreen() {
   const paddingTop = useHeaderHeight();
   const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
-  const form = useItemSheet<SystemParameter>(null, 0);
+  const { handle, open: openForm } = useItemSheetHandle<SystemParameter>();
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["admin-configs"],
     queryFn: async () => (await systemConfigApi.getAllConfigs({ size: 100 })).data?.result ?? [],
@@ -77,7 +78,7 @@ export function SystemConfigScreen() {
                   <Text className="flex-1 text-lg font-bold tracking-tight text-[#1A1A1A]">{title}</Text>
                 </View>
                 {configs.map((config, index) => (
-                  <ConfigRow key={config.id} config={config} isFirst={index === 0} onPress={form.open} />
+                  <ConfigRow key={config.id} config={config} isFirst={index === 0} onPress={openForm} />
                 ))}
               </MotiView>
             ))}
@@ -85,9 +86,11 @@ export function SystemConfigScreen() {
         )}
       </ScrollView>
       <PageHeader title="Settings" />
-      {form.isInUse && form.item ? (
-        <ConfigForm key={`${form.session}-${form.item.id}`} sheet={form} config={form.item} />
-      ) : null}
+      <ItemSheet handle={handle} first={null} delay={0}>
+        {(sheet, formKey) =>
+          sheet.isInUse && sheet.item ? <ConfigForm key={formKey} sheet={sheet} config={sheet.item} /> : null
+        }
+      </ItemSheet>
     </View>
   );
 }

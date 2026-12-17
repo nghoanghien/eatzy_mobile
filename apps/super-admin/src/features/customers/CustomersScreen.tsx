@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { customerApi } from "@repo/api";
-import { useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
 import type { ResCustomerProfileDTO } from "@repo/types";
 import { Eye, Lock, LockOpen, Pencil, Trash2, Users, useSwipeConfirmation } from "@repo/ui";
 import {
@@ -48,9 +48,9 @@ export function CustomersScreen() {
     ]),
   });
 
-  const actions = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 3500);
-  const details = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 5000);
-  const form = useItemSheet<ResCustomerProfileDTO>(list.rows[0], 2500, { isKeyed: true });
+  const { handle: actionsSheet, open: openActions } = useItemSheetHandle<ResCustomerProfileDTO>();
+  const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<ResCustomerProfileDTO>();
+  const { handle: formSheet, open: openForm } = useItemSheetHandle<ResCustomerProfileDTO>();
   const latest = (item: ResCustomerProfileDTO | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -60,10 +60,6 @@ export function CustomersScreen() {
     success: { title: "Customer profile deleted" },
   });
 
-  const customer = latest(actions.item);
-  const { open: openDetails } = details;
-  const { open: openForm } = form;
-  const { open: openActions } = actions;
   const actionsOf = (customer: ResCustomerProfileDTO): RowAction[] => {
     const { id, name, isActive } = customer.user;
     return [
@@ -124,15 +120,28 @@ export function CustomersScreen() {
         filters={filters}
         table={table}
       />
-      <ActionSheet
-        sheet={actions}
-        title={customer?.user.name ?? ""}
-        actions={customer ? actionsOf(customer) : NO_ACTIONS}
-      />
-      <CustomerDetails sheet={details} customer={latest(details.item)} onEdit={openForm} />
-      {(form.isPrepared || form.isInUse) && form.item ? (
-        <CustomerForm key={`${form.session}-${form.item.id}`} sheet={form} customer={form.item} />
-      ) : null}
+      <ItemSheet handle={actionsSheet} first={list.rows[0]} delay={3500}>
+        {(sheet) => {
+          const customer = latest(sheet.item);
+          return (
+            <ActionSheet
+              sheet={sheet}
+              title={customer?.user.name ?? ""}
+              actions={customer ? actionsOf(customer) : NO_ACTIONS}
+            />
+          );
+        }}
+      </ItemSheet>
+      <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={5000} isInstant>
+        {(sheet) => <CustomerDetails sheet={sheet} customer={latest(sheet.item)} onEdit={openForm} />}
+      </ItemSheet>
+      <ItemSheet handle={formSheet} first={list.rows[0]} delay={2500} isKeyed>
+        {(sheet, formKey) =>
+          (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
+            <CustomerForm key={formKey} sheet={sheet} customer={sheet.item} />
+          ) : null
+        }
+      </ItemSheet>
     </>
   );
 }

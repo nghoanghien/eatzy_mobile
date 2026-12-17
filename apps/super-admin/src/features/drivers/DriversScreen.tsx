@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { driverApi } from "@repo/api";
-import { useIsTablet, useItemSheet } from "@repo/app-ui";
+import { ItemSheet, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
 import type { DriverProfile } from "@repo/types";
 import { ClipboardCheck, Eye, Lock, LockOpen, Trash2, Truck, UserPlus, useSwipeConfirmation } from "@repo/ui";
 import {
@@ -80,10 +80,10 @@ export function DriversScreen() {
     ]),
   });
 
-  const actions = useItemSheet<DriverProfile>(list.rows[0], 3000);
-  const details = useItemSheet<DriverProfile>(list.rows[0], 4500);
-  const audit = useItemSheet<DriverProfile>(null, 0);
-  const onboard = useItemSheet<{ id: 0 }>(NEW_DRIVER, 2000, { isKeyed: true });
+  const { handle: actionsSheet, open: openActions } = useItemSheetHandle<DriverProfile>();
+  const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<DriverProfile>();
+  const { handle: auditSheet, open: openAudit } = useItemSheetHandle<DriverProfile>();
+  const { handle: onboardSheet, open: openOnboard } = useItemSheetHandle<{ id: 0 }>();
   const latest = (item: DriverProfile | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
   const { confirm } = useSwipeConfirmation();
@@ -93,10 +93,6 @@ export function DriversScreen() {
     success: { title: "Driver profile deleted" },
   });
 
-  const driver = latest(actions.item);
-  const { open: openAudit } = audit;
-  const { open: openDetails } = details;
-  const { open: openActions } = actions;
   const actionsOf = (driver: DriverProfile): RowAction[] => {
     const isActive = driver.user.isActive !== false;
     return [
@@ -159,14 +155,31 @@ export function DriversScreen() {
         table={table}
         header={isTablet ? null : <KycQueue onOpen={openAudit} />}
         aside={<KycQueue onOpen={openAudit} isButton />}
-        actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => onboard.open(NEW_DRIVER), isMain: true }]}
+        actions={[{ icon: UserPlus, label: "Add Driver", onPress: () => openOnboard(NEW_DRIVER), isMain: true }]}
       />
-      <ActionSheet sheet={actions} title={driver?.user.name ?? ""} actions={driver ? actionsOf(driver) : NO_ACTIONS} />
-      <DriverDetails sheet={details} driver={latest(details.item)} onEdit={openAudit} />
-      {audit.isInUse && audit.item ? (
-        <DriverAudit key={`${audit.session}-${audit.item.id}`} sheet={audit} driver={audit.item} />
-      ) : null}
-      {onboard.isPrepared || onboard.isInUse ? <DriverOnboard key={onboard.session} sheet={onboard} /> : null}
+      <ItemSheet handle={actionsSheet} first={list.rows[0]} delay={3000}>
+        {(sheet) => {
+          const driver = latest(sheet.item);
+          return (
+            <ActionSheet
+              sheet={sheet}
+              title={driver?.user.name ?? ""}
+              actions={driver ? actionsOf(driver) : NO_ACTIONS}
+            />
+          );
+        }}
+      </ItemSheet>
+      <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={4500} isInstant>
+        {(sheet) => <DriverDetails sheet={sheet} driver={latest(sheet.item)} onEdit={openAudit} />}
+      </ItemSheet>
+      <ItemSheet handle={auditSheet} first={null} delay={0}>
+        {(sheet, formKey) =>
+          sheet.isInUse && sheet.item ? <DriverAudit key={formKey} sheet={sheet} driver={sheet.item} /> : null
+        }
+      </ItemSheet>
+      <ItemSheet handle={onboardSheet} first={NEW_DRIVER} delay={2000} isKeyed>
+        {(sheet, formKey) => (sheet.isPrepared || sheet.isInUse ? <DriverOnboard key={formKey} sheet={sheet} /> : null)}
+      </ItemSheet>
     </>
   );
 }

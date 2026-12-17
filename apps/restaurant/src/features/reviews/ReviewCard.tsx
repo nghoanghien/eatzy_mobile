@@ -2,7 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { ShimmerBox } from "@repo/app-ui";
-import { Avatar, ago } from "@repo/app-ui/kit";
+import { Avatar, ago, dateOf } from "@repo/app-ui/kit";
 import { ChefHat, ChevronRight, DottedText, LoadingSpinner, Pressable } from "@repo/ui";
 import type { ReviewDto } from "@/services/restaurant-api/reviews";
 
@@ -83,7 +83,15 @@ export const ReviewCard = React.memo(function ReviewCard({
             <View className="h-8 w-8 items-center justify-center rounded-full border border-gray-200/60 bg-gray-50">
               <ChefHat size={16} color="#6B7280" />
             </View>
-            <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">Response from the store</Text>
+            <View>
+              <Text className="text-xs font-bold leading-[15px] tracking-tight text-[#1A1A1A]">
+                Response from the store
+              </Text>
+              {/* The server does not keep when it was answered: the day of the review, as customers see it */}
+              <Text className="mt-0.5 text-[10px] font-medium leading-[15px] tracking-tight text-gray-400">
+                {dateOf(createdAt)}
+              </Text>
+            </View>
           </View>
           <Text className="pl-[42px] text-sm font-medium leading-[22px] tracking-tight text-gray-600">{reply}</Text>
         </Pressable>

@@ -162,6 +162,11 @@ export function ListPage<T extends { id: number | string }>({
 
   const sizes = useFilledPage(list, isWaiting, width);
   const isFresh = useFreshRows(isWaiting);
+  // The answer to another question starts at its top
+  const rowsRef = useRef<FlatList<T>>(null);
+  useEffect(() => {
+    if (isWaiting) rowsRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [isWaiting]);
   const latest = useRef(table);
   latest.current = table;
 
@@ -193,6 +198,7 @@ export function ListPage<T extends { id: number | string }>({
       <FlatList
         // The number of columns of a list cannot change
         key={columns}
+        ref={rowsRef}
         numColumns={columns}
         columnWrapperStyle={columns > 1 ? styles.row : undefined}
         data={isWaiting ? [] : list.rows}

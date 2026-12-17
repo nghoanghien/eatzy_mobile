@@ -2,11 +2,10 @@ import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { AdminDashboardStats } from "@repo/api";
 import { BadgeDollarSign, ShoppingBag, TrendingDown, TrendingUp, Users, type LucideIcon } from "@repo/ui";
-import { useIsTablet, usePageWidth } from "@repo/app-ui";
+import { useIsTablet, usePageWidth, useSide } from "@repo/app-ui";
 import { count, shortVnd, thousands } from "@repo/app-ui/kit";
 
 const GAP = 12;
-const SIDE = 12;
 /** Of the next card that can be seen, so that it is clear there is one. */
 const PEEK = 36;
 /** On a tablet, where more than one of them is in view. */
@@ -15,7 +14,8 @@ const LEAST = 320;
 /** All three fill the page where there is room for them. */
 export function useMetricWidth() {
   const page = usePageWidth();
-  return useIsTablet() ? Math.max(LEAST, (page - 2 * SIDE - 2 * GAP) / 3) : page - SIDE - GAP - PEEK;
+  const side = useSide();
+  return useIsTablet() ? Math.max(LEAST, (page - 2 * side - 2 * GAP) / 3) : page - side - GAP - PEEK;
 }
 
 interface Metric {
@@ -89,9 +89,10 @@ const metricsOf = (stats: AdminDashboardStats): Metric[] => [
 export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
   const width = useMetricWidth();
   const page = usePageWidth();
+  const side = useSide();
   const [shown, setShown] = useState(0);
   const metrics = metricsOf(stats);
-  const isAllShown = metrics.length * (width + GAP) - GAP + 2 * SIDE <= page + 1;
+  const isAllShown = metrics.length * (width + GAP) - GAP + 2 * side <= page + 1;
 
   return (
     <View>
@@ -102,7 +103,7 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
         decelerationRate="fast"
         scrollEventThrottle={32}
         onScroll={(e) => setShown(Math.round(e.nativeEvent.contentOffset.x / (width + GAP)))}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={[styles.row, { paddingHorizontal: side }]}
       >
         {metrics.map(({ label, value, note, trend, icon: Icon, look }) => (
           <View
@@ -164,6 +165,6 @@ function Trend({ value, look }: { value: number; look: Look }) {
 }
 
 const styles = StyleSheet.create({
-  row: { gap: GAP, paddingHorizontal: SIDE, paddingBottom: 12 },
+  row: { gap: GAP, paddingBottom: 12 },
   card: { height: 172 },
 });

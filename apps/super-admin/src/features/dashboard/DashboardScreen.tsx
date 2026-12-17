@@ -1,7 +1,16 @@
 import React from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Columns, EmptyState, PullToRefresh, ShimmerBox, useColumns, useReload, webTiming } from "@repo/app-ui";
+import {
+  Columns,
+  EmptyState,
+  PullToRefresh,
+  ShimmerBox,
+  useColumns,
+  useReload,
+  useSide,
+  webTiming,
+} from "@repo/app-ui";
 import type { AdminDashboard, AdminDashboardStats } from "@repo/api";
 import { MotiView, RefreshCw, ShoppingBag, Store, Truck, Users, type LucideIcon } from "@repo/ui";
 import {
@@ -69,12 +78,14 @@ function Content({ data }: { data: AdminDashboard }) {
   const revenue = revenueChartData.reduce((sum, { value }) => sum + (value || 0), 0);
   const orders = orderTrendData.reduce((sum, { value }) => sum + (value || 0), 0);
   const isWide = useColumns(360) > 1;
-  const show = (card: React.ReactElement, i: number) => (
+  const side = useSide();
+  const show = (card: React.ReactElement, i: number, isTall = false) => (
     <MotiView
       key={card.key}
       from={{ opacity: 0, translateY: 24 }}
       animate={{ opacity: 1, translateY: 0 }}
       transition={webTiming(450, i * 70)}
+      className={isTall ? "grow" : ""}
     >
       {card}
     </MotiView>
@@ -107,18 +118,25 @@ function Content({ data }: { data: AdminDashboard }) {
     />
   );
   const stores = <TopStores key="stores" stores={topRestaurants} />;
-  const activity = <ActivityList key="activity" activities={recentActivities} />;
-  // Dealt out to two columns, in an order that makes them end at about the same height
-  const cards = isWide
-    ? [completion, revenueChart, orderChart, activity, stores]
-    : [completion, orderChart, revenueChart, stores, activity];
+  const activity = <ActivityList key="activity" activities={recentActivities} isFitted={isWide} />;
   return (
     <View className="gap-4">
       {show(<Counters key="counters" stats={stats} />, 0)}
       {show(<MetricCarousel key="metrics" stats={stats} />, 1)}
-      <View className="px-3">
-        <Columns gap={16}>{cards.map((card, i) => show(card, i + 2))}</Columns>
-      </View>
+      {isWide ? (
+        // Both end at the same height: the last card on the right takes what is left of it
+        <View className="flex-row gap-4" style={{ paddingHorizontal: side }}>
+          <View className="flex-1 gap-4">{[completion, orderChart, stores].map((card, i) => show(card, i + 2))}</View>
+          <View className="flex-1 gap-4">
+            {show(revenueChart, 3)}
+            {show(activity, 4, true)}
+          </View>
+        </View>
+      ) : (
+        <View className="gap-4" style={{ paddingHorizontal: side }}>
+          {[completion, orderChart, revenueChart, stores, activity].map((card, i) => show(card, i + 2))}
+        </View>
+      )}
     </View>
   );
 }
@@ -135,8 +153,9 @@ const useCounterStyle = () => ({ flexBasis: useColumns(150, 4) === 4 ? "20%" : "
 
 function Counters({ stats }: { stats: AdminDashboardStats }) {
   const style = useCounterStyle();
+  const side = useSide();
   return (
-    <View className="flex-row flex-wrap gap-2 px-3">
+    <View className="flex-row flex-wrap gap-2" style={{ paddingHorizontal: side }}>
       {COUNTERS.map(({ key, label, icon: Icon }) => (
         <View key={key} className="rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={style}>
           <Text numberOfLines={1} className="text-[11px] font-bold uppercase text-gray-500">
@@ -158,8 +177,9 @@ function Counters({ stats }: { stats: AdminDashboardStats }) {
 function Skeleton() {
   const style = useCounterStyle();
   const metricWidth = useMetricWidth();
+  const side = useSide();
   return (
-    <View className="gap-4 px-3">
+    <View className="gap-4" style={{ paddingHorizontal: side }}>
       <View className="flex-row flex-wrap gap-2">
         {COUNTERS.map(({ key }) => (
           <View key={key} className="gap-3 rounded-[32px] bg-[#ECEEF0] px-4 py-5" style={style}>

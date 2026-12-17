@@ -8,13 +8,15 @@ interface CardProps {
   title?: string;
   icon?: LucideIcon;
   aside?: ReactNode;
+  /** Takes what is left of the height. */
+  isTall?: boolean;
   children: ReactNode;
 }
 
 /** White card, with its name on a strip at the top. */
-export function Card({ title, icon: Icon, aside, children }: CardProps) {
+export function Card({ title, icon: Icon, aside, isTall, children }: CardProps) {
   return (
-    <View className="rounded-[32px] border border-gray-100/50 bg-white" style={styles.card}>
+    <View className={`rounded-[32px] border border-gray-100/50 bg-white ${isTall ? "grow" : ""}`} style={styles.card}>
       {title ? (
         <View className="min-h-[56px] flex-row items-center gap-3 rounded-t-[32px] border-b border-gray-100/70 bg-gray-50/40 px-5 py-2.5">
           {Icon ? <Icon size={19} color="#9CA3AF" /> : null}
@@ -22,7 +24,7 @@ export function Card({ title, icon: Icon, aside, children }: CardProps) {
           {aside ? <View>{aside}</View> : null}
         </View>
       ) : null}
-      <View className="p-5">{children}</View>
+      <View className={isTall ? "grow p-5" : "p-5"}>{children}</View>
     </View>
   );
 }

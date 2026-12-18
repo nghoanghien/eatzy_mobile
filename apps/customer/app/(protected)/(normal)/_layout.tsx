@@ -6,6 +6,7 @@ import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
 import TabletHeader from "@/features/navigation/components/TabletHeader";
 import TabletMenu from "@/features/navigation/components/TabletMenu";
+import { coverOf, headerLook } from "@/features/navigation/headerLook";
 import { backOfPage } from "@/features/navigation/backOfPage";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
@@ -35,7 +36,9 @@ const isMainTab = (pathname: string) =>
 function ShellRoute({ hasList, onChange }: { hasList: boolean; onChange: (pathname: string) => void }) {
   const pathname = useCurrentPathname();
   useLayoutEffect(() => {
-    if (pathname !== "/checkout") onChange(pathname);
+    if (pathname === "/checkout") return;
+    headerLook.setCover(coverOf(pathname));
+    onChange(pathname);
   }, [pathname, onChange]);
 
   const isHomeList = hasList && (pathname === "/home" || pathname === "/");
@@ -70,16 +73,13 @@ export default function NormalLayout() {
   const { isSearchMode, clearSearch, performSearch, isSearching, searchQuery, filters } = useSearch();
 
   const isHome = pathname === "/home" || pathname === "/";
-  const isRestaurantDetail = pathname.startsWith("/restaurants/");
-  const isReviewPage = pathname.includes("/review");
   const isProfile = pathname.startsWith("/profile");
-  const isMessages = pathname.startsWith("/messages");
 
   // Both live on Home only (web: `/home?q=`). They are kept while a restaurant opened from the results is on
   // top, so that going back shows the same list.
   const effectiveSearchMode = isHome && (isSearchMode || isRecommendedMode);
   /** A page that lies on top of the tabs. */
-  const isTabCovered = isRestaurantDetail || isReviewPage || isMessages;
+  const isTabCovered = coverOf(pathname) !== null;
 
   // Web `StatusBarHandler`: the bar is only dark over the Home photo
   const isMainOverlayOpen = cartOpen || ordersOpen;
@@ -162,7 +162,6 @@ export default function NormalLayout() {
   const tabletBars = (
     <>
       <TabletHeader
-        cover={isRestaurantDetail ? "restaurant" : isMessages ? "messages" : isTabCovered ? "page" : null}
         isList={effectiveSearchMode}
         onMenuPress={openMenu}
         onBackPress={leavePage}

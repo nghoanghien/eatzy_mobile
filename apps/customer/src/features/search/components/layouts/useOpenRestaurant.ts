@@ -1,14 +1,11 @@
 import { useRouter } from "expo-router";
-import { useLoading } from "@repo/ui";
 
-/** Opens the restaurant once the tap ripple has had time to show (web: 300 ms). */
+/** The glow of the tap is on its way by then; the page has grey shapes to show at once. */
+const TAP_MS = 60;
+
 export function useOpenRestaurant(slug: string | undefined) {
   const router = useRouter();
-  const { show } = useLoading();
   return () => {
-    setTimeout(() => {
-      show("Opening restaurant details");
-      router.push(`/restaurants/${slug}`);
-    }, 300);
+    setTimeout(() => router.push(`/restaurants/${slug}`), TAP_MS);
   };
 }

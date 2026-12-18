@@ -2,8 +2,6 @@ import React, { createContext, useContext, useState, ReactNode, useMemo, useCall
 import { LoadingOverlay } from "../feedback/LoadingOverlay";
 
 export interface LoadingContextValue {
-  isLoading: boolean;
-  message: string;
   show: (message?: string) => void;
   hide: () => void;
 }
@@ -24,13 +22,9 @@ export const LoadingProvider: React.FC<{ children: ReactNode }> = ({ children })
   }, []);
 
   const value = useMemo<LoadingContextValue>(
-    () => ({
-      isLoading,
-      message,
-      show,
-      hide,
-    }),
-    [isLoading, message, show, hide]
+    // Always the same: every page and every restaurant of a list uses it, and would render whenever it changed
+    () => ({ show, hide }),
+    [show, hide]
   );
 
   return (

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,21 +15,18 @@ import {
   Truck,
   type LucideIcon,
 } from "@repo/ui";
-import { tabTarget } from "@repo/app-ui";
+import { DrawnWhenSeen } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { DeliveryLocationButton } from "@/features/location";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
+import { HEADER_LOOKS, headerLook, type HeaderLook } from "@/features/navigation/headerLook";
 import { useHeaderShift } from "@/hooks/useHeaderShift";
 import { TABLET_HEADER } from "@/shared/tablet";
 import { useUIStore } from "@/store/uiStore";
 
-interface TabletHeaderProps {
-  /** The page over the tabs, if there is one. */
-  cover: "restaurant" | "messages" | "page" | null;
-  /** Home shows a list of restaurants, with a search field in the middle of this bar. */
-  isList: boolean;
+interface BarActions {
   onMenuPress: () => void;
   onBackPress: () => void;
   onLogoPress: () => void;
@@ -39,42 +36,50 @@ interface TabletHeaderProps {
   onCartPress: () => void;
 }
 
+interface TabletHeaderProps extends BarActions {
+  /** Home shows a list of restaurants, with a search field in the middle of this bar. */
+  isList: boolean;
+}
+
 const SIDE = 24;
 /** On the screen, without the status bar. */
 export const MENU_BUTTON = { left: SIDE, top: (TABLET_HEADER - 44) / 2, size: 44 };
 
-/** The tab on the screen, from the tap on. */
-function useTabTarget() {
-  const [tab, setTab] = useState(tabTarget.get());
-  useEffect(() => tabTarget.subscribe(setTab), []);
-  return tab;
+/** As long as a page takes to fade in over another one. The tabs change places at once. */
+const FADE_MS = 180;
+const isCover = (look: HeaderLook) => look === "restaurant" || look === "messages";
+
+/** 1 while the bar looks like one of `looks`, on the native driver. */
+function useLookShown(looks: readonly HeaderLook[]) {
+  const [shown] = useState(() => new Animated.Value(looks.includes(headerLook.get()) ? 1 : 0));
+  useEffect(() => {
+    let last = headerLook.get();
+    const show = (look: HeaderLook, duration: number) =>
+      Animated.timing(shown, { toValue: looks.includes(look) ? 1 : 0, duration, useNativeDriver: true }).start();
+    show(last, 0);
+    return headerLook.subscribe((look) => {
+      show(look, isCover(look) || isCover(last) ? FADE_MS : 0);
+      last = look;
+    });
+  }, [looks, shown]);
+  return shown;
 }
 
+const LIGHT = HEADER_LOOKS.filter((look) => look !== "home");
+
 /** What a tablet has instead of the bottom bar: the menu, where to deliver, the orders and the cart (web `HomeHeader`). */
-function TabletHeader({
-  cover,
-  isList,
-  onMenuPress,
-  onBackPress,
-  onLogoPress,
-  onOrdersPress,
-  onMessagesPress,
-  onSearchPress,
-  onCartPress,
-}: TabletHeaderProps) {
+function TabletHeader({ isList, ...actions }: TabletHeaderProps) {
   const insets = useSafeAreaInsets();
-  const isMenuAway = useUIStore((s) => s.isMenuButtonAway);
   const hiddenBy = useHeaderShift(300);
-  const isHome = useTabTarget() === "home" && !cover;
-  /** Over the photo of Home. */
-  const isDark = isHome && !isList;
-  const { activeOrdersCount } = useCurrentOrders();
-  const unreadCount = useUnreadMessageCount();
+  const light = useLookShown(LIGHT);
+  const [current, setCurrent] = useState(headerLook.get);
+  useEffect(() => headerLook.subscribe(setCurrent), []);
+  useLayoutEffect(() => headerLook.setIsList(isList), [isList]);
   const height = insets.top + TABLET_HEADER;
 
   return (
     <>
-      {isDark ? null : <View pointerEvents="none" style={[styles.strip, { height: insets.top }]} />}
+      <Animated.View pointerEvents="none" style={[styles.strip, { height: insets.top, opacity: light }]} />
       <Animated.View
         pointerEvents="box-none"
         style={[
@@ -85,8 +90,50 @@ function TabletHeader({
           },
         ]}
       >
+        {/* All of them are there, so that changing one for another takes no more than a frame */}
+        {HEADER_LOOKS.map((look) => (
+          <Bar key={look} look={look} isCurrent={look === current} {...actions} />
+        ))}
+      </Animated.View>
+    </>
+  );
+}
+
+interface BarProps extends BarActions {
+  look: HeaderLook;
+  isCurrent: boolean;
+}
+
+const Bar = React.memo(function Bar({
+  look,
+  isCurrent,
+  onMenuPress,
+  onBackPress,
+  onLogoPress,
+  onOrdersPress,
+  onMessagesPress,
+  onSearchPress,
+  onCartPress,
+}: BarProps) {
+  const insets = useSafeAreaInsets();
+  const isMenuAway = useUIStore((s) => s.isMenuButtonAway);
+  const [looks] = useState([look]);
+  const shown = useLookShown(looks);
+  const { activeOrdersCount } = useCurrentOrders();
+  const unreadCount = useUnreadMessageCount();
+  /** Over the photo of Home. */
+  const isDark = look === "home";
+
+  return (
+    <Animated.View
+      pointerEvents={isCurrent ? "box-none" : "none"}
+      importantForAccessibility={isCurrent ? "auto" : "no-hide-descendants"}
+      accessibilityElementsHidden={!isCurrent}
+      style={[StyleSheet.absoluteFill, { opacity: shown }]}
+    >
+      <DrawnWhenSeen>
         {/* On the page with the messages, their tabs are in between */}
-        {isDark || cover === "messages" ? null : (
+        {isDark || look === "messages" ? null : (
           <LinearGradient
             pointerEvents="none"
             colors={["#F7F7F7", "#F7F7F7", "rgba(247,247,247,0)"]}
@@ -100,7 +147,7 @@ function TabletHeader({
           pointerEvents="box-none"
         >
           <View className="min-w-0 flex-shrink flex-row items-center gap-3">
-            {cover === "restaurant" || cover === "messages" ? (
+            {isCover(look) ? (
               <BarButton isDark={false} label="Back" icon={ArrowLeft} onPress={onBackPress} />
             ) : (
               <View style={{ opacity: isMenuAway ? 0 : 1 }}>
@@ -125,12 +172,19 @@ function TabletHeader({
             <BarButton
               isDark={isDark}
               label="Current orders"
-              text={isList && isHome ? undefined : "Current orders"}
               icon={Truck}
               count={activeOrdersCount}
               onPress={onOrdersPress}
-            />
-            {isHome || cover === "messages" ? null : (
+            >
+              {look === "list" ? null : (
+                <Text
+                  className={`font-anton text-[15px] font-bold uppercase leading-[22px] tracking-wide ${inkOf(isDark)}`}
+                >
+                  Current orders
+                </Text>
+              )}
+            </BarButton>
+            {look === "tab" || look === "restaurant" ? (
               <BarButton
                 isDark={false}
                 label="Messages"
@@ -138,17 +192,15 @@ function TabletHeader({
                 count={unreadCount}
                 onPress={onMessagesPress}
               />
-            )}
+            ) : null}
             {isDark ? <BarButton isDark label="Search" icon={Search} onPress={onSearchPress} /> : null}
-            {cover === "restaurant" || cover === "messages" ? null : (
-              <CartButton isDark={isDark} isShort={isList && isHome} onPress={onCartPress} />
-            )}
+            {isCover(look) ? null : <CartButton isDark={isDark} isShort={look === "list"} onPress={onCartPress} />}
           </View>
         </View>
-      </Animated.View>
-    </>
+      </DrawnWhenSeen>
+    </Animated.View>
   );
-}
+});
 
 /** The menu button as the menu grows out of it. */
 export function MenuButtonFace({ isDark }: { isDark: boolean }) {
@@ -161,31 +213,30 @@ export function MenuButtonFace({ isDark }: { isDark: boolean }) {
   );
 }
 
+const inkOf = (isDark: boolean) => (isDark ? "text-white" : "text-gray-900");
+
 interface BarButtonProps {
   isDark: boolean;
-  /** Read out, and next to the icon when it is given as `text` too. */
+  /** Read out. */
   label: string;
-  text?: string;
+  /** Next to the icon. */
+  children?: ReactNode;
   icon: LucideIcon;
   count?: number;
   onPress: () => void;
 }
 
-function BarButton({ isDark, label, text, icon: Icon, count = 0, onPress }: BarButtonProps) {
+function BarButton({ isDark, label, children, icon: Icon, count = 0, onPress }: BarButtonProps) {
   const ink = isDark ? "#FFFFFF" : "#111827";
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} className="active:scale-95">
       <Glass
         className={`h-11 min-w-[44px] flex-row items-center justify-center gap-2.5 rounded-2xl border backdrop-blur-md ${
-          text ? "px-4" : ""
+          children ? "px-4" : ""
         } ${isDark ? "border-white/20 bg-white/10" : "border-gray-200 bg-gray-100"}`}
       >
         <Icon size={20} strokeWidth={2.3} color={ink} />
-        {text ? (
-          <Text className="font-anton text-sm uppercase tracking-wide" style={{ color: ink }}>
-            {text}
-          </Text>
-        ) : null}
+        {children}
       </Glass>
       <Badge count={count} />
     </Pressable>
@@ -214,20 +265,20 @@ function CartButton({ isDark, isShort, onPress }: { isDark: boolean; isShort: bo
   const ref = useFlyTarget("header-cart-button");
   return (
     <View ref={ref} collapsable={false}>
-      <BarButton
-        isDark={isDark}
-        label="Cart"
-        text={carts.length > 0 && !isShort ? formatVnd(totalPrice) : undefined}
-        icon={ShoppingCart}
-        count={carts.length}
-        onPress={onPress}
-      />
+      <BarButton isDark={isDark} label="Cart" icon={ShoppingCart} count={carts.length} onPress={onPress}>
+        {carts.length > 0 && !isShort ? (
+          <Text className={`text-[15px] font-bold tracking-tight ${inkOf(isDark)}`} style={styles.amount}>
+            {formatVnd(totalPrice)}
+          </Text>
+        ) : null}
+      </BarButton>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   strip: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 49, backgroundColor: "#F7F7F7" },
+  amount: { fontVariant: ["tabular-nums"] },
   bar: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 50 },
 });
 

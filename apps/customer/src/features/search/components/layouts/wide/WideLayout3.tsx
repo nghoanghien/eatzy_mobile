@@ -49,7 +49,7 @@ export default function WideLayout3({ restaurant, dishes, menuCategories }: Maga
             <Photo src={hero.imageUrl} ratio={isBroad ? 5 / 6 : 3 / 4} radius={40} shadow={DEEP_SHADOW}>
               <View
                 className="absolute bottom-6 left-6 right-6 rounded-[32px] border border-white/20 bg-white/90 p-7"
-                style={{ boxShadow: DEEP_SHADOW }}
+                style={DEEP_SHADOW}
               >
                 <View className="flex-row items-center justify-between gap-4">
                   <View className="flex-1">

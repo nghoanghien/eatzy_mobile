@@ -17,7 +17,7 @@ export default function WideLayout7({ restaurant, dishes }: MagazineLayoutProps)
       duration={800}
       margin={100}
       className="mb-24 overflow-hidden rounded-[40px] border border-gray-100 bg-[#fafafa]"
-      style={{ boxShadow: DEEP_SHADOW }}
+      style={DEEP_SHADOW}
     >
       <TapRipple onPress={open} style={{ padding: isBroad ? 56 : 32 }}>
         <View

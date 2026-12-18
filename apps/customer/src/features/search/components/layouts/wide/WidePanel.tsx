@@ -58,7 +58,7 @@ function WidePanel({ restaurant, dishes, look }: MagazineLayoutProps & { look: L
       duration={800}
       margin={100}
       className="mb-24 overflow-hidden rounded-[56px]"
-      style={{ backgroundColor: look.panel, boxShadow: DEEP_SHADOW }}
+      style={{ backgroundColor: look.panel, ...DEEP_SHADOW }}
     >
       <Scrim to="l" from={look.glow[0]} end={look.glow[1]} style={{ left: undefined, width: "50%" }} />
       <TapRipple onPress={open} style={{ padding: isBroad ? 72 : 40 }}>

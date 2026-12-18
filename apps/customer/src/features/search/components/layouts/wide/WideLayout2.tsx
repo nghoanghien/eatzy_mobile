@@ -5,7 +5,7 @@ import { Reveal, TapRipple } from "@repo/app-ui";
 import type { MagazineLayoutProps } from "../MagazineLayout1";
 import { formatK } from "../MagazineHeader";
 import { useOpenRestaurant } from "../useOpenRestaurant";
-import { DishGrid, Photo, Title, useFeedSize } from "./parts";
+import { DishGrid, Photo, SOFT_SHADOW, Title, useFeedSize } from "./parts";
 
 const COLUMNS = 3;
 
@@ -49,7 +49,7 @@ export default function WideLayout2({ restaurant, dishes }: MagazineLayoutProps)
         </View>
         <View
           className="min-w-[128px] items-center gap-1.5 rounded-[28px] bg-black p-5"
-          style={{ transform: [{ rotate: "2deg" }], boxShadow: "0 8px 20px rgba(0,0,0,0.25)" }}
+          style={[{ transform: [{ rotate: "2deg" }] }, SOFT_SHADOW]}
         >
           <Star size={24} color="#FBBF24" fill="#FBBF24" />
           <Text className="font-anton text-3xl font-bold text-white">{restaurant.rating}</Text>

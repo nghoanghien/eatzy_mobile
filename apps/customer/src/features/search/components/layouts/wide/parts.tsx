@@ -2,15 +2,16 @@ import React from "react";
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import type { Dish } from "@repo/types";
 import { ImageWithFallback, Star } from "@repo/ui";
-import { Reveal, usePageSide, usePageWidth } from "@repo/app-ui";
+import { Reveal, lift, usePageSide, usePageWidth } from "@repo/app-ui";
 import { formatK } from "../MagazineHeader";
 
 /** The widest the feed gets on a tablet, and the least space at its sides. */
 export const FEED_WIDTH = 1240;
 export const FEED_SIDE = 32;
 
-export const SOFT_SHADOW = "0 8px 16px rgba(0,0,0,0.12)";
-export const DEEP_SHADOW = "0 25px 50px -12px rgba(0,0,0,0.25)";
+export const SOFT_SHADOW = lift(6, "0 8px 16px rgba(0,0,0,0.12)");
+export const FAINT_SHADOW = lift(6, "0 20px 50px rgba(0,0,0,0.05)", "rgba(0,0,0,0.2)");
+export const DEEP_SHADOW = lift(16, "0 25px 50px -12px rgba(0,0,0,0.25)");
 
 /** The room that a layout has, and how large its title may be in it. */
 export function useFeedSize() {
@@ -66,7 +67,7 @@ interface PhotoProps {
   src?: string | null;
   ratio?: number;
   radius?: number;
-  shadow?: string;
+  shadow?: ViewStyle;
   style?: StyleProp<ViewStyle>;
   /** On top of the photo. */
   children?: React.ReactNode;
@@ -74,10 +75,7 @@ interface PhotoProps {
 
 export function Photo({ src, ratio, radius = 32, shadow = SOFT_SHADOW, style, children }: PhotoProps) {
   return (
-    <View
-      className="overflow-hidden bg-gray-100"
-      style={[{ aspectRatio: ratio, borderRadius: radius, boxShadow: shadow }, style]}
-    >
+    <View className="overflow-hidden bg-gray-100" style={[{ aspectRatio: ratio, borderRadius: radius }, shadow, style]}>
       <ImageWithFallback
         src={src || ""}
         placeholderMode="horizontal"

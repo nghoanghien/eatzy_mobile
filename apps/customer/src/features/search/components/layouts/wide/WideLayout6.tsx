@@ -4,7 +4,7 @@ import { Reveal, TapRipple } from "@repo/app-ui";
 import type { MagazineLayoutProps } from "../MagazineLayout1";
 import { formatK } from "../MagazineHeader";
 import { useOpenRestaurant } from "../useOpenRestaurant";
-import { DEEP_SHADOW, Photo, Title, useFeedSize } from "./parts";
+import { DEEP_SHADOW, FAINT_SHADOW, Photo, Title, useFeedSize } from "./parts";
 
 const RULE = 3;
 const SPINE = 112;
@@ -63,7 +63,7 @@ export default function WideLayout6({ restaurant, dishes }: MagazineLayoutProps)
       duration={700}
       margin={100}
       className="mb-24 overflow-hidden rounded-[40px] bg-white"
-      style={{ borderWidth: RULE, borderColor: "#000", boxShadow: "0 20px 50px rgba(0,0,0,0.05)" }}
+      style={[{ borderWidth: RULE, borderColor: "#000" }, FAINT_SHADOW]}
     >
       <TapRipple onPress={open} className="flex-row">
         <Spine name={restaurant.name} rating={restaurant.rating} />

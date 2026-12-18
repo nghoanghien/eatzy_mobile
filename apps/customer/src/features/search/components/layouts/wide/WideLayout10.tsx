@@ -17,7 +17,7 @@ export default function WideLayout10({ restaurant, dishes }: MagazineLayoutProps
       <TapRipple onPress={open}>
         <View
           className="overflow-hidden rounded-[40px]"
-          style={{ minHeight: 480, borderWidth: 3, borderColor: "#000", boxShadow: DEEP_SHADOW }}
+          style={{ minHeight: 480, borderWidth: 3, borderColor: "#000", ...DEEP_SHADOW }}
         >
           <View style={StyleSheet.absoluteFill}>
             <ImageWithFallback

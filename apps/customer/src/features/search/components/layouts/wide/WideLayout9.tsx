@@ -24,7 +24,7 @@ export default function WideLayout9({ restaurant, dishes, menuCategories }: Maga
       duration={800}
       margin={100}
       className="mb-24 overflow-hidden rounded-[40px] border border-gray-100 bg-white"
-      style={{ boxShadow: DEEP_SHADOW }}
+      style={DEEP_SHADOW}
     >
       <TapRipple onPress={open}>
         <View style={StyleSheet.absoluteFill}>
@@ -48,7 +48,7 @@ export default function WideLayout9({ restaurant, dishes, menuCategories }: Maga
             </View>
           </View>
           <View className="my-6 h-20 w-px bg-amber-500/30" />
-          <View className="rounded-2xl bg-amber-500 px-4 py-3" style={{ boxShadow: DEEP_SHADOW }}>
+          <View className="rounded-2xl bg-amber-500 px-4 py-3" style={DEEP_SHADOW}>
             <Text className="font-anton text-2xl text-black">{restaurant.rating}</Text>
           </View>
         </LinearGradient>
@@ -60,7 +60,7 @@ export default function WideLayout9({ restaurant, dishes, menuCategories }: Maga
             width: Math.min(560, width * (isBroad ? 0.48 : 0.62)),
             minHeight: 600,
             padding: isBroad ? 48 : 32,
-            boxShadow: DEEP_SHADOW,
+            ...DEEP_SHADOW,
           }}
         >
           <View className="mb-3 flex-row items-center gap-3">

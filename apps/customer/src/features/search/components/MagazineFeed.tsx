@@ -1,8 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
-import { Text, View, type FlatList } from "react-native";
-import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import React, { useEffect, useMemo, useRef } from "react";
+import { FlatList, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PullToRefresh, Reveal, RevealScrollContext, useIdleReady, useIsTablet, usePageSide } from "@repo/app-ui";
+import {
+  PullToRefresh,
+  REVEAL_NEEDS_LIST,
+  Reveal,
+  RevealScrollContext,
+  useIdleReady,
+  useIsTablet,
+  usePageSide,
+} from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
 import { MotiView } from "@repo/ui";
@@ -66,54 +74,48 @@ export default function MagazineFeed({
   const scrollY = useSharedValue(0);
   const frame = useRef<View>(null);
   const revealContext = useMemo(() => ({ scrollY, frame }), [scrollY]);
-  const lastY = useSharedValue(0);
-  const isBarVisible = useSharedValue(true);
+  const lastY = useRef(0);
+  const isBarVisible = useRef(true);
 
   const list = useRef<FlatList<RestaurantWithMenu>>(null);
   const isReset = !isShown && !hasEntered;
   useEffect(() => {
     if (!isReset) return;
     list.current?.scrollToOffset({ offset: 0, animated: false });
-    isBarVisible.value = true;
-  }, [isReset, isBarVisible]);
+    isBarVisible.current = true;
+  }, [isReset]);
 
-  const setBarsVisible = useCallback(
-    (visible: boolean) => {
-      setHeaderVisible(visible);
-      setBottomNavVisible(visible);
-    },
-    [setHeaderVisible, setBottomNavVisible],
-  );
-
-  const handleScroll = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      const y = e.contentOffset.y;
-      scrollY.value = y;
-      if (Math.abs(y - lastY.value) < 6) return;
-      const visible = !(y > lastY.value && y > HIDE_THRESHOLD);
-      lastY.value = y;
-      if (visible === isBarVisible.value) return;
-      isBarVisible.value = visible;
-      runOnJS(setBarsVisible)(visible);
-    },
-    onEndDrag: (e) => {
-      // Pulling well past the top while already at the top → go back (web: wheel up at scrollTop 0)
-      if (onOverscrollTop && e.contentOffset.y < -90) runOnJS(onOverscrollTop)();
-    },
-  });
+  // Not a handler of Reanimated: that holds up every frame of the list, while nothing here has to be ready within one
+  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { y } = nativeEvent.contentOffset;
+    if (REVEAL_NEEDS_LIST) scrollY.value = y;
+    if (Math.abs(y - lastY.current) < 6) return;
+    const isVisible = !(y > lastY.current && y > HIDE_THRESHOLD);
+    lastY.current = y;
+    if (isVisible === isBarVisible.current) return;
+    isBarVisible.current = isVisible;
+    setHeaderVisible(isVisible);
+    setBottomNavVisible(isVisible);
+  };
+  const handleEndDrag = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Pulling well past the top while already at the top → go back (web: wheel up at scrollTop 0)
+    if (nativeEvent.contentOffset.y < -90) onOverscrollTop?.();
+  };
 
   return (
     <RevealScrollContext.Provider value={revealContext}>
       <View ref={frame} collapsable={false} className="flex-1">
-        <Animated.FlatList
+        <FlatList
           ref={list}
           data={isWaiting ? [] : results}
           keyExtractor={(item) => String(item.restaurant.id)}
           renderItem={renderItem}
           initialNumToRender={1}
           maxToRenderPerBatch={1}
-          windowSize={5}
+          // Far enough ahead for the next restaurants to be there before they come into sight
+          windowSize={isTablet ? 7 : 5}
           onScroll={handleScroll}
+          onScrollEndDrag={handleEndDrag}
           scrollEventThrottle={16}
           onEndReachedThreshold={0.6}
           onEndReached={() => {

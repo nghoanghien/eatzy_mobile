@@ -22,7 +22,7 @@ export default function WideLayout5({ restaurant, dishes }: MagazineLayoutProps)
       <TapRipple onPress={open}>
         <View
           className="mb-12 flex-row items-end justify-between gap-8 overflow-hidden rounded-[36px] border border-white/10 bg-black px-12 py-10"
-          style={{ boxShadow: "0 25px 50px -12px rgba(0,0,0,0.4)" }}
+          style={DEEP_SHADOW}
         >
           <View className="absolute -right-40 -top-40 h-80 w-80 rounded-full bg-white/5" />
           <View className="flex-1">
@@ -53,7 +53,7 @@ export default function WideLayout5({ restaurant, dishes }: MagazineLayoutProps)
               <Photo src={hero.imageUrl} ratio={16 / 10} radius={40} shadow={DEEP_SHADOW} />
               <View
                 className="absolute bottom-0 left-8 right-8 max-w-[576px] rounded-[32px] border border-white/40 bg-white/95 px-8 py-6"
-                style={{ boxShadow: DEEP_SHADOW, transform: [{ rotate: "-1deg" }] }}
+                style={{ ...DEEP_SHADOW, transform: [{ rotate: "-1deg" }] }}
               >
                 <View className="mb-2 flex-row items-center gap-3">
                   <View className="h-px w-8 bg-amber-500" />

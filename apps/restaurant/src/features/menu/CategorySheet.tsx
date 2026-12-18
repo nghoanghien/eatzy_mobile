@@ -95,7 +95,6 @@ export function CategorySheet({ sheet, categories, dishes, menu }: CategorySheet
       sheet={sheet}
       title="Categories"
       isForm
-      isBlurred
       footer={
         <Button
           label="Save changes"

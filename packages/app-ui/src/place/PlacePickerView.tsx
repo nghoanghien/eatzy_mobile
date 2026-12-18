@@ -38,6 +38,8 @@ interface PlacePickerViewProps {
   onOpenSaved?: () => void;
   /** Optional small title above the address summary. */
   addressCaption?: string;
+  /** Of the window it is in. Without it, it takes the whole screen. */
+  windowWidth?: number;
 }
 
 const FROM_ABOVE = { translateY: -50, opacity: 0 };
@@ -45,6 +47,7 @@ const FROM_BELOW = { translateY: 50, opacity: 0 };
 /** On a tablet they are cards over the map, away from its edges. */
 const TOP_WIDTH = 560;
 const BOTTOM_WIDTH = 460;
+const NO_INSETS = { top: 0, bottom: 0 };
 
 /** The native map is heavy: it comes when the sheet has stopped, and goes once that is out of sight. */
 function PickerMap({
@@ -96,13 +99,16 @@ export function PlacePickerView({
   headerExtra,
   onOpenSaved,
   addressCaption,
+  windowWidth,
 }: PlacePickerViewProps) {
-  const insets = useSafeAreaInsets();
+  const screen = useSafeAreaInsets();
+  const insets = windowWidth ? NO_INSETS : screen;
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const footerHeight = 190 + insets.bottom;
   const isTablet = useIsTablet();
-  const { width } = useWindowDimensions();
+  const { width: screenWidth } = useWindowDimensions();
+  const width = windowWidth ?? screenWidth;
   const top = isTablet ? insets.top + 20 : 0;
   // Without the results of a search, which push nothing away
   const [topHeight, setTopHeight] = useState(142);

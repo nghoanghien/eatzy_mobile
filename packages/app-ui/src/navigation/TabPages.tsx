@@ -4,6 +4,7 @@ import { createNavigatorFactory, TabRouter, useNavigationBuilder } from "@react-
 import { withLayoutContext } from "expo-router";
 import { PageVisibleContext } from "../ui/pageVisibility";
 import { RAIL_SPACE, RailContext, useIsTablet } from "../ui/wide";
+import { DrawnWhenSeen } from "../../modules/backdrop-blur";
 import { tabTarget } from "./tabTarget";
 
 /**
@@ -91,18 +92,20 @@ function TabPage({ name, isFocused, rail, children }: TabPageProps) {
   return (
     // Nothing but the opacity on this view: any other change would also send the opacity it had before
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="box-none">
-      {/* Not collapsable: with the props below React Native would take the whole page out and put it back in */}
-      <View
-        collapsable={false}
-        style={rail > 0 ? [styles.page, { left: rail }] : styles.page}
-        pointerEvents={isFocused ? "auto" : "none"}
-        accessibilityElementsHidden={!isFocused}
-        importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
-      >
-        <RailContext.Provider value={rail}>
-          <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
-        </RailContext.Provider>
-      </View>
+      <DrawnWhenSeen>
+        {/* Not collapsable: with the props below React Native would take the whole page out and put it back in */}
+        <View
+          collapsable={false}
+          style={rail > 0 ? [styles.page, { left: rail }] : styles.page}
+          pointerEvents={isFocused ? "auto" : "none"}
+          accessibilityElementsHidden={!isFocused}
+          importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
+        >
+          <RailContext.Provider value={rail}>
+            <PageVisibleContext.Provider value={isFocused}>{children}</PageVisibleContext.Provider>
+          </RailContext.Provider>
+        </View>
+      </DrawnWhenSeen>
     </Animated.View>
   );
 }

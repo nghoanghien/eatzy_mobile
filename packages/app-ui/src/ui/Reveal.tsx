@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useRef, type RefObject } from "react";
-import { useWindowDimensions, type StyleProp, type View, type ViewStyle } from "react-native";
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   interpolate,
   useAnimatedReaction,
@@ -11,8 +11,9 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { EASE_IN_OUT } from "../motion";
+import { RevealTrigger } from "../../modules/backdrop-blur";
 
-/** The full screen list that contains the `Reveal`s: its scroll offset and the view around it. */
+/** The full screen list that contains the `Reveal`s, where `REVEAL_NEEDS_LIST`: its scroll offset and the view around it. */
 export const RevealScrollContext = createContext<{ scrollY: SharedValue<number>; frame: RefObject<View> } | null>(null);
 
 interface RevealProps {
@@ -30,8 +31,22 @@ interface RevealProps {
   children: React.ReactNode;
 }
 
+/** Android finds out by itself what is in sight. */
+export const REVEAL_NEEDS_LIST = !RevealTrigger;
+
 /** Web `whileInView` + `viewport={{ once: true }}`, decided and played on the UI thread. */
-export function Reveal({
+export function Reveal({ x = 0, y = 0, scale = 1, delay = 0, duration = 0, margin = 0, ...props }: RevealProps) {
+  if (!RevealTrigger)
+    return <AnimatedReveal {...{ x, y, scale, delay, margin }} duration={duration || undefined} {...props} />;
+  return (
+    <View collapsable={false} className={props.className} style={props.style}>
+      {props.children}
+      <RevealTrigger fromX={x} fromY={y} fromScale={scale} delay={delay} duration={duration} margin={margin} />
+    </View>
+  );
+}
+
+function AnimatedReveal({
   x = 0,
   y = 0,
   scale = 1,

@@ -120,12 +120,64 @@ export const OverlayTransition = NativeTransition
 export const OverlayCoverable: ComponentType<OverlayCoverableProps> | null =
   Platform.OS === "android" ? requireNativeView<OverlayCoverableProps>("EatzyCoverable") : null;
 
+interface RevealTriggerProps {
+  /** Where the view around it starts, in dp. */
+  fromX: number;
+  fromY: number;
+  fromScale: number;
+  delay: number;
+  /** 0: the movement is a spring. */
+  duration: number;
+  /** How far (dp) that view must be inside the screen. */
+  margin: number;
+}
+
+const NativeReveal =
+  Platform.OS === "android"
+    ? requireNativeView<RevealTriggerProps & { style?: StyleProp<ViewStyle>; pointerEvents?: "none" }>("EatzyReveal")
+    : null;
+
+/** Lets the view right around it appear once that scrolls into sight. That view must not be collapsable. */
+export const RevealTrigger = NativeReveal
+  ? (props: RevealTriggerProps) => <NativeReveal {...props} pointerEvents="none" style={styles.trigger} />
+  : null;
+
+const NativePage =
+  Platform.OS === "android"
+    ? requireNativeView<{ style?: StyleProp<ViewStyle>; pointerEvents?: "box-none"; children?: ReactNode }>("EatzyPage")
+    : null;
+
+/**
+ * What is in it costs nothing while it cannot be seen: right inside of a view with an opacity of 0, or far above or below
+ * the screen. Fills its parent, unless it gets another `style`.
+ */
+export function DrawnWhenSeen({
+  style = StyleSheet.absoluteFill,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  if (NativePage)
+    return (
+      <NativePage style={style} pointerEvents="box-none">
+        {children}
+      </NativePage>
+    );
+  return (
+    <View style={style} pointerEvents="box-none">
+      {children}
+    </View>
+  );
+}
+
 /** Opens or closes the views above by their name, without waiting for React to render. */
 export const tellTransition: ((name: string, isOpen: boolean) => void) | null =
   Platform.OS === "android" ? requireNativeModule("EatzyTransition").tell : null;
 
 const styles = StyleSheet.create({
   source: { flex: 1 },
+  trigger: { position: "absolute", width: 0, height: 0 },
   /** A sheet that is lower than the screen stands on the bottom of it. */
   transition: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end" },
 });

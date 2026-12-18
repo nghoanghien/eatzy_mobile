@@ -48,6 +48,27 @@ class CoverableModule : Module() {
   }
 }
 
+class RevealModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyReveal")
+    View(RevealView::class) {
+      Prop("fromX") { view: RevealView, x: Float -> view.fromX = x }
+      Prop("fromY") { view: RevealView, y: Float -> view.fromY = y }
+      Prop("fromScale") { view: RevealView, scale: Float -> view.fromScale = scale }
+      Prop("delay") { view: RevealView, delay: Float -> view.delay = delay }
+      Prop("duration") { view: RevealView, duration: Float -> view.duration = duration }
+      Prop("margin") { view: RevealView, margin: Float -> view.margin = margin }
+    }
+  }
+}
+
+class PageModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyPage")
+    View(PageView::class) {}
+  }
+}
+
 class TransitionModule : Module() {
   private val uiThread = Handler(Looper.getMainLooper())
 

@@ -78,7 +78,6 @@ export function ChatSheet({ sheet, chat, hasModel }: ChatSheetProps) {
       keepMounted={sheet.isPrepared}
       onClose={sheet.close}
       height="92%"
-      isBlurred
     >
       <SheetHeader title="Ask the advisor" onClose={sheet.close} />
       <Animated.View style={[styles.fill, lifted]}>

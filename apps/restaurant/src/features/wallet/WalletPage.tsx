@@ -47,6 +47,7 @@ export function WalletPage() {
   const isKnown = balance.data !== undefined;
   const isTablet = useIsTablet();
   const info = useOverlayState();
+  const isInfoPrepared = useIdleReady(1500);
   useFocusEffect(
     useCallback(() => {
       if (isKnown) void refetchBalance();
@@ -98,8 +99,8 @@ export function WalletPage() {
   };
 
   const openInfo = () => {
-    if (isKnown) void refetchBalance();
     info.setIsOpen(true);
+    if (isKnown) void refetchBalance();
   };
   const card = (
     <BalanceCard
@@ -155,7 +156,7 @@ export function WalletPage() {
       </SlidePage>
       {isTablet ? (
         <WalletWindow
-          sheet={closable(info)}
+          sheet={{ ...closable(info), isPrepared: isInfoPrepared }}
           card={card}
           facts={[
             { label: "Owner", value: user?.name || "Not set yet" },

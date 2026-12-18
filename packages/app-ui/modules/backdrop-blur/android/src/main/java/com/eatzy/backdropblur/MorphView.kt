@@ -88,6 +88,9 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     run()
   }
 
+  /** Closed, and React shows the box that is closed by itself: nothing in it is drawn. */
+  internal fun isAway() = !isShown && !isOpen && !isRunning
+
   private fun isMeasured() = openBox.size == 5 && closedBox.size == 5 && openBox[3] > 0f && closedBox[3] > 0f
 
   private fun run() {
@@ -111,7 +114,8 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
     var left = if (lastFrame == 0L) 1f / 60 else min((now - lastFrame) / 1e9f, MAX_STEP)
     lastFrame = now
     val stiffness = if (isOpen) 150f else 100f
-    val damping = if (isOpen) 18f else 16f
+    // Close to where it would not swing at all
+    val damping = if (isOpen) 23f else 19f
     while (left > 0f) {
       val dt = min(left, 0.004f)
       speed += (stiffness * (target() - progress) - damping * speed) * dt
@@ -190,7 +194,7 @@ class MorphView(context: Context, appContext: AppContext) : ExpoView(context, ap
   }
 
   override fun dispatchDraw(canvas: Canvas) {
-    if (!isShown && !isOpen && !isRunning) return
+    if (isAway()) return
     super.dispatchDraw(canvas)
     val half = border.strokeWidth / 2
     canvas.drawRoundRect(

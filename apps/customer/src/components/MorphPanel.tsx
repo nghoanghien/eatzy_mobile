@@ -84,7 +84,11 @@ export function MorphPanel({
         collapsable={false}
         className="absolute"
         style={{ left, top, width, maxHeight }}
-        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        onLayout={({ nativeEvent: { layout } }) =>
+          // Its height is rounded by where it starts, and that may follow from its height: taking over every pixel moved
+          // it to and fro without end, out of sight, and left no time for the page
+          setHeight((before) => (Math.abs(before - layout.height) <= 1 ? before : layout.height))
+        }
       >
         {children}
       </View>

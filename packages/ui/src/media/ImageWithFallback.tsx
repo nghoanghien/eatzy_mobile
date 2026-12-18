@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View } from "react-native";
 import {
   Image as ExpoImage,
@@ -93,6 +93,9 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   ...props
 }) => {
   const [hasError, setHasError] = useState(false);
+  /** The photo lies over all of the pattern, which is not drawn any more then. */
+  const [isCovered, setIsCovered] = useState(false);
+  const coverTimer = useRef<ReturnType<typeof setTimeout>>();
   const [measured, setMeasured] = useState<"vertical" | "horizontal" | null>(null);
 
   // Normalize source from either source or src prop
@@ -101,6 +104,8 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   // Reset error state when source changes
   useEffect(() => {
     setHasError(false);
+    setIsCovered(false);
+    return () => clearTimeout(coverTimer.current);
   }, [rawSource]);
 
   // Validate source
@@ -146,6 +151,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   if (placeholderMode !== "avatar" && placeholderMode !== "icon") {
     const shape = measured ?? (placeholderMode === "vertical" ? "vertical" : "horizontal");
     const imageClass = cn("w-full h-full", className);
+    const fadeMs = typeof transition === "number" ? transition : 700;
     return (
       <View
         className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}
@@ -155,7 +161,13 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
           if (next !== shape) setMeasured(next);
         }}
       >
-        <ExpoImage source={placeholderImages[shape]} contentFit="cover" className="absolute inset-0 opacity-40" />
+        {isCovered ? null : (
+          <>
+            <ExpoImage source={placeholderImages[shape]} contentFit="cover" className="absolute inset-0" />
+            {/* Web: `opacity-40`. Android draws a see-through image aside first, which made long lists of photos stutter */}
+            <View className="absolute inset-0 bg-zinc-900/60" />
+          </>
+        )}
         {normalizedSource ? (
           <ExpoImage
             source={normalizedSource}
@@ -166,9 +178,14 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
             style={style}
             onError={(e) => {
               setHasError(true);
+              setIsCovered(false);
               onError?.(e);
             }}
-            onLoad={onLoad}
+            onLoad={(e) => {
+              clearTimeout(coverTimer.current);
+              if (contentFit === "cover") coverTimer.current = setTimeout(() => setIsCovered(true), fadeMs + 100);
+              onLoad?.(e);
+            }}
             {...props}
           />
         ) : (

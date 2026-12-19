@@ -24,7 +24,7 @@ import { useConfirmLogout } from "@/features/auth/hooks/useConfirmLogout";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
 import { useGoTab, type TabPath } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { MENU_BUTTON, MenuButtonFace } from "@/features/navigation/components/TabletHeader";
+import { MENU_BUTTON, MenuButtonStandIn } from "@/features/navigation/components/TabletHeader";
 import { TABLET_HEADER } from "@/shared/tablet";
 import { MENU_OVERLAY, useUIStore } from "@/store/uiStore";
 
@@ -46,13 +46,11 @@ const PANEL_FROM = { opacity: 0, translateX: -28, scale: 0.94 };
 const PANEL_SPRING = { type: "spring", damping: 20, stiffness: 180 } as const;
 
 interface TabletMenuProps {
-  /** The button lies over the photo of Home. */
-  isDark: boolean;
   onHome: () => void;
 }
 
 /** Grows out of the button at the top left of the pages on a tablet (web `ProtectedMenuOverlay`). */
-function TabletMenu({ isDark, onHome }: TabletMenuProps) {
+function TabletMenu({ onHome }: TabletMenuProps) {
   const insets = useSafeAreaInsets();
   const isOpen = useUIStore((s) => s.isMenuOpen);
   const setIsOpen = useUIStore((s) => s.setMenuOpen);
@@ -133,7 +131,7 @@ function TabletMenu({ isDark, onHome }: TabletMenuProps) {
       {HAS_MORPH ? (
         <MorphPanel
           button={[MENU_BUTTON.left, insets.top + MENU_BUTTON.top, MENU_BUTTON.size, MENU_BUTTON.size, 16]}
-          buttonFace={<MenuButtonFace isDark={isDark} />}
+          buttonFace={<MenuButtonStandIn />}
           left={MENU_BUTTON.left}
           top={top}
           width={PANEL_WIDTH}

@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import HomeHeader, { HeaderFade } from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
-import TabletHeader from "@/features/navigation/components/TabletHeader";
 import TabletMenu from "@/features/navigation/components/TabletMenu";
+import { BarActionsContext, type BarActions } from "@/features/navigation/barActions";
 import { coverOf, headerLook } from "@/features/navigation/headerLook";
 import { backOfPage } from "@/features/navigation/backOfPage";
 import { DeliveryLocationButton } from "@/features/location";
@@ -37,7 +37,6 @@ function ShellRoute({ hasList, onChange }: { hasList: boolean; onChange: (pathna
   const pathname = useCurrentPathname();
   useLayoutEffect(() => {
     if (pathname === "/checkout") return;
-    headerLook.setCover(coverOf(pathname));
     onChange(pathname);
   }, [pathname, onChange]);
 
@@ -124,6 +123,27 @@ export default function NormalLayout() {
     if (!isHome) goHome();
   }, [isHome, isSearchMode, isRecommendedMode, leaveResults, goHome]);
 
+  // Kept while a restaurant opened from the list lies on top, so that the way back shows the same bar
+  const hasList = isSearchMode || isRecommendedMode;
+  useLayoutEffect(() => headerLook.setIsList(hasList), [hasList]);
+  const pressLogo = useRef(handleLogoPress);
+  pressLogo.current = handleLogoPress;
+  const leaveList = useRef(leaveResults);
+  leaveList.current = leaveResults;
+  const barActions = useMemo<BarActions>(
+    () => ({
+      onMenuPress: openMenu,
+      onBackPress: leavePage,
+      onLeaveList: () => leaveList.current(),
+      onLogoPress: () => pressLogo.current(),
+      onOrdersPress: openOrders,
+      onMessagesPress: openMessages,
+      onSearchPress: openSearch,
+      onCartPress: openCart,
+    }),
+    [openMenu, leavePage, openOrders, openMessages, openSearch, openCart],
+  );
+
   const phoneBars = (
     <>
       <HeaderFade tab="home" isHidden={isTabCovered || !effectiveSearchMode} />
@@ -158,33 +178,20 @@ export default function NormalLayout() {
       />
     </>
   );
-  // Everything the bottom bar leads to is in the menu, which leaves all of the height to the pages
-  const tabletBars = (
-    <>
-      <TabletHeader
-        isList={effectiveSearchMode}
-        onMenuPress={openMenu}
-        onBackPress={leavePage}
-        onLogoPress={handleLogoPress}
-        onOrdersPress={openOrders}
-        onMessagesPress={openMessages}
-        onSearchPress={openSearch}
-        onCartPress={openCart}
-      />
-      <TabletMenu isDark={isHome && !effectiveSearchMode} onHome={handleLogoPress} />
-    </>
-  );
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
       <BackdropSource>
-        <Stack
-          screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }}
-        />
+        <BarActionsContext.Provider value={barActions}>
+          <Stack
+            screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }}
+          />
+        </BarActionsContext.Provider>
       </BackdropSource>
 
-      {isTablet ? tabletBars : phoneBars}
+      {/* Everything the bottom bar leads to is in the menu of a tablet, which leaves all of the height to the pages */}
+      {isTablet ? <TabletMenu onHome={handleLogoPress} /> : phoneBars}
 
       <CartOverlay open={cartOpen} onClose={closeCart} />
       <CurrentOrdersDrawer open={ordersOpen} onClose={closeOrders} />
@@ -200,7 +207,7 @@ export default function NormalLayout() {
         onOpenCart={openCart}
       />
       <DeliveryLocationButton variant="listener" />
-      <ShellRoute hasList={isSearchMode || isRecommendedMode} onChange={setPathname} />
+      <ShellRoute hasList={hasList} onChange={setPathname} />
     </View>
   );
 }

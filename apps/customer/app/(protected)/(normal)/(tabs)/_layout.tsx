@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useTransition } from "react";
-import { TabPages } from "@repo/app-ui";
+import { TabPages, useIsTablet } from "@repo/app-ui";
+import { TabsHeader } from "@/features/navigation/components/TabletHeader";
 
 const TABS = ["home", "favorites", "order-history", "profile"] as const;
 /** Home first gets the time to load and play its entrance. */
@@ -13,6 +14,7 @@ const NEXT_PRELOAD_MS = 700;
 export default function TabsLayout() {
   const [readyCount, setReadyCount] = useState(1);
   const [, startTransition] = useTransition();
+  const isTablet = useIsTablet();
 
   useEffect(() => {
     if (readyCount >= TABS.length) return;
@@ -24,10 +26,13 @@ export default function TabsLayout() {
   }, [readyCount, startTransition]);
 
   return (
-    <TabPages initialRouteName="home" readyPages={TABS.slice(0, readyCount)}>
-      {TABS.map((name) => (
-        <TabPages.Screen key={name} name={name} />
-      ))}
-    </TabPages>
+    <>
+      <TabPages initialRouteName="home" readyPages={TABS.slice(0, readyCount)}>
+        {TABS.map((name) => (
+          <TabPages.Screen key={name} name={name} />
+        ))}
+      </TabPages>
+      {isTablet ? <TabsHeader /> : null}
+    </>
   );
 }

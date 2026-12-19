@@ -1,3 +1,4 @@
+import { PageHeader } from "@/features/navigation/components/TabletHeader";
 import React, { useEffect, useState, type ReactNode } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import Animated, {
@@ -262,6 +263,7 @@ export default function OrderReviewPage() {
           </MotiView>
         </View>
       )}
+      <PageHeader look="tab" />
     </View>
   );
 }

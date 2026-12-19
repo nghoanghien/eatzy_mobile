@@ -2,10 +2,11 @@ import { tabTarget } from "@repo/app-ui";
 
 /** The page over the tabs, if there is one. */
 type Cover = "restaurant" | "messages" | "page" | null;
-/** `list`: Home with its list of restaurants. `tab`: every other page. */
-export type HeaderLook = "home" | "list" | "tab" | "restaurant" | "messages";
+/** `list`: Home with its list of restaurants. `account`: the profile, which leads back. `tab`: every other page. */
+export type TabLook = "home" | "list" | "account" | "tab";
+export type HeaderLook = TabLook | "restaurant" | "messages";
 
-export const HEADER_LOOKS: HeaderLook[] = ["home", "list", "tab", "restaurant", "messages"];
+export const TAB_LOOKS: TabLook[] = ["home", "list", "account", "tab"];
 
 export function coverOf(pathname: string): Cover {
   if (pathname.startsWith("/restaurants/")) return "restaurant";
@@ -13,17 +14,16 @@ export function coverOf(pathname: string): Cover {
   return pathname.includes("/review") ? "page" : null;
 }
 
-let cover: Cover = null;
 let isList = false;
 
-function lookNow(): HeaderLook {
-  if (cover) return cover === "page" ? "tab" : cover;
-  if (tabTarget.get() !== "home") return "tab";
-  return isList ? "list" : "home";
+function lookNow(): TabLook {
+  const tab = tabTarget.get();
+  if (tab === "home") return isList ? "list" : "home";
+  return tab === "profile" ? "account" : "tab";
 }
 
 let look = lookNow();
-const listeners = new Set<(look: HeaderLook) => void>();
+const listeners = new Set<(look: TabLook) => void>();
 
 function update() {
   const next = lookNow();
@@ -34,20 +34,16 @@ function update() {
 tabTarget.subscribe(update);
 
 /**
- * What the bar at the top of a tablet looks like. Apart from React: the bar changes together with the page, and not once
- * everything around it has been rendered as well.
+ * What the bar at the top of the tabs looks like on a tablet. Apart from React: the bar changes together with the page,
+ * and not once everything around it has been rendered as well. A page over the tabs brings its own bar.
  */
 export const headerLook = {
   get: () => look,
-  setCover(next: Cover) {
-    cover = next;
-    update();
-  },
   setIsList(next: boolean) {
     isList = next;
     update();
   },
-  subscribe(listener: (look: HeaderLook) => void) {
+  subscribe(listener: (look: TabLook) => void) {
     listeners.add(listener);
     return () => {
       listeners.delete(listener);

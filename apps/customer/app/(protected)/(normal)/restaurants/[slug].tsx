@@ -23,6 +23,7 @@ import FloatingRestaurantCart from "@/features/cart/components/FloatingRestauran
 import DistanceWarningModal from "@/features/checkout/components/DistanceWarningModal";
 import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliveryDistanceValidator";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
+import { PageHeader } from "@/features/navigation/components/TabletHeader";
 import { useRestaurantWithMenu } from "@/features/restaurant";
 import { HERO_SPACE, RestaurantAvatar, RestaurantHero } from "@/features/restaurant/components/RestaurantHero";
 import {
@@ -75,7 +76,12 @@ export default function RestaurantDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const data = useRestaurantWithMenu(slug);
   const stage = useScreenStages(1);
-  return stage === 0 || data.isLoading ? <RestaurantDetailShimmer /> : <RestaurantDetail data={data} />;
+  return (
+    <View className="flex-1 bg-[#F7F7F7]">
+      {stage === 0 || data.isLoading ? <RestaurantDetailShimmer /> : <RestaurantDetail data={data} />}
+      <PageHeader look="restaurant" />
+    </View>
+  );
 }
 
 function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithMenu> }) {

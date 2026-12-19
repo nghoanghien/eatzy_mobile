@@ -33,7 +33,7 @@ import {
 import { RestaurantCategoryTabs, RestaurantMenu } from "@/features/restaurant/components/RestaurantMenu";
 import { RestaurantVouchers } from "@/features/restaurant/components/RestaurantVouchers";
 import { ReviewsModal, type ReviewsHandle } from "@/features/restaurant/components/ReviewsModal";
-import { WideHero, WideInfo, useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
+import { HERO_TOP, WideHero, WideInfo, useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
 import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal";
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { RestaurantDetailShimmer } from "@/components/shimmer";
@@ -240,8 +240,11 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   // Web `sticky top-[55px]`: right under the top bar
   const pinnedTabs = (
     <Animated.View
-      className="absolute left-0 right-0 z-40"
-      style={[{ top: isTablet ? 0 : headerHeight - 1 }, pinnedStyle]}
+      className="absolute z-40"
+      style={[
+        { top: isTablet ? 0 : headerHeight - 1, left: isTablet ? wide.edge : 0, right: isTablet ? wide.edge : 0 },
+        pinnedStyle,
+      ]}
     >
       <RestaurantCategoryTabs {...tabsProps} isPinnedCopy />
     </Animated.View>
@@ -288,12 +291,14 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
           onReviews={() => reviews.current?.open()}
         />
       </View>
-      <View className="flex-1 overflow-hidden">
+      {/* Wider than the menu, or the shadows of the dishes would be cut off */}
+      <View className="flex-1 overflow-hidden" style={{ marginHorizontal: -wide.edge }}>
         <Animated.ScrollView
           ref={scrollRef}
           onScroll={handleScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: wide.edge, paddingTop: HERO_TOP }}
         >
           <WideHero
             coverImageUrl={detail?.coverImageUrl}

@@ -36,6 +36,7 @@ import {
   StickyBar,
   useIdleReady,
   useIsTablet,
+  useSettled,
 } from "@repo/app-ui";
 import { ReviewItemShimmer } from "@/components/shimmer";
 import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
@@ -55,14 +56,9 @@ const RATINGS = [null, 5, 4, 3, 2, 1] as const;
 const STICKY_TITLE = [0];
 const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.25)", transformOrigin: "top right" } as const;
 
-function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
+const ReviewCard = memo(function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 10 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: "timing", duration: 300 }}
-      className={`mx-6 mb-6 pb-4 gap-2 ${isLast ? "" : "border-b border-gray-200/90"}`}
-    >
+    <View className={`mx-6 mb-6 pb-4 gap-2 ${isLast ? "" : "border-b border-gray-200/90"}`}>
       <View className="flex-row items-start gap-3">
         <View className="w-10 h-10 rounded-full overflow-hidden bg-gray-100">
           <ImageWithFallback
@@ -112,9 +108,9 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
           </Text>
         </View>
       ) : null}
-    </MotiView>
+    </View>
   );
-}
+});
 
 /**
  * Full-screen reviews browser: star filter, sort menu, text search and the list. Keeps to itself whether it is open:
@@ -185,6 +181,9 @@ const ReviewsSheet = memo(function ReviewsSheet({
     rating: selectedRating,
     sort: sortBy,
   });
+  // The shapes answer the tap, and the reviews come once they have been seen
+  const question = useMemo(() => [activeSearch, selectedRating, sortBy], [activeSearch, selectedRating, sortBy]);
+  const isWaiting = useSettled(question).isWaiting || isFetching;
 
   const rating = Number(restaurant.averageRating || restaurant.rating || 0);
   const counts = useMemo<Record<number, number>>(
@@ -395,7 +394,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     </View>
   );
 
-  const empty = isFetching ? (
+  const empty = isWaiting ? (
     <View className="px-6">
       <ReviewItemShimmer />
     </View>
@@ -419,7 +418,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     />
   );
 
-  const isListed = !isFetching && !isError;
+  const isListed = !isWaiting && !isError;
   const rows: ("filters" | "empty" | ReviewDisplayItem)[] =
     isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
@@ -450,6 +449,10 @@ const ReviewsSheet = memo(function ReviewsSheet({
             if (item === "empty") return empty;
             return <ReviewCard review={item} isLast={index === rows.length - 1} />;
           }}
+          // The ones on the screen first, the rest a few at a time
+          initialNumToRender={5}
+          maxToRenderPerBatch={3}
+          windowSize={9}
           onEndReached={loadMore}
           onEndReachedThreshold={0.8}
           ListHeaderComponent={isTablet ? toolbar : title}

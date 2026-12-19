@@ -15,7 +15,7 @@ import {
   Store,
 } from "@repo/ui";
 import { ShimmerBox, useIsTablet, usePageWidth } from "@repo/app-ui";
-import { useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
+import { HERO_TOP, useWideRestaurant } from "@/features/restaurant/components/WideRestaurant";
 
 const CARD = "bg-white rounded-[40px] overflow-hidden border border-gray-100/50";
 const CARD_SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" };
@@ -204,7 +204,7 @@ function WideRestaurantShimmer() {
       className="flex-1 flex-row overflow-hidden bg-[#F7F7F7]"
       style={{ paddingTop: top, paddingHorizontal: side, gap }}
     >
-      <View className="gap-5 pt-1" style={{ width: left }}>
+      <View className="gap-5 pt-2.5" style={{ width: left }}>
         <View className="gap-3">
           <ShimmerBox className="h-12 w-full rounded-2xl" />
           <ShimmerBox className="h-12 w-2/3 rounded-2xl" />
@@ -220,7 +220,7 @@ function WideRestaurantShimmer() {
         </View>
         <ShimmerBox className="w-full rounded-[36px]" style={{ aspectRatio: isBroad ? 16 / 11 : 1 }} />
       </View>
-      <View className="flex-1">
+      <View className="flex-1" style={{ paddingTop: HERO_TOP }}>
         <ShimmerBox className="mb-6 w-full rounded-[40px]" style={{ aspectRatio: 16 / 8 }} />
         <View className="flex-row gap-8 overflow-hidden border-b-2 border-gray-200 px-2 py-4">
           {[0, 1, 2, 3].map((i) => (

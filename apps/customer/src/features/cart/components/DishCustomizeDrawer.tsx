@@ -14,7 +14,16 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { EmptyState, SheetPanel, TwoColumns, webTiming, useIsTablet, useItemSheet, usePageWidth } from "@repo/app-ui";
+import {
+  EmptyState,
+  SheetPanel,
+  TwoColumns,
+  webTiming,
+  useIsFilled,
+  useIsTablet,
+  useItemSheet,
+  usePageWidth,
+} from "@repo/app-ui";
 import {
   AlertCircle,
   AnimatePresence,
@@ -70,7 +79,8 @@ const DishCustomizeDrawer = memo(
     ref,
   ) {
     const isTablet = useIsTablet();
-    const sheet = useItemSheet(firstDish, 1500);
+    // As high as the screen on a tablet, whatever is in it: there it can move before it is filled
+    const sheet = useItemSheet(firstDish, 1500, { isInstant: isTablet });
     const { open, close } = sheet;
     useImperativeHandle(ref, () => ({ open, close }), [open, close]);
 
@@ -97,7 +107,13 @@ const DishCustomizeDrawer = memo(
             isFlush
             className="border-t border-gray-200 bg-[#F7F7F7]"
           >
-            <DishOptions dish={sheet.item} session={sheet.session} onClose={close} onConfirm={confirm} />
+            <DishOptions
+              dish={sheet.item}
+              session={sheet.session}
+              isAway={isTablet && !sheet.isInUse}
+              onClose={close}
+              onConfirm={confirm}
+            />
           </SheetPanel>
         </View>
       </Overlay>
@@ -116,16 +132,38 @@ const OptionPairs = ({ children }: { children: React.ReactNode }) => (
   </View>
 );
 
+/** Plain, since nothing should move but the drawer. */
+const OptionsWaiting = () => (
+  <View className="gap-6 px-8 pb-6 pt-5">
+    {[2, 1].map((rows) => (
+      <View key={rows} className="gap-4 rounded-[32px] border border-gray-100/50 bg-white p-6">
+        <View className="flex-row items-center gap-3">
+          <View className="h-12 w-12 rounded-full bg-gray-100" />
+          <View className="h-4 w-40 rounded-md bg-gray-100" />
+        </View>
+        {Array.from({ length: rows }, (_, i) => (
+          <View key={i} className="flex-row gap-3">
+            <View className="h-16 flex-1 rounded-[28px] bg-gray-100" />
+            <View className="h-16 flex-1 rounded-[28px] bg-gray-100" />
+          </View>
+        ))}
+      </View>
+    ))}
+  </View>
+);
+
 interface DishOptionsProps {
   dish: Dish;
   /** Another number: a new visit, nothing chosen yet. */
   session: number;
+  /** Out of sight. It shows no dish then, as the next one may be another. */
+  isAway: boolean;
   onClose: () => void;
   onConfirm: ConfirmDish;
 }
 
 /** Does not know whether the drawer is open, so that opening and closing leave the options alone. */
-const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfirm }: DishOptionsProps) {
+const DishOptions = memo(function DishOptions({ dish, session, isAway, onClose, onConfirm }: DishOptionsProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
   const isBroad = usePageWidth() >= 1000;
@@ -144,6 +182,8 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
 
   // Nothing is chosen when a dish is opened. While rendering, so that the last choices are never on the screen
   const visit = `${session}-${dish.id}`;
+  // The options take the longest to build: grey shapes until the drawer has stopped
+  const isFilled = useIsFilled(isAway ? "" : visit) && !isAway;
   const [lastVisit, setLastVisit] = useState(visit);
   if (visit !== lastVisit) {
     setLastVisit(visit);
@@ -576,35 +616,45 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ padding: isBroad ? 32 : 24, paddingBottom: insets.bottom + 48, gap: 24 }}
         >
-          <View>
-            <Text
-              className="font-anton font-extrabold uppercase text-[#1A1A1A]"
-              style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }}
-            >
-              {dish.name}
-            </Text>
-            {dish.description ? (
-              <Text className="mt-1.5 text-sm leading-[21px] text-[#555]">{dish.description}</Text>
-            ) : null}
-          </View>
+          {isAway ? (
+            <View className="justify-center gap-3" style={{ height: Math.round(titleSize * 1.3) + 27 }}>
+              <View className="h-9 w-2/3 rounded-xl bg-gray-100" />
+              <View className="h-3 w-1/2 rounded-md bg-gray-100" />
+            </View>
+          ) : (
+            <View>
+              <Text
+                className="font-anton font-extrabold uppercase text-[#1A1A1A]"
+                style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.3) }}
+              >
+                {dish.name}
+              </Text>
+              {dish.description ? (
+                <Text className="mt-1.5 text-sm leading-[21px] text-[#555]">{dish.description}</Text>
+              ) : null}
+            </View>
+          )}
           {quantity}
           <View
             className="w-full overflow-hidden rounded-[44px] bg-gray-100"
             style={{ aspectRatio: 16 / 12, boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}
           >
-            <ImageWithFallback
-              src={dish.imageUrl || ""}
-              placeholderMode="vertical"
-              className="h-full w-full"
-              containerClassName="h-full w-full"
-              contentFit="cover"
-            />
+            {isAway ? null : (
+              <ImageWithFallback
+                src={dish.imageUrl || ""}
+                placeholderMode="vertical"
+                className="h-full w-full"
+                containerClassName="h-full w-full"
+                contentFit="cover"
+                transition={200}
+              />
+            )}
           </View>
-          <View className="-mx-5">{variants}</View>
+          <View className="-mx-5">{isFilled ? variants : null}</View>
         </ScrollView>
         <View className="flex-1 bg-[#F8F9FA]">
           <View className="flex-row items-center gap-3 pl-8 pr-6 pt-5">
-            <View className="min-w-0 flex-1">{groupTabs}</View>
+            <View className="min-h-[72px] min-w-0 flex-1">{isFilled ? groupTabs : null}</View>
             <Pressable
               onPress={onClose}
               accessibilityLabel="Close"
@@ -614,7 +664,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
             </Pressable>
           </View>
           <ScrollView ref={scrollRef} className="flex-1" showsVerticalScrollIndicator={false}>
-            {groups}
+            {isFilled ? groups : <OptionsWaiting />}
           </ScrollView>
           <View
             className="items-center border-t border-gray-100 bg-white px-8 pt-5"

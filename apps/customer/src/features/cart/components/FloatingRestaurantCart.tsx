@@ -233,6 +233,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
         visible={isOpen}
         name={name}
         keepMounted={isPrepared}
+        isBlurred
         onClose={() => setIsOpen(false)}
         title={restaurantName || "MY CART"}
         badge={`${cartItems.length} ITEMS`}

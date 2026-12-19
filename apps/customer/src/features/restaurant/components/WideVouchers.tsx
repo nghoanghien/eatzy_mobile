@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Easing, Animated as NativeAnimated, Text, View } from "react-native";
 import Animated, {
   scrollTo,
   useAnimatedRef,
@@ -9,6 +9,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from "react-native-reanimated";
+import { lift } from "@repo/app-ui";
 import { formatVnd } from "@repo/lib";
 import type { Voucher } from "@repo/types";
 import { ChevronLeft, MotiView, Pressable, Tag, Truck } from "@repo/ui";
@@ -23,6 +24,9 @@ const CARD_WIDTH = 260;
 const SPRING = { stiffness: 220, damping: 32, mass: 0.8 };
 /** Dp in a millisecond. */
 const PACE = 0.05;
+
+const STRIP_SHADOW = lift(16, "-20px -10px 60px rgba(0,0,0,0.15)");
+const TAG_SHADOW = lift(8, "0 10px 20px rgba(0,0,0,0.2)");
 
 const isFreeShip = (voucher: Voucher) => voucher.discountType === "FREESHIP";
 const worth = (voucher: Voucher) =>
@@ -87,10 +91,10 @@ export function WideVouchers({ restaurantId, src, width, height }: WideVouchersP
         />
       ) : null}
       <Animated.View
-        className="overflow-hidden border-l border-t border-white/40"
+        className="overflow-hidden border-l border-t border-white/40 bg-gray-100"
         style={[
           { width, height: openHeight, borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS },
-          { boxShadow: "-20px -10px 60px rgba(0,0,0,0.15)" },
+          STRIP_SHADOW,
           strip,
         ]}
       >
@@ -109,13 +113,7 @@ export function WideVouchers({ restaurantId, src, width, height }: WideVouchersP
             accessibilityLabel="All vouchers"
             className="flex-1 flex-row items-center pl-8 pr-9"
           >
-            <MotiView
-              from={{ translateX: -2 }}
-              animate={{ translateX: 2 }}
-              transition={{ type: "timing", duration: 1000, loop: true }}
-            >
-              <ChevronLeft size={20} color="rgba(0,0,0,0.35)" strokeWidth={3} />
-            </MotiView>
+            <SwayingArrow />
             <View className="flex-1 flex-row items-center justify-end gap-7 pr-6">
               {shown
                 .slice(0, closedWidth > 450 ? 2 : 1)
@@ -143,7 +141,7 @@ export function WideVouchers({ restaurantId, src, width, height }: WideVouchersP
               </View>
               <View
                 className="h-11 w-11 items-center justify-center rounded-2xl bg-[#1A1A1A]"
-                style={{ transform: [{ rotate: "3deg" }], boxShadow: "0 10px 20px rgba(0,0,0,0.2)" }}
+                style={[{ transform: [{ rotate: "3deg" }] }, TAG_SHADOW]}
               >
                 <Tag size={20} color="#A3E635" />
               </View>
@@ -162,6 +160,23 @@ export function WideVouchers({ restaurantId, src, width, height }: WideVouchersP
         </Animated.View>
       </Animated.View>
     </MotiView>
+  );
+}
+
+/** Never stops, so not with Reanimated: that would run JavaScript for every frame of the page. */
+function SwayingArrow() {
+  const [x] = useState(() => new NativeAnimated.Value(-2));
+  useEffect(() => {
+    const to = (toValue: number) =>
+      NativeAnimated.timing(x, { toValue, duration: 1000, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+    const sway = NativeAnimated.loop(NativeAnimated.sequence([to(2), to(-2)]));
+    sway.start();
+    return () => sway.stop();
+  }, [x]);
+  return (
+    <NativeAnimated.View style={{ transform: [{ translateX: x }] }}>
+      <ChevronLeft size={20} color="rgba(0,0,0,0.35)" strokeWidth={3} />
+    </NativeAnimated.View>
   );
 }
 

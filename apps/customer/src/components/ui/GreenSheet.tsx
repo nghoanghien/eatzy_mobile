@@ -1,6 +1,6 @@
 import React from "react";
 import { Text, View, type DimensionValue } from "react-native";
-import { SheetPanel } from "@repo/app-ui";
+import { BlurredBackdrop, SheetPanel } from "@repo/app-ui";
 import { Overlay, OverlayBackdrop, X, Pressable } from "@repo/ui";
 
 interface GreenSheetProps {
@@ -16,6 +16,8 @@ interface GreenSheetProps {
   children: React.ReactNode;
   /** Sheet max height (default 85%). */
   maxHeight?: DimensionValue;
+  /** The page behind it out of focus. */
+  isBlurred?: boolean;
   /** Build it before it is opened. */
   keepMounted?: boolean;
 }
@@ -33,12 +35,17 @@ export function GreenSheet({
   subtitle,
   children,
   maxHeight = "85%",
+  isBlurred = false,
   keepMounted,
 }: GreenSheetProps) {
   return (
     <Overlay visible={visible} name={name} keepMounted={keepMounted} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
-        <OverlayBackdrop className="bg-black/40" onPress={onClose} />
+        {isBlurred ? (
+          <BlurredBackdrop onPress={onClose} />
+        ) : (
+          <OverlayBackdrop className="bg-black/40" onPress={onClose} />
+        )}
         <SheetPanel maxWidth={520} maxHeight={maxHeight} className="bg-white">
           <View
             className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"

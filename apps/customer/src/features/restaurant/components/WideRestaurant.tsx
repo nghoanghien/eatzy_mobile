@@ -4,12 +4,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import type { Restaurant } from "@repo/types";
 import { ChevronRight, ImageWithFallback, MapPin, Navigation, Pressable, Star, Store, Truck } from "@repo/ui";
-import { usePageWidth } from "@repo/app-ui";
+import { lift, usePageWidth } from "@repo/app-ui";
 import { TextShimmer } from "@/components/shimmer";
 import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 import { TABLET_HEADER } from "@/shared/tablet";
 import { PhotoGlass } from "./PhotoGlass";
 import { WideVouchers } from "./WideVouchers";
+
+/** Of the photo, below where the bar at the top of the app fades out. */
+export const HERO_TOP = 14;
+
+/** The accents of the first line reach out of it, and would be cut off. */
+const ACCENT_ROOM = { paddingTop: 8, marginTop: -8 };
+const PHOTO_SHADOW = lift(6, "0 10px 15px -3px rgba(0,0,0,0.1)");
+const GLASS_SHADOW = lift(8, "0 -4px 24px rgba(0,0,0,0.18)");
 
 /** The two columns of the restaurant page on a tablet, and the dishes in the right one. */
 export function useWideRestaurant() {
@@ -23,7 +31,9 @@ export function useWideRestaurant() {
   // However narrow, three dishes next to each other
   const cardGap = isBroad ? 16 : 10;
   const cardWidth = Math.floor((right - 2 * cardGap) / 3);
-  return { top: top + TABLET_HEADER, side, gap, left, right, isBroad, cardGap, cardWidth };
+  // How far the shadow of a dish may reach out of the right column
+  const edge = Math.round(gap / 2);
+  return { top: top + TABLET_HEADER, side, gap, edge, left, right, isBroad, cardGap, cardWidth };
 }
 
 interface WideInfoProps {
@@ -54,11 +64,11 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ gap: 16, paddingTop: 4, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ gap: 16, paddingTop: 10, paddingBottom: insets.bottom + 32 }}
     >
       <Text
         className="font-anton font-bold uppercase text-[#1A1A1A]"
-        style={{ fontSize: nameSize, lineHeight: Math.round(nameSize * 1.18), letterSpacing: -0.4 }}
+        style={[{ fontSize: nameSize, lineHeight: Math.round(nameSize * 1.18), letterSpacing: -0.4 }, ACCENT_ROOM]}
       >
         {restaurant.name}
       </Text>
@@ -104,7 +114,7 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
         onPress={onReviews}
         accessibilityLabel="View reviews"
         className="w-full overflow-hidden rounded-[36px] bg-gray-100 active:scale-[0.98]"
-        style={{ height: photoHeight, boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" }}
+        style={[{ height: photoHeight }, PHOTO_SHADOW]}
       >
         <ImageWithFallback
           src={photo}
@@ -115,8 +125,8 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
         />
         {/* Like glass, over the whole width */}
         <View
-          className="absolute bottom-0 left-0 right-0 h-[66px] overflow-hidden rounded-full"
-          style={{ boxShadow: "0 -4px 24px rgba(0,0,0,0.18)" }}
+          className="absolute bottom-0 left-0 right-0 h-[66px] overflow-hidden rounded-full bg-gray-100"
+          style={GLASS_SHADOW}
         >
           <PhotoGlass src={photo} placeholderMode="vertical" width={left} height={photoHeight} opacity={0.5} />
           <View className="flex-1 flex-row items-center justify-center gap-3 rounded-full border border-white/30">

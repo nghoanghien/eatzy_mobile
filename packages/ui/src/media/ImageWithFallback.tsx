@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { View } from "react-native";
+import React, { useState, useEffect } from "react";
+import { Image, StyleSheet, View } from "react-native";
 import {
   Image as ExpoImage,
   type ImageProps as ExpoImageProps,
@@ -18,6 +18,12 @@ export const placeholderImages = {
   horizontal: require("../assets/placeholders/horizontal_placeholder.jpg"),
   backgroundPattern: require("../assets/placeholders/background_pattern.jpg"),
   backgroundPatternLight: require("../assets/placeholders/background_pattern_light.jpg"),
+};
+
+/** The patterns as they lie behind a photo (web: `opacity-40` on zinc-900), in one picture: one plain view draws it. */
+const DARK_PATTERNS = {
+  vertical: require("../assets/placeholders/vertical_placeholder_dark.jpg"),
+  horizontal: require("../assets/placeholders/horizontal_placeholder_dark.jpg"),
 };
 
 // Pleasant warm/dark placeholder blurhash for Eatzy
@@ -93,9 +99,6 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   ...props
 }) => {
   const [hasError, setHasError] = useState(false);
-  /** The photo lies over all of the pattern, which is not drawn any more then. */
-  const [isCovered, setIsCovered] = useState(false);
-  const coverTimer = useRef<ReturnType<typeof setTimeout>>();
   const [measured, setMeasured] = useState<"vertical" | "horizontal" | null>(null);
 
   // Normalize source from either source or src prop
@@ -104,8 +107,6 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   // Reset error state when source changes
   useEffect(() => {
     setHasError(false);
-    setIsCovered(false);
-    return () => clearTimeout(coverTimer.current);
   }, [rawSource]);
 
   // Validate source
@@ -151,7 +152,6 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   if (placeholderMode !== "avatar" && placeholderMode !== "icon") {
     const shape = measured ?? (placeholderMode === "vertical" ? "vertical" : "horizontal");
     const imageClass = cn("w-full h-full", className);
-    const fadeMs = typeof transition === "number" ? transition : 700;
     return (
       <View
         className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}
@@ -161,13 +161,8 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
           if (next !== shape) setMeasured(next);
         }}
       >
-        {isCovered ? null : (
-          <>
-            <ExpoImage source={placeholderImages[shape]} contentFit="cover" className="absolute inset-0" />
-            {/* Web: `opacity-40`. Android draws a see-through image aside first, which made long lists of photos stutter */}
-            <View className="absolute inset-0 bg-zinc-900/60" />
-          </>
-        )}
+        {/* Stays below the photo: one that was loaded out of sight only fades in once it is scrolled to */}
+        <Image source={DARK_PATTERNS[shape]} resizeMode="cover" fadeDuration={0} style={styles.pattern} />
         {normalizedSource ? (
           <ExpoImage
             source={normalizedSource}
@@ -178,14 +173,9 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
             style={style}
             onError={(e) => {
               setHasError(true);
-              setIsCovered(false);
               onError?.(e);
             }}
-            onLoad={(e) => {
-              clearTimeout(coverTimer.current);
-              if (contentFit === "cover") coverTimer.current = setTimeout(() => setIsCovered(true), fadeMs + 100);
-              onLoad?.(e);
-            }}
+            onLoad={onLoad}
             {...props}
           />
         ) : (
@@ -239,6 +229,10 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  pattern: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
+});
 
 export const EatzyImage = ImageWithFallback;
 export default ImageWithFallback;

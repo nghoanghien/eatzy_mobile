@@ -82,6 +82,7 @@ export function Photo({ src, ratio, radius = 32, shadow = SOFT_SHADOW, style, ch
         className="h-full w-full"
         containerClassName="h-full w-full"
         contentFit="cover"
+        transition={250}
       />
       {children}
     </View>

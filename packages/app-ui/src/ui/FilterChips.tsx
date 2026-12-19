@@ -22,8 +22,8 @@ interface FilterChipsProps<T extends string> {
 }
 
 /**
- * One out of a few. The colours change with the tap, on the native driver; the page only hears of it after that, or the
- * new list would be drawn in the middle of it and hold it up.
+ * One out of a few. The colours change with the tap, on the native driver; the page hears of it
+ * one frame later. It should have shapes to show first (`useSettled`), for a list drawn at once would hold them up.
  */
 export function FilterChips<T extends string>({ chips, value, onChange, isLarge = false }: FilterChipsProps<T>) {
   const [lights] = useState(() => new Map(chips.map((c) => [c.value, new Animated.Value(c.value === value ? 1 : 0)])));
@@ -47,13 +47,13 @@ export function FilterChips<T extends string>({ chips, value, onChange, isLarge 
           onPress={() => {
             if (chosen.current === of) return;
             light(of);
-            setTimeout(() => chosen.current === of && onChange(of), TURN.duration);
+            requestAnimationFrame(() => chosen.current === of && onChange(of));
           }}
           accessibilityRole="button"
           accessibilityState={{ selected: of === value }}
-          className="overflow-hidden rounded-full bg-gray-100 active:scale-95"
+          className="overflow-hidden rounded-full bg-gray-200 active:scale-95"
         >
-          <Face icon={Icon} label={label} ink="#6B7280" isLarge={isLarge} />
+          <Face icon={Icon} label={label} ink="#4B5563" isLarge={isLarge} />
           <Animated.View
             style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: lights.get(of) }]}
             importantForAccessibility="no-hide-descendants"

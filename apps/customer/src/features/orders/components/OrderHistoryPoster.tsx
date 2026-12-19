@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
+import { lift } from "@repo/app-ui";
 import { Clock, ImageWithFallback, MapPin, Pressable, Store } from "@repo/ui";
 import { useOpenRestaurant } from "@/features/search/components/layouts/useOpenRestaurant";
 import { getOrderStatusStyle } from "../constants";
@@ -12,6 +13,7 @@ interface OrderHistoryPosterProps {
   onPress: (order: OrderResponse) => void;
 }
 
+export const POSTER_RATIO = 7 / 8;
 const CAPTION = "text-[10px] font-bold uppercase leading-[12px] tracking-widest text-white/40";
 
 /** A past order on a tablet: the photo of the restaurant with everything written over it (web card from `md` on). */
@@ -132,7 +134,7 @@ const LEFT = { x: 0, y: 0 };
 const RIGHT = { x: 1, y: 0 };
 
 const styles = StyleSheet.create({
-  card: { aspectRatio: 7 / 8, boxShadow: "0 0 25px rgba(0,0,0,0.1)" },
+  card: { aspectRatio: POSTER_RATIO, ...lift(8, "0 0 25px rgba(0,0,0,0.1)") },
   ink: { textShadowColor: "rgba(0,0,0,0.5)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 },
   pin: { marginTop: 2 },
   rule: { height: 1, marginTop: 20, marginBottom: 16 },

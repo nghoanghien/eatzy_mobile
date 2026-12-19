@@ -14,11 +14,12 @@ import {
   StickyBar,
   useIsTablet,
   useReload,
+  useSettled,
   type FilterChip,
 } from "@repo/app-ui";
 import OrderDetailDrawer, { type OrderDetailHandle } from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
-import OrderHistoryPoster from "@/features/orders/components/OrderHistoryPoster";
+import { OrderHistoryRow } from "@/features/orders/components/OrderHistoryRow";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
@@ -50,7 +51,6 @@ function OrderHistoryPage() {
   const detail = useRef<OrderDetailHandle>(null);
   const listRef = useRef<FlatList<Row>>(null);
   const isTablet = useIsTablet();
-  const Card = isTablet ? OrderHistoryPoster : OrderHistoryCard;
   const headerSpace = useHeaderSpace();
   const { columns, gap, side, cardWidth } = useHistoryGrid();
   const lastY = useRef(0);
@@ -58,7 +58,9 @@ function OrderHistoryPage() {
 
   const { orders, isLoading: isFirstLoading, refresh } = useOrderHistory({ status: statusFilter, search: query });
   const { isReloading, reload } = useReload(refresh);
-  const isLoading = isFirstLoading || isReloading;
+  const question = useMemo(() => ({ statusFilter, query }), [statusFilter, query]);
+  const { isWaiting } = useSettled(question);
+  const isLoading = isFirstLoading || isReloading || isWaiting;
 
   useFocusEffect(
     useCallback(() => {
@@ -172,18 +174,30 @@ function OrderHistoryPage() {
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : String(row[0]?.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
-        // Another chip means other cards: the ones on screen first, the rest a few at a time
-        initialNumToRender={isTablet ? 3 : 5}
-        maxToRenderPerBatch={3}
-        windowSize={7}
-        renderItem={({ item }) => {
+        // Another chip means other cards: the ones on screen first, the rest a few at a time. On a tablet the rows see to
+        // that by themselves
+        initialNumToRender={isTablet ? 60 : 5}
+        maxToRenderPerBatch={isTablet ? 60 : 4}
+        windowSize={isTablet ? 61 : 15}
+        renderItem={({ item, index }) => {
           if (item === "toolbar") return toolbar;
           if (item === "empty") return <View style={{ paddingHorizontal: side }}>{empty}</View>;
+          if (isTablet)
+            return (
+              <OrderHistoryRow
+                orders={item}
+                index={index - 1}
+                cardWidth={cardWidth}
+                gap={gap}
+                side={side}
+                onPress={openOrder}
+              />
+            );
           return (
             <View className="flex-row" style={{ gap, paddingHorizontal: side, paddingBottom: gap }}>
               {item.map((order) => (
                 <View key={order.id} style={{ width: cardWidth }}>
-                  <Card order={order} onPress={openOrder} />
+                  <OrderHistoryCard order={order} onPress={openOrder} />
                 </View>
               ))}
             </View>

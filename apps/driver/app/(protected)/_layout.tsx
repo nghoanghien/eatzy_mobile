@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Redirect, Slot } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { BackdropSource, SessionGuard, sileo, useCurrentPathname } from "@repo/app-ui";
+import { BackdropSource, SessionGuard, SideContext, sileo, useCurrentPathname, useIsTablet } from "@repo/app-ui";
 import { NavBar, useCurrentTab } from "@repo/app-ui/kit";
 import { LiveSocket } from "@repo/app-ui/live";
 import { useMobileExitGuard } from "@repo/hooks";
@@ -27,10 +27,15 @@ function ExitGuard({ isOnTabs }: { isOnTabs: boolean }) {
 /** How often the glass over the map takes in what has moved below it. */
 const GLASS_MS = 100;
 
+/** Beside the pages. */
+const SIDE = 12;
+const WIDE_SIDE = 32;
+
 /** Everything behind the sign in: the pages, and the header and the bar that float over them. */
 export default function ProtectedLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isOnTabs = useCurrentPathname() !== "/messages";
+  const isTablet = useIsTablet();
   if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
@@ -43,7 +48,9 @@ export default function ProtectedLayout() {
         <OnDuty />
         <OverlayBackground>
           <BackdropSource refreshMs={GLASS_MS}>
-            <Slot />
+            <SideContext.Provider value={isTablet ? WIDE_SIDE : SIDE}>
+              <Slot />
+            </SideContext.Provider>
           </BackdropSource>
           {isOnTabs ? (
             <>

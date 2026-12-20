@@ -146,7 +146,8 @@ export function ListPage<T extends { id: number | string }>({
   const free = useSide();
   const side = isFlat && !table && !panel ? lineSide : free;
   // Not `flex`: a card alone in the last row would become as wide as the page
-  const width = (pageWidth - 2 * side - (columns - 1) * GAP_SIZE) / columns;
+  // Whole, or the last one of a row of shapes finds no room by a fraction and moves to the next row
+  const width = Math.floor((pageWidth - 2 * side - (columns - 1) * GAP_SIZE) / columns);
   const openFilters = useRef<(() => void) | null>(null);
   const onScroll = useNavOnScroll();
   // In a panel they can be seen already

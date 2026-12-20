@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
-import { BackdropBlur, RAIL_SPACE, useIsTablet, useTabShown } from "@repo/app-ui";
+import { BackdropBlur, RAIL_SPACE, useIsTablet, useSide, useTabShown } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useCurrentTab, useNavStore, vnd } from "@repo/app-ui/kit";
 import { useAuthStore } from "@repo/store";
@@ -94,6 +94,8 @@ interface BarProps {
 /** Name of the app, messages and income. */
 function Bar({ isAway, isFloating = false, children }: BarProps) {
   const insets = useSafeAreaInsets();
+  // In line with the page below it
+  const side = Math.max(useSide(), 16);
   const top = isFloating ? 0 : insets.top;
   const height = top + HEADER_HEIGHT;
   const [away] = useState(() => new Animated.Value(0));
@@ -114,7 +116,10 @@ function Bar({ isAway, isFloating = false, children }: BarProps) {
       }}
     >
       {children}
-      <View className="flex-1 flex-row items-center justify-between px-4" style={{ marginTop: top }}>
+      <View
+        className="flex-1 flex-row items-center justify-between"
+        style={{ marginTop: top, paddingHorizontal: isFloating ? 16 : side }}
+      >
         <View className="flex-row items-center gap-3">
           <Pressable
             onPress={() => router.push("/messages")}

@@ -66,11 +66,11 @@ export function OptionsCard({ form, dishId, onClose }: OptionsCardProps) {
           <Pressable
             onPress={add}
             accessibilityRole="button"
-            className="h-10 flex-row items-center gap-2 rounded-[20px] bg-primary px-5 active:scale-95"
+            className="h-10 flex-row items-center gap-2 rounded-[14px] bg-primary px-4 active:scale-95"
             style={styles.add}
           >
             <Plus size={16} color="#FFFFFF" strokeWidth={2.6} />
-            <Text className="text-xs font-bold uppercase text-white">Add group</Text>
+            <Text className="text-sm font-bold text-white">Add group</Text>
           </Pressable>
         )}
         <Pressable
@@ -247,7 +247,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
             hitSlop={4}
             accessibilityRole="switch"
             accessibilityState={{ checked: isMain }}
-            className={`h-8 flex-row items-center gap-1.5 rounded-2xl px-3.5 active:scale-95 ${isMain ? "bg-primary" : "bg-gray-200"}`}
+            className={`h-8 flex-row items-center gap-1.5 rounded-xl px-3.5 active:scale-95 ${isMain ? "bg-primary" : "bg-gray-200"}`}
           >
             {isMain ? <CheckCircle size={12} color="#FFFFFF" strokeWidth={3} /> : null}
             <Text className={`text-xs font-bold ${isMain ? "text-white" : "text-gray-500"}`}>
@@ -315,7 +315,7 @@ function Group({ group, handle, isOpen, isChecked, onToggle, onMain, onChange, o
           <Pressable
             onPress={() => onChange({ options: [...options, newOption()] })}
             accessibilityRole="button"
-            className="h-12 items-center justify-center rounded-[24px] border-2 border-dashed border-gray-200 active:bg-gray-50"
+            className="h-12 items-center justify-center rounded-[18px] border-2 border-dashed border-gray-200 active:bg-gray-50"
           >
             <Text className="text-sm font-bold text-gray-400">+ Add option</Text>
           </Pressable>

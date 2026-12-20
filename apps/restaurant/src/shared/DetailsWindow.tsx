@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { BlurredBackdrop } from "@repo/app-ui";
-import type { SheetState } from "@repo/app-ui/kit";
+import { SheetHeader, type SheetState } from "@repo/app-ui/kit";
 import { Clock, Overlay, OverlayPanel, Pressable, X, type LucideIcon } from "@repo/ui";
 
 const TONES = {
@@ -28,6 +28,8 @@ interface DetailsWindowProps {
   time?: string;
   badge?: Badge;
   width?: number;
+  /** All in one colour and without lines, like a sheet. */
+  isPlain?: boolean;
   /** Stays at the bottom, below what scrolls. */
   footer?: ReactNode;
   children: ReactNode;
@@ -42,6 +44,7 @@ export function DetailsWindow({
   time,
   badge,
   width = 672,
+  isPlain,
   footer,
   children,
 }: DetailsWindowProps) {
@@ -61,54 +64,60 @@ export function DetailsWindow({
           className="w-full overflow-hidden rounded-[40px] border border-white/20 bg-[#F8F9FA]"
           style={[styles.window, { maxWidth: width, maxHeight: height * 0.9 }]}
         >
-          <View className="flex-row items-center justify-between gap-3 border-b border-gray-100 bg-white px-8 py-6">
-            <View className="flex-1">
-              <Text className="font-anton text-2xl font-bold uppercase leading-[34px] text-[#1A1A1A]">{title}</Text>
-              {note ? <Text className="mt-1 text-sm font-medium text-gray-500">{note}</Text> : null}
-              {id ? (
-                <View className="mt-1 flex-row items-center gap-2">
-                  <Text className="text-sm font-medium text-gray-400">ID:</Text>
-                  <View className="shrink rounded bg-gray-100 px-2 py-0.5">
-                    <Text numberOfLines={1} className="text-sm font-bold text-gray-900">
-                      {id}
-                    </Text>
+          {isPlain ? (
+            <SheetHeader title={title} subtitle={note} onClose={sheet.close} />
+          ) : (
+            <View className="flex-row items-center justify-between gap-3 border-b border-gray-100 bg-white px-8 py-6">
+              <View className="flex-1">
+                <Text className="font-anton text-2xl font-bold uppercase leading-[34px] text-[#1A1A1A]">{title}</Text>
+                {note ? <Text className="mt-1 text-sm font-medium text-gray-500">{note}</Text> : null}
+                {id ? (
+                  <View className="mt-1 flex-row items-center gap-2">
+                    <Text className="text-sm font-medium text-gray-400">ID:</Text>
+                    <View className="shrink rounded bg-gray-100 px-2 py-0.5">
+                      <Text numberOfLines={1} className="text-sm font-bold text-gray-900">
+                        {id}
+                      </Text>
+                    </View>
+                    {time ? (
+                      <>
+                        <View className="mx-1 h-3.5 w-px bg-gray-300" />
+                        <Clock size={14} color="#9CA3AF" />
+                        <Text className="text-sm font-medium text-gray-500">{time}</Text>
+                      </>
+                    ) : null}
                   </View>
-                  {time ? (
-                    <>
-                      <View className="mx-1 h-3.5 w-px bg-gray-300" />
-                      <Clock size={14} color="#9CA3AF" />
-                      <Text className="text-sm font-medium text-gray-500">{time}</Text>
-                    </>
-                  ) : null}
+                ) : null}
+              </View>
+              {badge && tone ? (
+                <View
+                  className={`flex-row items-center gap-2 rounded-full border px-4 py-1.5 ${tone.box}`}
+                  style={styles.badge}
+                >
+                  <badge.icon size={14} color={tone.ink} />
+                  <Text className={`text-[11px] font-bold uppercase tracking-wider ${tone.text}`}>{badge.label}</Text>
                 </View>
               ) : null}
-            </View>
-            {badge && tone ? (
-              <View
-                className={`flex-row items-center gap-2 rounded-full border px-4 py-1.5 ${tone.box}`}
-                style={styles.badge}
+              <Pressable
+                onPress={sheet.close}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                className="h-12 w-12 items-center justify-center rounded-full bg-gray-100 active:scale-95 active:bg-gray-200"
               >
-                <badge.icon size={14} color={tone.ink} />
-                <Text className={`text-[11px] font-bold uppercase tracking-wider ${tone.text}`}>{badge.label}</Text>
-              </View>
-            ) : null}
-            <Pressable
-              onPress={sheet.close}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              className="h-12 w-12 items-center justify-center rounded-full bg-gray-100 active:scale-95 active:bg-gray-200"
-            >
-              <X size={20} color="#4B5563" />
-            </Pressable>
-          </View>
+                <X size={20} color="#4B5563" />
+              </Pressable>
+            </View>
+          )}
           <ScrollView
             className="shrink grow-0"
             showsVerticalScrollIndicator={false}
-            contentContainerClassName="gap-5 p-6"
+            contentContainerClassName={isPlain ? "gap-4 px-6 pb-4 pt-2" : "gap-5 p-6"}
           >
             {children}
           </ScrollView>
-          {footer ? <View className="flex-row border-t border-gray-100 bg-white p-6">{footer}</View> : null}
+          {footer ? (
+            <View className={`flex-row p-6 ${isPlain ? "pt-1" : "border-t border-gray-100 bg-white"}`}>{footer}</View>
+          ) : null}
         </View>
       </OverlayPanel>
     </Overlay>

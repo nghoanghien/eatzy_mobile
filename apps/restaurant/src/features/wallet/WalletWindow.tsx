@@ -20,6 +20,7 @@ export const WalletWindow = ({ sheet, card, facts, onWithdraw }: WalletWindowPro
     title="Your wallet"
     note="What your store has earned with Eatzy"
     width={560}
+    isPlain
     footer={<Button label="Withdraw" icon={Banknote} disabled={!onWithdraw} onPress={() => onWithdraw?.()} />}
   >
     {card}

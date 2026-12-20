@@ -176,7 +176,7 @@ function DishCard({ form, isNew, categories }: DishCardProps) {
                     hitSlop={4}
                     accessibilityRole="button"
                     accessibilityLabel={`${step > 0 ? "Add" : "Take off"} ${Math.abs(step)}`}
-                    className="h-9 min-w-[40px] items-center justify-center rounded-2xl bg-gray-100 px-2 active:scale-95 active:bg-gray-200"
+                    className="h-9 min-w-[40px] items-center justify-center rounded-[13px] bg-gray-100 px-2 active:scale-95 active:bg-gray-200"
                   >
                     <Text className="text-xs font-bold text-gray-600">{step > 0 ? `+${step}` : step}</Text>
                   </Pressable>
@@ -193,13 +193,13 @@ function DishCard({ form, isNew, categories }: DishCardProps) {
           onPress={ask}
           disabled={!isChanged || isSending}
           accessibilityRole="button"
-          className={`h-14 flex-row items-center justify-center gap-2 rounded-[28px] active:scale-[0.98] ${
+          className={`h-14 flex-row items-center justify-center gap-2 rounded-[20px] active:scale-[0.98] ${
             isChanged ? "bg-primary" : "bg-gray-300"
           }`}
           style={isChanged ? styles.save : undefined}
         >
           {isSending ? <LoadingSpinner size={20} color="#FFFFFF" /> : <Save size={20} color="#FFFFFF" />}
-          <Text className="text-base font-bold uppercase text-white">
+          <Text className="text-base font-bold text-white">
             {isNew ? "Create dish" : isChanged ? "Save changes" : "Saved"}
           </Text>
         </Pressable>
@@ -267,11 +267,18 @@ const Photo = ({ uri, onChange }: { uri: string; onChange: (uri: string) => void
     style={styles.photo}
   >
     {uri ? (
-      <ImageWithFallback source={uri} placeholderMode="horizontal" containerClassName="absolute inset-0" />
+      // Without a fade: it is loaded while it cannot be seen yet, further down in the window
+      <ImageWithFallback
+        source={uri}
+        placeholderMode="horizontal"
+        transition={0}
+        // Not `absolute inset-0`: the box itself is `relative`, which wins, and it would be nothing high
+        containerClassName="h-full w-full"
+      />
     ) : (
       <Camera size={40} color="#9CA3AF" />
     )}
-    <View className="absolute bottom-3 right-3 flex-row items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5">
+    <View className="absolute bottom-3 right-3 flex-row items-center gap-1.5 rounded-xl bg-black/50 px-3 py-2">
       <Camera size={13} color="#FFFFFF" />
       <Text className="text-xs font-bold text-white">{uri ? "Change photo" : "Add photo"}</Text>
     </View>

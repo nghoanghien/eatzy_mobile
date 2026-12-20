@@ -33,6 +33,7 @@ export function InboxSheet() {
   return (
     <InboxView
       isOpen={isOpen}
+      isBlurred
       onClose={inbox.close}
       items={items}
       unread={unread}

@@ -30,6 +30,8 @@ interface InboxSheetProps {
   onOpen: (item: InboxItem) => void;
   /** Said while there is nothing. */
   emptyText: string;
+  /** The page behind it goes out of focus. */
+  isBlurred?: boolean;
   /** Above the first one. */
   header?: ReactNode;
 }
@@ -50,7 +52,7 @@ export function InboxSheet(props: InboxSheetProps) {
     onOpen,
   } = props;
   return (
-    <AppModal visible={isOpen} onClose={onClose} height="88%">
+    <AppModal visible={isOpen} onClose={onClose} height="88%" isBlurred={props.isBlurred}>
       <SheetHeader
         title="Notifications"
         icon={Bell}

@@ -64,6 +64,25 @@ export function Tile({ label, value, note, look = "gray", children }: TileProps)
 
 export const Row = ({ children }: { children: ReactNode }) => <View className="flex-row gap-2">{children}</View>;
 
+/** What two figures need at most. In the middle of a tablet, where they would be far wider than what they say. */
+export const FIGURES_WIDTH = 640;
+/** Parts to choose from below them: narrower than the figures. */
+export const CHOICE_WIDTH = 440;
+
+/** In the middle of the page and no wider than `most`. On a phone as wide as the page. */
+export const Centred = ({ most, children }: { most: number; children: ReactNode }) => (
+  <View className="w-full self-center" style={{ maxWidth: most }}>
+    {children}
+  </View>
+);
+
+/** Two of them at the top of a page. */
+export const Figures = ({ children }: { children: ReactNode }) => (
+  <Centred most={FIGURES_WIDTH}>
+    <Row>{children}</Row>
+  </Centred>
+);
+
 /** Two in a row on a phone, all of them in one on a tablet. */
 export function Tiles({ children }: { children: ReactNode }) {
   const tiles = React.Children.toArray(children);

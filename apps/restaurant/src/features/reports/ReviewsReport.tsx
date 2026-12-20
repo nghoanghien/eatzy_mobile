@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useIsTablet } from "@repo/app-ui";
-import { Avatar, Choice, dateOf, openPage, thousands } from "@repo/app-ui/kit";
+import { Text, View } from "react-native";
+import { InnerScroll, ShimmerBox, useIsTablet } from "@repo/app-ui";
+import { Avatar, Choice, dateOf, openPage, thousands, useSettled } from "@repo/app-ui/kit";
 import { MotiView, Pressable, Reply, Star, ThumbsDown, ThumbsUp } from "@repo/ui";
 import type { ReviewSummary } from "@/services/restaurant-api/reviews";
 import { Panel, Row, Tile, useReportHeight } from "./ReportKit";
@@ -23,18 +23,47 @@ const Yellow = ({ rating, size }: { rating: number; size: number }) => (
   </View>
 );
 
+/** Of the reviews with other stars, until they are there. */
+const ReviewShapes = () => (
+  <View className="gap-2">
+    {[0, 1, 2, 3].map((i) => (
+      <View key={i} className="gap-3 rounded-[24px] bg-gray-200/40 p-4">
+        <View className="flex-row items-center gap-2.5">
+          <ShimmerBox className="h-9 w-9 rounded-[14px]" />
+          <View className="flex-1 gap-1.5">
+            <ShimmerBox className="h-3.5 w-28 rounded-md" />
+            <ShimmerBox tone="gray100" className="h-3 w-16 rounded-md" />
+          </View>
+          <ShimmerBox tone="gray100" className="h-3 w-16 rounded-md" />
+        </View>
+        <ShimmerBox tone="gray100" className="h-4 w-4/5 rounded-md" />
+      </View>
+    ))}
+  </View>
+);
+
 export function ReviewsReport({ data }: { data: ReviewSummary }) {
   const isTablet = useIsTablet();
   const height = useReportHeight();
   const [stars, setStars] = useState<number | null>(null);
+  // The label and the shapes answer the tap, the reviews follow
+  const { settled, isWaiting } = useSettled(stars);
   const { ratingDistribution: spread, totalReviews, averageRating, responseRate, averageResponseTime } = data;
   const good = spread.fiveStar + spread.fourStar;
   const bad = spread.oneStar + spread.twoStar;
   const goodShare = totalReviews > 0 ? (good / totalReviews) * 100 : 0;
-  const recent = data.recentReviews.filter(({ rating }) => stars === null || rating === stars);
+  const recent = data.recentReviews.filter(({ rating }) => settled === null || rating === settled);
 
-  const list = (
-    <>
+  const list = isWaiting ? (
+    <ReviewShapes />
+  ) : (
+    <MotiView
+      key={String(settled)}
+      from={{ opacity: 0, translateY: 10 }}
+      animate={{ opacity: 1, translateY: 0 }}
+      transition={{ type: "timing", duration: 220 }}
+      className="gap-2"
+    >
       {recent.map((review) => (
         <View key={review.id} className="gap-2 rounded-[24px] bg-gray-200/40 p-4">
           <View className="flex-row items-center gap-2.5">
@@ -86,7 +115,7 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
       {recent.length === 0 ? (
         <Text className="py-6 text-center text-sm font-medium text-gray-400">No reviews found</Text>
       ) : null}
-    </>
+    </MotiView>
   );
 
   return (
@@ -168,15 +197,10 @@ export function ReviewsReport({ data }: { data: ReviewSummary }) {
             ))}
           </View>
           {isTablet ? (
-            <ScrollView
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={false}
-              // Down to the edge of the panel
-              className="-mb-5 flex-1"
-              contentContainerClassName="gap-4 pb-5"
-            >
+            // Down to the edge of the panel. Another list starts at its top
+            <InnerScroll key={String(stars)} className="-mb-5 flex-1" contentContainerClassName="pb-5">
               {list}
-            </ScrollView>
+            </InnerScroll>
           ) : (
             list
           )}

@@ -31,6 +31,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 import { ArrowDown, RotateCcw, haptic } from "@repo/ui";
+import { InnerScrollContext, type InnerPlace } from "./InnerScroll";
 import { LoopView } from "./LoopView";
 
 /** How far the finger travels before letting go refreshes. */
@@ -121,6 +122,18 @@ function AndroidPullToRefresh({
   const start = useSharedValue({ x: 0, y: 0 });
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  /** The lists in the page that are not at their top: a pull there scrolls them. */
+  const inner = useSharedValue<InnerPlace[]>([]);
+  const places = useRef(new Map<string, InnerPlace>());
+  const tellInner = useCallback(
+    (id: string, place: InnerPlace | null) => {
+      if (place) places.current.set(id, place);
+      else if (!places.current.delete(id)) return;
+      inner.value = [...places.current.values()];
+    },
+    [inner],
+  );
+
   const latest = useRef({ onRefresh, texts: { pullText, releaseText, refreshingText } });
   latest.current = { onRefresh, texts: { pullText, releaseText, refreshingText } };
 
@@ -178,7 +191,9 @@ function AndroidPullToRefresh({
         .manualActivation(true)
         .onTouchesDown((e, manager) => {
           const touch = e.allTouches[0];
-          if (!isAtTop.value || phase.value === REFRESHING || !touch || e.numberOfTouches > 1) {
+          const isInner =
+            !!touch && inner.value.some(({ left, right }) => touch.absoluteX >= left && touch.absoluteX <= right);
+          if (!isAtTop.value || isInner || phase.value === REFRESHING || !touch || e.numberOfTouches > 1) {
             manager.fail();
             return;
           }
@@ -217,7 +232,7 @@ function AndroidPullToRefresh({
             if (finished) phase.value = PULLING;
           });
         }),
-    [disabled, isAtTop, phase, pull, start, announce, refresh],
+    [disabled, inner, isAtTop, phase, pull, start, announce, refresh],
   );
 
   const contentStyle = useAnimatedStyle(() => ({
@@ -241,12 +256,14 @@ function AndroidPullToRefresh({
     <View style={[style, styles.clip]}>
       <GestureDetector gesture={pan}>
         <Animated.View collapsable={false} style={[styles.content, contentStyle]}>
-          {children &&
-            React.cloneElement(children, {
-              onScroll: followScroll(children.props.onScroll),
-              onScrollEndDrag: followScroll(children.props.onScrollEndDrag),
-              onMomentumScrollEnd: followScroll(children.props.onMomentumScrollEnd),
-            })}
+          <InnerScrollContext.Provider value={tellInner}>
+            {children &&
+              React.cloneElement(children, {
+                onScroll: followScroll(children.props.onScroll),
+                onScrollEndDrag: followScroll(children.props.onScrollEndDrag),
+                onMomentumScrollEnd: followScroll(children.props.onMomentumScrollEnd),
+              })}
+          </InnerScrollContext.Provider>
         </Animated.View>
       </GestureDetector>
       {inSheet ? (

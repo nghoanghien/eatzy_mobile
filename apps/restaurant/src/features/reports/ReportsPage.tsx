@@ -2,7 +2,15 @@ import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useIsTablet, useReload, useSide } from "@repo/app-ui";
-import { NAV_SPACE, PageHeader, PickerButton, PickerList, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
+import {
+  NAV_SPACE,
+  PageHeader,
+  PickerButton,
+  PickerList,
+  useHeaderHeight,
+  useNavOnScroll,
+  useSettled,
+} from "@repo/app-ui/kit";
 import { BarChart3, Download, MotiView, RefreshCw, ShoppingBag, Star, TrendingUp, UtensilsCrossed } from "@repo/ui";
 import { HistoryDetails } from "@/features/history/HistoryDetails";
 import { useOrderDetails } from "@/features/orders/useOrderDetails";
@@ -37,6 +45,9 @@ export function ReportsPage() {
   const period = useMemo(() => reportDays(days.from, days.to), [days]);
   const reports = useRestaurantReports(tab, period);
   const { handle: details, openOrder } = useOrderDetails();
+  // The shapes answer the tap, and the report comes once they have been seen
+  const question = useMemo(() => ({ tab, days }), [tab, days]);
+  const { isWaiting } = useSettled(question);
   const report = REPORTS.find(({ value }) => value === tab)!;
 
   const isExporting = useRef(false);
@@ -57,26 +68,25 @@ export function ReportsPage() {
   const nothing = (title: string) => (
     <EmptyState className="py-16" icon={report.icon} title={title} description="Try another month." />
   );
-  const content =
-    tab === "full" && full.data ? (
-      <OverviewReport data={full.data} />
-    ) : tab === "revenue" && revenue.data ? (
-      revenue.data.length ? (
-        <RevenueReport rows={revenue.data} />
-      ) : (
-        nothing("No revenue in this period")
-      )
-    ) : tab === "orders" && orders.data ? (
-      orders.data.length ? (
-        <OrdersReport orders={orders.data} onOpen={(id) => void openOrder(id)} />
-      ) : (
-        nothing("No orders in this period")
-      )
-    ) : tab === "menu" && menu.data ? (
-      <MenuReport data={menu.data} />
-    ) : tab === "reviews" && reviews.data ? (
-      <ReviewsReport data={reviews.data} />
-    ) : null;
+  const content = isWaiting ? null : tab === "full" && full.data ? (
+    <OverviewReport data={full.data} />
+  ) : tab === "revenue" && revenue.data ? (
+    revenue.data.length ? (
+      <RevenueReport rows={revenue.data} />
+    ) : (
+      nothing("No revenue in this period")
+    )
+  ) : tab === "orders" && orders.data ? (
+    orders.data.length ? (
+      <OrdersReport orders={orders.data} onOpen={(id) => void openOrder(id)} />
+    ) : (
+      nothing("No orders in this period")
+    )
+  ) : tab === "menu" && menu.data ? (
+    <MenuReport data={menu.data} />
+  ) : tab === "reviews" && reviews.data ? (
+    <ReviewsReport data={reviews.data} />
+  ) : null;
   const { isReloading, reload } = useReload(reports.refresh);
   const isTablet = useIsTablet();
   const side = useSide();
@@ -88,14 +98,14 @@ export function ReportsPage() {
         <MonthPicker value={month} onChange={setMonth} />
       </View>
       <View style={isTablet ? styles.wideReport : styles.report}>
-        <PickerButton icon={report.icon} label="Report" value={report.label} align="right" width={190}>
+        <PickerButton icon={report.icon} label="Report" value={report.label} align="right" width={190} isPrebuilt>
           {(close) => (
             <PickerList
               options={REPORTS}
               value={tab}
               onChoose={(next) => {
-                setTab(next);
                 close();
+                setTab(next);
               }}
             />
           )}
@@ -128,7 +138,7 @@ export function ReportsPage() {
           >
             {content}
           </MotiView>
-        ) : reports.error && !isReloading ? (
+        ) : reports.error && !isReloading && !isWaiting ? (
           <EmptyState
             className="py-16"
             icon={RefreshCw}

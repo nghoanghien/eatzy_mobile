@@ -1,6 +1,18 @@
-import React, { useRef, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ChevronDown, MotiView, Overlay, Pressable, type LucideIcon } from "@repo/ui";
+import {
+  ChevronDown,
+  MotiView,
+  Overlay,
+  Pressable,
+  Transition,
+  useOverlayClosing,
+  useOverlayName,
+  useOverlayRest,
+  useOverlayState,
+  type LucideIcon,
+} from "@repo/ui";
+import { useIdleReady } from "../hooks/useIdleReady";
 import type { Anchor } from "../ui/DatePickerPopover";
 
 const GAP = 8;
@@ -16,6 +28,8 @@ interface PickerButtonProps {
   isField?: boolean;
   /** Drawn in place of the button. */
   face?: ReactNode;
+  /** The card is built before it is asked for, and so is there with the tap. For a page, which has only a few. */
+  isPrebuilt?: boolean;
   children: (close: () => void) => ReactNode;
 }
 
@@ -28,21 +42,38 @@ export function PickerButton({
   align = "left",
   isField,
   face,
+  isPrebuilt = false,
   children,
 }: PickerButtonProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const { name, isOpen, setIsOpen } = useOverlayState();
   const box = useRef<View>(null);
-  const close = () => setAnchor(null);
+  const close = () => setIsOpen(false);
   const wide = width ?? anchor?.width ?? 0;
+
+  // Not `measureInWindow`: that one counts from below the status bar, and the card would cover the button
+  const measure = (done?: () => void) =>
+    box.current?.measure((_x, _y, w, height, x, y) => {
+      setAnchor((last) =>
+        last && last.x === x && last.y === y && last.width === w && last.height === height
+          ? last
+          : { x, y, width: w, height },
+      );
+      done?.();
+    });
+  const isReady = useIdleReady(1200, isPrebuilt);
+  useEffect(() => {
+    if (isReady) measure();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where the button is by then, a tap measures it again
+  }, [isReady]);
 
   return (
     <View ref={box} collapsable={false}>
       <Pressable
-        // Not `measureInWindow`: that one counts from below the status bar, and the card would cover the button
-        onPress={() => box.current?.measure((_x, _y, w, height, x, y) => setAnchor({ x, y, width: w, height }))}
+        onPress={() => measure(() => setIsOpen(true))}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}`}
-        accessibilityState={{ expanded: !!anchor }}
+        accessibilityState={{ expanded: isOpen }}
         className={`flex-row items-center gap-2 active:scale-[0.98] ${
           face
             ? ""
@@ -65,36 +96,66 @@ export function PickerButton({
                 {value}
               </Text>
             </View>
-            <MotiView animate={{ rotate: anchor ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 200 }}>
+            <MotiView animate={{ rotate: isOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 200 }}>
               <ChevronDown size={14} color="#9CA3AF" />
             </MotiView>
           </>
         )}
       </Pressable>
-      <Overlay visible={!!anchor} onRequestClose={close}>
+      <Overlay
+        visible={isOpen}
+        name={name}
+        keepMounted={isReady && !!anchor}
+        animationType="panel"
+        onRequestClose={close}
+      >
         {anchor ? (
-          <View className="flex-1">
-            <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Close" />
-            <MotiView
-              from={{ translateY: 10, scale: 0.98, opacity: 0 }}
-              animate={{ translateY: 0, scale: 1, opacity: 1 }}
-              transition={{ type: "timing", duration: 180 }}
-              className="absolute overflow-hidden rounded-[28px] border border-gray-100 bg-white"
-              style={[
-                styles.card,
-                {
-                  width: wide,
-                  top: anchor.y + anchor.height + GAP,
-                  left: align === "right" ? anchor.x + anchor.width - wide : anchor.x,
-                },
-              ]}
-            >
-              {children(close)}
-            </MotiView>
-          </View>
+          <Card
+            width={wide}
+            top={anchor.y + anchor.height + GAP}
+            left={align === "right" ? anchor.x + anchor.width - wide : anchor.x}
+            onClose={close}
+          >
+            {children(close)}
+          </Card>
         ) : null}
       </Overlay>
     </View>
+  );
+}
+
+interface CardProps {
+  width: number;
+  top: number;
+  left: number;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+/** Comes and goes by itself, without waiting for anything else to be drawn. */
+function Card({ width, top, left, onClose, children }: CardProps) {
+  return (
+    <>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+      <Transition
+        name={useOverlayName()}
+        isOpen={!useOverlayClosing()}
+        kind="fade"
+        closedOpacity={0}
+        duration={150}
+        isEager
+        onRest={useOverlayRest() ?? undefined}
+      >
+        <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          <View
+            className="absolute overflow-hidden rounded-[28px] border border-gray-100 bg-white"
+            style={[styles.card, { width, top, left }]}
+          >
+            {children}
+          </View>
+        </View>
+      </Transition>
+    </>
   );
 }
 

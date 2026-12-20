@@ -44,7 +44,7 @@ export const ReviewCard = React.memo(function ReviewCard({
 }: ReviewCardProps) {
   const { customer, order, rating, comment, reply, createdAt } = review;
   return (
-    <View className="gap-2.5 px-2 pb-5 pt-4">
+    <View className="gap-2 px-2 pb-3.5 pt-3">
       <View className="flex-row items-center gap-3">
         <Avatar name={customer.name} size={40} />
         <View className="flex-1">
@@ -113,7 +113,7 @@ export const ReviewCard = React.memo(function ReviewCard({
 });
 
 export const ReviewShimmer = () => (
-  <View className="gap-3 px-2 pb-5 pt-4">
+  <View className="gap-3 px-2 pb-3.5 pt-3">
     <View className="flex-row items-center gap-3">
       <ShimmerBox className="h-10 w-10 rounded-2xl" />
       <View className="gap-2">

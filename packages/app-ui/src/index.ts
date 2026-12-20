@@ -18,6 +18,7 @@ export * from "./ui/GlassBar";
 export * from "./ui/ItemSheet";
 export * from "./ui/LoopView";
 export * from "./ui/PullToRefresh";
+export { InnerScroll } from "./ui/InnerScroll";
 export * from "./ui/Reveal";
 export * from "./ui/Scrim";
 export * from "./ui/SearchField";

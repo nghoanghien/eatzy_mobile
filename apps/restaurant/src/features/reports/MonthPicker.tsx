@@ -27,13 +27,13 @@ export function thisMonth(now = Date.now()): Month {
 
 export function MonthPicker({ value, onChange }: { value: Month; onChange: (month: Month) => void }) {
   return (
-    <PickerButton icon={Calendar} label="Period" value={`${SHORT[value.month]} ${value.year}`} width={320}>
+    <PickerButton icon={Calendar} label="Period" value={`${SHORT[value.month]} ${value.year}`} width={320} isPrebuilt>
       {(close) => (
         <Months
           value={value}
           onChoose={(month) => {
-            onChange(month);
             close();
+            onChange(month);
           }}
         />
       )}

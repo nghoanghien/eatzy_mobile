@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useIsTablet } from "@repo/app-ui";
+import { Text, View } from "react-native";
+import { InnerScroll, useIsTablet } from "@repo/app-ui";
 import { Donut, Segmented, count, shortVnd, thousands } from "@repo/app-ui/kit";
 import { Minus, MotiView, ShoppingCart, Star, TrendingDown, TrendingUp } from "@repo/ui";
 import type { MenuReport as MenuReportData } from "@/services/restaurant-api/reports";
@@ -86,15 +86,10 @@ export function MenuReport({ data }: { data: MenuReportData }) {
             onChange={setView}
           />
           {isTablet ? (
-            <ScrollView
-              nestedScrollEnabled
-              showsVerticalScrollIndicator={false}
-              // Down to the edge of the panel
-              className="-mb-5 flex-1"
-              contentContainerClassName="pb-5"
-            >
+            // Down to the edge of the panel. Another list starts at its top
+            <InnerScroll key={view} className="-mb-5 flex-1" contentContainerClassName="pb-5">
               {list}
-            </ScrollView>
+            </InnerScroll>
           ) : (
             list
           )}

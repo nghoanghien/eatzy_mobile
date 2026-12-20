@@ -46,6 +46,9 @@ function toSuggestions(found: FoundPlace[]): PlaceSuggestion[] {
   return [...byAddress.values()].slice(0, 6);
 }
 
+/** Where the phone was a moment ago is good enough to start with. */
+const KNOWN_FOR_MS = 10 * 60_000;
+
 /** About ten metres: a map that was sent to a place comes to rest almost on it. */
 const isSamePlace = (a: MapPosition | undefined, b: MapPosition) =>
   !!a && Math.abs(a.lng - b.lng) < 1e-4 && Math.abs(a.lat - b.lat) < 1e-4;
@@ -72,6 +75,13 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
   nearRef.current = mapPosition;
   /** The position that `currentAddress` is about. */
   const addressAtRef = useRef(initialAddress ? initialPosition : undefined);
+  /** Counts what was asked of the map: where the phone is comes too late once something else has been. */
+  const turnRef = useRef(0);
+  /** The place the map was sent to, until a finger moves it. */
+  const targetRef = useRef<MapPosition>();
+  const isOpeningRef = useRef(false);
+  /** Where the map came to rest before it was known where the phone is. */
+  const restRef = useRef<MapPosition>();
 
   useEffect(
     () => () => {
@@ -80,14 +90,32 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
     [],
   );
 
-  const reset = useCallback((position?: MapPosition, address?: string) => {
-    setSearchQuery("");
-    setSuggestions([]);
-    setSelectedPlace(null);
-    setMapPosition(position);
-    setCurrentAddress(address ?? "");
-    addressAtRef.current = address ? position : undefined;
+  /** Whatever was under way leaves the map alone from now on. */
+  const holdMap = useCallback(() => {
+    turnRef.current += 1;
+    targetRef.current = undefined;
+    isOpeningRef.current = false;
+    setIsLocating(false);
   }, []);
+
+  const flyTo = useCallback((position: MapPosition) => {
+    targetRef.current = position;
+    setMapPosition(position);
+    setFlyVersion((v) => v + 1);
+  }, []);
+
+  const reset = useCallback(
+    (position?: MapPosition, address?: string) => {
+      holdMap();
+      setSearchQuery("");
+      setSuggestions([]);
+      setSelectedPlace(null);
+      setMapPosition(position);
+      setCurrentAddress(address ?? "");
+      addressAtRef.current = address ? position : undefined;
+    },
+    [holdMap],
+  );
 
   const searchPlaces = useCallback(async (text: string) => {
     const query = text.trim();
@@ -143,47 +171,80 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
     [reverseGeocode],
   );
 
-  const handleSelectSuggestion = useCallback((place: PlaceSuggestion) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    lastQueryRef.current = "";
-    setIsSearching(false);
-    setSelectedPlace(place);
-    setSearchQuery(place.text);
-    setSuggestions([]);
-    setCurrentAddress(place.place_name);
-    const [lng, lat] = place.center;
-    addressAtRef.current = { lng, lat };
-    setMapPosition({ lng, lat });
-    setFlyVersion((v) => v + 1);
-  }, []);
+  const handleSelectSuggestion = useCallback(
+    (place: PlaceSuggestion) => {
+      holdMap();
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      lastQueryRef.current = "";
+      setIsSearching(false);
+      setSelectedPlace(place);
+      setSearchQuery(place.text);
+      setSuggestions([]);
+      setCurrentAddress(place.place_name);
+      const [lng, lat] = place.center;
+      addressAtRef.current = { lng, lat };
+      flyTo({ lng, lat });
+    },
+    [holdMap, flyTo],
+  );
 
-  /** Called when the user finished moving the map under the centre pin. */
+  /** Called when the map has come to rest under the centre pin. */
   const handleMapPositionChange = useCallback(
     async (pos: MapPosition) => {
+      if (targetRef.current && isSamePlace(targetRef.current, pos)) targetRef.current = undefined;
       if (isSamePlace(addressAtRef.current, pos)) return;
+      if (isOpeningRef.current) {
+        restRef.current = pos;
+        return;
+      }
+      if (targetRef.current) {
+        // It was still opening when it was sent there. Once more, and what it shows then counts
+        flyTo(targetRef.current);
+        targetRef.current = undefined;
+        return;
+      }
       setMapPosition(pos);
       setSelectedPlace(null);
       await findAddress(pos);
     },
-    [findAddress],
+    [findAddress, flyTo],
   );
 
-  const handleLocateUser = useCallback(async () => {
-    setIsLocating(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const position = { lng: coords.longitude, lat: coords.latitude };
-      setMapPosition(position);
-      setFlyVersion((v) => v + 1);
-      await findAddress(position);
-    } catch (error) {
-      console.warn("Locate user failed:", error);
-    } finally {
-      setIsLocating(false);
-    }
-  }, [findAddress]);
+  const locate = useCallback(
+    async (isOpening: boolean) => {
+      turnRef.current += 1;
+      const turn = turnRef.current;
+      isOpeningRef.current = isOpening;
+      restRef.current = undefined;
+      setIsLocating(true);
+      const go = ({ coords }: Location.LocationObject) => {
+        const position = { lng: coords.longitude, lat: coords.latitude };
+        if (turnRef.current !== turn || (isOpening && isSamePlace(addressAtRef.current, position))) return;
+        flyTo(position);
+        void findAddress(position);
+      };
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") return;
+        // At once to where it was a moment ago, for the exact place takes some seconds
+        const known = isOpening ? await Location.getLastKnownPositionAsync({ maxAge: KNOWN_FOR_MS }) : null;
+        if (known) go(known);
+        go(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
+      } catch (error) {
+        console.warn("Locate user failed:", error);
+      } finally {
+        if (turnRef.current === turn) {
+          isOpeningRef.current = false;
+          setIsLocating(false);
+          if (restRef.current && !targetRef.current) void handleMapPositionChange(restRef.current);
+        }
+      }
+    },
+    [findAddress, flyTo, handleMapPositionChange],
+  );
+  const handleLocateUser = useCallback(() => locate(false), [locate]);
+  /** When the map opens: to where the phone is, unless it is moved or something is chosen before that is known. */
+  const startAtUser = useCallback(() => locate(true), [locate]);
 
   const clearSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -207,6 +268,8 @@ export function usePlaceSearch({ initialPosition, initialAddress }: UsePlaceSear
     handleSelectSuggestion,
     handleMapPositionChange,
     handleLocateUser,
+    startAtUser,
+    holdMap,
     clearSearch,
   };
 }

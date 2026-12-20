@@ -38,6 +38,8 @@ interface PlacePickerViewProps {
   onOpenSaved?: () => void;
   /** Optional small title above the address summary. */
   addressCaption?: string;
+  /** Goes to where the phone is as soon as the map is there. */
+  startsAtUser?: boolean;
   /** Of the window it is in. Without it, it takes the whole screen. */
   windowWidth?: number;
 }
@@ -55,7 +57,8 @@ function PickerMap({
   bottomInset,
   hintTop,
   language,
-}: Pick<PlacePickerViewProps, "search" | "language"> & { bottomInset: number; hintTop?: number }) {
+  startsAtUser,
+}: Pick<PlacePickerViewProps, "search" | "language" | "startsAtUser"> & { bottomInset: number; hintTop?: number }) {
   const isSettled = useOverlaySettled();
   const isAway = useSheetAway();
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -63,12 +66,17 @@ function PickerMap({
     if (isSettled) setIsMapVisible(true);
     else if (isAway) setIsMapVisible(false);
   }, [isSettled, isAway]);
+  const { startAtUser } = search;
+  useEffect(() => {
+    if (isMapVisible && startsAtUser) void startAtUser();
+  }, [isMapVisible, startsAtUser, startAtUser]);
 
   return isMapVisible ? (
     <PlaceMap
       language={language}
       pickupPos={search.mapPosition}
       onPickupChange={search.handleMapPositionChange}
+      onGrab={search.holdMap}
       flyVersion={search.flyVersion}
       bottomInset={bottomInset}
       hintTop={hintTop}
@@ -99,6 +107,7 @@ export function PlacePickerView({
   headerExtra,
   onOpenSaved,
   addressCaption,
+  startsAtUser,
   windowWidth,
 }: PlacePickerViewProps) {
   const screen = useSafeAreaInsets();
@@ -121,6 +130,7 @@ export function PlacePickerView({
         <PickerMap
           search={search}
           language={language}
+          startsAtUser={startsAtUser}
           bottomInset={isTablet ? 0 : footerHeight / 2}
           hintTop={isTablet ? top + topHeight + 12 : undefined}
         />

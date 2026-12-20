@@ -46,15 +46,17 @@ function getStatusDisplay(status: string) {
   }
 }
 
-const SIDE_PADDING = 16;
+/** From the end of the track to the middle of the first circle: `px-4` and half of `w-8`. */
+const FIRST = 32;
 
 /** Four-stage progress bar with pulsing current stage (white track, lime fill). */
 export default function OrderStatusSteps({ status }: { status: string; createdAt?: string }) {
   const activeIndex = getActiveIndex(status);
   const [trackWidth, setTrackWidth] = React.useState(0);
 
-  const usable = Math.max(trackWidth - SIDE_PADDING * 2, 0);
-  const fillWidth = activeIndex === 3 ? trackWidth : SIDE_PADDING + (activeIndex / 3) * usable;
+  // To the middle of the circle: the round end of the bar would leave a gap before it
+  const between = Math.max(trackWidth - FIRST * 2, 0) / (STEPS.length - 1);
+  const fillWidth = activeIndex === 3 ? trackWidth : FIRST + activeIndex * between;
 
   return (
     <View className="gap-3 w-full">

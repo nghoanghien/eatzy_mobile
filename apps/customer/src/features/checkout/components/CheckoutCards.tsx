@@ -195,6 +195,8 @@ interface CheckoutSummaryProps {
   shippingDiscount?: number;
   isLoadingFee?: boolean;
   isOverDistance?: boolean;
+  /** As high as what is next to it. */
+  isTall?: boolean;
 }
 
 /** Bill breakdown with the payable total. */
@@ -205,9 +207,13 @@ export function CheckoutSummary({
   shippingDiscount = 0,
   isLoadingFee = false,
   isOverDistance = false,
+  isTall = false,
 }: CheckoutSummaryProps) {
   return (
-    <View className="bg-white rounded-[32px] overflow-hidden border border-gray-100/50" style={CARD_SHADOW}>
+    <View
+      className={`bg-white rounded-[32px] overflow-hidden border border-gray-100/50 ${isTall ? "flex-1" : ""}`}
+      style={CARD_SHADOW}
+    >
       <View className="px-4 py-5 flex-row items-center gap-2">
         <Banknote size={20} color="#9CA3AF" />
         <Text className="text-base font-bold text-[#1A1A1A]">Payment Details</Text>

@@ -2,7 +2,7 @@ import React from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { ImageWithFallback, Info, Minus, Plus, Pressable } from "@repo/ui";
+import { ImageWithFallback, Minus, Plus, Pressable } from "@repo/ui";
 import { Scrim, lift, useIsTablet } from "@repo/app-ui";
 
 const INK_SHADOW = {
@@ -76,14 +76,6 @@ export default function DishCard({ dish, width, count, onAdd, onRemove, onPress,
           </Text>
         </View>
       )}
-
-      {isTablet ? (
-        <View
-          className={`absolute z-10 items-center justify-center rounded-full border border-white/30 bg-black/25 ${isLarge ? "right-4 top-4 h-9 w-9" : "right-3 top-3 h-8 w-8"}`}
-        >
-          <Info size={isLarge ? 16 : 14} color="#fff" />
-        </View>
-      ) : null}
 
       <View className={`flex-1 justify-end z-10 ${isLarge ? "p-4" : "p-3"}`}>
         <View className={isLarge ? "gap-4" : "gap-2"}>

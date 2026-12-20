@@ -1,5 +1,5 @@
 import React, { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, Text, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
@@ -58,56 +58,89 @@ const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.25)", transform
 
 const ReviewCard = memo(function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
   return (
-    <View className={`mx-6 mb-6 pb-4 gap-2 ${isLast ? "" : "border-b border-gray-200/90"}`}>
-      <View className="flex-row items-start gap-3">
-        <View className="w-10 h-10 rounded-full overflow-hidden bg-gray-100">
-          <ImageWithFallback
-            src={review.authorAvatar}
-            placeholderMode="avatar"
-            containerClassName="w-full h-full"
-            className="w-full h-full"
-            contentFit="cover"
-          />
+    <View className="bg-[#F7F7F7] px-6 pb-6">
+      <View className={`pb-4 gap-2 ${isLast ? "" : "border-b border-gray-200/90"}`}>
+        <View className="flex-row items-start gap-3">
+          <View className="w-10 h-10 rounded-full overflow-hidden bg-gray-100">
+            <ImageWithFallback
+              src={review.authorAvatar}
+              placeholderMode="avatar"
+              containerClassName="w-full h-full"
+              className="w-full h-full"
+              contentFit="cover"
+            />
+          </View>
+          <View className="flex-1 min-w-0">
+            <Text className="font-bold text-[#1A1A1A] text-sm leading-[18px] tracking-tight">{review.authorName}</Text>
+            <Text className="text-xs text-gray-500 font-medium mt-0.5">Eatzy Customer</Text>
+          </View>
         </View>
-        <View className="flex-1 min-w-0">
-          <Text className="font-bold text-[#1A1A1A] text-sm leading-[18px] tracking-tight">{review.authorName}</Text>
-          <Text className="text-xs text-gray-500 font-medium mt-0.5">Eatzy Customer</Text>
+
+        <View className="flex-row items-center gap-2">
+          <View className="flex-row gap-0.5">
+            {[0, 1, 2, 3, 4].map((i) => {
+              const isOn = i < review.rating;
+              return (
+                <Star key={i} size={12} color={isOn ? "#78C841" : "#E5E7EB"} fill={isOn ? "#78C841" : "transparent"} />
+              );
+            })}
+          </View>
+          <Text className="text-xs text-gray-300">·</Text>
+          <Text className="text-xs text-gray-400 font-medium tracking-tight">{review.date}</Text>
         </View>
-      </View>
 
-      <View className="flex-row items-center gap-2">
-        <View className="flex-row gap-0.5">
-          {[0, 1, 2, 3, 4].map((i) => {
-            const isOn = i < review.rating;
-            return (
-              <Star key={i} size={12} color={isOn ? "#78C841" : "#E5E7EB"} fill={isOn ? "#78C841" : "transparent"} />
-            );
-          })}
-        </View>
-        <Text className="text-xs text-gray-300">·</Text>
-        <Text className="text-xs text-gray-400 font-medium tracking-tight">{review.date}</Text>
-      </View>
+        <Text className="text-[#1A1A1A] text-[15px] leading-[24px] font-medium tracking-tight">{review.content}</Text>
 
-      <Text className="text-[#1A1A1A] text-[15px] leading-[24px] font-medium tracking-tight">{review.content}</Text>
-
-      {review.reply ? (
-        <View className="mt-2 pl-2 gap-2">
-          <View className="flex-row items-center gap-2.5">
-            <View className="w-8 h-8 rounded-full bg-gray-50 border border-gray-200/60 items-center justify-center">
-              <ChefHat size={16} color="#6B7280" />
+        {review.reply ? (
+          <View className="mt-2 pl-2 gap-2">
+            <View className="flex-row items-center gap-2.5">
+              <View className="w-8 h-8 rounded-full bg-gray-50 border border-gray-200/60 items-center justify-center">
+                <ChefHat size={16} color="#6B7280" />
+              </View>
+              <View className="flex-1 min-w-0">
+                <Text className="text-xs leading-[15px] font-bold text-[#1A1A1A] tracking-tight">
+                  Response from host
+                </Text>
+                <Text className="text-[10px] leading-[15px] text-gray-400 font-medium tracking-tight mt-0.5">
+                  {review.date}
+                </Text>
+              </View>
             </View>
-            <View className="flex-1 min-w-0">
-              <Text className="text-xs leading-[15px] font-bold text-[#1A1A1A] tracking-tight">Response from host</Text>
-              <Text className="text-[10px] leading-[15px] text-gray-400 font-medium tracking-tight mt-0.5">
-                {review.date}
-              </Text>
+            <Text className="font-medium text-[#1A1A1A] text-[14px] leading-[23px] pl-[42px] tracking-tight">
+              {review.reply}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+});
+
+/** The height of a short review. */
+const SHAPE_HEIGHT = 168;
+
+/**
+ * Behind the reviews, which cover it: shows where they have not been drawn yet, however fast the list is scrolled.
+ * Plain, for nothing should be left to do for it then.
+ */
+const ReviewShapes = memo(function ReviewShapes({ top }: { top: number }) {
+  const { height } = useWindowDimensions();
+  return (
+    <View pointerEvents="none" className="overflow-hidden px-6" style={[StyleSheet.absoluteFill, { top }]}>
+      {Array.from({ length: Math.ceil(height / SHAPE_HEIGHT) }, (_, i) => (
+        <View key={i} className="gap-3" style={{ height: SHAPE_HEIGHT }}>
+          <View className="flex-row items-center gap-3">
+            <View className="h-10 w-10 rounded-full bg-gray-200" />
+            <View className="gap-1.5">
+              <View className="h-4 w-32 rounded bg-gray-200" />
+              <View className="h-3 w-24 rounded bg-gray-200/70" />
             </View>
           </View>
-          <Text className="font-medium text-[#1A1A1A] text-[14px] leading-[23px] pl-[42px] tracking-tight">
-            {review.reply}
-          </Text>
+          <View className="h-3 w-24 rounded bg-gray-200/70" />
+          <View className="h-3.5 w-full rounded bg-gray-200/70" />
+          <View className="h-3.5 w-3/4 rounded bg-gray-200/70" />
         </View>
-      ) : null}
+      ))}
     </View>
   );
 });
@@ -328,7 +361,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
     />
   );
   const toolbar = (
-    <StickyBar className="mb-3 flex-row items-center gap-3 px-6 pb-3 pt-7">
+    <StickyBar className="flex-row items-center gap-3 px-6 pb-6 pt-7">
       <View className="flex-1">{search}</View>
       {sort}
       <Pressable
@@ -342,7 +375,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
   );
 
   const filters = (
-    <View className="px-4 gap-4 pb-6">
+    <View className="bg-[#F7F7F7] px-4 gap-4 pb-6">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -395,7 +428,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
   );
 
   const empty = isWaiting ? (
-    <View className="px-6">
+    <View className="bg-[#F7F7F7] px-6">
       <ReviewItemShimmer />
     </View>
   ) : isError ? (
@@ -432,61 +465,68 @@ const ReviewsSheet = memo(function ReviewsSheet({
       />
       <View className="flex-1 flex-row">
         {isTablet ? <View className="w-[36%] max-w-[380px] border-r border-gray-200/80">{overview}</View> : null}
-        <FlatList
-          className="flex-1"
-          ref={list}
-          data={rows}
-          keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
-          renderItem={({ item, index }) => {
-            if (item === "filters")
-              return isTablet ? (
-                <Text className="mb-5 px-7 text-sm font-bold text-gray-900">
-                  {found} {found === 1 ? "review" : "reviews"}
-                </Text>
-              ) : (
-                filters
-              );
-            if (item === "empty") return empty;
-            return <ReviewCard review={item} isLast={index === rows.length - 1} />;
-          }}
-          // The ones on the screen first, the rest a few at a time
-          initialNumToRender={5}
-          maxToRenderPerBatch={3}
-          windowSize={9}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.8}
-          ListHeaderComponent={isTablet ? toolbar : title}
-          stickyHeaderIndices={STICKY_TITLE}
-          ListFooterComponent={
-            isListed && isFetchingMore ? (
-              <View className="px-6 pt-4">
-                <ReviewItemShimmer />
-              </View>
-            ) : isListed && !hasMore && reviews.length >= 3 ? (
-              <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
-                <View className="h-px bg-gray-400 w-16" />
-                <View className="items-center gap-2">
-                  <CheckCircle2 size={16} color="#9CA3AF" />
-                  <Text className="text-[11px] font-bold text-gray-400 uppercase font-anton tracking-widest">
-                    End of list
+        <View className="flex-1">
+          {isListed && reviews.length > 0 ? <ReviewShapes top={isTablet ? 104 : insets.top + 80} /> : null}
+          <FlatList
+            className="flex-1"
+            ref={list}
+            data={rows}
+            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
+            renderItem={({ item, index }) => {
+              if (item === "filters")
+                return isTablet ? (
+                  <Text className="bg-[#F7F7F7] px-7 pb-5 text-sm font-bold text-gray-900">
+                    {found} {found === 1 ? "review" : "reviews"}
                   </Text>
+                ) : (
+                  filters
+                );
+              if (item === "empty") return empty;
+              return <ReviewCard review={item} isLast={index === rows.length - 1} />;
+            }}
+            // The ones on the screen first, the rest a few at a time
+            initialNumToRender={5}
+            maxToRenderPerBatch={5}
+            windowSize={15}
+            updateCellsBatchingPeriod={16}
+            onEndReached={loadMore}
+            onEndReachedThreshold={2}
+            ListHeaderComponent={isTablet ? toolbar : title}
+            stickyHeaderIndices={STICKY_TITLE}
+            ListFooterComponentStyle={{ flexGrow: 1, backgroundColor: "#F7F7F7", paddingBottom: insets.bottom + 24 }}
+            ListFooterComponent={
+              isListed && isFetchingMore ? (
+                <View className="px-6 pt-4">
+                  <ReviewItemShimmer />
                 </View>
-                <View className="h-px bg-gray-400 w-16" />
-              </View>
-            ) : null
-          }
-          refreshControl={
-            <PullToRefresh
-              onRefresh={refresh}
-              pullText="Pull to refresh reviews"
-              releaseText="Release to refresh"
-              refreshingText="Loading new reviews..."
-            />
-          }
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          showsVerticalScrollIndicator={false}
-        />
+              ) : isListed && !hasMore && reviews.length >= 3 ? (
+                <View className="py-8 flex-row items-center justify-center gap-4 opacity-40">
+                  <View className="h-px bg-gray-400 w-16" />
+                  <View className="items-center gap-2">
+                    <CheckCircle2 size={16} color="#9CA3AF" />
+                    <Text className="text-[11px] font-bold text-gray-400 uppercase font-anton tracking-widest">
+                      End of list
+                    </Text>
+                  </View>
+                  <View className="h-px bg-gray-400 w-16" />
+                </View>
+              ) : (
+                <View />
+              )
+            }
+            refreshControl={
+              <PullToRefresh
+                onRefresh={refresh}
+                pullText="Pull to refresh reviews"
+                releaseText="Release to refresh"
+                refreshingText="Loading new reviews..."
+              />
+            }
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+          />
+        </View>
       </View>
 
       <View ref={page} collapsable={false} pointerEvents="none" className="absolute inset-0" />

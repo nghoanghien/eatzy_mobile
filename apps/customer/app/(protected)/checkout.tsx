@@ -294,6 +294,7 @@ export default function CheckoutPage() {
       shippingDiscount={shippingDiscount}
       isLoadingFee={isLoadingFee}
       isOverDistance={isOverDistance}
+      isTall={isTablet && isBroad}
     />
   );
   const phonePayment = (
@@ -310,7 +311,7 @@ export default function CheckoutPage() {
     <>
       {method}
       <View
-        className={isBroad ? "mt-1 flex-row items-start gap-3" : "mt-1 gap-3"}
+        className={isBroad ? "mt-1 flex-row gap-3" : "mt-1 gap-3"}
         onLayout={(e) => {
           registerSection("promo")(e);
           registerSection("payment")(e);

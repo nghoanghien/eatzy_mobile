@@ -15,7 +15,6 @@ import type { OrderResponse } from "@repo/types";
 import {
   AnimatePresence,
   ArrowLeft,
-  ClipboardList,
   Compass,
   FileText,
   LoadingSpinner,
@@ -392,7 +391,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const widePage = (
     <>
       <DrawerHeader
-        icon={ClipboardList}
+        isPlain
         title="Current orders"
         subtitle={`${orders.length} active ${orders.length === 1 ? "order" : "orders"}`}
         onClose={onClose}
@@ -413,7 +412,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       {!isLoading && orders.length === 0 ? (
         <View className="flex-1 justify-center px-6 pb-20">{cards}</View>
       ) : (
-        <View className="flex-1 flex-row gap-5 px-6 pt-5">
+        <View className="flex-1 flex-row gap-5 px-6 pt-1">
           <View style={{ flex: width >= 1000 ? 1.35 : 1, paddingBottom: insets.bottom + 24 }}>
             <View
               className="flex-1 overflow-hidden rounded-[40px] border border-gray-100 bg-white"

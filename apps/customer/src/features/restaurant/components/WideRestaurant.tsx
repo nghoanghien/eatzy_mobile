@@ -54,7 +54,9 @@ interface WideInfoProps {
 export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInfoProps) {
   const { isBroad, left } = useWideRestaurant();
   const insets = useSafeAreaInsets();
-  const nameSize = isBroad ? 54 : 38;
+  // Web: `text-[62px]`, `letter-spacing: -0.01em`. Its lines are 1.1 apart, where the grave of an À touches the letters
+  // above it and turns their Ơ into an Ợ
+  const nameSize = isBroad ? 62 : 42;
   const photoHeight = Math.round(isBroad ? (left * 11) / 16 : left);
   const photo = avatarUrl || restaurant.imageUrl || "";
   const rating = Number(restaurant.rating) || 0;
@@ -64,11 +66,14 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ gap: 16, paddingTop: 10, paddingBottom: insets.bottom + 32 }}
+      contentContainerStyle={{ gap: 16, paddingTop: 16, paddingBottom: insets.bottom + 32 }}
     >
       <Text
         className="font-anton font-bold uppercase text-[#1A1A1A]"
-        style={[{ fontSize: nameSize, lineHeight: Math.round(nameSize * 1.18), letterSpacing: -0.4 }, ACCENT_ROOM]}
+        style={[
+          { fontSize: nameSize, lineHeight: Math.round(nameSize * 1.2), letterSpacing: -0.01 * nameSize },
+          ACCENT_ROOM,
+        ]}
       >
         {restaurant.name}
       </Text>

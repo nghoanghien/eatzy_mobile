@@ -50,6 +50,7 @@ export function HistoryScreen() {
         noun="order"
         icon={History}
         shimmer={<HistoryRowShimmer />}
+        shimmerCount={5}
         list={list}
         renderItem={renderItem}
         search={search}

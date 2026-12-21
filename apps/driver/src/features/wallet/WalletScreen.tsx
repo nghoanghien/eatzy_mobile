@@ -127,7 +127,7 @@ export function WalletScreen() {
       if (item === "waiting")
         return (
           <View className="px-3">
-            <ListSkeleton count={6} gap={GAP}>
+            <ListSkeleton count={5} gap={GAP}>
               <TransactionRowShimmer />
             </ListSkeleton>
           </View>

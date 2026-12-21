@@ -62,6 +62,8 @@ interface ListPageProps<T extends { id: number | string }> {
   isNarrowed?: boolean;
   /** One row while the first ones are loading. */
   shimmer?: ReactElement;
+  /** How many of them. Else enough to fill the screen. */
+  shimmerCount?: number;
   /** How narrow a card may be when a tablet puts several next to each other. */
   cardWidth?: number;
   /** On a tablet, instead of cards or lines. */
@@ -127,6 +129,7 @@ export function ListPage<T extends { id: number | string }>({
   icon,
   isFlat,
   shimmer,
+  shimmerCount,
   isNarrowed: isNarrowedAbove,
   cardWidth = 320,
   table: tableOptions,
@@ -189,7 +192,7 @@ export function ListPage<T extends { id: number | string }>({
   const hasRows = !isWaiting && list.rows.length > 0;
   const skeleton = {
     isInstant: isFlat,
-    count: isFlat ? 6 : 6 * columns,
+    count: shimmerCount ?? (isFlat ? 6 : 6 * columns),
     gap: isFlat ? "" : GAP,
     width: columns > 1 ? width : undefined,
   };

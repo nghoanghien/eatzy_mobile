@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Columns, FadeUp, ItemSheet, sileo, useItemSheetHandle } from "@repo/app-ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Columns, FadeUp, InnerScroll, ItemSheet, sileo, useItemSheetHandle } from "@repo/app-ui";
 import { Button, Sheet, count, shortVnd, type SheetState } from "@repo/app-ui/kit";
 import {
   AnimatePresence,
@@ -30,73 +31,96 @@ interface TodayViewProps {
   data: Briefing;
   advisor: Advisor;
   onAsk: () => void;
+  /** Of the page, where there is room for two columns: each of them then scrolls on its own. */
+  height?: number;
 }
 
-export function TodayView({ data, advisor, onAsk }: TodayViewProps) {
+export function TodayView({ data, advisor, onAsk, height }: TodayViewProps) {
+  const { bottom } = useSafeAreaInsets();
   const { todo, doneCount, decide } = advisor;
-  return (
+  const left = (
     <View className="gap-3">
-      <Brief data={data} onAsk={onAsk} />
-      <Columns>
-        <View className="gap-3">
-          <FadeUp delay={80}>
-            <Heading title="To do" note={doneCount > 0 ? `${doneCount} done or skipped` : undefined} />
-          </FadeUp>
-          <AnimatePresence>
-            {todo.map((advice, i) => (
-              <MotiView
-                key={advice.key}
-                from={{ opacity: 0, translateY: 20 }}
-                animate={{ opacity: 1, translateY: 0 }}
-                exit={{ opacity: 0, translateX: 60, scale: 0.96 }}
-                transition={{ type: "timing", duration: 300, delay: Math.min(i, 4) * 60 }}
-                exitTransition={{ type: "timing", duration: 180 }}
-              >
-                <AdviceCard
-                  advice={advice}
-                  isFirst={i === 0}
-                  canDecide={!!advice.stored}
-                  onDecide={async (decision) => {
-                    try {
-                      await decide(advice.stored!.id, decision);
-                      if (decision === "APPLIED") sileo.success({ title: "Marked as done", description: advice.title });
-                    } catch (error) {
-                      tellFailure("Could not save your answer", error);
-                    }
-                  }}
-                />
-              </MotiView>
-            ))}
-          </AnimatePresence>
-          {todo.length === 0 ? (
-            <Surface className="items-center gap-2 py-8">
-              <View className="h-12 w-12 items-center justify-center rounded-full bg-lime-100">
-                <CheckCheck size={22} color="#4D7C0F" strokeWidth={2.4} />
-              </View>
-              <Text className="text-base font-bold text-[#1A1A1A]">Nothing left for today</Text>
-              <Text className="text-center text-[13px] font-medium text-gray-500">
-                The next briefing is written tomorrow morning.
-              </Text>
-            </Surface>
-          ) : null}
+      <FadeUp delay={80}>
+        <Heading title="To do" note={doneCount > 0 ? `${doneCount} done or skipped` : undefined} />
+      </FadeUp>
+      <AnimatePresence>
+        {todo.map((advice, i) => (
+          <MotiView
+            key={advice.key}
+            from={{ opacity: 0, translateY: 20 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            exit={{ opacity: 0, translateX: 60, scale: 0.96 }}
+            transition={{ type: "timing", duration: 300, delay: Math.min(i, 4) * 60 }}
+            exitTransition={{ type: "timing", duration: 180 }}
+          >
+            <AdviceCard
+              advice={advice}
+              isFirst={i === 0}
+              canDecide={!!advice.stored}
+              onDecide={async (decision) => {
+                try {
+                  await decide(advice.stored!.id, decision);
+                  if (decision === "APPLIED") sileo.success({ title: "Marked as done", description: advice.title });
+                } catch (error) {
+                  tellFailure("Could not save your answer", error);
+                }
+              }}
+            />
+          </MotiView>
+        ))}
+      </AnimatePresence>
+      {todo.length === 0 ? (
+        <Surface className="items-center gap-2 py-8">
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-lime-100">
+            <CheckCheck size={22} color="#4D7C0F" strokeWidth={2.4} />
+          </View>
+          <Text className="text-base font-bold text-[#1A1A1A]">Nothing left for today</Text>
+          <Text className="text-center text-[13px] font-medium text-gray-500">
+            The next briefing is written tomorrow morning.
+          </Text>
+        </Surface>
+      ) : null}
+    </View>
+  );
+  const right = (
+    <View className="gap-3">
+      {data.prep.length > 0 ? (
+        <FadeUp delay={160}>
+          <View className="gap-3">
+            <Heading title="Portions to prepare" note={count(data.prep.length, "dish", "dishes")} />
+            <Prep items={data.prep} />
+          </View>
+        </FadeUp>
+      ) : null}
+      {data.notes.map((note) => (
+        <View key={note} className="flex-row items-start gap-2.5 px-3">
+          <Info size={15} color="#9CA3AF" style={styles.note} />
+          <Text className="flex-1 text-xs font-medium leading-[18px] text-gray-500">{note}</Text>
         </View>
-        <View className="gap-3">
-          {data.prep.length > 0 ? (
-            <FadeUp delay={160}>
-              <View className="gap-3">
-                <Heading title="Portions to prepare" note={count(data.prep.length, "dish", "dishes")} />
-                <Prep items={data.prep} />
-              </View>
-            </FadeUp>
-          ) : null}
-          {data.notes.map((note) => (
-            <View key={note} className="flex-row items-start gap-2.5 px-3">
-              <Info size={15} color="#9CA3AF" style={styles.note} />
-              <Text className="flex-1 text-xs font-medium leading-[18px] text-gray-500">{note}</Text>
-            </View>
-          ))}
-        </View>
-      </Columns>
+      ))}
+    </View>
+  );
+  const brief = <Brief data={data} onAsk={onAsk} />;
+  if (height === undefined)
+    return (
+      <View className="gap-3">
+        {brief}
+        <Columns>
+          {left}
+          {right}
+        </Columns>
+      </View>
+    );
+  return (
+    <View className="gap-3" style={{ height }}>
+      {brief}
+      <View className="flex-1 flex-row gap-3">
+        {[left, right].map((column, i) => (
+          <InnerScroll key={i} className="flex-1" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+            {column}
+          </InnerScroll>
+        ))}
+      </View>
     </View>
   );
 }

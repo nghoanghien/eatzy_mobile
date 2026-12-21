@@ -30,7 +30,6 @@ export function HoursView({ data, onHours }: { data: Briefing; onHours: () => vo
           <View className="gap-3">
             <Row>
               <Tile
-                look="black"
                 label="Missed orders"
                 value={String(Math.round(sum("ordersPerWeek")))}
                 note="A week, while closed"

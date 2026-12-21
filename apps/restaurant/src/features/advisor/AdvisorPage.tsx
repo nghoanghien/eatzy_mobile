@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -9,6 +9,8 @@ import {
   PullToRefresh,
   ShimmerBox,
   sileo,
+  useColumns,
+  useIsTablet,
   useItemSheetHandle,
   usePageSide,
   useReload,
@@ -18,13 +20,14 @@ import { MessageCircle, RefreshCw, Sparkles } from "@repo/ui";
 import { openStock } from "@/features/inventory/stockTab";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { ReplyDraft } from "@/services/restaurant-api/advisor";
+import { Centred, Figures } from "@/features/reports/ReportKit";
 import { PAGE_TABS, PageTabs } from "@/shared/PageTabs";
 import { tellFailure } from "@/shared/tell";
 import { BuyingView } from "./BuyingView";
 import { ChatSheet } from "./ChatSheet";
 import { DraftSheet } from "./DraftSheet";
 import { HoursView } from "./HoursView";
-import { MenuView } from "./MenuView";
+import { KINDS_WIDTH, MenuView } from "./MenuView";
 import { ReviewsView } from "./ReviewsView";
 import { BRIEF_WIDTH, TodayView } from "./TodayView";
 import { useAdvisor } from "./useAdvisor";
@@ -112,6 +115,11 @@ function Parts({ advisor, sentIds, onAsk, onDraft }: PartsProps) {
   };
 
   const isBusy = isReloading || isWriting;
+  // The two columns of today end where the screen does, and scroll apart from each other
+  const window = useWindowDimensions();
+  const [height, setHeight] = useState(window.height);
+  const hasColumns = useColumns(360, 2) > 1;
+  const isFitted = hasColumns && tab === "today" && !!data && !isBusy;
   return (
     <>
       <ScrollView
@@ -119,14 +127,25 @@ function Parts({ advisor, sentIds, onAsk, onDraft }: PartsProps) {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top, paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingHorizontal: side,
+          paddingBottom: isFitted ? 0 : NAV_SPACE + insets.bottom,
+        }}
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {data && !isBusy ? (
           <Panes value={tab} direction={direction} waiting={<AdvisorShimmer tab={tab} />}>
             {(id) =>
               id === "today" ? (
-                <TodayView data={data} advisor={advisor} onAsk={onAsk} />
+                <TodayView
+                  data={data}
+                  advisor={advisor}
+                  onAsk={onAsk}
+                  // One less: a rounded height could still be scrolled by a hair
+                  height={hasColumns ? Math.max(LEAST_HEIGHT, Math.floor(height - top) - 1) : undefined}
+                />
               ) : id === "buying" ? (
                 <BuyingView data={data} />
               ) : id === "reviews" ? (
@@ -175,9 +194,12 @@ function Parts({ advisor, sentIds, onAsk, onDraft }: PartsProps) {
 }
 
 const CHAT = { id: 1 };
+/** The columns of today do not get lower than that. */
+const LEAST_HEIGHT = 420;
 
 /** The shapes of each part, few enough to be there right after a tap. */
 function AdvisorShimmer({ tab }: { tab: Tab }) {
+  const isTablet = useIsTablet();
   const cards = (
     <Columns>
       {CARDS[tab].map((className, i) => (
@@ -185,6 +207,19 @@ function AdvisorShimmer({ tab }: { tab: Tab }) {
       ))}
     </Columns>
   );
+  if (tab === "menu" && isTablet)
+    return (
+      <View className="gap-3">
+        <Centred most={KINDS_WIDTH}>
+          <View className="flex-row gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <ShimmerBox key={i} tone="gray100" className="h-[88px] flex-1 rounded-[24px]" />
+            ))}
+          </View>
+        </Centred>
+        {cards}
+      </View>
+    );
   if (tab === "menu") return cards;
   return (
     <View className="gap-3">
@@ -197,11 +232,11 @@ function AdvisorShimmer({ tab }: { tab: Tab }) {
           </View>
           <ShimmerBox tone="gray100" className="ml-2 mt-2 h-5 w-24 rounded-md" />
         </>
-      ) : (
-        <View className="flex-row gap-2">
+      ) : tab === "hours" && isTablet ? null : (
+        <Figures>
           <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
           <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
-        </View>
+        </Figures>
       )}
       {cards}
     </View>

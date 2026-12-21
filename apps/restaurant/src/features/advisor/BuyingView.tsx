@@ -4,7 +4,7 @@ import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Button, Pill, openPage, shortVnd, vnd } from "@repo/app-ui/kit";
 import { Boxes, Clock, PackageCheck, TrendingDown, Truck, type LucideIcon } from "@repo/ui";
 import type { Briefing, PurchaseItem } from "@/services/restaurant-api/advisor";
-import { Row, Tile } from "@/features/reports/ReportKit";
+import { Figures, Tile } from "@/features/reports/ReportKit";
 import { quantity } from "@/features/inventory/units";
 import { Heading, Meter, Surface } from "./AdvisorParts";
 
@@ -45,9 +45,8 @@ export function BuyingView({ data }: { data: Briefing }) {
   const toOrder = items.filter(({ suggestedQty }) => suggestedQty > 0);
   return (
     <View className="gap-3">
-      <Row>
+      <Figures>
         <Tile
-          look="black"
           label="To order"
           value={String(toOrder.length)}
           note={`${items.filter(({ isUrgent }) => isUrgent).length} of them today`}
@@ -57,7 +56,7 @@ export function BuyingView({ data }: { data: Briefing }) {
           value={shortVnd(toOrder.reduce((sum, { cost }) => sum + cost, 0))}
           note="At your last prices"
         />
-      </Row>
+      </Figures>
       <Columns>
         {items.map((item, i) => (
           <FadeUp key={item.ingredientId} delay={Math.min(i, 5) * 50}>

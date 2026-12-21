@@ -4,7 +4,7 @@ import { Columns, FadeUp } from "@repo/app-ui";
 import { Pill } from "@repo/app-ui/kit";
 import { ChevronRight, Pressable, Smile } from "@repo/ui";
 import type { Briefing, ReplyDraft, ReviewAlert } from "@/services/restaurant-api/advisor";
-import { Row, Tile } from "@/features/reports/ReportKit";
+import { Figures, Tile } from "@/features/reports/ReportKit";
 import { Stars } from "@/features/reviews/ReviewCard";
 import { Heading, Meter, Points, Surface } from "./AdvisorParts";
 
@@ -22,13 +22,8 @@ export function ReviewsView({ data, sentIds, onDraft }: ReviewsViewProps) {
   const drafts = data.reviews.drafts.filter(({ reviewId }) => !sentIds.has(reviewId));
   return (
     <View className="gap-3">
-      <Row>
-        <Tile
-          look="black"
-          label="Rating"
-          value={rating === null ? "--" : rating.toFixed(1)}
-          note={`${count} reviews`}
-        />
+      <Figures>
+        <Tile label="Rating" value={rating === null ? "--" : rating.toFixed(1)} note={`${count} reviews`} />
         <Tile
           label="Answered"
           value={replyRate === null ? "--" : percent(replyRate)}
@@ -40,7 +35,7 @@ export function ReviewsView({ data, sentIds, onDraft }: ReviewsViewProps) {
               : "Nothing is waiting"
           }
         />
-      </Row>
+      </Figures>
       <Columns>
         {alerts.map((alert, i) => (
           <FadeUp key={alert.code} delay={i * 60}>

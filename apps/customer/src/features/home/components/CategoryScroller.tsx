@@ -48,6 +48,9 @@ interface ItemLayout {
   width: number;
 }
 
+/** Further away from the centre than that a label is out of sight, and does not follow every frame. */
+const IN_SIGHT = 6;
+
 /** Which two labels the screen centre lies between (`left`, `left + 1`) and how far along (0..1). */
 interface Focus {
   left: number;
@@ -56,13 +59,15 @@ interface Focus {
   rightWidth: number;
 }
 
+const FAR = { opacity: 0.7, transform: [{ translateX: 0 }, { scale: 1 }] };
+
 interface CategoryItemProps {
   name: string;
   index: number;
   size: ScrollerSize;
   focus: SharedValue<Focus>;
-  onPress: () => void;
-  onLayout: (e: LayoutChangeEvent) => void;
+  onPress: (index: number) => void;
+  onLayout: (index: number, e: LayoutChangeEvent) => void;
 }
 
 /** Single category label: grows and turns white as it reaches the screen centre. */
@@ -77,6 +82,7 @@ const CategoryItem = React.memo(function CategoryItem({
   const { growth, fontSize } = size;
   const style = useAnimatedStyle(() => {
     const { left, t, leftWidth, rightWidth } = focus.value;
+    if (Math.abs(index - left) > IN_SIGHT) return FAR;
     const weight = index === left ? 1 - t : index === left + 1 ? t : 0;
 
     // The web changes the real font size, so neighbours are pushed away and the 40px gap is kept.
@@ -100,7 +106,7 @@ const CategoryItem = React.memo(function CategoryItem({
   });
 
   return (
-    <Pressable onPress={onPress} onLayout={onLayout} style={{ flexShrink: 0 }}>
+    <Pressable onPress={() => onPress(index)} onLayout={(e) => onLayout(index, e)} style={{ flexShrink: 0 }}>
       <Animated.View style={[{ transformOrigin: "bottom" }, style]}>
         <Animated.Text
           numberOfLines={1}
@@ -188,13 +194,18 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
     []
   );
 
+  /** The one that is on its way to the centre or there already, before the page knows of it. */
+  const heading = useRef(activeIndex);
+
   // Align active category (middle set) to the screen centre
   useEffect(() => {
+    if (heading.current === activeIndex) return;
+    heading.current = activeIndex;
     if (isUserScrolling.current || !hasAligned.current) return;
     scrollToDisplayIndex(count + activeIndex);
   }, [activeIndex, count, scrollToDisplayIndex]);
 
-  const handleItemLayout = (displayIndex: number) => (e: LayoutChangeEvent) => {
+  const handleItemLayout = (displayIndex: number, e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     layouts.current[displayIndex] = { x: x - screenWidth / 2, width };
     if (Object.keys(layouts.current).length < infinite.length) return;
@@ -229,8 +240,31 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
     const actual = closest % count;
     // Re-centre onto the middle set so the loop feels infinite
     scrollToDisplayIndex(count + actual, closest >= count && closest < count * 2);
-    if (actual !== activeIndex) onCategoryChange(actual);
+    if (actual !== heading.current) {
+      heading.current = actual;
+      onCategoryChange(actual);
+    }
   };
+
+  const press = (displayIndex: number) => {
+    const actual = displayIndex % count;
+    const copy = Math.floor(displayIndex / count);
+    // Of another copy: everything moves over by whole copies first, which looks the same, and it is as near as it seemed
+    const first = layouts.current[0];
+    const second = layouts.current[count];
+    if (copy !== 1 && first && second)
+      scrollRef.current?.scrollTo({ x: scrollX.value + (1 - copy) * (second.x - first.x), animated: false });
+    scrollToDisplayIndex(count + actual);
+    if (actual === heading.current) return;
+    heading.current = actual;
+    onCategoryChange(actual);
+  };
+
+  // The same functions every time, so that a change of category does not draw all the labels again
+  const latest = useRef({ press, handleItemLayout });
+  latest.current = { press, handleItemLayout };
+  const onItemPress = useCallback((i: number) => latest.current.press(i), []);
+  const onItemLayout = useCallback((i: number, e: LayoutChangeEvent) => latest.current.handleItemLayout(i, e), []);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (e) => {
@@ -287,12 +321,8 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
             index={displayIndex}
             size={size}
             focus={focus}
-            onLayout={handleItemLayout(displayIndex)}
-            onPress={() => {
-              const actual = displayIndex % count;
-              if (actual !== activeIndex) onCategoryChange(actual);
-              else scrollToDisplayIndex(count + actual);
-            }}
+            onLayout={onItemLayout}
+            onPress={onItemPress}
           />
         ))}
       </Animated.ScrollView>

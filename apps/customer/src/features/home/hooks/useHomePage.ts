@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { restaurantApi } from '@repo/api';
 import type { RestaurantMagazine } from '@repo/types';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
@@ -22,6 +22,40 @@ const getCategoryBackgroundImage = (slug: string) => {
 };
 
 const PAGE_SIZE = 10;
+/** The categories at both sides of the one that is shown are loaded ahead, once it has been there for a while. */
+const AHEAD = [1, -1, 2, -2];
+const AHEAD_MS = 900;
+
+const restaurantsOf = (categoryId: string | number | undefined, latitude: number, longitude: number) =>
+  infiniteQueryOptions({
+    queryKey: ['restaurants', 'by-category', categoryId, latitude, longitude],
+    queryFn: async ({ pageParam }) => {
+      if (categoryId === undefined) return { result: [], meta: { page: 1, pages: 1, total: 0 } };
+
+      const res = await restaurantApi.getNearbyRestaurants({
+        latitude,
+        longitude,
+        typeId: Number(categoryId), // Filter by category
+        page: pageParam,
+        size: PAGE_SIZE,
+      });
+
+      if (res.statusCode === 200 && res.data) {
+        return {
+          result: res.data.result || [],
+          meta: res.data.meta || { page: pageParam, pages: 1, total: 0 },
+        };
+      }
+      return { result: [], meta: { page: pageParam, pages: 1, total: 0 } };
+    },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.meta.page < lastPage.meta.pages) {
+        return lastPage.meta.page + 1;
+      }
+      return undefined;
+    },
+    initialPageParam: 1,
+  });
 
 export function useHomePage() {
   const queryClient = useQueryClient();
@@ -50,37 +84,12 @@ export function useHomePage() {
   const {
     data: restaurantsPages,
     isLoading: isRestaurantsLoading,
+    isSuccess: hasRestaurants,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
-    queryKey: ['restaurants', 'by-category', activeCategory?.id, locationCoords.latitude, locationCoords.longitude],
-    queryFn: async ({ pageParam = 1 }) => {
-      if (!activeCategory) return { result: [], meta: { page: 1, pages: 1, total: 0 } };
-
-      const res = await restaurantApi.getNearbyRestaurants({
-        latitude: locationCoords.latitude,
-        longitude: locationCoords.longitude,
-        typeId: Number(activeCategory.id), // Filter by category
-        page: pageParam,
-        size: PAGE_SIZE,
-      });
-
-      if (res.statusCode === 200 && res.data) {
-        return {
-          result: res.data.result || [],
-          meta: res.data.meta || { page: pageParam, pages: 1, total: 0 },
-        };
-      }
-      return { result: [], meta: { page: pageParam, pages: 1, total: 0 } };
-    },
-    getNextPageParam: (lastPage) => {
-      if (lastPage.meta.page < lastPage.meta.pages) {
-        return lastPage.meta.page + 1;
-      }
-      return undefined;
-    },
-    initialPageParam: 1,
+    ...restaurantsOf(activeCategory?.id, locationCoords.latitude, locationCoords.longitude),
     enabled: !!activeCategory,
   });
 
@@ -109,14 +118,23 @@ export function useHomePage() {
 
   const backgroundImage = getCategoryBackgroundImage(activeCategory?.slug || '');
 
-  // Reset restaurant index when category changes
+  const { latitude, longitude } = locationCoords;
   useEffect(() => {
-    setActiveRestaurantIndex(0);
-  }, [activeCategoryIndex]);
+    const amount = categoriesData?.length ?? 0;
+    if (!hasRestaurants || amount < 2) return;
+    const timer = setTimeout(() => {
+      for (const offset of AHEAD) {
+        const { id } = categoriesData![(activeCategoryIndex + offset + 2 * amount) % amount]!;
+        void queryClient.prefetchInfiniteQuery(restaurantsOf(id, latitude, longitude));
+      }
+    }, AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [activeCategoryIndex, categoriesData, hasRestaurants, latitude, longitude, queryClient]);
 
   const handleCategoryChange = useCallback((index: number) => {
     if (index >= 0 && index < categories.length) {
       setActiveCategoryIndex(index);
+      setActiveRestaurantIndex(0);
     }
   }, [categories.length]);
 

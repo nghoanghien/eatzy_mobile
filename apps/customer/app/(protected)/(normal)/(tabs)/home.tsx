@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -8,6 +8,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
@@ -40,6 +41,8 @@ import { TABLET_HEADER } from "@/shared/tablet";
 const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */
 const HOME_EXIT_MS = 1000;
+/** The categories have come to rest by then: building the restaurants of the next one on the way would stop them. */
+const CATEGORY_MS = 270;
 /** The height of the address on Home, with the space under it. */
 const ADDRESS_HEIGHT = 48;
 /** On a tablet: the categories, and the restaurants with what is said about the one in the middle. */
@@ -90,6 +93,16 @@ function HomeTrigger({ isHomeShown, onPress }: { isHomeShown: boolean; onPress: 
   return hasLeft && !isHomeShown ? null : <FloatingScrollTrigger onPress={onPress} />;
 }
 
+/** The restaurants of one category. They go as soon as another one is chosen, before the page is drawn again for it. */
+function CategoryLayer({ id, leftId, children }: { id: string; leftId: SharedValue<string>; children: ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: withTiming(leftId.value === id ? 0 : 1, { duration: 140 }) }));
+  return (
+    <Animated.View className="w-full" style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
 function HomePage() {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -124,6 +137,21 @@ function HomePage() {
     hasNextPage,
     refresh: onRefresh,
   } = useHomePage();
+
+  // A tap on a category moves the labels and lets go of the restaurants, the next ones are built once that is done
+  const leftCategory = useSharedValue("");
+  const categoryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(categoryTimer.current), []);
+  const activeId = String(activeCategory?.id ?? "");
+  const pickCategory = useCallback(
+    (index: number) => {
+      clearTimeout(categoryTimer.current);
+      const isSame = index === activeCategoryIndex;
+      leftCategory.value = isSame ? "" : activeId;
+      if (!isSame) categoryTimer.current = setTimeout(() => handleCategoryChange(index), CATEGORY_MS);
+    },
+    [activeCategoryIndex, activeId, handleCategoryChange, leftCategory],
+  );
 
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
   const setHomePhoto = useUIStore((s) => s.setHomePhoto);
@@ -349,7 +377,7 @@ function HomePage() {
                       <CategoryScroller
                         categories={categories}
                         activeIndex={activeCategoryIndex}
-                        onCategoryChange={handleCategoryChange}
+                        onCategoryChange={pickCategory}
                       />
                     )}
                   </MotiView>
@@ -372,23 +400,24 @@ function HomePage() {
                         </LoopView>
                       </View>
                     ) : (
-                      <MotiView
-                        key={activeCategory?.id}
-                        from={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ type: "timing", duration: 120 }}
-                        className="w-full"
-                      >
-                        <RestaurantSlider
-                          restaurants={restaurantsInCategory}
-                          activeIndex={activeRestaurantIndex}
-                          onRestaurantChange={handleRestaurantChange}
-                          onNext={goToNextRestaurant}
-                          onPrevious={goToPreviousRestaurant}
-                          isFetchingNextPage={isFetchingNextPage}
-                          hasNextPage={hasNextPage}
-                        />
-                      </MotiView>
+                      <CategoryLayer key={activeId} id={activeId} leftId={leftCategory}>
+                        <MotiView
+                          from={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ type: "timing", duration: 180 }}
+                          className="w-full"
+                        >
+                          <RestaurantSlider
+                            restaurants={restaurantsInCategory}
+                            activeIndex={activeRestaurantIndex}
+                            onRestaurantChange={handleRestaurantChange}
+                            onNext={goToNextRestaurant}
+                            onPrevious={goToPreviousRestaurant}
+                            isFetchingNextPage={isFetchingNextPage}
+                            hasNextPage={hasNextPage}
+                          />
+                        </MotiView>
+                      </CategoryLayer>
                     )}
                   </MotiView>
                 </>
@@ -414,7 +443,7 @@ function HomePage() {
         <AllCategories
           categories={categories}
           activeIndex={activeCategoryIndex}
-          onSelect={handleCategoryChange}
+          onSelect={pickCategory}
           chipTop={chipTop}
           panelTop={isTablet ? chipTop : insets.top + 18 * vh}
         />

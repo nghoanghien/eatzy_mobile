@@ -56,6 +56,7 @@ function RestaurantSlider({
   onNext,
   onPrevious,
   isFetchingNextPage = false,
+  hasNextPage = false,
 }: RestaurantSliderProps) {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -155,8 +156,8 @@ function RestaurantSlider({
       <WideRestaurantSlider
         restaurants={restaurants}
         activeIndex={Math.min(activeIndex, restaurants.length - 1)}
-        onNext={handleNext}
-        onPrevious={handlePrevious}
+        onChange={onRestaurantChange}
+        hasMore={hasNextPage}
       />
     );
 

@@ -4,7 +4,7 @@ import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { count, vnd } from "@repo/app-ui/kit";
 import { ChefHat, Pressable, SearchX } from "@repo/ui";
 import { DISH_HEIGHT, DishFace, EditMark } from "@/features/menu/DishRow";
-import { Row, Tile } from "@/features/reports/ReportKit";
+import { Figures, Tile } from "@/features/reports/ReportKit";
 import { LOW_PORTIONS } from "./kitchen";
 import type { Meal, StoreOps } from "./useStoreOps";
 
@@ -36,14 +36,14 @@ export function RecipesView({ ops, search, onOpen }: RecipesViewProps) {
   const written = meals.filter(({ lines }) => lines.length > 0).length;
   return (
     <View className="gap-3">
-      <Row>
+      <Figures>
         <Tile label="Recipes" value={`${written}/${meals.length}`} note="With ingredients" />
         <Tile
           label="Left after food"
           value={priced.length > 0 ? `${Math.round(margin * 100)}%` : "--"}
           note="Of the price"
         />
-      </Row>
+      </Figures>
       <Columns least={340}>
         {rows.map((meal, i) => (
           <FadeUp key={meal.id} delay={Math.min(i, 6) * 40}>

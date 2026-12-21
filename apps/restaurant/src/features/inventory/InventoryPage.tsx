@@ -19,6 +19,7 @@ import { HoursSheet } from "@/features/store/HoursSheet";
 import { serializeSchedule, parseSchedule } from "@/features/store/schedule";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { Ingredient, Supplier } from "@/services/restaurant-api/ops";
+import { CHOICE_WIDTH, Centred, Figures } from "@/features/reports/ReportKit";
 import { PAGE_TABS, PageTabs } from "@/shared/PageTabs";
 import { IngredientSheet } from "./IngredientSheet";
 import { MoveSheet } from "./MoveSheet";
@@ -258,10 +259,10 @@ function StockShimmer({ tab }: { tab: StockTab }) {
     );
   return (
     <View className="gap-3">
-      <View className="flex-row gap-2">
+      <Figures>
         <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
         <ShimmerBox tone="gray100" className="h-[118px] flex-1 rounded-[32px]" />
-      </View>
+      </Figures>
       {tab === "recipes" ? (
         <Columns least={340}>
           {[0, 1, 2, 3, 4, 5].map((card) => (
@@ -270,10 +271,12 @@ function StockShimmer({ tab }: { tab: StockTab }) {
         </Columns>
       ) : (
         <>
-          <ShimmerBox
-            tone="gray100"
-            className={tab === "shifts" ? "h-[62px] rounded-[20px]" : "h-[52px] rounded-3xl"}
-          />
+          <Centred most={tab === "shifts" ? CHOICE_WIDTH + 80 : CHOICE_WIDTH}>
+            <ShimmerBox
+              tone="gray100"
+              className={tab === "shifts" ? "h-[62px] rounded-[20px]" : "h-[52px] rounded-3xl"}
+            />
+          </Centred>
           {tab === "shifts" ? (
             <Columns>{cards("h-[126px]").slice(0, 4)}</Columns>
           ) : (

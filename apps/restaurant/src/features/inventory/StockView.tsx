@@ -4,7 +4,7 @@ import { Columns, EmptyState, FadeUp } from "@repo/app-ui";
 import { Pill, Segmented, ago, count, shortVnd } from "@repo/app-ui/kit";
 import { ChevronRight, Package, Pressable, SearchX, TrendingDown } from "@repo/ui";
 import { Meter, Heading, Surface } from "@/features/advisor/AdvisorParts";
-import { Row, Tile } from "@/features/reports/ReportKit";
+import { CHOICE_WIDTH, Centred, Figures, Tile } from "@/features/reports/ReportKit";
 import { LOW_PORTIONS, type StockState } from "./kitchen";
 import { quantity } from "./units";
 import type { StockItem, StoreOps } from "./useStoreOps";
@@ -45,7 +45,7 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
   const lost = losses.filter(({ diffRate }) => diffRate >= 0.02).sort((a, b) => b.diffRate - a.diffRate);
   return (
     <View className="gap-3">
-      <Row>
+      <Figures>
         <Tile
           label="In stock"
           value={shortVnd(
@@ -60,15 +60,17 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
             short.length > 0 ? `${items.filter(({ state }) => state === "out").length} have run out` : "All is there"
           }
         />
-      </Row>
-      <Segmented
-        segments={[
-          { id: "all", label: "All", count: items.length },
-          { id: "low", label: "Running low", count: short.length },
-        ]}
-        value={part}
-        onChange={setPart}
-      />
+      </Figures>
+      <Centred most={CHOICE_WIDTH}>
+        <Segmented
+          segments={[
+            { id: "all", label: "All", count: items.length },
+            { id: "low", label: "Running low", count: short.length },
+          ]}
+          value={part}
+          onChange={setPart}
+        />
+      </Centred>
       <Columns least={320} most={3}>
         {rows.map((item, i) => (
           <FadeUp key={item.id} delay={Math.min(i, 6) * 40}>

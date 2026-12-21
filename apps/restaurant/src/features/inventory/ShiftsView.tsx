@@ -15,7 +15,7 @@ import {
 import { ChevronRight, Minus, MotiView, Plus, Pressable, Users, haptic, useSwipeConfirmation } from "@repo/ui";
 import { restaurantApi } from "@/services/restaurant-api";
 import { SHIFT_ROLES, type StaffShift } from "@/services/restaurant-api/ops";
-import { Row, Tile } from "@/features/reports/ReportKit";
+import { CHOICE_WIDTH, Centred, Figures, Tile } from "@/features/reports/ReportKit";
 import { tellFailure } from "@/shared/tell";
 import { lengthOf, wageOf } from "./kitchen";
 import type { StoreOps } from "./useStoreOps";
@@ -57,40 +57,42 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
   const total = (all: StaffShift[]) => all.reduce((sum, shift) => sum + wageOf(shift), 0);
   return (
     <View className="gap-3">
-      <Row>
+      <Figures>
         <Tile label="Wages a week" value={shortVnd(total(shifts))} note={count(shifts.length, "shift")} />
         <Tile
           label={DAYS[day - 1]!}
           value={shortVnd(total(rows.map(({ shift }) => shift)))}
           note={`${rows.reduce((sum, { shift }) => sum + shift.headcount * lengthOf(shift), 0)} hours of work`}
         />
-      </Row>
-      <View className="flex-row gap-1.5">
-        {DAYS.map((name, i) => {
-          const isOn = i + 1 === day;
-          const amount = ofDay(i + 1).length;
-          return (
-            <Pressable
-              key={name}
-              onPress={() => {
-                haptic.selection();
-                onDay(i + 1);
-              }}
-              accessibilityRole="tab"
-              accessibilityLabel={`${name}, ${count(amount, "shift")}`}
-              accessibilityState={{ selected: isOn }}
-              className={`flex-1 items-center gap-1 rounded-[20px] py-3 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-white"}`}
-            >
-              <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-600"}`}>
-                {name.slice(0, 3)}
-              </Text>
-              <View
-                className={`h-1.5 w-1.5 rounded-full ${amount === 0 ? "bg-transparent" : isOn ? "bg-lime-400" : "bg-lime-500"}`}
-              />
-            </Pressable>
-          );
-        })}
-      </View>
+      </Figures>
+      <Centred most={CHOICE_WIDTH + 80}>
+        <View className="flex-row gap-1.5">
+          {DAYS.map((name, i) => {
+            const isOn = i + 1 === day;
+            const amount = ofDay(i + 1).length;
+            return (
+              <Pressable
+                key={name}
+                onPress={() => {
+                  haptic.selection();
+                  onDay(i + 1);
+                }}
+                accessibilityRole="tab"
+                accessibilityLabel={`${name}, ${count(amount, "shift")}`}
+                accessibilityState={{ selected: isOn }}
+                className={`flex-1 items-center gap-1 rounded-[20px] py-3 active:scale-95 ${isOn ? "bg-[#1A1A1A]" : "bg-white"}`}
+              >
+                <Text className={`text-[13px] font-bold ${isOn ? "text-white" : "text-gray-600"}`}>
+                  {name.slice(0, 3)}
+                </Text>
+                <View
+                  className={`h-1.5 w-1.5 rounded-full ${amount === 0 ? "bg-transparent" : isOn ? "bg-lime-400" : "bg-lime-500"}`}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Centred>
       <MotiView
         key={day}
         from={{ opacity: 0, translateY: 12 }}

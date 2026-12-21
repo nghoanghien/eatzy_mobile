@@ -24,7 +24,7 @@ export const WalletWindow = ({ sheet, card, facts, onWithdraw }: WalletWindowPro
     footer={<Button label="Withdraw" icon={Banknote} disabled={!onWithdraw} onPress={() => onWithdraw?.()} />}
   >
     {card}
-    <PlainCard className="rounded-[28px] px-6 py-2">
+    <PlainCard className="rounded-[36px] px-6 py-2">
       {facts.map(({ label, value }, i) => (
         <Fragment key={label}>
           {i > 0 ? <View className="h-px bg-gray-100" /> : null}

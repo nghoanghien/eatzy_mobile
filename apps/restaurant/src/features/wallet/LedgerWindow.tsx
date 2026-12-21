@@ -30,7 +30,7 @@ export function LedgerWindow({ sheet, row }: { sheet: SheetState; row: LedgerEnt
       badge={BADGES[row.status] ?? WAITING}
       width={isWithdrawal ? 560 : 580}
     >
-      <PlainCard className="items-center rounded-[32px] p-6">
+      <PlainCard className="items-center rounded-[36px] p-6">
         <View
           className={`mb-3 h-12 w-12 items-center justify-center rounded-full ${isIn ? "bg-lime-100" : "bg-red-50"}`}
         >

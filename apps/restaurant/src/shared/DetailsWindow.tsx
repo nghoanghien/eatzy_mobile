@@ -61,7 +61,7 @@ export function DetailsWindow({
       <BlurredBackdrop name={sheet.backdropName} onPress={sheet.close} />
       <OverlayPanel damping={18} pointerEvents="box-none" className="h-full items-center justify-center px-4">
         <View
-          className="w-full overflow-hidden rounded-[40px] border border-white/20 bg-[#F8F9FA]"
+          className="w-full overflow-hidden rounded-[52px] border border-white/20 bg-[#F8F9FA]"
           style={[styles.window, { maxWidth: width, maxHeight: height * 0.9 }]}
         >
           {isPlain ? (
@@ -74,7 +74,7 @@ export function DetailsWindow({
                 {id ? (
                   <View className="mt-1 flex-row items-center gap-2">
                     <Text className="text-sm font-medium text-gray-400">ID:</Text>
-                    <View className="shrink rounded bg-gray-100 px-2 py-0.5">
+                    <View className="shrink rounded-full bg-gray-100 px-2.5 py-0.5">
                       <Text numberOfLines={1} className="text-sm font-bold text-gray-900">
                         {id}
                       </Text>
@@ -136,7 +136,7 @@ interface CardProps {
 /** A white card of the window, with its name on a gray strip. */
 export const WindowCard = ({ icon: Icon, title, aside, isLarge, children }: CardProps) => (
   <View
-    className={`overflow-hidden border border-gray-100/50 bg-white ${isLarge ? "rounded-[32px]" : "rounded-[28px]"}`}
+    className={`overflow-hidden border border-gray-100/50 bg-white ${isLarge ? "rounded-[40px]" : "rounded-[36px]"}`}
     style={styles.card}
   >
     <View

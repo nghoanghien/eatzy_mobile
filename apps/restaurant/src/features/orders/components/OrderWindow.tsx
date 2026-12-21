@@ -94,7 +94,7 @@ function Contents({ order }: { order: RestaurantOrder }) {
   return (
     <>
       {isOff ? (
-        <View className="flex-row items-center gap-3 rounded-[24px] border border-red-100 bg-red-50 p-4">
+        <View className="flex-row items-center gap-3 rounded-[32px] border border-red-100 bg-red-50 p-4">
           <View className="h-8 w-8 items-center justify-center rounded-full bg-red-100">
             <AlertCircle size={16} color="#EF4444" />
           </View>
@@ -106,11 +106,11 @@ function Contents({ order }: { order: RestaurantOrder }) {
       ) : null}
 
       <View className="flex-row gap-5">
-        <PlainCard className="flex-1 rounded-[28px] p-5">
+        <PlainCard className="flex-1 rounded-[36px] p-5">
           <Person icon={User} role="Customer" name={order.customer.name || "Guest"} />
           <Phone name={order.customer.name} phone={order.customer.phoneNumber} />
         </PlainCard>
-        <PlainCard className="flex-1 rounded-[28px] p-5">
+        <PlainCard className="flex-1 rounded-[36px] p-5">
           {driver ? (
             <>
               <Person icon={Bike} role="Driver" name={driver.name} />
@@ -200,7 +200,7 @@ function Contents({ order }: { order: RestaurantOrder }) {
         title="Order Items"
         isLarge
         aside={
-          <View className="rounded-lg bg-[#1A1A1A] px-2.5 py-1">
+          <View className="rounded-full bg-[#1A1A1A] px-3 py-1">
             <Text className="text-xs font-bold text-white">{count(quantity, "item")}</Text>
           </View>
         }
@@ -208,10 +208,7 @@ function Contents({ order }: { order: RestaurantOrder }) {
         <View className="p-2">
           {order.items.map((item) => (
             <View key={item.id} className="flex-row items-center gap-4 p-4">
-              <View
-                className="h-10 w-10 items-center justify-center rounded-[14px] bg-gray-100"
-                style={styles.quantity}
-              >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100" style={styles.quantity}>
                 <Text className="font-anton text-lg leading-[26px] text-[#1A1A1A]">{item.quantity}x</Text>
               </View>
               <View className="flex-1">
@@ -234,7 +231,7 @@ function Contents({ order }: { order: RestaurantOrder }) {
             label={
               <View className="flex-row items-center gap-2">
                 <Text className="text-sm font-medium text-gray-500">Payment Method</Text>
-                <View className={`rounded px-1.5 py-0.5 ${method.box}`}>
+                <View className={`rounded-full px-2 py-0.5 ${method.box}`}>
                   <Text className={`text-[10px] font-bold uppercase ${method.text}`}>{method.name}</Text>
                 </View>
               </View>
@@ -321,11 +318,11 @@ const Phone = ({ name, phone }: { name: string; phone?: string }) => (
 const Waiting = () => (
   <>
     <View className="flex-row gap-5">
-      <ShimmerBox tone="gray100" className="h-[136px] flex-1 rounded-[28px]" />
-      <ShimmerBox tone="gray100" className="h-[136px] flex-1 rounded-[28px]" />
+      <ShimmerBox tone="gray100" className="h-[136px] flex-1 rounded-[36px]" />
+      <ShimmerBox tone="gray100" className="h-[136px] flex-1 rounded-[36px]" />
     </View>
-    <ShimmerBox tone="gray100" className="h-[220px] rounded-[28px]" />
-    <ShimmerBox tone="gray100" className="h-[300px] rounded-[32px]" />
+    <ShimmerBox tone="gray100" className="h-[220px] rounded-[36px]" />
+    <ShimmerBox tone="gray100" className="h-[300px] rounded-[40px]" />
   </>
 );
 
@@ -335,7 +332,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 16,
-    borderRadius: 24,
+    borderRadius: 32,
     borderWidth: 1,
     borderColor: "rgba(236,252,203,0.5)",
   },

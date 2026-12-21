@@ -4,7 +4,7 @@ import { Columns, useIsTablet } from "@repo/app-ui";
 import { AreaChart, EndOfList, count, dateOf, shortVnd, thousands, vnd } from "@repo/app-ui/kit";
 import { CheckCircle, Crown, XCircle, type LucideIcon } from "@repo/ui";
 import type { FullReport, RevenueRow } from "@/services/restaurant-api/reports";
-import { Panel, Tile, Tiles } from "./ReportKit";
+import { Pair, Panel, Tile, Tiles } from "./ReportKit";
 
 function RevenueChart({ id, rows }: { id: string; rows: RevenueRow[] }) {
   const points = useMemo(
@@ -64,24 +64,27 @@ export function OverviewReport({ data }: { data: FullReport }) {
           </View>
         </View>
       ) : null}
-      <Columns gap={8}>
+      <Pair>
         <RevenueChart id="overview-revenue" rows={data.revenueChart} />
         <Panel title="Order status">
-          <State icon={CheckCircle} ink="#16A34A" label="Completed" amount={completedOrders} share={done} />
-          <State icon={XCircle} ink="#DC2626" label="Cancelled" amount={cancelledOrders} share={off} />
-          <View className="h-3 flex-row gap-0.5 overflow-hidden rounded-full bg-gray-100">
-            <View className="h-full bg-lime-500" style={{ width: `${done}%` }} />
-            <View className="h-full bg-red-400" style={{ width: `${off}%` }} />
-          </View>
-          {active > 0 ? (
-            <Text className="text-xs font-medium text-gray-500">{count(active, "order")} in progress</Text>
-          ) : null}
-          <View className="flex-row border-t border-gray-100 pt-4">
-            <Small label="Average order" value={vnd(data.averageOrderValue)} />
-            <Small label="Reviews" value={thousands(data.totalReviews)} />
+          {/* What the chart is higher goes between them */}
+          <View className="grow justify-between gap-4">
+            <State icon={CheckCircle} ink="#16A34A" label="Completed" amount={completedOrders} share={done} />
+            <State icon={XCircle} ink="#DC2626" label="Cancelled" amount={cancelledOrders} share={off} />
+            <View className="h-3 flex-row gap-0.5 overflow-hidden rounded-full bg-gray-100">
+              <View className="h-full bg-lime-500" style={{ width: `${done}%` }} />
+              <View className="h-full bg-red-400" style={{ width: `${off}%` }} />
+            </View>
+            {active > 0 ? (
+              <Text className="text-xs font-medium text-gray-500">{count(active, "order")} in progress</Text>
+            ) : null}
+            <View className="flex-row border-t border-gray-100 pt-4">
+              <Small label="Average order" value={vnd(data.averageOrderValue)} />
+              <Small label="Reviews" value={thousands(data.totalReviews)} />
+            </View>
           </View>
         </Panel>
-      </Columns>
+      </Pair>
     </View>
   );
 }

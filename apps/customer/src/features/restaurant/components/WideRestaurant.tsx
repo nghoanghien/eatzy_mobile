@@ -54,9 +54,9 @@ interface WideInfoProps {
 export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInfoProps) {
   const { isBroad, left } = useWideRestaurant();
   const insets = useSafeAreaInsets();
-  // Web: `text-[62px]`, `letter-spacing: -0.01em`. Its lines are 1.1 apart, where the grave of an À touches the letters
+  // Web: `text-[62px]`, too much for a tablet, `letter-spacing: -0.01em`. Its lines are 1.1 apart, where the grave of an À touches the letters
   // above it and turns their Ơ into an Ợ
-  const nameSize = isBroad ? 62 : 42;
+  const nameSize = isBroad ? 52 : 38;
   const photoHeight = Math.round(isBroad ? (left * 11) / 16 : left);
   const photo = avatarUrl || restaurant.imageUrl || "";
   const rating = Number(restaurant.rating) || 0;

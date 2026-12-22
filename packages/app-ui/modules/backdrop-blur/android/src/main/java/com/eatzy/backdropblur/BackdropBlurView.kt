@@ -17,6 +17,7 @@ import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
+import java.lang.ref.WeakReference
 import kotlin.math.ceil
 
 /**
@@ -66,6 +67,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
   private val other = IntArray(2)
   private var lastX = 0
   private var lastY = 0
+  private var lastSource: WeakReference<BackdropSourceView>? = null
   private var lastVersion = -1
   private var lastTaken = 0L
   private var isWaiting = false
@@ -117,8 +119,12 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
   /** Any change on screen passes here first. */
   override fun onPreDraw(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || blur == null) return true
-    val source = BackdropSourceView.current?.get()
+    val source = BackdropSourceView.behind(this)
     if (source?.content == null || width == 0 || height == 0) return true
+    if (source !== lastSource?.get()) {
+      lastSource = WeakReference(source)
+      lastVersion = -1
+    }
     getLocationInWindow(own)
     source.getLocationInWindow(other)
     val x = own[0] - other[0]

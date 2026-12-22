@@ -15,7 +15,7 @@ import { formatVnd } from "@repo/lib";
 import type { CreateOrderRequest } from "@repo/types";
 import { ArrowLeft, ChevronRight, useLoading, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { CheckoutShimmer } from "@/components/shimmer";
-import { PullToRefresh, sileo, useIsTablet, usePageWidth } from "@repo/app-ui";
+import { BackdropSource, PullToRefresh, sileo, useIsTablet, usePageWidth } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import {
@@ -443,39 +443,44 @@ export default function CheckoutPage() {
   );
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
-      <StatusBar style="dark" animated />
-      {isTablet ? (
-        <View className="flex-1 flex-row gap-3 pl-3 pr-6">
-          <View style={{ flex: isBroad ? 1.46 : 1.12 }}>{page}</View>
-          <View className="flex-1">
-            <CheckoutSidebar
-              restaurant={restaurant}
-              address={address}
-              destination={
-                selectedLocation?.latitude && selectedLocation?.longitude
-                  ? { lat: selectedLocation.latitude, lng: selectedLocation.longitude }
-                  : undefined
-              }
-              isMapShown={stage > 1}
-              onPickLocation={() => locationSheet.current?.open()}
-            >
-              {completeButton}
-            </CheckoutSidebar>
-          </View>
+    <View className="flex-1">
+      <BackdropSource>
+        {/* Android would otherwise hand what is in it to the source itself, which cannot lay it out */}
+        <View collapsable={false} className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
+          <StatusBar style="dark" animated />
+          {isTablet ? (
+            <View className="flex-1 flex-row gap-3 pl-3 pr-6">
+              <View style={{ flex: isBroad ? 1.46 : 1.12 }}>{page}</View>
+              <View className="flex-1">
+                <CheckoutSidebar
+                  restaurant={restaurant}
+                  address={address}
+                  destination={
+                    selectedLocation?.latitude && selectedLocation?.longitude
+                      ? { lat: selectedLocation.latitude, lng: selectedLocation.longitude }
+                      : undefined
+                  }
+                  isMapShown={stage > 1}
+                  onPickLocation={() => locationSheet.current?.open()}
+                >
+                  {completeButton}
+                </CheckoutSidebar>
+              </View>
+            </View>
+          ) : (
+            <>
+              {page}
+              {/* Fixed CTA */}
+              <View
+                className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
+                style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" }}
+              >
+                {completeButton}
+              </View>
+            </>
+          )}
         </View>
-      ) : (
-        <>
-          {page}
-          {/* Fixed CTA */}
-          <View
-            className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 p-4"
-            style={{ paddingBottom: insets.bottom + 12, boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" }}
-          >
-            {completeButton}
-          </View>
-        </>
-      )}
+      </BackdropSource>
 
       {stage > 1 && (
         <>

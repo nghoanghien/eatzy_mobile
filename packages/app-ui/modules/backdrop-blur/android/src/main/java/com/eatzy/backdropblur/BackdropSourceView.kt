@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.RenderNode
 import android.os.Build
 import android.view.View
+import android.view.ViewParent
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
@@ -33,11 +34,12 @@ class BackdropSourceView(context: Context, appContext: AppContext) : ExpoView(co
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    current = WeakReference(this)
+    sources.removeAll { it.get() == null || it.get() === this }
+    sources.add(WeakReference(this))
   }
 
   override fun onDetachedFromWindow() {
-    if (current?.get() === this) current = null
+    sources.removeAll { it.get() == null || it.get() === this }
     super.onDetachedFromWindow()
   }
 
@@ -59,6 +61,24 @@ class BackdropSourceView(context: Context, appContext: AppContext) : ExpoView(co
   }
 
   companion object {
-    internal var current: WeakReference<BackdropSourceView>? = null
+    /** All that are in the window. One page may stay there under the next. */
+    private val sources = ArrayList<WeakReference<BackdropSourceView>>()
+
+    /** The page behind [glass]: the one closest to it, and of those the one that came last. */
+    internal fun behind(glass: View): BackdropSourceView? {
+      if (sources.size < 2) return sources.firstOrNull()?.get()
+      var around = glass.parent
+      while (around != null) {
+        sources.lastOrNull { it.get()?.isWithin(around) == true }?.let { return it.get() }
+        around = around.parent
+      }
+      return null
+    }
+
+    private fun View.isWithin(group: ViewParent?): Boolean {
+      var view = parent
+      while (view != null && view !== group) view = view.parent
+      return view != null
+    }
   }
 }

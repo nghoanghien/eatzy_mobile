@@ -26,7 +26,15 @@ function PromoSelectionModal(props: PromoSelectionModalProps, ref: React.Ref<Pro
   const isPrepared = useIdleReady(1200, !props.isLoadingVouchers);
 
   return (
-    <AppModal visible={isOpen} name={name} onClose={close} keepMounted={isPrepared} height="90%" className="bg-white">
+    <AppModal
+      visible={isOpen}
+      name={name}
+      onClose={close}
+      keepMounted={isPrepared}
+      height="90%"
+      className="bg-white"
+      isBlurred
+    >
       <Vouchers {...props} onClose={close} />
     </AppModal>
   );

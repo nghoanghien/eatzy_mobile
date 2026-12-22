@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { restaurantApi } from '@repo/api';
 import type { RestaurantMagazine } from '@repo/types';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
@@ -22,9 +23,11 @@ const getCategoryBackgroundImage = (slug: string) => {
 };
 
 const PAGE_SIZE = 10;
-/** The categories at both sides of the one that is shown are loaded ahead, once it has been there for a while. */
-const AHEAD = [1, -1, 2, -2];
-const AHEAD_MS = 900;
+/** So many categories at both sides of the one that is shown are loaded ahead, once it has been there for a while. */
+const AHEAD = 4;
+const AHEAD_MS = 600;
+/** Their photos that are in sight first. */
+const PHOTOS = 3;
 
 const restaurantsOf = (categoryId: string | number | undefined, latitude: number, longitude: number) =>
   infiniteQueryOptions({
@@ -122,14 +125,36 @@ export function useHomePage() {
   useEffect(() => {
     const amount = categoriesData?.length ?? 0;
     if (!hasRestaurants || amount < 2) return;
-    const timer = setTimeout(() => {
-      for (const offset of AHEAD) {
-        const { id } = categoriesData![(activeCategoryIndex + offset + 2 * amount) % amount]!;
-        void queryClient.prefetchInfiniteQuery(restaurantsOf(id, latitude, longitude));
+    let isOver = false;
+    // The nearest first, and one after the other: the page that is shown comes before them
+    const loadAhead = async () => {
+      for (let step = 1; step <= Math.min(AHEAD, amount / 2); step++) {
+        for (const index of new Set([activeCategoryIndex + step, activeCategoryIndex - step + amount])) {
+          if (isOver) return;
+          const options = restaurantsOf(categoriesData![index % amount]!.id, latitude, longitude);
+          await queryClient.prefetchInfiniteQuery(options);
+          const first = queryClient.getQueryData(options.queryKey)?.pages[0]?.result.slice(0, PHOTOS) ?? [];
+          const photos = first.flatMap(({ coverImageUrl, avatarUrl }) => coverImageUrl || avatarUrl || []);
+          if (photos.length > 0) void Image.prefetch(photos, "memory-disk");
+        }
       }
-    }, AHEAD_MS);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(loadAhead, AHEAD_MS);
+    return () => {
+      isOver = true;
+      clearTimeout(timer);
+    };
   }, [activeCategoryIndex, categoriesData, hasRestaurants, latitude, longitude, queryClient]);
+
+  /** At the tap, before the page turns to it. `true` when its restaurants are there already. */
+  const prepareCategory = useCallback(
+    (index: number) => {
+      const options = restaurantsOf(categoriesData?.[index]?.id, latitude, longitude);
+      void queryClient.prefetchInfiniteQuery(options);
+      return queryClient.getQueryData(options.queryKey) !== undefined;
+    },
+    [categoriesData, latitude, longitude, queryClient],
+  );
 
   const handleCategoryChange = useCallback((index: number) => {
     if (index >= 0 && index < categories.length) {
@@ -210,6 +235,7 @@ export function useHomePage() {
     filter,
 
     // Handlers
+    prepareCategory,
     handleCategoryChange,
     handleRestaurantChange,
     handleFilterChange,

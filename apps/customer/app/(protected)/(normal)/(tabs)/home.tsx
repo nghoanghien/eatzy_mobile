@@ -1,4 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -12,7 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
+import { AnimatePresence, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
 import { PullToRefresh, LoopView, EASE_WEB, useIsTablet } from "@repo/app-ui";
 import {
   AllCategories,
@@ -41,8 +51,10 @@ import { TABLET_HEADER } from "@/shared/tablet";
 const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */
 const HOME_EXIT_MS = 1000;
-/** The categories have come to rest by then: building the restaurants of the next one on the way would stop them. */
-const CATEGORY_MS = 270;
+/** The categories are most of the way by then: building the restaurants of the next one at once would stop them. */
+const CATEGORY_MS = 110;
+/** Restaurants that are on the phone already are there before anybody has to be told to wait. */
+const READY_MS = 260;
 /** The height of the address on Home, with the space under it. */
 const ADDRESS_HEIGHT = 48;
 /** On a tablet: the categories, and the restaurants with what is said about the one in the middle. */
@@ -103,6 +115,48 @@ function CategoryLayer({ id, leftId, children }: { id: string; leftId: SharedVal
   );
 }
 
+interface FindingTastesProps {
+  isLoading: boolean;
+  /** The category that is shown. */
+  id: string;
+}
+interface FindingTastesHandle {
+  /** The page leaves this category. */
+  show: (delay: number) => void;
+  hide: () => void;
+}
+
+/** In the place of the restaurants from the tap on a category until they are there. Apart from the page, see above. */
+const FindingTastes = forwardRef(function FindingTastes(
+  { isLoading, id }: FindingTastesProps,
+  ref: Ref<FindingTastesHandle>,
+) {
+  const [left, setLeft] = useState<{ id: string; delay: number } | null>(null);
+  useImperativeHandle(ref, () => ({ show: (delay) => setLeft({ id, delay }), hide: () => setLeft(null) }), [id]);
+  const isLeaving = left?.id === id;
+  return (
+    <AnimatePresence>
+      {isLoading || isLeaving ? (
+        <MotiView
+          key="finding"
+          from={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ type: "timing", duration: 140, delay: isLeaving ? left.delay : 0 }}
+          exitTransition={{ type: "timing", duration: 100 }}
+          pointerEvents="none"
+          className="absolute inset-x-0 top-0 items-center justify-center gap-4 py-20"
+        >
+          <LoadingSpinner size={48} color="rgba(255,255,255,0.4)" />
+          <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
+            <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">Finding best tastes...</Text>
+          </LoopView>
+        </MotiView>
+      ) : null}
+    </AnimatePresence>
+  );
+});
+
 function HomePage() {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -125,6 +179,7 @@ function HomePage() {
     restaurantsInCategory,
     activeRestaurantIndex,
     backgroundImage,
+    prepareCategory,
     handleCategoryChange,
     handleRestaurantChange,
     isCategoriesLoading,
@@ -138,8 +193,9 @@ function HomePage() {
     refresh: onRefresh,
   } = useHomePage();
 
-  // A tap on a category moves the labels and lets go of the restaurants, the next ones are built once that is done
+  // A tap on a category moves the labels and lets go of the restaurants, the next ones are built right after that
   const leftCategory = useSharedValue("");
+  const finding = useRef<FindingTastesHandle>(null);
   const categoryTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(categoryTimer.current), []);
   const activeId = String(activeCategory?.id ?? "");
@@ -148,9 +204,11 @@ function HomePage() {
       clearTimeout(categoryTimer.current);
       const isSame = index === activeCategoryIndex;
       leftCategory.value = isSame ? "" : activeId;
-      if (!isSame) categoryTimer.current = setTimeout(() => handleCategoryChange(index), CATEGORY_MS);
+      if (isSame) return finding.current?.hide();
+      finding.current?.show(prepareCategory(index) ? READY_MS : 0);
+      categoryTimer.current = setTimeout(() => handleCategoryChange(index), CATEGORY_MS);
     },
-    [activeCategoryIndex, activeId, handleCategoryChange, leftCategory],
+    [activeCategoryIndex, activeId, handleCategoryChange, leftCategory, prepareCategory],
   );
 
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
@@ -390,21 +448,17 @@ function HomePage() {
                     style={{ minHeight: 400 }}
                     className="flex-1 items-center"
                   >
-                    {isHomeRestaurantsLoading || isCategoriesLoading ? (
-                      <View className="w-full items-center justify-center gap-4 py-20">
-                        <LoadingSpinner size={48} color="rgba(255,255,255,0.4)" />
-                        <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
-                          <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">
-                            Finding best tastes...
-                          </Text>
-                        </LoopView>
-                      </View>
-                    ) : (
+                    <FindingTastes
+                      ref={finding}
+                      isLoading={isHomeRestaurantsLoading || isCategoriesLoading}
+                      id={activeId}
+                    />
+                    {isHomeRestaurantsLoading || isCategoriesLoading ? null : (
                       <CategoryLayer key={activeId} id={activeId} leftId={leftCategory}>
                         <MotiView
                           from={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
-                          transition={{ type: "timing", duration: 180 }}
+                          transition={{ type: "timing", duration: 140 }}
                           className="w-full"
                         >
                           <RestaurantSlider

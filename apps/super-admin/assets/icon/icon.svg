@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Android shows the 72 in the middle, and may cut a circle of 66 out of that -->
+  <defs>
+    <linearGradient id="forest" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F7A1F" />
+      <stop offset="1" stop-color="#0F3A14" />
+    </linearGradient>
+  </defs>
+  <g id="back">
+    <rect width="108" height="108" fill="url(#forest)" />
+  </g>
+  <g id="mark" transform="translate(54 54) scale(0.88) translate(-54 -54)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Shield -->
+    <path d="M54 28 74 34.5V53c0 13-8 21-20 26.5C42 74 34 66 34 53V34.5z" fill="#BEF264" stroke="#BEF264" stroke-width="8" />
+    <!-- How it is going -->
+    <path d="M43.5 62v-6M54 62V49M64.5 62V41.5" stroke="#1A2E05" stroke-width="6.4" />
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Android shows the 72 in the middle, and may cut a circle of 66 out of that -->
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#E4F8D5" />
+    </linearGradient>
+  </defs>
+  <g id="back">
+    <rect width="108" height="108" fill="url(#paper)" />
+  </g>
+  <g id="mark" transform="translate(54 54) scale(0.88) translate(-54 -54)">
+    <!-- House -->
+    <path d="M32 46h44v27a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6z" fill="#1A2E05" />
+    <rect x="38.5" y="56" width="13.5" height="11" rx="3" fill="#BEF264" />
+    <path d="M57.5 79V60a4 4 0 0 1 4-4H66a4 4 0 0 1 4 4v19z" fill="#FFFFFF" />
+    <circle cx="61.3" cy="68.5" r="1.4" fill="#1A2E05" />
+    <!-- Awning -->
+    <path d="M34.5 29h9.75L41 44v1.5a6.5 6.5 0 0 1-13 0V43z" fill="#84CC16" />
+    <path d="M44.25 29H54v16.5a6.5 6.5 0 0 1-13 0V44z" fill="#D9F99D" />
+    <path d="M54 29h9.75L67 44v1.5a6.5 6.5 0 0 1-13 0z" fill="#84CC16" />
+    <path d="M63.75 29h9.75L80 43v2.5a6.5 6.5 0 0 1-13 0V44z" fill="#D9F99D" />
+  </g>
+</svg>

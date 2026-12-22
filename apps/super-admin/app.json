@@ -25,6 +25,7 @@
       ]
     ],
     "version": "1.0.0",
+    "icon": "./assets/icon/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -38,7 +39,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1A1A1A"
+        "foregroundImage": "./assets/icon/foreground.png",
+        "backgroundImage": "./assets/icon/background.png",
+        "backgroundColor": "#154D1B"
       },
       "package": "com.eatzy.superadmin",
       "backgroundColor": "#0B0C0E",

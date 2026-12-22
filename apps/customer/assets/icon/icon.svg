@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Android shows the 72 in the middle, and may cut a circle of 66 out of that -->
+  <defs>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B7E77C" />
+      <stop offset="1" stop-color="#78C841" />
+    </linearGradient>
+  </defs>
+  <g id="back">
+    <rect width="108" height="108" fill="url(#lime)" />
+  </g>
+  <g id="mark" transform="translate(54 54) scale(0.88) translate(-54 -54)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Steam -->
+    <path d="M36 41c-3.6-3.4 3.6-6.2 0-10.2M46 39c-3.6-3.6 3.6-6.8 0-11.2" stroke="#4D7C0F" stroke-width="4" />
+    <!-- Chopsticks -->
+    <path d="M58 52 72.5 27M66 53 80 34" stroke="#1A2E05" stroke-width="4.2" />
+    <!-- An egg and some greens -->
+    <circle cx="42" cy="53" r="8.5" fill="#FFFFFF" />
+    <circle cx="42" cy="52" r="3.8" fill="#FBBF24" />
+    <circle cx="55" cy="54" r="6" fill="#4D7C0F" />
+    <!-- Bowl -->
+    <path d="M28 57h52c0 11.5-7 19.5-16.5 22.5h-19C35 76.5 28 68.5 28 57z" fill="#1A2E05" stroke="#1A2E05" stroke-width="5" />
+    <path d="M36.5 65c1.6 4 4.2 6.8 7.8 8.6" stroke="#BEF264" stroke-width="3.4" />
+  </g>
+</svg>

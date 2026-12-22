@@ -1,16 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  useAnimatedScrollHandler,
-} from "react-native-reanimated";
+import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { orderApi } from "@repo/api";
 import type { OrderResponse } from "@repo/types";
 import {
   AnimatePresence,
@@ -20,8 +11,6 @@ import {
   LoadingSpinner,
   MotiView,
   X,
-  useLoading,
-  useSwipeConfirmation,
   Overlay,
   OverlayBackdrop,
   Pressable,
@@ -33,22 +22,22 @@ import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
-import { CANCELLATION_REASONS, statusLabel } from "../constants";
+import { statusLabel } from "../constants";
+import CancelOrderSheet, { type CancelOrderHandle } from "./CancelOrderSheet";
 import CurrentOrderCard from "./CurrentOrderCard";
 import OrderDetailsContent from "./OrderDetailsContent";
 import OrderMapView from "./OrderMapView";
+import { OrderPanel } from "./OrderPanel";
 import OrderStatusSteps from "./OrderStatusSteps";
 import OrderTab from "./OrderTab";
 
-/** Web: the 92% high panel rests 540px down and springs with these values. */
+/** Web: the 92% high panel rests 540px down. */
 const PANEL_REST_Y = 540;
-const PANEL_SPRING = { stiffness: 300, damping: 30 };
 /** List and detail push each other sideways. */
 const VIEW_SPRING = { type: "spring", stiffness: 100, damping: 18 } as const;
 /** Not when the drawer itself comes in with an order. */
 const AT_ONCE = { type: "timing", duration: 0 } as const;
 const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
-const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
 const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
 /** Smallest visible part of the panel on short screens: the driver, or the search for one. */
@@ -62,8 +51,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const isTablet = useIsTablet();
   const goHome = useGoHome();
   const { width, height } = useWindowDimensions();
-  const { confirm } = useSwipeConfirmation();
-  const { hide: hideLoading } = useLoading();
   const current = useCurrentOrders({ isDrawerOpen: open });
   const { refetch, refresh } = current;
   // Just placed, and maybe not in the list of the backend yet
@@ -84,11 +71,9 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
-  const [showCancelReasons, setShowCancelReasons] = useState(false);
   const [isMapVisible, setIsMapVisible] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [isPrepared, setIsPrepared] = useState(false);
-  const detailScroll = useRef<Animated.ScrollView>(null);
+  const cancelSheet = useRef<CancelOrderHandle>(null);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
 
@@ -165,61 +150,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const panelHeight = height * PANEL_HEIGHT_RATIO;
   const minY = Math.min(PANEL_REST_Y, panelHeight - MIN_PEEK);
   const ty = useSharedValue(panelHeight);
-  const startY = useSharedValue(0);
-  const isExpanded = useSharedValue(false);
-  const isDragging = useSharedValue(false);
-  const dragOrigin = useSharedValue(0);
-  const scrollY = useSharedValue(0);
   const topHeight = useSharedValue(320);
-
-  useEffect(() => {
-    isExpanded.value = false;
-    setExpanded(false);
-    if (view === "DETAIL") {
-      scrollY.value = 0;
-      ty.value = withSpring(minY, PANEL_SPRING);
-    } else {
-      ty.value = panelHeight;
-    }
-  }, [view, minY, panelHeight, ty, isExpanded, scrollY]);
-
-  const onDetailScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-
-  // The handle always moves the panel. The content does so while the panel is down, and once it is
-  // open only when pulled down from the very top; any other movement scrolls.
-  const makePan = (fromHandle: boolean) =>
-    Gesture.Pan()
-      .activeOffsetY([-6, 6])
-      .onStart(() => {
-        startY.value = ty.value;
-        dragOrigin.value = 0;
-        isDragging.value = fromHandle || !isExpanded.value;
-      })
-      .onUpdate((e) => {
-        if (!isDragging.value) {
-          if (scrollY.value > 0 || e.translationY <= 0) return;
-          isDragging.value = true;
-          dragOrigin.value = e.translationY;
-        }
-        const next = startY.value + e.translationY - dragOrigin.value;
-        // Web `dragElastic={0.1}`
-        ty.value = next < 0 ? next * 0.1 : next > minY ? minY + (next - minY) * 0.1 : next;
-      })
-      .onEnd((e) => {
-        if (!isDragging.value) return;
-        isDragging.value = false;
-        const moved = e.translationY - dragOrigin.value;
-        if (moved < -50 || e.velocityY < -300) isExpanded.value = true;
-        else if (moved > 50 || e.velocityY > 300) isExpanded.value = false;
-        ty.value = withSpring(isExpanded.value ? 0 : minY, PANEL_SPRING);
-        runOnJS(setExpanded)(isExpanded.value);
-      });
-
-  const handlePan = makePan(true);
-  const contentScroll = Gesture.Native();
-  const contentPan = makePan(false).simultaneousWithExternalGesture(contentScroll);
 
   const orderTitle = (
     <>
@@ -257,55 +188,25 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       )}
     </>
   );
-  const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
   const topStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: interpolate(Math.min(ty.value, minY), [0, minY / 2, minY], [-1.1, -0.5, 0]) * topHeight.value },
     ],
   }));
 
-  const handleCancelOrder = () => {
-    setShowCancelReasons(true);
-    setTimeout(() => detailScroll.current?.scrollToEnd({ animated: true }), 100);
-  };
-
-  const handleConfirmCancel = (reason: string) => {
-    confirm({
-      title: "Xác nhận hủy đơn",
-      description: `Lý do: ${reason}. Vuốt để xác nhận hủy đơn hàng #${activeOrder?.id}`,
-      confirmText: "Xác nhận hủy",
-      type: "danger",
-      onConfirm: async () => {
-        if (!activeOrder) return;
-        try {
-          await orderApi.cancelOrder(activeOrder.id, reason);
-          hideLoading();
-          sileo.success({
-            title: `Đơn hàng tại ${activeOrder.restaurant?.name} đã được hủy`,
-            description: `Hủy đơn hàng #${activeOrder.id}`,
-            actionType: "order_cancel",
-          });
-          setShowCancelReasons(false);
-          void refetch();
-          if (orders.length <= 1) setTimeout(onClose, 500);
-          else setView("LIST");
-        } catch {
-          sileo.error({ title: "Lỗi", description: "Không thể hủy đơn hàng" });
-        }
-      },
+  const handleCancelled = (order: OrderResponse) => {
+    sileo.success({
+      title: `Đơn hàng tại ${order.restaurant?.name} đã được hủy`,
+      description: `Hủy đơn hàng #${order.id}`,
+      actionType: "order_cancel",
     });
+    void refetch();
+    if (orders.length <= 1) setTimeout(onClose, 500);
+    else setView("LIST");
   };
 
   const orderDetails = activeOrder ? (
-    <OrderDetailsContent
-      order={activeOrder}
-      isActive={open}
-      showCancelReasons={showCancelReasons}
-      setShowCancelReasons={setShowCancelReasons}
-      onCancel={handleCancelOrder}
-      onConfirmCancel={handleConfirmCancel}
-      cancellationReasons={CANCELLATION_REASONS}
-    />
+    <OrderDetailsContent order={activeOrder} isActive={open} onCancel={() => cancelSheet.current?.open(activeOrder)} />
   ) : null;
 
   const handleExplore = () => {
@@ -375,7 +276,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   ) : (
     <Animated.ScrollView
       key={activeOrder?.id}
-      ref={detailScroll}
       className="flex-1"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ gap: 12, paddingHorizontal: 4, paddingBottom: insets.bottom + 24 }}
@@ -501,62 +401,48 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
             {orderTitle}
           </Animated.View>
 
-          {/* Draggable bottom panel */}
-          <Animated.View
-            style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
-            className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
-          >
-            <GestureDetector gesture={handlePan}>
-              <View className="w-full h-8 items-center justify-center pt-2">
-                <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
-              </View>
-            </GestureDetector>
-            <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
-              <Animated.ScrollView
-                ref={detailScroll}
-                onScroll={onDetailScroll}
-                scrollEventThrottle={16}
-                overScrollMode="never"
-                bounces={false}
-                scrollEnabled={expanded}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
-              >
-                {orderDetails}
-              </Animated.ScrollView>
-            </GestureDetector>
-          </Animated.View>
+          <OrderPanel y={ty} height={panelHeight} restY={minY} bottom={insets.bottom + 40}>
+            {orderDetails}
+          </OrderPanel>
         </MotiView>
       )}
     </AnimatePresence>
   );
 
+  const cancel = <CancelOrderSheet ref={cancelSheet} onCancelled={handleCancelled} />;
+
   if (isTablet)
     return (
+      <>
+        <Overlay
+          visible={open}
+          name={ORDERS_OVERLAY}
+          keepMounted={isPrepared}
+          animationType="panel"
+          onRequestClose={onClose}
+        >
+          <OverlayBackdrop className="bg-black/50" onPress={onClose} />
+          <SheetPanel isDrawer isFlush radius={48} damping={18} className="bg-[#F8F9FA]">
+            {widePage}
+          </SheetPanel>
+        </Overlay>
+        {cancel}
+      </>
+    );
+  return (
+    <>
       <Overlay
         visible={open}
         name={ORDERS_OVERLAY}
         keepMounted={isPrepared}
-        animationType="panel"
-        onRequestClose={onClose}
+        opaque
+        animationType="slide"
+        onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
       >
-        <OverlayBackdrop className="bg-black/50" onPress={onClose} />
-        <SheetPanel isDrawer isFlush radius={48} damping={18} className="bg-[#F8F9FA]">
-          {widePage}
-        </SheetPanel>
+        <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
       </Overlay>
-    );
-  return (
-    <Overlay
-      visible={open}
-      name={ORDERS_OVERLAY}
-      keepMounted={isPrepared}
-      opaque
-      animationType="slide"
-      onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
-    >
-      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
-    </Overlay>
+      {cancel}
+    </>
   );
 }
 

@@ -3,19 +3,16 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
+import { MapPin, MessageSquare, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
 import { Scrim } from "@repo/app-ui";
 import { useOrderChatCount } from "@repo/app-ui/chat";
 import { DriverSearch } from "./DriverSearch";
 
 interface OrderDetailsContentProps {
   order: OrderResponse;
-  showCancelReasons: boolean;
-  setShowCancelReasons: (show: boolean) => void;
+  /** Asks why, and then cancels it. */
   onCancel: () => void;
-  onConfirmCancel: (reason: string) => void;
-  cancellationReasons: string[];
-  /** Hide the cancel flow (history / read-only usage). */
+  /** Without the way to cancel it (history / read-only usage). */
   readOnly?: boolean;
   /** On screen, not only drawn already. */
   isActive?: boolean;
@@ -41,14 +38,10 @@ const CARD = "bg-white rounded-[28px] border border-gray-100/50";
 const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
 const SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.03)" } as const;
 
-/** Driver, route, items, bill and cancel flow — the body of the order detail drawer. */
+/** Driver, route, items, bill and the button to cancel — the body of the order detail drawer. */
 export default function OrderDetailsContent({
   order,
-  showCancelReasons,
-  setShowCancelReasons,
   onCancel,
-  onConfirmCancel,
-  cancellationReasons,
   readOnly = false,
   isActive = true,
 }: OrderDetailsContentProps) {
@@ -222,54 +215,15 @@ export default function OrderDetailsContent({
         </Text>
       </View>
 
-      {/* Cancel flow */}
       {canCancel && (
-        <View className="mt-1">
-          {!showCancelReasons ? (
-            <Pressable
-              onPress={onCancel}
-              className="h-12 rounded-[20px] bg-white border border-red-100 flex-row items-center justify-center gap-2 active:scale-[0.98]"
-              style={SMALL_SHADOW}
-            >
-              <XCircle size={20} color="#EF4444" />
-              <Text className="text-red-500 font-bold text-sm">Cancel this order</Text>
-            </Pressable>
-          ) : (
-            <MotiView
-              from={{ opacity: 0, translateY: 10 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              className="bg-white rounded-[28px] p-5 border border-red-100 gap-4"
-              style={{ boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" }}
-            >
-              <View className="flex-row items-center justify-between border-b border-gray-50 pb-3">
-                <Text className="text-lg font-semibold text-[#1A1A1A] uppercase flex-1 pr-2">
-                  Why do you want to cancel?
-                </Text>
-                <Pressable onPress={() => setShowCancelReasons(false)}>
-                  <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider">Go back</Text>
-                </Pressable>
-              </View>
-              <View className="gap-2">
-                {cancellationReasons.map((reason) => (
-                  <Pressable
-                    key={reason}
-                    onPress={() => onConfirmCancel(reason)}
-                    className="p-4 rounded-xl flex-row justify-between items-center active:bg-red-50"
-                  >
-                    <Text className="flex-1 text-gray-700 font-bold text-sm">{reason}</Text>
-                    <View className="w-4 h-4 rounded-full border border-gray-200" />
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable
-                onPress={() => setShowCancelReasons(false)}
-                className="py-3 rounded-xl bg-gray-50 items-center"
-              >
-                <Text className="text-gray-400 text-xs font-bold uppercase tracking-widest">Keep order</Text>
-              </Pressable>
-            </MotiView>
-          )}
-        </View>
+        <Pressable
+          onPress={onCancel}
+          className="mt-1 h-12 rounded-[20px] bg-white border border-red-100 flex-row items-center justify-center gap-2 active:scale-[0.98]"
+          style={SMALL_SHADOW}
+        >
+          <XCircle size={20} color="#EF4444" />
+          <Text className="text-red-500 font-bold text-sm">Cancel this order</Text>
+        </Pressable>
       )}
     </View>
   );

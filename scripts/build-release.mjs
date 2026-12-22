@@ -3,6 +3,7 @@
 //   pnpm release:android all                 the four of them, one after the other
 //   --clean        makes the android folder again (after a change of app.json, plugins or native libraries)
 //   --no-install   only builds
+//   --demo         another app next to the real one, with sample data only: nothing in it reaches the server
 //   --arch=x86_64  for an emulator (phones: arm64-v8a, the default)
 // Everything is explained in docs/BUILD_RELEASE.md.
 import { spawnSync } from "node:child_process";
@@ -15,10 +16,18 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const IS_WINDOWS = process.platform === "win32";
 /** `cx`: folder of the C++ build inside node_modules. Short, as Windows allows 260 characters for a path. */
 const APPS = {
-  customer: { id: "com.eatzy.customer", cx: ".cx" },
-  driver: { id: "com.eatzy.driver", cx: ".cxd" },
-  restaurant: { id: "com.eatzy.restaurant", cx: ".cxr" },
-  "super-admin": { id: "com.eatzy.superadmin", cx: ".cxa" },
+  customer: { id: "com.eatzy.customer", cx: ".cx", demo: "Demo Customer" },
+  driver: { id: "com.eatzy.driver", cx: ".cxd", demo: "Demo Driver" },
+  restaurant: { id: "com.eatzy.restaurant", cx: ".cxr", demo: "Demo Restaurant" },
+  "super-admin": { id: "com.eatzy.superadmin", cx: ".cxa", demo: "Demo Admin" },
+};
+/** What only the demo apps need. Metro keeps its cache there too, so that the real ones do not lose theirs. */
+const DEMO = path.join(ROOT, "node_modules", ".eatzy-demo");
+/** An address that does not exist, in case something asks past the sample data. */
+const DEMO_ENV = {
+  EXPO_PUBLIC_ENABLE_MOCK: "true",
+  EXPO_PUBLIC_API_URL: "https://demo.invalid",
+  EXPO_PUBLIC_WS_URL: "wss://demo.invalid",
 };
 
 const say = (text) => console.log(`\n▶ ${text}`);
@@ -85,15 +94,27 @@ function findSdk() {
 }
 
 /** Metro keeps what it once made of `.env`: a changed setting has to throw that away. */
-function forgetOldEnv(env) {
-  const note = path.join(ROOT, "node_modules", ".eatzy-release-env");
+function forgetOldEnv(env, isDemo) {
+  const note = isDemo ? path.join(DEMO, "env") : path.join(ROOT, "node_modules", ".eatzy-release-env");
   const hash = createHash("sha256").update(JSON.stringify(env)).digest("hex");
   if (existsSync(note) && readFileSync(note, "utf8") === hash) return;
-  rmSync(path.join(tmpdir(), "metro-cache"), { recursive: true, force: true });
+  rmSync(path.join(isDemo ? path.join(DEMO, "tmp") : tmpdir(), "metro-cache"), { recursive: true, force: true });
   writeFileSync(note, hash);
 }
 
-function build(app, { env, arch, isClean }) {
+/** Another id and another name than the real app, for Gradle. */
+function demoSettings(app) {
+  const res = path.join(DEMO, app, "res");
+  mkdirSync(path.join(res, "values"), { recursive: true });
+  writeFileSync(
+    path.join(res, "values", "strings.xml"),
+    `<resources><string name="app_name">${APPS[app].demo}</string></resources>\n`,
+  );
+  return `p.android.defaultConfig.applicationIdSuffix = '.demo'
+    p.android.sourceSets.release.res.srcDir '${res.replaceAll("\\", "/")}'`;
+}
+
+function build(app, { env, arch, isClean, isDemo }) {
   const folder = path.join(ROOT, "apps", app);
   const android = path.join(folder, "android");
   if (isClean || !existsSync(path.join(android, "app", "build.gradle"))) {
@@ -117,6 +138,7 @@ function build(app, { env, arch, isClean }) {
     `allprojects { p ->
   p.plugins.withId('com.android.application') {
     p.android.externalNativeBuild.cmake.buildStagingDirectory = new File('${staging}')
+    ${isDemo ? demoSettings(app) : ""}
     // The C++ of the app includes what is generated for the libraries. In a fresh clone it would be looked for too early
     p.tasks.matching { it.name.startsWith('configureCMake') }.configureEach { task ->
       p.rootProject.subprojects.each { library ->
@@ -128,7 +150,7 @@ function build(app, { env, arch, isClean }) {
 `,
   );
 
-  say(`${app}: build bản release (lần đầu có thể rất lâu)`);
+  say(`${app}: build bản ${isDemo ? "demo" : "release"} (lần đầu có thể rất lâu)`);
   const gradle = path.join(android, IS_WINDOWS ? "gradlew.bat" : "gradlew");
   const done = run(
     gradle,
@@ -150,14 +172,14 @@ function build(app, { env, arch, isClean }) {
   );
   if (done.status !== 0) stop(`${app}: build bị lỗi. Kéo lên tìm dòng "What went wrong".`);
 
-  const apk = path.join(ROOT, "apk", `eatzy-${app}.apk`);
+  const apk = path.join(ROOT, "apk", `eatzy-${app}${isDemo ? "-demo" : ""}.apk`);
   mkdirSync(path.dirname(apk), { recursive: true });
   copyFileSync(path.join(android, "app/build/outputs/apk/release/app-release.apk"), apk);
   say(`${app}: xong, file ở ${path.relative(ROOT, apk)}`);
   return apk;
 }
 
-function install(app, apk, sdk) {
+function install(app, apk, sdk, isDemo) {
   const adb = path.join(sdk, "platform-tools", IS_WINDOWS ? "adb.exe" : "adb");
   if (!existsSync(adb)) return say("Không thấy adb, hãy chép file APK qua điện thoại để cài.");
   const phones = (spawnSync(adb, ["devices"], { encoding: "utf8" }).stdout ?? "").match(/\tdevice\b/g)?.length ?? 0;
@@ -166,7 +188,7 @@ function install(app, apk, sdk) {
   say(`${app}: cài lên điện thoại`);
   if (run(adb, ["install", "-r", apk]).status !== 0)
     stop(
-      `${app}: không cài được. Nếu báo UPDATE_INCOMPATIBLE: adb uninstall ${APPS[app].id} rồi cài lại (mất dữ liệu đăng nhập).`,
+      `${app}: không cài được. Nếu báo UPDATE_INCOMPATIBLE: adb uninstall ${APPS[app].id}${isDemo ? ".demo" : ""} rồi cài lại (mất dữ liệu đăng nhập).`,
     );
 }
 
@@ -176,7 +198,7 @@ const names = args.filter((arg) => !arg.startsWith("--"));
 const apps = names.includes("all") ? Object.keys(APPS) : names;
 const unknown = [
   ...apps.filter((name) => !APPS[name]),
-  ...flags.filter((flag) => !/^--(clean|no-install|arch=.+)$/.test(flag)),
+  ...flags.filter((flag) => !/^--(clean|no-install|demo|arch=.+)$/.test(flag)),
 ];
 if (apps.length === 0 || unknown.length > 0)
   stop(
@@ -188,7 +210,9 @@ if (IS_WINDOWS && ROOT.length > 45)
     `\n⚠ Đường dẫn repo dài ${ROOT.length} ký tự, Windows có thể báo "Filename longer than 260 characters". Nên để ở chỗ ngắn hơn.`,
   );
 
-const publicEnv = readPublicEnv();
+const isDemo = flags.includes("--demo");
+const publicEnv = { ...readPublicEnv(), ...(isDemo ? DEMO_ENV : {}) };
+if (isDemo) mkdirSync(path.join(DEMO, "tmp"), { recursive: true });
 const sdk = findSdk();
 const env = {
   ...process.env,
@@ -200,10 +224,11 @@ const env = {
   // Without it Metro looks for the first file of the app in the root of the repo
   EXPO_NO_METRO_WORKSPACE_ROOT: "1",
   CI: "1",
+  ...(isDemo ? { TEMP: path.join(DEMO, "tmp"), TMP: path.join(DEMO, "tmp"), TMPDIR: path.join(DEMO, "tmp") } : {}),
 };
-forgetOldEnv(publicEnv);
+forgetOldEnv(publicEnv, isDemo);
 const arch = flags.find((flag) => flag.startsWith("--arch="))?.slice("--arch=".length) ?? "arm64-v8a";
 for (const app of apps) {
-  const apk = build(app, { env, arch, isClean: flags.includes("--clean") });
-  if (!flags.includes("--no-install")) install(app, apk, sdk);
+  const apk = build(app, { env, arch, isClean: flags.includes("--clean"), isDemo });
+  if (!flags.includes("--no-install")) install(app, apk, sdk, isDemo);
 }

@@ -114,7 +114,7 @@ export function MobileLoginDrawer() {
               className="self-center active:opacity-60"
             >
               <DottedText className="text-[11px] leading-[16.5px] font-bold text-gray-400">
-                Click here for more info.
+                Use the sample account
               </DottedText>
             </Pressable>
           ) : null}

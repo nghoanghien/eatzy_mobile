@@ -64,6 +64,7 @@ Các tuỳ chọn:
 | ---------------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm release:android driver restaurant` | Build vài app                                                           |
 | `… --no-install`                         | Chỉ tạo APK, không cài                                                  |
+| `… --demo`                               | Bản demo chỉ có dữ liệu mẫu, cài cạnh app thật (xem mục 7)              |
 | `… --clean`                              | Sau khi pull về mà `app.json`, `plugins/` hoặc thư viện native thay đổi |
 | `… --arch=x86_64`                        | Cài lên máy ảo. Mặc định là `arm64-v8a`, đúng cho điện thoại đời mới    |
 | `… --arch=armeabi-v7a`                   | Điện thoại cũ 32-bit (báo `INSTALL_FAILED_NO_MATCHING_ABIS`)            |
@@ -118,7 +119,28 @@ Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/
 7. Giới hạn bộ nhớ và chỉ build cho một loại chip để máy 8 GB chạy nổi.
 8. Chép APK ra `apk/` và cài bằng `adb install -r` (giữ nguyên đăng nhập).
 
-## 7. Lỗi hay gặp
+## 7. Bản demo để thử những chỗ cần có dữ liệu
+
+```powershell
+pnpm release:android customer driver restaurant --demo
+```
+
+Lệnh này cài thêm **Demo Customer**, **Demo Driver**, **Demo Restaurant** (và **Demo Admin** nếu build `super-admin`) cạnh app
+thật. App demo có tên gói riêng (`….demo`), chỉ dùng dữ liệu mẫu trong máy và **không gọi được tới server**, nên đặt đơn, hủy đơn,
+nhận đơn, nhắn tin thoải mái. Tắt hẳn app rồi mở lại là dữ liệu về như ban đầu.
+
+| App             | Có gì để thử                                                                                                                                                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Demo Customer   | Có sẵn một đơn đang chờ nhận (thử hủy đơn, kéo bảng đơn hàng) và hai đơn đã có tài xế. Đặt đơn mới từ giỏ hàng: khoảng 12 giây quán nhận, 27 giây có tài xế, hơn 2 phút thì giao xong. Nhắn tin cho tài xế sẽ được trả lời sau vài giây. |
+| Demo Driver     | Bật trực tuyến, khoảng 9 giây sau có đơn mời. Nhận đơn, chờ 12 giây cho quán làm món rồi đi hết các bước. Giao xong thì 14 giây sau có đơn khác.                                                                                         |
+| Demo Restaurant | Mở lên có sẵn 5 đơn trong bếp. Đơn mới tới sau 25 giây, rồi cứ 75 giây một đơn (tối đa 4 đơn chờ). Nhận đơn và bấm xong món thì tài xế tự tới lấy.                                                                                       |
+
+## 8. Biểu tượng app
+
+Hình vẽ nằm ở `apps/<app>/assets/icon/icon.svg`. Sửa xong thì chạy `node scripts/app-icons.mjs` để tạo lại các file PNG (dùng Edge
+hoặc Chrome có sẵn trên máy), rồi build với `--clean`.
+
+## 9. Lỗi hay gặp
 
 | Thấy gì                                               | Làm gì                                                                                        |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -130,7 +152,7 @@ Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/
 | Bản đồ trống hoặc báo không mở được                   | Mã Mapbox sai, hoặc mã có đặt giới hạn tên miền                                               |
 | Báo sai bản `sdk`, `NDK not configured`               | Cài đúng bản NDK, CMake trong bảng ở mục 1                                                    |
 
-## 8. iPhone
+## 10. iPhone
 
 Bản iOS **chưa có ai build thử**. Phải có máy Mac và Xcode; Windows không build được.
 

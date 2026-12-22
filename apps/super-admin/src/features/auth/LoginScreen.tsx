@@ -2,9 +2,9 @@ import React, { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isMockModeEnabled } from "@repo/api";
-import { AuthButton, AuthField, useAuthForm, useIsTablet, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, Scrim, useAuthForm, useIsTablet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
-import { AlertCircle, DottedText, Key, KeyboardAwareScreen, MotiView, Pressable, Shield, ShieldCheck } from "@repo/ui";
+import { AlertCircle, DottedText, ImageWithFallback, Key, KeyboardAwareScreen, MotiView, Pressable } from "@repo/ui";
 import { useLogin } from "./session";
 
 const WRONG: Record<string, string> = {
@@ -37,41 +37,28 @@ export function LoginScreen() {
 
   return (
     <View className="flex-1 bg-[#0B0C0E]">
+      {/* Only the pattern, as it lies behind the photos */}
+      <View className="absolute inset-0">
+        <ImageWithFallback placeholderMode="vertical" containerClassName="w-full h-full" />
+        <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" />
+        <Scrim to="t" from="rgba(0,0,0,0.7)" end="rgba(0,0,0,0)" />
+      </View>
       <KeyboardAwareScreen safeBottom={false} bottomOffset={96}>
         <View
-          className={`flex-1 ${isTablet ? "items-center justify-center" : "justify-between"}`}
-          style={{ paddingTop: insets.top + 32, paddingBottom: isTablet ? insets.bottom + 32 : 0 }}
+          className={`flex-1 ${isTablet ? "items-center justify-center" : "justify-end"}`}
+          style={{ paddingTop: insets.top + (isTablet ? 24 : 160), paddingBottom: isTablet ? insets.bottom + 24 : 0 }}
         >
           <MotiView
-            from={{ opacity: 0, translateY: 20 }}
-            animate={{ opacity: 1, translateY: 0 }}
-            transition={webTiming(600)}
-            className="items-center px-8"
-          >
-            <View className="w-24 h-24 rounded-[32px] bg-lime-400 items-center justify-center" style={styles.badge}>
-              <Shield size={48} color="#0B0C0E" strokeWidth={2.2} />
-            </View>
-            <Text className="mt-6 text-5xl leading-[60px] font-anton font-bold uppercase text-white tracking-tight">
-              Eatzy Admin
-            </Text>
-            <Text className="mt-1 text-center text-sm font-medium text-white/50">
-              Manage and monitor the whole system
-            </Text>
-            <View className="mt-5 mb-8 flex-row items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
-              <ShieldCheck size={14} color="#A3E635" />
-              <Text className="text-[11px] font-bold text-white/60">Every action is recorded</Text>
-            </View>
-          </MotiView>
-
-          <MotiView
-            from={{ translateY: 420 }}
+            from={{ translateY: 640 }}
             animate={{ translateY: 0 }}
             transition={{ type: "spring", damping: 30, stiffness: 150 }}
-            className={`bg-white px-6 pt-8 ${isTablet ? "rounded-[40px]" : "rounded-t-[40px]"}`}
-            style={isTablet ? styles.window : { paddingBottom: insets.bottom + 32 }}
+            className={`bg-white px-8 pt-10 ${isTablet ? "rounded-[48px]" : "rounded-t-[48px]"}`}
+            style={[styles.sheet, isTablet ? styles.window : { paddingBottom: insets.bottom + 32 }]}
           >
-            <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">For administrators</Text>
-            <Text className="mt-1 mb-6 text-4xl leading-[48px] font-black tracking-tighter text-gray-900">Log In</Text>
+            <Text className="text-sm font-bold tracking-tight text-gray-400 opacity-60">
+              Manage and monitor the whole system
+            </Text>
+            <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
             {error ? (
               <MotiView
@@ -85,11 +72,11 @@ export function LoginScreen() {
               </MotiView>
             ) : null}
 
-            <View className="gap-3">
+            <View className="gap-4">
               <AuthField
                 size={64}
                 icon={<Text className="text-sm font-extrabold text-gray-400">@</Text>}
-                placeholder="Admin email"
+                placeholder="admin e-mail address"
                 keyboardType="email-address"
                 autoComplete="email"
                 returnKeyType="next"
@@ -101,7 +88,7 @@ export function LoginScreen() {
                 size={64}
                 inputRef={passwordRef}
                 icon={<Key size={16} color="#9CA3AF" strokeWidth={3} />}
-                placeholder="Password"
+                placeholder="security password"
                 secureTextEntry
                 canReveal
                 revealLabels={["Show password", "Hide password"]}
@@ -111,7 +98,7 @@ export function LoginScreen() {
                 {...form.field("password")}
               />
             </View>
-            <View className="gap-6 pt-7">
+            <View className="gap-6 pt-9">
               <AuthButton
                 label="Open admin"
                 loadingLabel="Signing in..."
@@ -138,6 +125,6 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  badge: { boxShadow: "0 20px 60px rgba(163,230,53,0.35)" },
+  sheet: { boxShadow: "0 -20px 60px rgba(0,0,0,0.15)" },
   window: { width: 480, paddingBottom: 32 },
 });

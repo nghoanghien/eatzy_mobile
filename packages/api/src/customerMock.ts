@@ -1,0 +1,153 @@
+import { mockDb } from "@repo/mock";
+import type { CreateOrderRequest, OrderDriver, OrderResponse } from "@repo/types";
+import { answer, refuse, type Data, type Params } from "./mockTools";
+
+/** When an order gets that far, in seconds. */
+const STEPS: [status: string, from: number][] = [
+  ["PENDING", 0],
+  ["PREPARING", 12],
+  ["DRIVER_ASSIGNED", 27],
+  ["READY", 42],
+  ["PICKED_UP", 54],
+  ["ARRIVED", 105],
+  ["DELIVERED", 130],
+];
+const fromOf = (status: string) => STEPS.find(([name]) => name === status)![1];
+/** The driver has the order by then, and says hello. */
+export const GREETING_MS = (fromOf("DRIVER_ASSIGNED") + 7) * 1000;
+/** Nobody has taken these yet: they can be cancelled. */
+const WAITING = ["PENDING", "PLACED"];
+const DRIVER: OrderDriver = {
+  id: 3,
+  name: "Lê Hoàng Phúc",
+  phoneNumber: "0923456789",
+  avatarUrl: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80",
+  averageRating: "4.95",
+  completedTrips: "1,240",
+  vehicleLicensePlate: "59-P1 888.88",
+  vehicleType: "Honda Air Blade 160",
+};
+
+/**
+ * The orders of the customer, for the mock mode. One that was placed goes through all its states by itself, in about
+ * two minutes. The one of the sample data that waits for the store goes on waiting.
+ */
+export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (order: OrderResponse) => void) {
+  let placed: OrderResponse[] = [];
+
+  const now = (order: OrderResponse): OrderResponse => {
+    if (order.orderStatus === "CANCELLED") return order;
+    const passed = (clock() - Date.parse(order.createdAt)) / 1000;
+    const orderStatus = STEPS.filter(([, from]) => passed >= from).at(-1)?.[0] ?? "PENDING";
+    if (passed < fromOf("DRIVER_ASSIGNED")) return { ...order, orderStatus };
+    // To the store first, then to the door
+    const between = (from: number, to: number) => Math.min(1, Math.max(0, (passed - from) / (to - from)));
+    const coming = between(fromOf("DRIVER_ASSIGNED"), fromOf("PICKED_UP"));
+    const bringing = between(fromOf("PICKED_UP"), fromOf("ARRIVED"));
+    const { latitude = 0, longitude = 0 } = order.restaurant;
+    const isDone = orderStatus === "DELIVERED";
+    return {
+      ...order,
+      orderStatus,
+      paymentStatus: isDone ? "PAID" : order.paymentStatus,
+      deliveredAt: isDone
+        ? new Date(Date.parse(order.createdAt) + fromOf("DELIVERED") * 1000).toISOString()
+        : undefined,
+      driver: {
+        ...DRIVER,
+        latitude: latitude + (1 - coming) * 0.006 + (order.deliveryLatitude - latitude) * bringing,
+        longitude: longitude - (1 - coming) * 0.005 + (order.deliveryLongitude - longitude) * bringing,
+      },
+    };
+  };
+
+  /** Of the sample data: the one that waits has no driver yet. */
+  const plain = (order: OrderResponse): OrderResponse =>
+    WAITING.includes(order.orderStatus) ? { ...order, driver: undefined } : order;
+
+  const place = (request: CreateOrderRequest): OrderResponse => {
+    const store = mockDb.getBackendRestaurantDetail(request.restaurant.id);
+    const cart = mockDb.getMyCarts().find(({ restaurant }) => restaurant.id === request.restaurant.id);
+    if (!cart || request.orderItems.length === 0) refuse(400, "Giỏ hàng đang trống.");
+    const orderItems = request.orderItems.flatMap(({ dish, quantity }, i) => {
+      const item = cart!.cartItems.find((one) => one.dish.id === dish.id);
+      if (!item) return [];
+      return {
+        id: i + 1,
+        dish: { id: item.dish.id, name: item.dish.name, price: item.dish.price },
+        quantity,
+        priceAtPurchase: item.totalPrice / item.quantity,
+        orderItemOptions: item.cartItemOptions,
+      };
+    });
+    const subtotal = orderItems.reduce((sum, item) => sum + item.priceAtPurchase * item.quantity, 0);
+    const discountAmount = request.vouchers?.length ? Math.min(20_000, subtotal) : 0;
+    const isPaid = request.paymentMethod !== "COD";
+    const order: OrderResponse = {
+      id: Math.max(76_000, ...placed.map(({ id }) => id)) + 1,
+      customer: { id: request.customer.id, name: "Nguyễn Văn Nam", phoneNumber: "0901234567" },
+      restaurant: {
+        id: store.id,
+        name: store.name,
+        slug: store.slug,
+        address: store.address,
+        latitude: store.latitude,
+        longitude: store.longitude,
+        imageUrl: store.coverImageUrl,
+        averageRating: store.averageRating,
+      },
+      orderStatus: "PENDING",
+      workflowStatus: "ACTIVE",
+      deliveryAddress: request.deliveryAddress,
+      deliveryLatitude: request.deliveryLatitude,
+      deliveryLongitude: request.deliveryLongitude,
+      distance: 2.4,
+      specialInstructions: request.specialInstructions,
+      subtotal,
+      deliveryFee: request.deliveryFee,
+      discountAmount,
+      totalAmount: Math.max(0, subtotal + request.deliveryFee - discountAmount),
+      paymentMethod: request.paymentMethod,
+      paymentStatus: isPaid ? "PAID" : "PENDING",
+      createdAt: new Date(clock()).toISOString(),
+      orderItems,
+    };
+    mockDb.deleteCart(cart!.id);
+    placed = [order, ...placed];
+    onPlaced?.(order);
+    return order;
+  };
+
+  const find = (id: number) => {
+    const own = placed.find((order) => order.id === id);
+    const found = own ? now(own) : mockDb.getOrderById(id);
+    return found ? plain(found) : refuse(404, "Không tìm thấy đơn hàng.");
+  };
+
+  const cancel = (id: number, reason?: string) => {
+    if (!reason?.trim()) refuse(400, "Vui lòng chọn lý do hủy đơn.");
+    if (!WAITING.includes(find(id).orderStatus)) refuse(400, "Đơn đã được quán nhận, không thể hủy.");
+    if (!placed.some((order) => order.id === id)) return plain(mockDb.customerCancelOrder(id, reason)!);
+    placed = placed.map((order) =>
+      order.id === id
+        ? { ...order, orderStatus: "CANCELLED", paymentStatus: "REFUNDED", cancellationReason: reason }
+        : order,
+    );
+    return find(id);
+  };
+
+  /** `undefined` when it is not about an order of the customer. */
+  return (url: string, method: string, data: Data = {}, params: Params & { reason?: string } = {}): unknown => {
+    const route = (url.split("?")[0] ?? "").replace(/^.*\/api\/v1/, "");
+    if (route === "/orders/my-customer") {
+      const filter = params.filter ?? "";
+      const own = placed.map(now).filter((order) => !filter || filter.includes(`'${order.orderStatus}'`));
+      const result = [...own, ...mockDb.getMyCustomerOrders(filter).map(plain)];
+      return answer({ meta: { page: 1, pageSize: result.length, pages: 1, total: result.length }, result });
+    }
+    if (route === "/orders" && method === "POST") return answer(place(data as CreateOrderRequest));
+    const [, id, action] = /^\/orders\/(\d+)(\/customer\/cancel)?$/.exec(route) ?? [];
+    if (!id) return undefined;
+    return answer(action ? cancel(Number(id), params.reason) : find(Number(id)));
+  };
+}

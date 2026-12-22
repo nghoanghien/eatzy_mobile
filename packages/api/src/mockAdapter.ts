@@ -5,7 +5,9 @@ import {
 } from "@repo/mock";
 import type { IBackendRes } from "@repo/types";
 import { createAdminMock } from "./adminMock";
+import { createCustomerMock, GREETING_MS } from "./customerMock";
 import { createDriverMock } from "./driverMock";
+import { createSampleChat, type SampleChat } from "./mockChat";
 
 /** The code that the sample data takes for every email. */
 export const SAMPLE_OTP = "123456";
@@ -13,6 +15,17 @@ export const SAMPLE_OTP = "123456";
 /** Made on the first request: the other apps never need it. */
 let adminMock: ReturnType<typeof createAdminMock> | null = null;
 let driverMock: ReturnType<typeof createDriverMock> | null = null;
+let customerMock: ReturnType<typeof createCustomerMock> | null = null;
+let chat: SampleChat | null = null;
+/** From the driver taking the order to the first words of the customer. */
+const CUSTOMER_GREETS_MS = 6000;
+
+const sampleChat = () => (chat ??= createSampleChat(currentAppRole === "driver" ? "DRIVER" : "CUSTOMER"));
+/** The live connection of the sample data: only the chat goes through it. */
+export const sampleSocket: Pick<SampleChat, "subscribe" | "publish"> = {
+  subscribe: (destination, listener) => sampleChat().subscribe(destination, listener),
+  publish: (destination, body) => sampleChat().publish(destination, body),
+};
 
 let currentAppRole: "customer" | "restaurant" | "driver" | "superAdmin" = "customer";
 
@@ -66,9 +79,16 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     if (found !== undefined) return found;
   }
   if (role === "driver") {
-    driverMock ??= createDriverMock();
+    driverMock ??= createDriverMock(Date.now, ({ id }) => setTimeout(() => sampleChat().greet(id), CUSTOMER_GREETS_MS));
     const found = driverMock(url, normalizedMethod, data, params);
     if (found !== undefined) return found;
+  }
+
+  if (role === "customer") {
+    customerMock ??= createCustomerMock(Date.now, ({ id }) => setTimeout(() => sampleChat().greet(id), GREETING_MS));
+    const found = customerMock(url, normalizedMethod, data ?? undefined, params);
+    // A copy, as over the network: the app would not notice a change in a row that it already holds
+    if (found !== undefined) return JSON.parse(JSON.stringify(found));
   }
 
   // ===================== AUTH =====================
@@ -574,26 +594,26 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   const unreadMatch = cleanUrl.match(/\/chat\/order\/(\d+)\/unread/);
   if (unreadMatch) {
     const oid = Number(unreadMatch[1]);
-    return wrapRes(mockDb.getChatUnreadCount(oid));
+    return wrapRes(sampleChat().unread(oid));
   }
 
   const countMatch = cleanUrl.match(/\/chat\/order\/(\d+)\/count/);
   if (countMatch) {
     const oid = Number(countMatch[1]);
-    return wrapRes(mockDb.getMessageCount(oid));
+    return wrapRes(sampleChat().history(oid).length);
   }
 
   const readMatch = cleanUrl.match(/\/chat\/order\/(\d+)\/read/);
   if (readMatch) {
     const oid = Number(readMatch[1]);
-    mockDb.markChatAsRead(oid);
+    sampleChat().read(oid);
     return wrapRes(null, "Đã đọc tin nhắn");
   }
 
   const chatHistoryMatch = cleanUrl.match(/\/chat\/order\/(\d+)/);
   if (chatHistoryMatch) {
     const oid = Number(chatHistoryMatch[1]);
-    return wrapRes(mockDb.getOrderChatHistory(oid));
+    return wrapRes([...sampleChat().history(oid)]);
   }
 
   if (cleanUrl.includes("/chat")) {

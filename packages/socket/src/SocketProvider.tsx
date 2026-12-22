@@ -15,15 +15,22 @@ export interface SocketContextType {
 const SocketContext = createContext<SocketContextType | null>(null);
 const nothing = () => {};
 
+/** Answers in place of a server. It has to stay the same. */
+type Sample = {
+  subscribe: (destination: string, callback: (data: unknown) => void) => () => void;
+  publish: (destination: string, body: unknown) => boolean;
+};
+
 interface SocketProviderProps {
   children: React.ReactNode;
-  /** An address that starts with `mock:` counts as connected and does nothing. */
+  /** An address that starts with `mock:` counts as connected, and `sample` answers. */
   url: string;
+  sample?: Sample;
   token?: string | null;
 }
 
 /** The live connection of the app: there while somebody is signed in, and back as soon as the app is in front again. */
-export function SocketProvider({ children, url, token }: SocketProviderProps) {
+export function SocketProvider({ children, url, sample, token }: SocketProviderProps) {
   const isMock = url.startsWith("mock:");
   const [isOpen, setIsOpen] = useState(false);
   const clientRef = useRef<SocketClient | null>(null);
@@ -58,11 +65,14 @@ export function SocketProvider({ children, url, token }: SocketProviderProps) {
     () => ({
       connected,
       subscribe: (destination, callback) =>
-        clientRef.current?.subscribe(destination, callback as (data: unknown) => void) ?? nothing,
-      publish: (destination, body) => isMock || (clientRef.current?.publish(destination, body) ?? false),
+        (isMock ? sample : clientRef.current)?.subscribe(destination, callback as (data: unknown) => void) ?? nothing,
+      publish: (destination, body) =>
+        isMock
+          ? (sample?.publish(destination, body) ?? true)
+          : (clientRef.current?.publish(destination, body) ?? false),
       wake: () => clientRef.current?.wake(),
     }),
-    [connected, isMock],
+    [connected, isMock, sample],
   );
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;
 }

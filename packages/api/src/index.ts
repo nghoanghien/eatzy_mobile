@@ -14,7 +14,7 @@ export {
 export { SAMPLE_DRIVER_PLACE } from "./driverMock";
 export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
-export { SAMPLE_OTP } from "./mockAdapter";
+export { SAMPLE_OTP, sampleSocket } from "./mockAdapter";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";
 export { toVoucherWriteRequest, type VoucherFormInput } from "./voucher-write";

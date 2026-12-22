@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { getAccessToken, isAccessTokenStale, isMockModeEnabled, onAccessToken, refreshAuthSession } from "@repo/api";
+import {
+  getAccessToken,
+  isAccessTokenStale,
+  isMockModeEnabled,
+  onAccessToken,
+  refreshAuthSession,
+  sampleSocket,
+} from "@repo/api";
 import { SocketProvider, useSocket } from "@repo/socket";
 import { sileo } from "../toast/sileo";
 import { getLiveUrl } from "./connectLive";
@@ -34,7 +41,7 @@ export function LiveSocket({ language = "vi", children }: LiveSocketProps) {
   const isMock = isMockModeEnabled();
   const url = isMock ? "mock://" : getLiveUrl();
   return (
-    <SocketProvider url={url} token={token}>
+    <SocketProvider url={url} sample={isMock ? sampleSocket : undefined} token={token}>
       {isMock ? null : <ConnectionNotice words={WORDS[language]} />}
       {children}
     </SocketProvider>

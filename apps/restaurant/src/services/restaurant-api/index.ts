@@ -24,6 +24,7 @@ const mockServer = restaurantConfig.isMock
   ? new RestaurantMockServer()
   : undefined;
 mockServer?.reset({ orderCountPerRestaurant: 125, hasFullMenu: true });
+mockServer?.startTraffic();
 const transport = mockServer
   ? createMockTransport(mockServer, 150)
   : forServer(createFetchTransport(restaurantConfig.apiUrl ?? ""));

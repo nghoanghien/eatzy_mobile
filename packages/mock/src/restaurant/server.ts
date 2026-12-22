@@ -17,6 +17,7 @@ import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
 import { MockAdvisor } from "./advisor";
 import { MockOps } from "./ops";
+import { Traffic } from "./traffic";
 import { validateStorePatch } from "@repo/types/restaurant-contract/store";
 import { ContractValidationError } from "@repo/types/restaurant-contract/schema";
 import {
@@ -170,6 +171,11 @@ export class RestaurantMockServer {
     this.db.orders.push(order);
     this.orderEvent(order.id);
     return order.id;
+  }
+  /** Orders come in and drivers come for them, for as long as the app runs. */
+  startTraffic(restaurantId = 1) {
+    const traffic = new Traffic(this.db.orders, restaurantId, this.now, (id) => this.orderEvent(id));
+    return setInterval(() => traffic.tick(), 1000);
   }
   settleOrder(id: number, net: number | null, commission: number | null) {
     if (

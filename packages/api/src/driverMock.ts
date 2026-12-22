@@ -33,7 +33,7 @@ const STEPS: StepOf = {
  * The backend as one driver sees it, for the mock mode. While the driver is online, orders come in one after the other
  * and go through all their states.
  */
-export function createDriverMock(clock: () => number = Date.now) {
+export function createDriverMock(clock: () => number = Date.now, onAccepted?: (order: OrderResponse) => void) {
   const seed = createAdminSeed(clock());
   const iso = (time: number) => new Date(time).toISOString();
 
@@ -184,6 +184,7 @@ export function createDriverMock(clock: () => number = Date.now) {
     live = { ...live, orderStatus: "DRIVER_ASSIGNED", assignedAt: null, driverOfferExpiresAt: null };
     readyAt = clock() + COOKING_MS;
     driver.status = "BUSY";
+    onAccepted?.(live);
   };
   const free = () => {
     live = null;

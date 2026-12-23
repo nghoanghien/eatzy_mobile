@@ -1,0 +1,112 @@
+import type {
+  RestaurantDto,
+  RestaurantOrderDto,
+  SessionUser,
+} from "../services/restaurant-api/contracts";
+
+export type MockAccount = {
+  user: SessionUser;
+  password: string;
+  restaurantId?: number;
+};
+// Synthetic development credentials only. The server fixture, never a UI role
+// parameter, determines the role and restaurant ownership.
+export function createFixtures() {
+  const accounts: MockAccount[] = [
+    {
+      user: {
+        id: 101,
+        name: "Chủ quán A",
+        email: "restaurant.a@example.test",
+        role: { id: 3, name: "RESTAURANT" },
+      },
+      password: "eatzy123",
+      restaurantId: 1,
+    },
+    {
+      user: {
+        id: 102,
+        name: "Chủ quán B",
+        email: "restaurant.b@example.test",
+        role: { id: 3, name: "RESTAURANT" },
+      },
+      password: "eatzy123",
+      restaurantId: 2,
+    },
+    {
+      user: {
+        id: 103,
+        name: "Khách mẫu",
+        email: "customer@example.test",
+        role: { id: 1, name: "CUSTOMER" },
+      },
+      password: "eatzy123",
+    },
+  ];
+  const restaurants: RestaurantDto[] = [
+    {
+      id: 1,
+      name: "Bếp Mẫu A",
+      slug: "bep-mau-a",
+      address: "Địa chỉ quán mẫu A",
+      status: "OPEN",
+    },
+    {
+      id: 2,
+      name: "Bếp Mẫu B",
+      slug: "bep-mau-b",
+      address: "Địa chỉ quán mẫu B",
+      status: "CLOSED",
+    },
+  ];
+  const orders: RestaurantOrderDto[] = restaurants.flatMap((restaurant) =>
+    Array.from({ length: 5 }, (_, index): RestaurantOrderDto => ({
+      id: restaurant.id * 1000 + index + 1,
+      restaurant: { id: restaurant.id, name: restaurant.name },
+      customer: { id: 201 + index, name: `Khách mẫu ${index + 1}` },
+      orderStatus: ["PENDING", "PREPARING", "READY", "DELIVERED", "REJECTED"][
+        index
+      ]!,
+      workflowStatus: "ACTIVE",
+      specialInstructions: index === 0 ? "Không lấy muỗng nhựa" : "",
+      deliveryAddress: `Địa chỉ giao mẫu ${index + 1}`,
+      deliveryLatitude: 10.77,
+      deliveryLongitude: 106.69,
+      distance: 0,
+      subtotal: 35000,
+      deliveryFee: 15000,
+      discountAmount: 0,
+      totalAmount: 50000,
+      restaurantCommissionAmount: index === 3 ? null : 7000,
+      restaurantNetEarning: index === 3 ? null : 28000,
+      paymentMethod: "COD",
+      paymentStatus: index === 3 ? "PAID" : "PENDING",
+      createdAt: `2026-12-22T0${index + 1}:00:00Z`,
+      assignedAt: null,
+      driverOfferExpiresAt: null,
+      orderItems: [
+        {
+          id: restaurant.id * 10000 + index + 1,
+          dish: {
+            id: restaurant.id * 10,
+            name: `Món mẫu ${restaurant.id}`,
+            price: 35000,
+          },
+          quantity: 1,
+          priceAtPurchase: 35000,
+          orderItemOptions: [
+            {
+              id: 400 + index,
+              menuOption: {
+                id: 42,
+                name: "Tùy chọn miễn phí",
+                priceAdjustment: 0,
+              },
+            },
+          ],
+        },
+      ],
+    })),
+  );
+  return { accounts, restaurants, orders };
+}

@@ -1,0 +1,50 @@
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export class RestaurantApiError extends Error {
+  readonly response: { status: number; data: { message: string } };
+
+  constructor(
+    message: string,
+    readonly status = 0,
+    readonly code = "HTTP_ERROR",
+  ) {
+    super(message);
+    this.name =
+      code === "ERR_CANCELED" ? "CanceledError" : "RestaurantApiError";
+    this.response = { status, data: { message } };
+  }
+}
+
+export function cancelled(): RestaurantApiError {
+  return new RestaurantApiError(
+    "Yêu cầu của phiên cũ đã bị hủy.",
+    0,
+    "ERR_CANCELED",
+  );
+}
+
+export function invalidResponse(): never {
+  throw new RestaurantApiError(
+    "Dữ liệu phản hồi không đúng hợp đồng.",
+    0,
+    "INVALID_RESPONSE",
+  );
+}
+
+export function httpError(status: number, body: unknown): RestaurantApiError {
+  const message = isRecord(body) ? body.message : undefined;
+  const text =
+    typeof message === "string"
+      ? message.trim()
+      : Array.isArray(message)
+        ? message
+            .filter((item): item is string => typeof item === "string")
+            .join(". ")
+        : "";
+  return new RestaurantApiError(
+    text || `Yêu cầu thất bại (HTTP ${status}).`,
+    status,
+  );
+}

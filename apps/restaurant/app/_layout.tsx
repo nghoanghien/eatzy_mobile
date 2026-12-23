@@ -24,6 +24,7 @@ import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
 import { RestaurantSessionBoundary } from "../src/features/auth";
 import { restaurantConfig } from "../src/services/restaurant-api";
+import { installRestaurantAudio } from "../src/features/sync/nativeAudio";
 
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({
@@ -35,6 +36,7 @@ configureAlertSound({
   isEnabled: () => useAppSettingsStore.getState().soundEnabled,
   getVolume: () => useAppSettingsStore.getState().soundVolume,
 });
+installRestaurantAudio();
 
 // Register AppState listener to silence loops when app enters background
 registerAudioAppStateListener();

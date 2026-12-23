@@ -1,4 +1,12 @@
-import React, { useMemo, useCallback, useState, useRef } from "react";
+import React, {
+  useMemo,
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
+import { useLocalSearchParams } from "expo-router";
 import { View, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -21,6 +29,7 @@ import {
 import {
   restaurantApi,
   restaurantSession,
+  restaurantEvents,
 } from "../../src/services/restaurant-api";
 import { RejectReasonSheet } from "../../src/features/orders/components/RejectReasonSheet";
 import {
@@ -32,12 +41,20 @@ import {
   RestaurantTab,
 } from "../../src/features/orders";
 import { RestaurantBottomNav } from "../../src/features/navigation";
+import { RestaurantNotificationBell } from "../../src/features/notifications/RestaurantNotificationBell";
+import { silenceRestaurantAlerts } from "../../src/features/sync/alerts";
 
 type PendingAction =
   | { kind: "accept" | "ready" | "reject"; id: string; reason?: string }
   | { kind: "store"; open: boolean };
 
 export default function RestaurantOrdersRoute() {
+  const params = useLocalSearchParams<{ orderId?: string }>();
+  const connection = useSyncExternalStore(
+    restaurantEvents.subscribeState,
+    restaurantEvents.getSnapshot,
+    restaurantEvents.getSnapshot,
+  );
   const { epoch } = useRestaurantSession();
   const current = () => restaurantSession.getSnapshot().epoch === epoch;
   const identity = useRestaurantIdentity();
@@ -46,6 +63,16 @@ export default function RestaurantOrdersRoute() {
   // Screen UI state
   const [activeTab, setActiveTab] = useState<RestaurantTab>("pending");
   const [selectedId, setSelectedId] = useState<string>();
+  useEffect(() => {
+    if (
+      typeof params.orderId === "string" &&
+      /^[1-9]\d*$/.test(params.orderId) &&
+      Number.isSafeInteger(Number(params.orderId))
+    ) {
+      silenceRestaurantAlerts();
+      setSelectedId(params.orderId);
+    }
+  }, [params.orderId, epoch]);
   const [rejectId, setRejectId] = useState<string>();
   const [action, setAction] = useState<PendingAction | null>(null);
   const [working, setWorking] = useState(false);
@@ -109,6 +136,7 @@ export default function RestaurantOrdersRoute() {
   const completeAction = async () => {
     if (!action || busy.current || !current()) return;
     busy.current = true;
+    silenceRestaurantAlerts();
     setWorking(true);
     try {
       if (action.kind === "store") {
@@ -144,7 +172,10 @@ export default function RestaurantOrdersRoute() {
 
   const handleSelectOrder = useCallback(
     (order: RestaurantOrder) => {
-      if (!busy.current && !action) setSelectedId(order.id);
+      if (!busy.current && !action) {
+        silenceRestaurantAlerts();
+        setSelectedId(order.id);
+      }
     },
     [action],
   );
@@ -260,10 +291,16 @@ export default function RestaurantOrdersRoute() {
       {/* Header - Matching eatzy_frontend exactly */}
       <View className="px-5 pt-3 pb-2 bg-[#F7F7F7]">
         <View className="flex-row items-center justify-between">
-          <View>
-            <Text className="text-2xl font-anton font-bold text-gray-900 uppercase tracking-tight">
-              CURRENT ORDERS
-            </Text>
+          <View className="flex-row items-center flex-1">
+            <RestaurantNotificationBell />
+            <View>
+              <Text className="text-2xl font-anton font-bold text-gray-900 uppercase tracking-tight">
+                ĐƠN BẾP
+              </Text>
+              <Text className="text-xs text-gray-500">
+                {connection === "connected" ? "Đang đồng bộ" : "Đối soát HTTP"}
+              </Text>
+            </View>
           </View>
 
           <TouchableOpacity

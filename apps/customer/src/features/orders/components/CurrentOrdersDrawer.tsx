@@ -3,20 +3,19 @@ import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import {
-  AnimatePresence,
-  ArrowLeft,
-  Compass,
-  FileText,
-  LoadingSpinner,
-  MotiView,
-  X,
-  Overlay,
-  OverlayBackdrop,
-  Pressable,
-} from "@repo/ui";
+import { ArrowLeft, Compass, FileText, LoadingSpinner, X, Overlay, OverlayBackdrop, Pressable } from "@repo/ui";
 import { useGoHome } from "@/hooks/useGoHome";
-import { PullToRefresh, SheetPanel, ShimmerBox, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
+import {
+  PullToRefresh,
+  SheetPanel,
+  ShimmerBox,
+  StickyBar,
+  TabPager,
+  EmptyState,
+  sileo,
+  useIsTablet,
+  useTabPager,
+} from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -34,9 +33,9 @@ import OrderTab from "./OrderTab";
 /** Web: the 92% high panel rests 540px down. */
 const PANEL_REST_Y = 540;
 /** List and detail push each other sideways. */
-const VIEW_SPRING = { type: "spring", stiffness: 100, damping: 18 } as const;
-/** Not when the drawer itself comes in with an order. */
-const AT_ONCE = { type: "timing", duration: 0 } as const;
+const VIEWS = ["LIST", "DETAIL"] as const;
+/** By then they stand still. */
+const SLIDE_MS = 340;
 const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
 const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
@@ -71,15 +70,32 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
+  const { place, slideTo, jumpTo } = useTabPager(VIEWS, view);
+  // They are on their way at the tap already, whatever React still has to draw for it
+  const show = useCallback(
+    (next: "LIST" | "DETAIL") => {
+      slideTo(next);
+      requestAnimationFrame(() => setView(next));
+    },
+    [slideTo],
+  );
   const [isMapVisible, setIsMapVisible] = useState(false);
   const [isPrepared, setIsPrepared] = useState(false);
   const cancelSheet = useRef<CancelOrderHandle>(null);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
 
+  // What is on the page of another order is only drawn once that page stands still
+  const [drawnId, setDrawnId] = useState<number | null>(null);
+  const activeId = activeOrder?.id ?? null;
+  useEffect(() => {
+    const timer = setTimeout(() => setDrawnId(activeId), SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [activeId]);
+
   // Android back: DETAIL → LIST, otherwise close
   useMobileBackHandler(open, () => {
-    if (view === "DETAIL" && !isTablet) setView("LIST");
+    if (view === "DETAIL" && !isTablet) show("LIST");
     else onClose();
   });
 
@@ -89,10 +105,16 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     return () => clearTimeout(timer);
   }, []);
 
-  const openOrder = useCallback((id: number) => {
-    setActiveOrderId(id);
-    setView("DETAIL");
-  }, []);
+  const openOrder = useCallback(
+    (id: number) => {
+      slideTo("DETAIL");
+      requestAnimationFrame(() => {
+        setActiveOrderId(id);
+        setView("DETAIL");
+      });
+    },
+    [slideTo],
+  );
 
   // Keep the selection valid as orders come and go
   useEffect(() => {
@@ -103,12 +125,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   // Opening: refresh, honour an order that was just placed or deep-linked, or jump straight to the only order
   const isAsked = useRef(false);
-  const [isDirect, setIsDirect] = useState(false);
-  useEffect(() => {
-    if (!isDirect) return;
-    const timer = setTimeout(() => setIsDirect(false), 600);
-    return () => clearTimeout(timer);
-  }, [isDirect]);
   useEffect(() => {
     if (open) {
       void refetch();
@@ -116,7 +132,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       if (pending) {
         isAsked.current = true;
         if (order) setPlaced(order);
-        setIsDirect(true);
+        jumpTo("DETAIL");
         setActiveOrderId(pending);
         setView("DETAIL");
         pendingOpenOrder.id = null;
@@ -124,6 +140,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       } else if (isAsked.current && orders.length > 0) {
         // More orders came in: stay with the one that was asked for
       } else if (orders.length === 1) {
+        jumpTo("DETAIL");
         setActiveOrderId(orders[0].id);
         setView("DETAIL");
       } else {
@@ -131,20 +148,26 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       }
     } else {
       isAsked.current = false;
-      const timer = setTimeout(() => setView("LIST"), 2000);
+      const timer = setTimeout(() => {
+        jumpTo("LIST");
+        setView("LIST");
+      }, 2000);
       return () => clearTimeout(timer);
     }
   }, [open, orders.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Mount the native map only after the slide transition
-  const isOrderShown = isTablet ? open : view === "DETAIL";
+  // The native map is only there once everything stands still, and stays for as long as the drawer is open: taking it
+  // away at the tap on "back" held up the page that comes in
+  const isOrderShown = open && (isTablet || view === "DETAIL");
   useEffect(() => {
     if (isOrderShown) {
       const timer = setTimeout(() => setIsMapVisible(true), 600);
       return () => clearTimeout(timer);
     }
-    setIsMapVisible(false);
-  }, [isOrderShown]);
+    if (open) return;
+    const timer = setTimeout(() => setIsMapVisible(false), 600);
+    return () => clearTimeout(timer);
+  }, [isOrderShown, open]);
 
   // ----- Bottom panel (drag between peek and fully open) -----
   const panelHeight = height * PANEL_HEIGHT_RATIO;
@@ -157,7 +180,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       <View className="px-3 py-3 flex-row items-center justify-between">
         <View className="flex-row items-center gap-4">
           <Pressable
-            onPress={() => setView("LIST")}
+            onPress={() => show("LIST")}
             className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
           >
             <ArrowLeft size={20} color="#374151" />
@@ -202,12 +225,23 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     });
     void refetch();
     if (orders.length <= 1) setTimeout(onClose, 500);
-    else setView("LIST");
+    else show("LIST");
   };
 
-  const orderDetails = activeOrder ? (
-    <OrderDetailsContent order={activeOrder} isActive={open} onCancel={() => cancelSheet.current?.open(activeOrder)} />
-  ) : null;
+  const orderDetails = !activeOrder ? null : isTablet || drawnId === activeOrder.id ? (
+    <OrderDetailsContent
+      key={activeOrder.id}
+      order={activeOrder}
+      isActive={isOrderShown}
+      onCancel={() => cancelSheet.current?.open(activeOrder)}
+    />
+  ) : (
+    <View className="gap-3">
+      <ShimmerBox className="h-28 rounded-[28px]" />
+      <ShimmerBox className="h-40 rounded-[28px]" />
+      <ShimmerBox className="h-52 rounded-[28px]" />
+    </View>
+  );
 
   const handleExplore = () => {
     onClose();
@@ -328,88 +362,92 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   );
 
   const phonePages = (
-    <AnimatePresence initial={false}>
-      {view === "LIST" ? (
-        <MotiView
-          key="list"
-          from={{ translateX: -width }}
-          animate={{ translateX: 0 }}
-          exit={{ translateX: -width }}
-          transition={isDirect ? AT_ONCE : VIEW_SPRING}
-          className="absolute inset-0 bg-[#F7F7F7]"
-        >
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-            stickyHeaderIndices={[0]}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <PullToRefresh
-                onRefresh={refresh}
-                disabled={isLoading}
-                pullText="Pull to refresh"
-                releaseText="Release to refresh"
-                refreshingText="Updating..."
-              />
-            }
-          >
-            {/* Same place and size as the titles of History and Favorites */}
-            <StickyBar
-              className="flex-row items-center gap-4 mb-1 px-3"
-              style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+    <TabPager ids={VIEWS} value={view} place={place}>
+      {(id) =>
+        id === "LIST" ? (
+          <View className="flex-1 bg-[#F7F7F7]">
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+              stickyHeaderIndices={[0]}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <PullToRefresh
+                  onRefresh={refresh}
+                  disabled={isLoading}
+                  pullText="Pull to refresh"
+                  releaseText="Release to refresh"
+                  refreshingText="Updating..."
+                />
+              }
             >
-              <Pressable
-                onPress={onClose}
-                className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+              {/* Same place and size as the titles of History and Favorites */}
+              <StickyBar
+                className="flex-row items-center gap-4 mb-1 px-3"
+                style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
               >
-                <ArrowLeft size={20} color="#374151" />
-              </Pressable>
-              <View>
-                <Text
-                  className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
-                  style={{ lineHeight: 36, letterSpacing: -0.3 }}
+                <Pressable
+                  onPress={onClose}
+                  className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
                 >
-                  Current Orders
-                </Text>
-                <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
+                  <ArrowLeft size={20} color="#374151" />
+                </Pressable>
+                <View>
+                  <Text
+                    className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
+                    style={{ lineHeight: 36, letterSpacing: -0.3 }}
+                  >
+                    Current Orders
+                  </Text>
+                  <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
+                </View>
+              </StickyBar>
+
+              <View className="pt-2 px-3">{cards}</View>
+            </ScrollView>
+          </View>
+        ) : (
+          <View className="flex-1 bg-black overflow-hidden">
+            {/* Background map */}
+            <View className="absolute inset-0 bg-gray-100">{map}</View>
+
+            {/* Top card: title + stepper (slides away while the panel is dragged up) */}
+            <Animated.View
+              onLayout={(e) => {
+                topHeight.value = e.nativeEvent.layout.height;
+              }}
+              style={[topStyle, { paddingTop: insets.top }]}
+              className="absolute top-0 inset-x-0 z-20 pb-1.5"
+            >
+              {/* Drawn once, with room for the shadow below it */}
+              <View renderToHardwareTextureAndroid pointerEvents="none" className="absolute inset-x-0 top-0 -bottom-14">
+                <View
+                  className="absolute inset-x-0 top-0 bottom-14 bg-[#F7F7F7] rounded-b-[40px]"
+                  style={{ boxShadow: TOP_SHADOW }}
+                />
               </View>
-            </StickyBar>
+              {orderTitle}
+            </Animated.View>
 
-            <View className="pt-2 px-3">{cards}</View>
-          </ScrollView>
-        </MotiView>
-      ) : (
-        <MotiView
-          key="detail"
-          from={{ translateX: width }}
-          animate={{ translateX: 0 }}
-          exit={{ translateX: width }}
-          transition={isDirect ? AT_ONCE : VIEW_SPRING}
-          className="absolute inset-0 bg-black overflow-hidden"
-        >
-          {/* Background map */}
-          <View className="absolute inset-0 bg-gray-100">{map}</View>
-
-          {/* Top card: title + stepper (slides away while the panel is dragged up) */}
-          <Animated.View
-            onLayout={(e) => {
-              topHeight.value = e.nativeEvent.layout.height;
-            }}
-            style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
-            className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
-          >
-            {orderTitle}
-          </Animated.View>
-
-          <OrderPanel y={ty} height={panelHeight} restY={minY} bottom={insets.bottom + 40}>
-            {orderDetails}
-          </OrderPanel>
-        </MotiView>
-      )}
-    </AnimatePresence>
+            <OrderPanel
+              y={ty}
+              height={panelHeight}
+              restY={minY}
+              bottom={insets.bottom + 40}
+              isShown={isOrderShown}
+              contentKey={activeOrder?.id}
+            >
+              {orderDetails}
+            </OrderPanel>
+          </View>
+        )
+      }
+    </TabPager>
   );
 
-  const cancel = <CancelOrderSheet ref={cancelSheet} onCancelled={handleCancelled} />;
+  const cancel = (
+    <CancelOrderSheet ref={cancelSheet} isPrepared={isPrepared && isOrderShown} onCancelled={handleCancelled} />
+  );
 
   if (isTablet)
     return (
@@ -437,7 +475,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
         keepMounted={isPrepared}
         opaque
         animationType="slide"
-        onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
+        onRequestClose={() => (view === "DETAIL" ? show("LIST") : onClose())}
       >
         <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
       </Overlay>

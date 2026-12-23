@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
-  scrollTo,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -20,6 +19,10 @@ interface OrderPanelProps {
   restY: number;
   /** Below what is in it. */
   bottom: number;
+  /** On screen. Else it goes down out of sight, to come up again the next time. */
+  isShown: boolean;
+  /** Changes with what is in it, which is then shown from its top. */
+  contentKey?: number;
   children: ReactNode;
 }
 
@@ -29,82 +32,118 @@ const TURN = 60;
 const THROW_SECONDS = 0.12;
 /** The panel gives a little below its place. Web: `dragElastic={0.1}`. */
 const ELASTIC = 0.1;
+/** From here on a finger moves, and is not a tap. Less than the lists of Android need: this has to be decided first. */
+const SLOP = 6;
+/** The page around it has left by then. */
+const AWAY_MS = 400;
+
+const SHADOW_ROOM = 100;
+const styles = StyleSheet.create({
+  shadow: { position: "absolute", top: -SHADOW_ROOM, left: 0, right: 0, height: SHADOW_ROOM + 60, overflow: "hidden" },
+  edge: {
+    position: "absolute",
+    top: SHADOW_ROOM,
+    left: 0,
+    right: 0,
+    height: 400,
+    borderTopLeftRadius: 46,
+    borderTopRightRadius: 46,
+    backgroundColor: "#F7F7F7",
+    boxShadow: "0 -20px 80px rgba(0,0,0,0.2)",
+  },
+});
 
 /**
- * The order over the map, to pull up and down. While it is down, a finger anywhere on it moves it and what is in it
- * stays at the top. Once it is open the content scrolls, and only a pull from its very top takes the panel along.
+ * The order over the map, to pull up and down. While it is down, a finger anywhere on it moves it. Once it is open the
+ * content scrolls, and only a pull from its very top takes the panel along. A finger does one of the two, never both:
+ * that is settled before either of them moves, so the content cannot run on while the panel is pulled down.
  */
-export function OrderPanel({ y, height, restY, bottom, children }: OrderPanelProps) {
+export function OrderPanel(props: OrderPanelProps) {
+  const { y, height, restY, bottom, isShown, contentKey, children } = props;
   const scroll = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useSharedValue(0);
   const isOpen = useSharedValue(false);
   const isDragging = useSharedValue(false);
   /** Where the panel and the finger were when it took hold. */
   const from = useSharedValue({ y: 0, finger: 0 });
+  const touch = useSharedValue({ x: 0, y: 0 });
   // Only this panel renders for it, not the map and the order
   const [canScroll, setCanScroll] = useState(false);
 
   useEffect(() => {
-    isOpen.value = false;
-    setCanScroll(false);
-    y.value = withSpring(restY, SPRING);
-  }, [isOpen, restY, y]);
-
-  // Out of sight again for the next visit, but not before the page around it is gone
-  useEffect(
-    () => () => {
+    if (isShown) {
+      y.value = withSpring(restY, SPRING);
+      return;
+    }
+    const timer = setTimeout(() => {
+      isOpen.value = false;
+      setCanScroll(false);
       y.value = height;
-    },
-    [height, y],
-  );
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    }, AWAY_MS);
+    return () => clearTimeout(timer);
+  }, [height, isOpen, isShown, restY, scroll, y]);
+  useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [contentKey, scroll]);
 
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
-    // The list takes the finger as well, and may only move once the panel stands still
-    if (isDragging.value && e.contentOffset.y > 0) scrollTo(scroll, 0, 0, false);
   });
 
   const { onHandle, onContent } = useMemo(() => {
     const makePan = (isHandle: boolean) =>
       Gesture.Pan()
-        .activeOffsetY([-6, 6])
-        .failOffsetX([-24, 24])
+        .manualActivation(true)
+        .onTouchesDown((e) => {
+          const finger = e.allTouches[0];
+          if (e.numberOfTouches === 1 && finger) touch.value = { x: finger.absoluteX, y: finger.absoluteY };
+        })
+        .onTouchesMove((e, manager) => {
+          const finger = e.allTouches[0];
+          if (isDragging.value || !finger) return;
+          const dx = Math.abs(finger.absoluteX - touch.value.x);
+          const dy = finger.absoluteY - touch.value.y;
+          if (dx < SLOP && Math.abs(dy) < SLOP) return;
+          const isMine = isHandle || !isOpen.value || (dy > 0 && scrollY.value <= 1);
+          if (isMine && Math.abs(dy) >= dx) manager.activate();
+          else manager.fail();
+        })
         .onStart((e) => {
           from.value = { y: y.value, finger: e.translationY };
-          isDragging.value = isHandle || !isOpen.value;
+          isDragging.value = true;
         })
         .onUpdate((e) => {
-          if (!isDragging.value) {
-            if (scrollY.value > 0 || e.translationY <= from.value.finger) {
-              from.value = { y: y.value, finger: e.translationY };
-              return;
-            }
-            isDragging.value = true;
-          }
           const next = from.value.y + e.translationY - from.value.finger;
           // Higher than open would show the map below it
           y.value = next > restY ? restY + (next - restY) * ELASTIC : Math.max(0, next);
         })
         .onEnd((e) => {
-          if (!isDragging.value) return;
           isDragging.value = false;
           const way = e.translationY - from.value.finger + e.velocityY * THROW_SECONDS;
           const opens = isOpen.value ? way < TURN : way < -TURN;
           isOpen.value = opens;
           y.value = withSpring(opens ? 0 : restY, { ...SPRING, overshootClamping: opens });
-          if (!opens && scrollY.value > 0) scrollTo(scroll, 0, 0, true);
           runOnJS(setCanScroll)(opens);
+        })
+        .onFinalize(() => {
+          // Taken away by the system: back to where it was
+          if (!isDragging.value) return;
+          isDragging.value = false;
+          y.value = withSpring(isOpen.value ? 0 : restY, SPRING);
         });
     const list = Gesture.Native();
-    return { onHandle: makePan(true), onContent: Gesture.Simultaneous(makePan(false), list) };
-  }, [from, isDragging, isOpen, restY, scroll, scrollY, y]);
+    return { onHandle: makePan(true), onContent: Gesture.Exclusive(makePan(false), list) };
+  }, [from, isDragging, isOpen, restY, scrollY, touch, y]);
 
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
     <Animated.View
-      style={[place, { height, boxShadow: "0 -20px 80px rgba(0,0,0,0.2)" }]}
+      style={[place, { height }]}
       className="absolute inset-x-0 bottom-0 z-30 rounded-t-[46px] bg-[#F7F7F7]"
     >
+      {/* Drawn once: as wide as it is, the shadow held up every frame of the panel and of the page */}
+      <View renderToHardwareTextureAndroid pointerEvents="none" style={styles.shadow}>
+        <View style={styles.edge} />
+      </View>
       <GestureDetector gesture={onHandle}>
         <View className="h-8 w-full items-center justify-center pt-2">
           <View className="h-1.5 w-12 rounded-full bg-gray-200" />

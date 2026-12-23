@@ -5,6 +5,8 @@ import { LoadingSpinner, Pressable, type LucideIcon } from "@repo/ui";
 const LOOKS = {
   main: { back: "bg-lime-500", text: "text-white", ink: "#FFFFFF" },
   plain: { back: "bg-gray-100", text: "text-gray-900", ink: "#111827" },
+  /** The same on the page itself, which is as light as that one is. */
+  onPage: { back: "bg-[#E6E8EB]", text: "text-gray-900", ink: "#111827" },
   danger: { back: "bg-red-50", text: "text-red-600", ink: "#DC2626" },
 } as const;
 

@@ -15,13 +15,15 @@ interface SegmentedProps<T extends string> {
   segments: readonly Segment<T>[];
   value: T;
   onChange: (id: T) => void;
+  /** Right at the tap, one frame ahead of `onChange`: for what moves without React. */
+  onTap?: (id: T) => void;
 }
 
 const MOVE = { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1) };
 const FRAME = 6;
 
 /** Two to four parts of a page next to each other, with a black pill that slides to the one that is open. */
-export function Segmented<T extends string>({ segments, value, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ segments, value, onChange, onTap }: SegmentedProps<T>) {
   const [width, setWidth] = useState(0);
   const at = segments.findIndex(({ id }) => id === value);
   const place = useSharedValue(at);
@@ -49,6 +51,7 @@ export function Segmented<T extends string>({ segments, value, onChange }: Segme
               playUiSound("tap");
               // Moves with the tap, before the list has changed
               place.value = withTiming(i, MOVE);
+              onTap?.(id);
               requestAnimationFrame(() => onChange(id));
             }}
             accessibilityRole="tab"
@@ -56,10 +59,7 @@ export function Segmented<T extends string>({ segments, value, onChange }: Segme
             accessibilityState={{ selected: isOn }}
             className="h-10 flex-1 flex-row items-center justify-center gap-1.5"
           >
-            <Text
-              numberOfLines={1}
-              className={`text-xs ${isOn ? "font-semibold text-white" : "font-medium text-gray-400"}`}
-            >
+            <Text numberOfLines={1} className={`text-xs ${isOn ? "font-bold text-white" : "font-bold text-gray-500"}`}>
               {label}
             </Text>
             {count === undefined ? null : (

@@ -31,6 +31,8 @@ interface PageHeaderProps {
   onReset?: () => void;
   /** Another row below the title, for what the page can jump to. */
   below?: ReactNode;
+  /** How far below itself its background fades out, for a page that needs more room there. */
+  fade?: number;
   /** In front of the buttons, where a tablet has room for it. */
   aside?: ReactNode;
 }
@@ -47,7 +49,7 @@ export function useHeaderHeight(hasBadges = false) {
  * the two, and for the names of the buttons.
  */
 export function PageHeader(props: PageHeaderProps) {
-  const { title, search, filter, actions = [], badges = [], onReset, below, aside } = props;
+  const { title, search, filter, actions = [], badges = [], onReset, below, aside, fade } = props;
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
   const side = useSide();
@@ -80,7 +82,7 @@ export function PageHeader(props: PageHeaderProps) {
   }
 
   return (
-    <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }}>
+    <StickyBar className="absolute left-0 right-0 top-0 z-30" style={{ paddingTop: insets.top }} fade={fade}>
       <View
         style={[isTablet ? styles.wideRow : styles.row, { paddingHorizontal: side }]}
         className="flex-row items-center"

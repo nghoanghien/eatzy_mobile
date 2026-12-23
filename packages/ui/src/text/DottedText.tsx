@@ -16,7 +16,8 @@ export function DottedText({ children, className, dotsClassName = "border-gray-4
   return (
     <View className="self-center">
       <Text className={className}>{children}</Text>
-      <View className="h-[1.5px] overflow-hidden">
+      {/* A picture of its own: dots are the slowest line there is, and in a list they are drawn with every frame */}
+      <View className="h-[1.5px] overflow-hidden" renderToHardwareTextureAndroid>
         <View className={`h-2 border-[1.5px] border-dotted ${dotsClassName}`} />
       </View>
     </View>

@@ -20,8 +20,11 @@ class BackdropSourceView(context: Context, appContext: AppContext) : ExpoView(co
   internal val content: RenderNode? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) RenderNode("EatzyBackdrop") else null
 
-  /** Shortest time between two pictures of it, for a page that changes with every frame, as a map does. */
-  internal var refreshMs = 0L
+  /**
+   * Shortest time between two pictures of it. Each draws the page once more: with one for every frame, a list that
+   * scrolls would take twice as long. Behind glass nobody sees the difference.
+   */
+  internal var refreshMs = 50L
 
   /** Goes up with every change of the page, wherever in it. */
   internal var version = 0

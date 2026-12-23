@@ -35,6 +35,8 @@ export function SearchField({
       <FocusRing isFocused={isFocused} radius={isBar ? 20 : 24} />
       {/* The shadow goes on the box: Android draws no inner shadow on a text input */}
       <View
+        // The shadow is slow to draw, and this stays on screen while a list scrolls below it
+        renderToHardwareTextureAndroid
         className={`${isBar ? "h-12 rounded-[20px]" : "h-16 rounded-3xl"} justify-center border-2 border-white bg-slate-50 overflow-hidden`}
         style={{ boxShadow: `inset 0 0 20px rgba(0,0,0,${inset})` }}
       >

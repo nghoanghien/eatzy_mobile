@@ -132,9 +132,9 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     if (source.version == lastVersion && x == lastX && y == lastY) return true
     if (y >= source.height || y + height <= 0 || !isSeen()) return true
     val now = SystemClock.uptimeMillis()
-    // Each picture draws the page once more. Not the first one, nor when the glass itself has moved
+    // Not the first one
     val left = lastTaken + source.refreshMs - now
-    if (left > 0 && lastVersion != -1 && x == lastX && y == lastY) {
+    if (left > 0 && lastVersion != -1) {
       if (!isWaiting) {
         isWaiting = true
         handler.postDelayed(lookAgain, left)

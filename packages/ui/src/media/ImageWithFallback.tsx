@@ -29,6 +29,10 @@ const DARK_PATTERNS = {
 // Pleasant warm/dark placeholder blurhash for Eatzy
 const DEFAULT_BLURHASH = "L6PZfSi_.AyE_3t7t7R**0o#DgR4";
 
+/** A drawing: the phone would fill all its shapes again with every frame, which a list on the move has no time for. */
+const isDrawing = (source?: ImageSource | number) =>
+  typeof source === "object" && /\/svg\b|\.svg\b/.test(source.uri ?? "");
+
 /** Width over height from which on the wide pattern is used: only there "my.Eatzy" is in the middle of a square. */
 const WIDE_FROM = 0.8;
 
@@ -202,6 +206,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
 
   return (
     <View
+      renderToHardwareTextureAndroid={isDrawing(normalizedSource)}
       className={cn(
         "overflow-hidden relative bg-dark-card",
         placeholderMode === "avatar" && "rounded-full",

@@ -15,4 +15,18 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, "node_modules"),
 ];
 
+// Prevent Metro from bundling duplicate nested copies of react / react-native
+// (e.g. node_modules/expo-router/node_modules/react-native) which causes
+// InitializeCore to execute twice under Hermes Bridgeless mode.
+const existingBlockList = config.resolver.blockList
+  ? Array.isArray(config.resolver.blockList)
+    ? config.resolver.blockList
+    : [config.resolver.blockList]
+  : [];
+config.resolver.blockList = [
+  ...existingBlockList,
+  /node_modules[\\/].+[\\/]node_modules[\\/]react-native[\\/].*/,
+  /node_modules[\\/].+[\\/]node_modules[\\/]react[\\/].*/,
+];
+
 module.exports = withNativeWind(config, { input: "./global.css" });

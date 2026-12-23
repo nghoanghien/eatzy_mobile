@@ -31,8 +31,21 @@ export class RestaurantSession {
   private boundaries = new Set<() => void>();
   private controllers = new Set<AbortController>();
   private refreshPromise: Promise<void> | undefined;
+  private credentialListeners = new Set<(token: string | null) => void>();
 
   constructor(private readonly transport: Transport) {}
+
+  // Internal networking integration; credentials are never added to UI snapshots.
+  observeCredentials(listener: (token: string | null) => void): () => void {
+    this.credentialListeners.add(listener);
+    listener(this.accessToken);
+    return () => {
+      this.credentialListeners.delete(listener);
+    };
+  }
+  private notifyCredentials() {
+    this.credentialListeners.forEach((listener) => listener(this.accessToken));
+  }
 
   getSnapshot = (): SessionSnapshot => this.snapshot;
   subscribe = (listener: () => void): (() => void) => {
@@ -53,6 +66,7 @@ export class RestaurantSession {
     user: SessionUser | null,
   ): void {
     this.snapshot = { ...this.snapshot, status, user };
+    this.notifyCredentials();
     this.listeners.forEach((listener) => listener());
   }
 
@@ -65,6 +79,7 @@ export class RestaurantSession {
     this.refreshPromise = undefined;
     this.transport.clearCredentials?.();
     this.snapshot = { epoch: this.snapshot.epoch + 1, status, user: null };
+    this.notifyCredentials();
     this.boundaries.forEach((listener) => listener());
     this.listeners.forEach((listener) => listener());
     return this.snapshot.epoch;
@@ -260,6 +275,7 @@ export class RestaurantSession {
     this.boundaries.forEach((listener) => listener());
     this.listeners.forEach((listener) => listener());
     const epoch = this.snapshot.epoch;
+    this.notifyCredentials();
     try {
       if (token)
         unwrap(

@@ -12,6 +12,12 @@ import { createFixtures } from "./fixtures";
 import { pageOrders } from "./paging";
 import queryString from "query-string";
 import { applyKitchenAction } from "./kitchen";
+import { MockInbox } from "./inbox";
+import type { InboxItem } from "../services/restaurant-api/notifications";
+import type {
+  ConnectEvents,
+  Destination,
+} from "../services/restaurant-sync/events";
 
 type MockSession = {
   id: number;
@@ -54,8 +60,96 @@ export class RestaurantMockServer {
   private sequence = 0;
   private faults: MockFault[] = [];
   readonly calls: RequestTrace[] = [];
+  private inbox: MockInbox;
+  private eventOnline = true;
+  private eventListeners = new Set<{
+    token: string;
+    event: Parameters<ConnectEvents>[1];
+    state: Parameters<ConnectEvents>[2];
+  }>();
+  private lastEvent = new Map<number, InboxItem["notification"]>();
 
-  constructor(private readonly now: () => number = Date.now) {}
+  constructor(private readonly now: () => number = Date.now) {
+    this.inbox = new MockInbox(now);
+  }
+
+  connectEvents: ConnectEvents = (token, event, state) => {
+    const connection = { token, event, state };
+    this.eventListeners.add(connection);
+    const valid = [...this.sessions.values()].some(
+      (session) =>
+        session.access === token && session.accessExpiresAt > this.now(),
+    );
+    state(valid && this.eventOnline ? "connected" : "disconnected");
+    return () => {
+      this.eventListeners.delete(connection);
+    };
+  };
+  setEventOnline(online: boolean) {
+    this.eventOnline = online;
+    for (const connection of this.eventListeners) {
+      const valid = [...this.sessions.values()].some(
+        (session) =>
+          session.access === connection.token &&
+          session.accessExpiresAt > this.now(),
+      );
+      connection.state(online && valid ? "connected" : "disconnected");
+    }
+  }
+  private publishEvent(userId: number, payload: InboxItem["notification"]) {
+    this.lastEvent.set(userId, payload);
+    for (const connection of this.eventListeners) {
+      const valid = [...this.sessions.values()].some(
+        (session) =>
+          session.userId === userId &&
+          session.access === connection.token &&
+          session.accessExpiresAt > this.now(),
+      );
+      if (valid && this.eventOnline)
+        connection.event(
+          payload.destination as Destination,
+          JSON.parse(JSON.stringify(payload)),
+        );
+    }
+  }
+  notify(
+    userId: number,
+    payload: Omit<InboxItem["notification"], "notificationId" | "timestamp">,
+  ) {
+    const item = this.inbox.add(userId, payload);
+    this.publishEvent(userId, item.notification);
+    return item;
+  }
+  repeatLastEvent(userId: number) {
+    const payload = this.lastEvent.get(userId);
+    if (payload) this.publishEvent(userId, payload);
+  }
+  private orderEvent(id: number) {
+    const order = this.db.orders.find((item) => item.id === id);
+    const owner = this.db.accounts.find(
+      (item) => item.restaurantId === order?.restaurant.id,
+    );
+    if (order && owner)
+      this.notify(owner.user.id, {
+        type: "ORDER_STATUS_CHANGED",
+        message: `Đơn #${id}: ${order.orderStatus}`,
+        destination: "/user/queue/orders",
+        orderId: id,
+        orderStatus: order.orderStatus,
+      });
+  }
+  newOrder(restaurantId = 1): number {
+    const template = createFixtures().orders.find(
+      (order) => order.restaurant.id === restaurantId,
+    );
+    if (!template) throw new RestaurantApiError("Không có nhà hàng này.", 404);
+    const order = JSON.parse(JSON.stringify(template)) as typeof template;
+    order.id = Math.max(...this.db.orders.map((item) => item.id), 2000) + 1;
+    order.createdAt = new Date(this.now()).toISOString();
+    this.db.orders.push(order);
+    this.orderEvent(order.id);
+    return order.id;
+  }
 
   reset(
     options: { emptyOrders?: boolean; orderCountPerRestaurant?: number } = {},
@@ -64,6 +158,8 @@ export class RestaurantMockServer {
     if (!Number.isInteger(count) || count < 0 || count > 500)
       throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
     this.db = createFixtures(count);
+    this.inbox = new MockInbox(this.now);
+    this.lastEvent.clear();
     if (options.emptyOrders) this.db.orders = [];
     this.sessions.clear();
     this.faults = [];
@@ -139,6 +235,7 @@ export class RestaurantMockServer {
         order.paymentStatus = "PAID";
       }
     }
+    this.orderEvent(id);
   }
 
   reply(
@@ -273,6 +370,25 @@ export class RestaurantMockServer {
           `${cookieName}=; Max-Age=0; HttpOnly; Secure; Path=/`;
         return response;
       }
+      if (url.pathname === "/api/v1/notifications" && request.method === "GET")
+        return this.reply(200, this.inbox.list(session.userId, parsed.query));
+      if (
+        url.pathname === "/api/v1/notifications/read-all" &&
+        request.method === "PUT"
+      ) {
+        if (request.body !== undefined)
+          throw new RestaurantApiError("Không gửi body.", 400);
+        this.inbox.read(session.userId);
+        return { status: 204, headers: {} };
+      }
+      const readNotification =
+        /^\/api\/v1\/notifications\/([1-9]\d*)\/read$/.exec(url.pathname);
+      if (readNotification && request.method === "PUT") {
+        if (request.body !== undefined)
+          throw new RestaurantApiError("Không gửi body.", 400);
+        this.inbox.read(session.userId, Number(readNotification[1]));
+        return { status: 204, headers: {} };
+      }
       if (account.user.role.name !== "RESTAURANT" || !account.restaurantId)
         throw new RestaurantApiError(
           "Không có quyền truy cập dữ liệu nhà hàng.",
@@ -367,6 +483,7 @@ export class RestaurantMockServer {
           mutation[2]!,
           typeof reason === "string" ? reason : undefined,
         );
+        this.orderEvent(order.id);
         return this.reply(200, order);
       }
       // Method is part of the route identity. Unknown routes never return a

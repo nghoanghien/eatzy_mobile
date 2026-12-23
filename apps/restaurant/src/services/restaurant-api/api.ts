@@ -7,6 +7,8 @@ import {
 } from "./decoders";
 import { RestaurantApiError } from "./errors";
 import { RestaurantSession } from "./session";
+import { decodeInboxPage } from "./notifications";
+import { decodeVoid } from "./decoders";
 
 export function createRestaurantApi(session: RestaurantSession) {
   const validId = (id: number) => {
@@ -15,6 +17,28 @@ export function createRestaurantApi(session: RestaurantSession) {
   };
   return {
     auth: session,
+    notifications: {
+      list: (beforeId?: number, size = 50, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/notifications",
+          query: { beforeId, size },
+          signal,
+          decode: decodeInboxPage,
+        }),
+      markRead: async (id: number) =>
+        session.request({
+          method: "PUT",
+          path: `/api/v1/notifications/${validId(id)}/read`,
+          decode: decodeVoid,
+        }),
+      markAllRead: () =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/notifications/read-all",
+          decode: decodeVoid,
+        }),
+    },
     restaurant: {
       getMine: (signal?: AbortSignal) =>
         session.request({

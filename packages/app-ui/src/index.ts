@@ -27,6 +27,7 @@ export * from "./ui/SheetPanel";
 export * from "./ui/ShimmerBox";
 export * from "./ui/StickyBar";
 export * from "./ui/SwipeConfirmSheet";
+export * from "./ui/TabPager";
 export * from "./ui/TapRipple";
 export * from "./ui/TwoColumns";
 export * from "./ui/WideButton";

@@ -1,11 +1,11 @@
-import type { OrderResponse } from "@repo/types";
+import type { RestaurantOrderDto } from "../../../services/restaurant-api/contracts";
 import type { RestaurantOrder, RestaurantTab } from "../types/order.types";
 
 /**
  * Maps backend / API order status to Restaurant operational tab or final state
  */
 export function mapApiStatusToRestaurantTab(
-  apiStatus: string
+  apiStatus: string,
 ): RestaurantTab | "picked" | "completed" | "cancelled" {
   switch (apiStatus) {
     case "PENDING":
@@ -34,10 +34,17 @@ export function mapApiStatusToRestaurantTab(
 /**
  * Maps OrderResponse (from REST API / centralized mockDb) to RestaurantOrder for UI components
  */
-export function mapOrderResponseToRestaurantOrder(response: OrderResponse): RestaurantOrder {
-  const createdAtDate = response.createdAt ? new Date(response.createdAt) : new Date();
+export function mapOrderResponseToRestaurantOrder(
+  response: RestaurantOrderDto,
+): RestaurantOrder {
+  const createdAtDate = response.createdAt
+    ? new Date(response.createdAt)
+    : new Date();
   const timeOnly = !isNaN(createdAtDate.getTime())
-    ? createdAtDate.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+    ? createdAtDate.toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : "Vừa xong";
 
   const status = mapApiStatusToRestaurantTab(response.orderStatus);
@@ -75,7 +82,8 @@ export function mapOrderResponseToRestaurantOrder(response: OrderResponse): Rest
       phoneNumber: response.customer?.phoneNumber || "0901234567",
     },
     deliveryLocation: {
-      address: response.deliveryAddress || "85 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM",
+      address:
+        response.deliveryAddress || "85 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM",
       distance: response.distance ? `${response.distance} km` : "2.4 km",
       lat: response.deliveryLatitude,
       lng: response.deliveryLongitude,
@@ -86,7 +94,6 @@ export function mapOrderResponseToRestaurantOrder(response: OrderResponse): Rest
       name: item.dish?.name || "Món ăn",
       quantity: item.quantity || 1,
       price: item.priceAtPurchase ?? item.dish?.price ?? 0,
-      notes: (item as any).notes,
       options:
         item.orderItemOptions && item.orderItemOptions.length > 0
           ? {
@@ -104,6 +111,6 @@ export function mapOrderResponseToRestaurantOrder(response: OrderResponse): Rest
     total: response.totalAmount ?? 0,
     createdAt: response.createdAt || new Date().toISOString(),
     timeOnly,
-    customerNotes: (response as any).customerNotes || undefined,
+    customerNotes: response.specialInstructions || undefined,
   };
 }

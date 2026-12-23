@@ -1,18 +1,26 @@
 import React from "react";
 import { Stack, Redirect } from "expo-router";
-import { useAuthStore, useRestaurantStore, useAppSettingsStore } from "@repo/store";
+import { useAppSettingsStore } from "@repo/store";
+import {
+  useRestaurantSession,
+  useRestaurantIdentity,
+} from "../../src/features/auth";
 import { useScreenAwake, SCREEN_AWAKE_TAGS } from "@repo/hooks";
 import { BottomNavProvider } from "../../src/features/navigation";
 
 export default function ProtectedLayout() {
-  const { isAuthenticated } = useAuthStore();
-  const isStoreOpen = useRestaurantStore((state) => state.isStoreOpen);
-  const keepAwakeWhenOnline = useAppSettingsStore((state) => state.keepAwakeWhenOnline);
+  const { status, user, epoch } = useRestaurantSession();
+  const isAuthenticated =
+    status === "authenticated" && user?.role.name === "RESTAURANT";
+  const { isStoreOpen } = useRestaurantIdentity();
+  const keepAwakeWhenOnline = useAppSettingsStore(
+    (state) => state.keepAwakeWhenOnline,
+  );
 
   // Keep screen awake while restaurant is OPEN (KDS mode) and setting is enabled
   useScreenAwake(
     isAuthenticated && isStoreOpen && keepAwakeWhenOnline,
-    SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN
+    SCREEN_AWAKE_TAGS.RESTAURANT_KDS_OPEN,
   );
 
   if (!isAuthenticated) {
@@ -20,7 +28,7 @@ export default function ProtectedLayout() {
   }
 
   return (
-    <BottomNavProvider>
+    <BottomNavProvider key={epoch}>
       <Stack
         screenOptions={{
           headerShown: false,

@@ -12,9 +12,11 @@ import {
   ChefHat,
   Bike,
   CheckCircle2,
+  toast,
 } from "@repo/ui";
-import { useRestaurantStore } from "@repo/store";
-import { formatVnd } from "@repo/lib";
+import { formatVnd, getErrorMessage } from "@repo/lib";
+import { useRestaurantIdentity } from "../../src/features/auth";
+import { restaurantApi } from "../../src/services/restaurant-api";
 import {
   OrderTabs,
   OrderCard,
@@ -27,11 +29,13 @@ import { RestaurantBottomNav } from "../../src/features/navigation";
 
 export default function RestaurantOrdersRoute() {
   const { confirm } = useSwipeConfirmation();
-  const { isStoreOpen, setIsStoreOpen } = useRestaurantStore();
+  const { isStoreOpen, refetch: refetchIdentity } = useRestaurantIdentity();
 
   // Screen UI state
   const [activeTab, setActiveTab] = useState<RestaurantTab>("pending");
-  const [selectedOrder, setSelectedOrder] = useState<RestaurantOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<RestaurantOrder | null>(
+    null,
+  );
 
   // TanStack Query API orders hook
   const {
@@ -47,6 +51,8 @@ export default function RestaurantOrdersRoute() {
     finishCooking,
     rejectOrder,
     isActionLoading,
+    isError,
+    error,
   } = useRestaurantOrders();
 
   // Orders filtered by the active operational tab
@@ -84,8 +90,13 @@ export default function RestaurantOrdersRoute() {
       type: nextStatus ? "success" : "warning",
       onConfirm: async () => {
         haptic.medium();
-        setIsStoreOpen(nextStatus);
-        await refetch();
+        try {
+          await restaurantApi.restaurant.setOpen(nextStatus);
+          await refetchIdentity();
+        } catch (error) {
+          if (!(error instanceof Error && error.name === "CanceledError"))
+            toast.error(getErrorMessage(error));
+        }
       },
     });
   };
@@ -94,14 +105,14 @@ export default function RestaurantOrdersRoute() {
     (order: RestaurantOrder) => {
       setSelectedOrder(order);
     },
-    [setSelectedOrder]
+    [setSelectedOrder],
   );
 
   const handleAcceptOrder = useCallback(
     (orderId: string) => {
       acceptOrder(orderId);
     },
-    [acceptOrder]
+    [acceptOrder],
   );
 
   const handleRejectOrder = useCallback(
@@ -111,14 +122,14 @@ export default function RestaurantOrdersRoute() {
         setSelectedOrder(null);
       }
     },
-    [rejectOrder, selectedOrder]
+    [rejectOrder, selectedOrder],
   );
 
   const handleFinishCooking = useCallback(
     (orderId: string) => {
       finishCooking(orderId);
     },
-    [finishCooking]
+    [finishCooking],
   );
 
   const renderOrderItem = useCallback(
@@ -129,7 +140,7 @@ export default function RestaurantOrdersRoute() {
         formatVnd={formatVnd}
       />
     ),
-    [handleSelectOrder, formatVnd]
+    [handleSelectOrder, formatVnd],
   );
 
   // Matching Empty States for each tab
@@ -227,7 +238,9 @@ export default function RestaurantOrdersRoute() {
             }
             className={cn(
               "flex-row items-center gap-2 px-4 py-2.5 rounded-2xl",
-              isStoreOpen ? "bg-primary" : "bg-gray-100 border-2 border-gray-200"
+              isStoreOpen
+                ? "bg-primary"
+                : "bg-gray-100 border-2 border-gray-200",
             )}
           >
             <Power
@@ -238,7 +251,7 @@ export default function RestaurantOrdersRoute() {
             <Text
               className={cn(
                 "font-bold text-sm",
-                isStoreOpen ? "text-white" : "text-gray-500"
+                isStoreOpen ? "text-white" : "text-gray-500",
               )}
             >
               {isStoreOpen ? "Open" : "Closed"}
@@ -253,6 +266,22 @@ export default function RestaurantOrdersRoute() {
         onTabChange={setActiveTab}
         counts={counts}
       />
+
+      {isError && (
+        <View className="mx-5 my-2 rounded-2xl bg-red-50 p-4">
+          <Text accessibilityRole="alert" className="text-red-700">
+            {getErrorMessage(error, "Không thể tải danh sách đơn hàng.")}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              void refetch();
+            }}
+            className="mt-3 py-2"
+          >
+            <Text className="font-bold text-red-700">Thử lại</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Main Order List */}
       <List

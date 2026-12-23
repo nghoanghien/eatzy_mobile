@@ -1,97 +1,151 @@
-import { useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "@repo/ui";
 import { getErrorMessage } from "@repo/lib";
 import {
   restaurantApi,
   restaurantSession,
+  RestaurantApiError,
 } from "../../../services/restaurant-api";
 import { useRestaurantSession } from "../../auth/hooks/useRestaurantSession";
 import { useRestaurantIdentity } from "../../auth/hooks/useRestaurantIdentity";
 import { mapOrderResponseToRestaurantOrder } from "../utils/order.mappers";
+import { cancelled } from "../../../services/restaurant-api/errors";
 import type { OrderCounts } from "../types/order.types";
 
-export const restaurantOrdersKeys = {
-  active: (
-    epoch: number,
-    userId: number | undefined,
-    restaurantId: number | undefined,
-    filter: string,
-  ) =>
-    [
-      "auth-restaurant",
-      epoch,
-      userId,
-      restaurantId,
-      "orders",
-      { page: 1, size: 100, filter },
-    ] as const,
-};
-const statusFilter = ["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY"]
-  .map((status) => `orderStatus:'${status}'`)
-  .join(" or ");
-
-export function useRestaurantOrders() {
+export function useRestaurantOrders(selectedId?: string) {
   const client = useQueryClient();
   const session = useRestaurantSession();
   const identity = useRestaurantIdentity();
-  const key = restaurantOrdersKeys.active(
+  const assertCurrent = () => {
+    if (restaurantSession.getSnapshot().epoch !== session.epoch)
+      throw cancelled();
+  };
+  const prefix = [
+    "auth-restaurant",
     session.epoch,
     session.user?.id,
     identity.restaurant?.id,
-    statusFilter,
-  );
-  const query = useQuery({
-    queryKey: key,
-    queryFn: async ({ signal }) => {
-      const page = await restaurantApi.orders.list(
-        { page: 1, size: 100, filter: statusFilter },
+    "kitchen",
+  ] as const;
+  const query = useInfiniteQuery({
+    meta: { skipGlobalError: true, persist: false },
+    queryKey: [...prefix, "list"],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => {
+      assertCurrent();
+      return restaurantApi.orders.list(
+        { page: pageParam, size: 20, sort: "createdAt,desc" },
         signal,
       );
-      return page.result.map(mapOrderResponseToRestaurantOrder);
     },
+    getNextPageParam: (page) =>
+      page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined,
     enabled: session.status === "authenticated" && Boolean(identity.restaurant),
-    staleTime: 0,
-    refetchInterval: 5000,
     retry: false,
+    refetchInterval: 5000,
+  });
+  const detail = useQuery({
+    meta: { skipGlobalError: true, persist: false },
+    queryKey: [...prefix, "detail", selectedId],
+    queryFn: ({ signal }) => {
+      assertCurrent();
+      return restaurantApi.orders.detail(Number(selectedId), signal);
+    },
+    enabled:
+      session.status === "authenticated" &&
+      Boolean(identity.restaurant) &&
+      Boolean(selectedId),
+    retry: false,
+    refetchInterval: 5000,
   });
   const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
-  const options = {
-    retry: false as const,
+  const locked = useRef(false);
+  const mutation = useMutation({
+    retry: false,
     meta: { skipGlobalError: true },
-    onSuccess: () => {
-      if (current()) void client.invalidateQueries({ queryKey: key });
+    mutationFn: async (action: {
+      type: "accept" | "ready" | "reject";
+      id: string;
+      reason?: string;
+    }) => {
+      assertCurrent();
+      if (
+        !/^[1-9]\d*$/.test(action.id) ||
+        !Number.isSafeInteger(Number(action.id))
+      )
+        throw new RestaurantApiError("ID không hợp lệ.", 400);
+      return action.type === "reject"
+        ? restaurantApi.orders.reject(Number(action.id), action.reason ?? "")
+        : restaurantApi.orders[action.type](Number(action.id));
     },
-    onError: (error: Error) => {
-      if (current() && error.name !== "CanceledError")
-        toast.error(getErrorMessage(error));
-    },
+  });
+  const run = async (
+    type: "accept" | "ready" | "reject",
+    id: string,
+    reason?: string,
+  ): Promise<boolean> => {
+    if (locked.current || !current()) return false;
+    locked.current = true;
+    try {
+      const result = await mutation.mutateAsync({ type, id, reason });
+      if (!current()) return false;
+      client.setQueryData([...prefix, "detail", id], result);
+      await client.invalidateQueries({ queryKey: prefix });
+      if (current()) toast.success("Đã cập nhật đơn hàng.");
+      return current();
+    } catch (error) {
+      if (
+        !current() ||
+        (error instanceof Error && error.name === "CanceledError")
+      )
+        return false;
+      // Read after uncertainty or conflict, never replay the write.
+      try {
+        const latest = await restaurantApi.orders.detail(Number(id));
+        if (current()) client.setQueryData([...prefix, "detail", id], latest);
+      } catch {
+        /* The list/detail error state remains visible when reconciliation also fails. */
+      }
+      if (!current()) return false;
+      await client.invalidateQueries({ queryKey: prefix });
+      if (current())
+        toast.error(
+          error instanceof RestaurantApiError && error.status === 409
+            ? "Đơn đã thay đổi. Đã tải lại để bạn kiểm tra."
+            : error instanceof RestaurantApiError &&
+                ["ETIMEDOUT", "ERR_NETWORK"].includes(error.code ?? "")
+              ? "Chưa xác định kết quả. Đã yêu cầu tải lại đơn; hãy kiểm tra trước khi thao tác tiếp."
+              : getErrorMessage(error),
+        );
+      return false;
+    } finally {
+      locked.current = false;
+    }
   };
-  const accept = useMutation({
-    ...options,
-    mutationFn: (id: string) => restaurantApi.orders.accept(Number(id)),
-  });
-  const ready = useMutation({
-    ...options,
-    mutationFn: (id: string) => restaurantApi.orders.ready(Number(id)),
-  });
-  const reject = useMutation({
-    ...options,
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      restaurantApi.orders.reject(Number(id), reason),
-  });
-  const orders = query.data ?? [];
-  const pendingOrders = useMemo(
-    () => orders.filter((order) => order.status === "pending"),
-    [orders],
+  const orders = [
+    ...new Map(
+      (query.data?.pages.flatMap((page) => page.result) ?? []).map((order) => [
+        order.id,
+        order,
+      ]),
+    ).values(),
+  ].map(mapOrderResponseToRestaurantOrder);
+  const pendingOrders = orders.filter((order) => order.status === "pending");
+  const inProgressOrders = orders.filter(
+    (order) => order.status === "in_progress",
   );
-  const inProgressOrders = useMemo(
-    () => orders.filter((order) => order.status === "in_progress"),
-    [orders],
+  const waitingDriverOrders = orders.filter(
+    (order) => order.status === "waiting_driver",
   );
-  const waitingDriverOrders = useMemo(
-    () => orders.filter((order) => order.status === "waiting_driver"),
-    [orders],
+  const otherOrders = orders.filter(
+    (order) =>
+      !["pending", "in_progress", "waiting_driver"].includes(order.status),
   );
   const counts: OrderCounts = {
     pending: pendingOrders.length,
@@ -99,25 +153,37 @@ export function useRestaurantOrders() {
     waiting_driver: waitingDriverOrders.length,
     all: orders.length,
   };
-  // These callbacks are consumed by the legacy void UI handlers. Mutate handles
-  // errors once and never creates an unhandled mutateAsync rejection.
   return {
     orders,
     pendingOrders,
     inProgressOrders,
     waitingDriverOrders,
+    otherOrders,
     counts,
+    total: query.data?.pages[0]?.meta.total,
+    selectedOrder: detail.data
+      ? mapOrderResponseToRestaurantOrder(detail.data)
+      : null,
+    detailError: detail.error,
+    detailLoading: detail.isLoading,
     isLoading: identity.isLoading || query.isLoading,
     isRefetching: query.isRefetching,
     isError: identity.isError || query.isError,
     error: identity.error ?? query.error,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    loadMore: () => {
+      if (!query.isFetching && query.hasNextPage) void query.fetchNextPage();
+    },
     refetch: async () => {
       await identity.refetch();
-      await client.invalidateQueries({ queryKey: key });
+      if (!current()) return;
+      await query.refetch();
+      if (current() && selectedId) await detail.refetch();
     },
-    acceptOrder: (id: string) => accept.mutate(id),
-    finishCooking: (id: string) => ready.mutate(id),
-    rejectOrder: (id: string, reason: string) => reject.mutate({ id, reason }),
-    isActionLoading: accept.isPending || ready.isPending || reject.isPending,
+    acceptOrder: (id: string) => run("accept", id),
+    finishCooking: (id: string) => run("ready", id),
+    rejectOrder: (id: string, reason: string) => run("reject", id, reason),
+    isActionLoading: mutation.isPending,
   };
 }

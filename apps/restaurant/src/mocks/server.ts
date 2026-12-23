@@ -11,6 +11,7 @@ import { buildUrl } from "../services/restaurant-api/transport";
 import { createFixtures } from "./fixtures";
 import { pageOrders } from "./paging";
 import queryString from "query-string";
+import { applyKitchenAction } from "./kitchen";
 
 type MockSession = {
   id: number;
@@ -56,8 +57,13 @@ export class RestaurantMockServer {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  reset(options: { emptyOrders?: boolean } = {}): void {
-    this.db = createFixtures();
+  reset(
+    options: { emptyOrders?: boolean; orderCountPerRestaurant?: number } = {},
+  ): void {
+    const count = options.orderCountPerRestaurant ?? 5;
+    if (!Number.isInteger(count) || count < 0 || count > 500)
+      throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
+    this.db = createFixtures(count);
     if (options.emptyOrders) this.db.orders = [];
     this.sessions.clear();
     this.faults = [];
@@ -80,6 +86,59 @@ export class RestaurantMockServer {
   }
   revoke(userId: number): void {
     this.sessions.delete(userId);
+  }
+
+  // Dev/test-only actors. No driver controls are exposed in Restaurant UI.
+  driverScenario(
+    id: number,
+    event: "offer" | "expire" | "accept" | "pickup" | "arrive" | "deliver",
+    driverId = 301,
+  ): void {
+    const order = this.db.orders.find((item) => item.id === id);
+    if (!order) throw new RestaurantApiError("Không tìm thấy đơn hàng.", 404);
+    const allowed =
+      event === "pickup"
+        ? ["READY"]
+        : event === "arrive"
+          ? ["PICKED_UP"]
+          : event === "deliver"
+            ? ["ARRIVED"]
+            : ["PREPARING", "DRIVER_ASSIGNED", "READY"];
+    if (!allowed.includes(order.orderStatus))
+      throw new RestaurantApiError("Trạng thái không phù hợp.", 409);
+    if (event === "offer") {
+      order.driver = { id: driverId, name: `Tài xế mẫu ${driverId}` };
+      order.assignedAt = new Date(this.now()).toISOString();
+      order.driverOfferExpiresAt = new Date(this.now() + 30000).toISOString();
+    } else if (event === "expire") {
+      if (!order.assignedAt)
+        throw new RestaurantApiError("Không có lời mời đang chờ.", 409);
+      delete order.driver;
+      order.assignedAt = null;
+      order.driverOfferExpiresAt = null;
+    } else {
+      if (
+        event === "accept" &&
+        (!order.assignedAt ||
+          !order.driverOfferExpiresAt ||
+          Date.parse(order.driverOfferExpiresAt) <= this.now())
+      )
+        throw new RestaurantApiError("Lời mời không còn hợp lệ.", 409);
+      if (
+        !order.driver ||
+        ((event === "pickup" || event === "arrive" || event === "deliver") &&
+          order.assignedAt)
+      )
+        throw new RestaurantApiError("Tài xế chưa nhận đơn.", 409);
+      order.assignedAt = null;
+      order.driverOfferExpiresAt = null;
+      if (event === "pickup") order.orderStatus = "PICKED_UP";
+      if (event === "arrive") order.orderStatus = "ARRIVED";
+      if (event === "deliver") {
+        order.orderStatus = "DELIVERED";
+        order.paymentStatus = "PAID";
+      }
+    }
   }
 
   reply(
@@ -262,10 +321,15 @@ export class RestaurantMockServer {
         ) &&
         request.method === "POST"
       ) {
-        throw new RestaurantApiError(
-          "Thao tác cập nhật cửa hàng chưa được hỗ trợ.",
-          501,
+        const restaurant = this.db.restaurants.find(
+          (item) => item.id === account.restaurantId,
         );
+        if (!restaurant)
+          throw new RestaurantApiError("Không tìm thấy nhà hàng.", 404);
+        if (!isRecord(request.body) || Object.keys(request.body).length)
+          throw new RestaurantApiError("Body phải là {}.", 400);
+        restaurant.status = url.pathname.endsWith("/open") ? "OPEN" : "CLOSED";
+        return this.reply(200, restaurant);
       }
       const detail = /^\/api\/v1\/orders\/([1-9]\d*)$/.exec(url.pathname);
       if (detail && request.method === "GET") {
@@ -283,10 +347,27 @@ export class RestaurantMockServer {
           url.pathname,
         );
       if (mutation && request.method === "PATCH") {
-        throw new RestaurantApiError(
-          "Thao tác cập nhật đơn hàng chưa được hỗ trợ.",
-          501,
+        const order = this.db.orders.find(
+          (item) => item.id === Number(mutation[1]),
         );
+        if (!order)
+          throw new RestaurantApiError("Không tìm thấy đơn hàng.", 404);
+        if (order.restaurant.id !== account.restaurantId)
+          throw new RestaurantApiError("Không có quyền cập nhật đơn này.", 403);
+        if (!isRecord(request.body) || Object.keys(request.body).length)
+          throw new RestaurantApiError("Body phải là {}.", 400);
+        const reason = parsed.query.reason;
+        if (
+          Object.keys(parsed.query).some((key) => key !== "reason") ||
+          (reason !== undefined && typeof reason !== "string")
+        )
+          throw new RestaurantApiError("Tham số chưa được hỗ trợ.", 400);
+        applyKitchenAction(
+          order,
+          mutation[2]!,
+          typeof reason === "string" ? reason : undefined,
+        );
+        return this.reply(200, order);
       }
       // Method is part of the route identity. Unknown routes never return a
       // default entity or an unrelated broad-regex handler's success.

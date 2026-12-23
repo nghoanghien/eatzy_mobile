@@ -1,12 +1,8 @@
 import React from "react";
 import { View, Text, Pressable } from "react-native";
-import {
-  haptic,
-  User,
-  MapPin,
-  Package,
-} from "@repo/ui";
+import { haptic, User, MapPin, Package } from "@repo/ui";
 import { RestaurantOrder } from "../types/order.types";
+import { driverLabels } from "../utils/order.mappers";
 
 export interface OrderCardProps {
   order: RestaurantOrder;
@@ -14,21 +10,13 @@ export interface OrderCardProps {
   formatVnd: (val: number) => string;
 }
 
-const cleanAddress = (addr?: string) => {
-  if (!addr) return "";
-  return addr
-    .replace(/,\s*\d{5}\s*(?=,|$)/g, "") // Remove zip code with preceding comma
-    .replace(/\b\d{5}\b\s*,?\s*/g, "")    // Remove standalone zip code
-    .replace(/,\s*,/g, ",")              // Fix double commas
-    .trim()
-    .replace(/^,|,$/g, "");              // Trim leading/trailing commas
-};
-
 export const OrderCard: React.FC<OrderCardProps> = React.memo(
   ({ order, onSelect, formatVnd }) => {
-    const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    const totalItems = order.items.reduce(
+      (sum, item) => sum + item.quantity,
+      0,
+    );
     const itemNames = order.items.map((it) => it.name).join(", ");
-    const hasDriver = Boolean(order.driver?.name);
 
     return (
       <Pressable
@@ -91,7 +79,7 @@ export const OrderCard: React.FC<OrderCardProps> = React.memo(
               className="text-[12px] font-bold text-gray-600 line-clamp-1 opacity-60 flex-1"
               numberOfLines={1}
             >
-              {cleanAddress(order.deliveryLocation?.address)}
+              {order.deliveryLocation.address}
             </Text>
           </View>
 
@@ -128,12 +116,16 @@ export const OrderCard: React.FC<OrderCardProps> = React.memo(
         </View>
 
         {/* Driver Assigned Ribbon */}
-        {hasDriver && (
+        {order.status !== "pending" && (
           <View className="absolute top-10 right-1 z-20 pointer-events-none">
             <View className="flex-row items-center gap-1 bg-blue-500 pl-3 pr-4 py-1.5 rounded-l-2xl shadow-lg border-y border-r border-white/20">
               <Package size={12} color="#FFFFFF" strokeWidth={3} />
               <Text className="text-[10px] font-black font-anton uppercase tracking-widest text-white pt-0.5">
-                ASSIGNED
+                {order.status === "unsupported"
+                  ? `Chưa hỗ trợ: ${order.rawOrderStatus}`
+                  : ["picked", "completed", "cancelled"].includes(order.status)
+                    ? order.rawOrderStatus
+                    : driverLabels[order.driverAcceptance]}
               </Text>
             </View>
             <View
@@ -151,7 +143,7 @@ export const OrderCard: React.FC<OrderCardProps> = React.memo(
         )}
       </Pressable>
     );
-  }
+  },
 );
 
 OrderCard.displayName = "OrderCard";

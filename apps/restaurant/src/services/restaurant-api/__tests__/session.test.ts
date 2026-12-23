@@ -475,7 +475,7 @@ test("logout clears local identity even when remote logout fails, and 204 is sup
   assert.equal(session.getSnapshot().status, "anonymous");
 });
 
-test("unsupported kitchen/store writes use exact wire requests and never fake a state change", async () => {
+test("kitchen/store writes use exact wire requests and failed writes preserve state", async () => {
   const { server, transport: base } = setup();
   const writes: HttpRequest[] = [];
   const session = new RestaurantSession({
@@ -487,12 +487,22 @@ test("unsupported kitchen/store writes use exact wire requests and never fake a 
   });
   const api = createRestaurantApi(session);
   await session.login(A);
-  await assert.rejects(api.orders.reject(1001, "Hết món & trễ?"), status(501));
+  server.enqueueFault({
+    method: "PATCH",
+    path: "/api/v1/orders/1001/restaurant/reject",
+    status: 503,
+  });
+  await assert.rejects(api.orders.reject(1001, "Hết món & trễ?"), status(503));
   assert.equal(writes[0]!.path, "/api/v1/orders/1001/restaurant/reject");
   assert.deepEqual(writes[0]!.body, {});
   assert.deepEqual(writes[0]!.query, { reason: "Hết món & trễ?" });
   assert.equal((await api.orders.detail(1001)).orderStatus, "PENDING");
-  await assert.rejects(api.restaurant.setOpen(false), status(501));
+  server.enqueueFault({
+    method: "POST",
+    path: "/api/v1/restaurants/close",
+    status: 503,
+  });
+  await assert.rejects(api.restaurant.setOpen(false), status(503));
   assert.equal((await api.restaurant.getMine()).status, "OPEN");
   assert.equal(
     server.calls.some((call) => call.path.endsWith("/refresh")),

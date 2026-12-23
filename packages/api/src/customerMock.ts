@@ -1,5 +1,6 @@
 import { mockDb } from "@repo/mock";
 import type { CreateOrderRequest, OrderDriver, OrderResponse } from "@repo/types";
+import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import { answer, refuse, type Data, type Params } from "./mockTools";
 
 /** When an order gets that far, in seconds. */
@@ -15,6 +16,16 @@ const STEPS: [status: string, from: number][] = [
 const fromOf = (status: string) => STEPS.find(([name]) => name === status)![1];
 /** The driver has the order by then, and says hello. */
 export const GREETING_MS = (fromOf("DRIVER_ASSIGNED") + 7) * 1000;
+/** What the customer is told once an order gets that far. */
+const NEWS: Record<string, string> = {
+  PENDING: "was sent to the store.",
+  PREPARING: "is being prepared.",
+  DRIVER_ASSIGNED: "has a driver.",
+  PICKED_UP: "is on its way to you.",
+  ARRIVED: "is at your door.",
+  DELIVERED: "was delivered. Enjoy your meal!",
+};
+const HOUR = 3_600_000;
 /** Nobody has taken these yet: they can be cancelled. */
 const WAITING = ["PENDING", "PLACED"];
 const DRIVER: OrderDriver = {
@@ -136,9 +147,65 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
     return find(id);
   };
 
+  const start = clock();
+  let readUntil = start - 24 * HOUR;
+  /** Newest first. */
+  const inbox = (): InboxItem[] => {
+    const news: { at: number; title: string; message: string; orderId?: number }[] = [
+      { at: start - 72 * HOUR, title: "Welcome to Eatzy", message: "Your account is ready. Have a good meal!" },
+      { at: start - 26 * HOUR, title: "Free delivery", message: "This weekend, on every order from 150.000đ." },
+      { at: start - 3 * HOUR, title: "Rain this evening", message: "Drivers may need a little longer than usual." },
+    ];
+    for (const order of placed) {
+      const from = Date.parse(order.createdAt);
+      if (order.orderStatus === "CANCELLED")
+        news.push({
+          at: from,
+          title: "Order cancelled",
+          message: `Order #${order.id} was cancelled.`,
+          orderId: order.id,
+        });
+      else
+        for (const [status, seconds] of STEPS)
+          if (NEWS[status] && from + seconds * 1000 <= clock())
+            news.push({
+              at: from + seconds * 1000,
+              title: "Order update",
+              message: `Order #${order.id} ${NEWS[status]}`,
+              orderId: order.id,
+            });
+    }
+    return news
+      .sort((a, b) => a.at - b.at)
+      .map(({ at, title, message, orderId }, i) => {
+        const timestamp = new Date(at).toISOString();
+        const type = orderId ? "ORDER_UPDATE" : "SYSTEM";
+        return {
+          id: i + 1,
+          notification: {
+            notificationId: i + 1,
+            type,
+            title,
+            message,
+            timestamp,
+            destination: "/user/queue/orders",
+            orderId,
+          },
+          createdAt: timestamp,
+          readAt: at <= readUntil ? timestamp : null,
+        };
+      })
+      .reverse();
+  };
+
   /** `undefined` when it is not about an order of the customer. */
   return (url: string, method: string, data: Data = {}, params: Params & { reason?: string } = {}): unknown => {
     const route = (url.split("?")[0] ?? "").replace(/^.*\/api\/v1/, "");
+    if (route === "/notifications") return answer({ items: inbox(), nextBeforeId: null, hasMore: false });
+    if (/^\/notifications\/(read-all|\d+\/read)$/.test(route)) {
+      readUntil = clock();
+      return answer(null);
+    }
     if (route === "/orders/my-customer") {
       const filter = params.filter ?? "";
       const own = placed.map(now).filter((order) => !filter || filter.includes(`'${order.orderStatus}'`));

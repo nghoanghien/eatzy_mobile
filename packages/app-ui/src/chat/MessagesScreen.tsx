@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
@@ -12,6 +12,7 @@ import { chatHost, chatWords, hasChat, partnerOf } from "./host";
 import { MessageItemShimmer } from "./MessageShimmers";
 import { MessageList } from "./MessageList";
 import { RecentOrdersList } from "./RecentOrdersList";
+import { sessionOf, type SystemFeed } from "./system";
 import { chatIdOf, type ChatSession } from "./types";
 import { WideMessages } from "./WideMessages";
 
@@ -30,8 +31,8 @@ interface MessagesScreenProps {
   /** Opens this chat right away. Its back button then leaves the page. */
   orderId?: number;
   onLeaveChat?: () => void;
-  /** What Eatzy itself has to say. None when there is nothing. */
-  notices?: ReactNode;
+  /** What Eatzy itself has to say: a chat of its own, below those of the orders. */
+  system?: SystemFeed;
   /** On a tablet: what the bar of the app itself takes away at both sides of the top row. */
   barSides?: [left: number, right: number];
 }
@@ -45,7 +46,7 @@ export function MessagesScreen({
   onBack,
   orderId,
   onLeaveChat,
-  notices,
+  system,
   barSides,
 }: MessagesScreenProps) {
   const insets = useSafeAreaInsets();
@@ -57,7 +58,7 @@ export function MessagesScreen({
   const chat = useRef<ChatLayerHandle>(null);
   const openChat = useCallback((id: string) => chat.current?.open(id), []);
 
-  const chats = useMemo<ChatSession[]>(
+  const partners = useMemo<ChatSession[]>(
     () =>
       orders.filter(hasChat).map((order) => {
         const partner = partnerOf(order);
@@ -73,6 +74,10 @@ export function MessagesScreen({
       }),
     [last, orders, unread],
   );
+  const chats = useMemo(() => {
+    const eatzy = sessionOf(system);
+    return eatzy ? [...partners, eatzy] : partners;
+  }, [partners, system]);
   const shown = useMemo(() => chats.filter((c) => tab === "all" || c.type === tab), [chats, tab]);
 
   const hasLinked = !!orderId && chats.some((c) => c.id === chatIdOf(orderId));
@@ -102,7 +107,7 @@ export function MessagesScreen({
         barSides={barSides}
         layer={chat}
         onLeave={leaveOf}
-        notices={tab === "partner" ? null : notices}
+        system={system}
       />
     );
   return (
@@ -154,14 +159,11 @@ export function MessagesScreen({
             animate={{ opacity: 1 }}
             transition={{ type: "timing", duration: 250 }}
           >
-            {shown.length > 0 || tab === "partner" || !notices ? (
-              <MessageList chats={shown} onSelectChat={openChat} />
-            ) : null}
-            {tab === "partner" ? null : notices}
+            <MessageList chats={shown} onSelectChat={openChat} />
           </MotiView>
         )}
       </ChatListSheet>
-      <ChatLayer ref={chat} chats={chats} onLeave={leaveOf} />
+      <ChatLayer ref={chat} chats={chats} system={system} onLeave={leaveOf} />
     </View>
   );
 }

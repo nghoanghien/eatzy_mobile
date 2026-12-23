@@ -3,6 +3,7 @@ import { Keyboard, StyleSheet, View } from "react-native";
 import { Transition } from "@repo/ui";
 import { useItemSheet } from "../hooks/useItemSheet";
 import { MessageDetail } from "./MessageDetail";
+import type { SystemFeed } from "./system";
 import type { ChatSession } from "./types";
 import { useBackHandler } from "./useBackHandler";
 
@@ -13,6 +14,7 @@ export interface ChatLayerHandle {
 
 interface ChatLayerProps {
   chats: ChatSession[];
+  system?: SystemFeed;
   /** Instead of going back to the list of chats. */
   onLeave?: () => void;
   /** Which chat is open, for a list that stays next to it. */
@@ -24,7 +26,7 @@ interface ChatLayerProps {
  * built ahead with the first chat: rendering all of it after the tap left the list standing there for a second.
  */
 export const ChatLayer = memo(
-  forwardRef<ChatLayerHandle, ChatLayerProps>(function ChatLayer({ chats, onLeave, onShow }, ref) {
+  forwardRef<ChatLayerHandle, ChatLayerProps>(function ChatLayer({ chats, system, onLeave, onShow }, ref) {
     const sheet = useItemSheet<{ id: string }>(chats[0], 700);
     const { open, close } = sheet;
     useImperativeHandle(ref, () => ({ open: (id) => open({ id }), close }), [open, close]);
@@ -71,6 +73,7 @@ export const ChatLayer = memo(
           <View collapsable={false} style={StyleSheet.absoluteFill}>
             <MessageDetail
               chat={chat}
+              system={system}
               session={sheet.session}
               isInUse={sheet.isInUse}
               isSettled={isSettled}

@@ -1,8 +1,8 @@
 import React, { memo } from "react";
 import { Text, View } from "react-native";
-import { personPhoto } from "@repo/lib";
-import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
+import { BadgeCheck, CheckCircle2, MessageSquare, Pressable } from "@repo/ui";
 import { EmptyState } from "../ui/EmptyState";
+import { ChatAvatar } from "./ChatAvatar";
 import type { ChatSession } from "./types";
 
 interface MessageListProps {
@@ -26,12 +26,7 @@ export const MessageList = memo(function MessageList({ chats, onSelectChat, open
               className={`flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] active:bg-gray-200/80 ${chat.id === openId ? "bg-gray-200/80" : ""}`}
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
-                <ImageWithFallback
-                  src={personPhoto(chat.partnerAvatar, chat.partnerName)}
-                  placeholderMode="avatar"
-                  className="w-full h-full"
-                  contentFit="cover"
-                />
+                <ChatAvatar chat={chat} className="rounded-full" />
               </View>
 
               <View className="flex-1 min-w-0 py-4">

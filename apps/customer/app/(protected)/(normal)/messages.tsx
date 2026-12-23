@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { MessagesScreen } from "@repo/app-ui/chat";
+import { MessagesScreen, useSystemFeed } from "@repo/app-ui/chat";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { PageHeader } from "@/features/navigation/components/TabletHeader";
@@ -17,6 +17,7 @@ export default function MessagesPage() {
   const { orderId, from } = useLocalSearchParams<{ orderId?: string; from?: string }>();
   const setReopenOrders = useUIStore((s) => s.setReopenOrders);
   const { orders, isLoading, isError, refresh } = useCurrentOrders();
+  const system = useSystemFeed();
 
   /** Return to the page underneath, with the orders drawer the chat was opened from. */
   const leaveChat = () => {
@@ -35,7 +36,8 @@ export default function MessagesPage() {
         orders={orders}
         isLoading={isLoading}
         isError={isError}
-        onRefresh={refresh}
+        onRefresh={() => Promise.all([refresh(), system.refresh()])}
+        system={system}
         onBack={goBack}
         orderId={Number(orderId) || undefined}
         onLeaveChat={leaveChat}

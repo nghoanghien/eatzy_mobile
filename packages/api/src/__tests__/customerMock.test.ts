@@ -96,3 +96,15 @@ test("the other one in a chat is seen writing, and answers", () => {
   chat.publish("/app/typing/24900", { message: "TYPING" });
   assert.equal(heard.length, 4);
 });
+
+test("what Eatzy says follows the order, and is new until it was read", () => {
+  const { ask, place, wait } = start();
+  const list = () => ask("/notifications").items;
+  assert.equal(list().filter((item: any) => !item.readAt).length, 1);
+  const { id } = place();
+  wait(30);
+  assert.equal(list()[0].notification.message, `Order #${id} has a driver.`);
+  assert.equal(list().filter((item: any) => !item.readAt).length, 4);
+  ask("/notifications/read-all", "PUT");
+  assert.ok(list().every((item: any) => item.readAt));
+});

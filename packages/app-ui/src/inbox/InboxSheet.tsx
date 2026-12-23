@@ -1,23 +1,22 @@
-import React, { type ReactNode } from "react";
-import { FlatList, Text, View } from "react-native";
+import React, { memo, useCallback, useRef, type ReactNode } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import { Bell, CheckCheck, Pressable, ShoppingBag, Star, Wallet, type LucideIcon } from "@repo/ui";
 import { AppModal, EmptyState, ShimmerBox } from "..";
 import { Pill, RoundButton, SheetHeader, ago } from "../kit";
+import { titleOf } from "./titles";
+
+export * from "./useInbox";
 
 const iconOf = ({ type, orderId }: InboxItem["notification"]): LucideIcon =>
   /REVIEW/i.test(type) ? Star : /WALLET|PAYMENT|TRANSACTION/i.test(type) ? Wallet : orderId ? ShoppingBag : Bell;
 
-const TITLES: Record<string, string> = {
-  NEW_ORDER: "New order",
-  ORDER_UPDATE: "Order update",
-  ORDER_ASSIGNED: "Driver assigned",
-  SYSTEM: "From Eatzy",
-};
-const titleOf = ({ title, type }: InboxItem["notification"]) => title || TITLES[type] || "Notification";
-
 interface InboxSheetProps {
   isOpen: boolean;
+  /** For `tellOverlay`, so that the sheet moves at the tap. */
+  name?: string;
+  /** Built before it is opened. */
+  isPrepared?: boolean;
   onClose: () => void;
   items: InboxItem[];
   unread: number;
@@ -36,7 +35,7 @@ interface InboxSheetProps {
   header?: ReactNode;
 }
 
-/** The notifications, newest first; the new ones are green. */
+/** The notifications, newest first; the new ones have a green icon and a dot. */
 export function InboxSheet(props: InboxSheetProps) {
   const {
     isOpen,
@@ -51,8 +50,20 @@ export function InboxSheet(props: InboxSheetProps) {
     onReadAll,
     onOpen,
   } = props;
+  // The rows stay as they are whenever the page around them renders
+  const latest = useRef(onOpen);
+  latest.current = onOpen;
+  const open = useCallback((item: InboxItem) => latest.current(item), []);
+  const renderItem = useCallback(({ item }: { item: InboxItem }) => <InboxRow item={item} onPress={open} />, [open]);
   return (
-    <AppModal visible={isOpen} onClose={onClose} height="88%" isBlurred={props.isBlurred}>
+    <AppModal
+      visible={isOpen}
+      name={props.name}
+      keepMounted={props.isPrepared}
+      onClose={onClose}
+      height="88%"
+      isBlurred={props.isBlurred}
+    >
       <SheetHeader
         title="Notifications"
         icon={Bell}
@@ -66,9 +77,12 @@ export function InboxSheet(props: InboxSheetProps) {
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <InboxRow item={item} onPress={onOpen} />}
+        renderItem={renderItem}
+        initialNumToRender={7}
+        maxToRenderPerBatch={5}
+        windowSize={7}
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="p-3 pb-8 gap-2"
+        contentContainerStyle={styles.list}
         onEndReached={onLoadMore}
         ListHeaderComponent={props.header ? <>{props.header}</> : null}
         ListEmptyComponent={
@@ -94,7 +108,7 @@ export function InboxSheet(props: InboxSheetProps) {
 }
 
 export const InboxRowShimmer = () => (
-  <View className="flex-row items-start gap-3 rounded-[28px] border border-gray-100 bg-white p-4">
+  <View className="flex-row items-start gap-3 rounded-[28px] bg-gray-200/50 p-4">
     <ShimmerBox className="h-10 w-10 rounded-2xl" />
     <View className="flex-1 gap-2">
       <ShimmerBox className="h-4 w-32 rounded-md" />
@@ -104,7 +118,12 @@ export const InboxRowShimmer = () => (
   </View>
 );
 
-export function InboxRow({ item, onPress }: { item: InboxItem; onPress: (item: InboxItem) => void }) {
+interface InboxRowProps {
+  item: InboxItem;
+  onPress: (item: InboxItem) => void;
+}
+
+export const InboxRow = memo(function InboxRow({ item, onPress }: InboxRowProps) {
   const { notification, readAt, createdAt } = item;
   const Icon = iconOf(notification);
   const isNew = readAt === null;
@@ -112,11 +131,9 @@ export function InboxRow({ item, onPress }: { item: InboxItem; onPress: (item: I
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      className={`flex-row items-start gap-3 rounded-[28px] border p-4 active:scale-[0.98] ${
-        isNew ? "border-lime-200 bg-lime-50" : "border-gray-100 bg-white"
-      }`}
+      className="flex-row items-start gap-3 rounded-[28px] bg-gray-200/50 p-4 active:scale-[0.98]"
     >
-      <View className={`h-10 w-10 items-center justify-center rounded-2xl ${isNew ? "bg-lime-500" : "bg-gray-100"}`}>
+      <View className={`h-10 w-10 items-center justify-center rounded-2xl ${isNew ? "bg-lime-500" : "bg-white"}`}>
         <Icon size={18} color={isNew ? "#FFFFFF" : "#6B7280"} />
       </View>
       <View className="flex-1 gap-0.5">
@@ -124,7 +141,8 @@ export function InboxRow({ item, onPress }: { item: InboxItem; onPress: (item: I
           <Text numberOfLines={1} className="flex-1 text-sm font-bold text-[#1A1A1A]">
             {titleOf(notification)}
           </Text>
-          <Text className="text-[11px] font-semibold text-gray-400">{ago(createdAt)}</Text>
+          <Text className="text-[11px] font-semibold text-gray-500">{ago(createdAt)}</Text>
+          {isNew ? <View className="h-2 w-2 rounded-full bg-lime-500" /> : null}
         </View>
         <Text className="text-[13px] font-medium leading-[19px] text-gray-500">{notification.message}</Text>
         {notification.orderId ? (
@@ -135,4 +153,6 @@ export function InboxRow({ item, onPress }: { item: InboxItem; onPress: (item: I
       </View>
     </Pressable>
   );
-}
+});
+
+const styles = StyleSheet.create({ list: { padding: 12, paddingBottom: 32, gap: 6 } });

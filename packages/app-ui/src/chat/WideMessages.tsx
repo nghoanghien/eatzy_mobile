@@ -1,4 +1,4 @@
-import React, { useRef, useState, type ReactNode } from "react";
+import React, { useRef, useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, MessageSquare, MotiView, Pressable, RotateCcw, Search, X, type LucideIcon } from "@repo/ui";
@@ -9,6 +9,7 @@ import { ChatLayer, type ChatLayerHandle } from "./ChatLayer";
 import { MessageItemShimmer } from "./MessageShimmers";
 import { MessageList } from "./MessageList";
 import { PANE_BOTTOM } from "./pane";
+import type { SystemFeed } from "./system";
 import type { ChatSession } from "./types";
 
 const BAR = 72;
@@ -35,7 +36,7 @@ interface WideMessagesProps<T extends string> {
   barSides?: [left: number, right: number];
   layer: React.RefObject<ChatLayerHandle>;
   onLeave?: () => void;
-  notices?: ReactNode;
+  system?: SystemFeed;
 }
 
 /** The chats at the left and the open one in a card of its own at the right, under one row with the tabs (web). */
@@ -51,7 +52,7 @@ export function WideMessages<T extends string>({
   barSides,
   layer,
   onLeave,
-  notices,
+  system,
 }: WideMessagesProps<T>) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -62,7 +63,7 @@ export function WideMessages<T extends string>({
   const [left, right] = barSides ?? [SIDE, SIDE];
   const isRoomy = width - left - right >= ROOMY;
   const openChat = useRef((id: string) => layer.current?.open(id)).current;
-  const isEmpty = !isLoading && found.length === 0 && !notices;
+  const isEmpty = !isLoading && found.length === 0;
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
@@ -172,8 +173,7 @@ export function WideMessages<T extends string>({
                   animate={{ opacity: 1 }}
                   transition={{ type: "timing", duration: 250 }}
                 >
-                  {found.length > 0 ? <MessageList chats={found} openId={openId} onSelectChat={openChat} /> : null}
-                  {notices}
+                  <MessageList chats={found} openId={openId} onSelectChat={openChat} />
                 </MotiView>
               )}
             </ScrollView>
@@ -189,7 +189,7 @@ export function WideMessages<T extends string>({
                 <Text className="mt-2 max-w-[320px] text-center text-base font-medium text-gray-400">
                   Choose a contact from the list on the left to start messaging.
                 </Text>
-                <ChatLayer ref={layer} chats={chats} onLeave={onLeave} onShow={setOpenId} />
+                <ChatLayer ref={layer} chats={chats} system={system} onLeave={onLeave} onShow={setOpenId} />
               </View>
             </View>
           </>

@@ -3,6 +3,7 @@ import {
   FlatList,
   Image,
   Keyboard,
+  type ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,21 +13,19 @@ import {
   type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
-import { personPhoto } from "@repo/lib";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AlertCircle,
   AnimatePresence,
   ChevronDown,
   ChevronLeft,
-  ImageWithFallback,
   Info,
   MessageSquare,
   MotiView,
   Send,
   placeholderImages,
-  useKeyboardInset,
+  KeyboardLift,
+  KeyboardRoom,
   Pressable,
 } from "@repo/ui";
 import type { OrderResponse } from "@repo/types";
@@ -35,9 +34,13 @@ import { LoopView } from "../ui/LoopView";
 import { useIsTablet, usePageWidth } from "../ui/wide";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
+import { ChatAvatar } from "./ChatAvatar";
+import { DayLabel, dayLabel } from "./DayLabel";
 import { setActiveChat } from "./feed";
 import { chatHost, chatWords } from "./host";
 import { CompactOrderCard, ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
+import { SystemConversation } from "./SystemConversation";
+import type { SystemFeed } from "./system";
 import { orderIdOf, type ChatSession } from "./types";
 import { useChatSession } from "./useChatSession";
 import { PANE_BOTTOM } from "./pane";
@@ -56,14 +59,6 @@ const PATTERN_WIDTH = 360;
 const PATTERN_HEIGHT = Math.round((PATTERN_WIDTH * 1024) / 572);
 const MINUTE = 60000;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
-
-function dayLabel(date: Date) {
-  const today = new Date();
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return "Today";
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return date.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-}
 
 interface Row {
   message: LocalMessage;
@@ -102,7 +97,6 @@ interface ConversationProps {
   chat: ChatSession;
   /** The page has come in: drawing the bubbles before that would hold it up. */
   isSettled: boolean;
-  keyboard: ReturnType<typeof useKeyboardInset>["height"];
   hasOrderCard: boolean;
   onOrder: (order: OrderResponse | null) => void;
   /** Whether the way back to the newest message is needed, and how many unread ones are down there. */
@@ -112,7 +106,7 @@ interface ConversationProps {
 /** The messages of one chat. From here on the chat is open: they are marked as read. */
 const Conversation = memo(
   forwardRef<ConversationHandle, ConversationProps>(function Conversation(
-    { chat, isSettled, keyboard, hasOrderCard, onOrder, onAwayFromEnd },
+    { chat, isSettled, hasOrderCard, onOrder, onAwayFromEnd },
     ref,
   ) {
     const pane = usePane();
@@ -143,7 +137,12 @@ const Conversation = memo(
       return () => setActiveChat(null);
     }, [orderId]);
 
-    const scrollToEnd = useCallback((animated = true) => listRef.current?.scrollToEnd({ animated }), []);
+    // The native list knows the room it has below for the keyboard, `FlatList` does not
+    const scrollToEnd = useCallback(
+      (animated = true) =>
+        (listRef.current?.getScrollResponder() as unknown as ScrollView | undefined)?.scrollToEnd({ animated }),
+      [],
+    );
 
     // Open on the first unread message, otherwise on the newest one
     const isListed = isSettled && historySize !== null;
@@ -199,16 +198,7 @@ const Conversation = memo(
         shown.add(id);
         return (
           <View style={{ marginBottom: item.joinsNext ? 8 : 24 }}>
-            {item.day && (
-              <View className="items-center my-6">
-                <View
-                  className="bg-gray-100 px-4 py-1.5 rounded-full border-2 border-white/40"
-                  style={{ boxShadow: "0 0 12px rgba(0,0,0,0.1)" }}
-                >
-                  <Text className="text-[13px] leading-[19px] font-bold text-gray-500 tracking-tight">{item.day}</Text>
-                </View>
-              </View>
-            )}
+            {item.day && <DayLabel>{item.day}</DayLabel>}
             {index === firstUnread && <UnreadDivider />}
             <ChatBubble
               message={item.message}
@@ -222,15 +212,12 @@ const Conversation = memo(
       [firstUnread, historySize, shown],
     );
 
-    // The keyboard height is negative while it is open
-    const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - pane.below) }));
-
     const top = pane.top + header + (hasOrderCard ? ORDER_CARD_SPACE : 0);
     const state = isError ? "error" : isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
     if (!isSettled) return null;
 
     return (
-      <Animated.View style={[styles.fill, listStyle]}>
+      <View style={styles.fill}>
         {state === "list" ? (
           <FlatList
             ref={listRef}
@@ -271,13 +258,15 @@ const Conversation = memo(
             )}
           </View>
         )}
-      </Animated.View>
+      </View>
     );
   }),
 );
 
 interface MessageDetailProps {
   chat: ChatSession;
+  /** What a chat of the type `system` shows. */
+  system?: SystemFeed;
   /** Another number: a new visit, which loads the messages again. */
   session: number;
   /** `false` while it only waits to be opened, and must not mark anything as read. */
@@ -292,6 +281,7 @@ interface MessageDetailProps {
  */
 export const MessageDetail = memo(function MessageDetail({
   chat,
+  system,
   session,
   isInUse,
   isSettled,
@@ -300,9 +290,9 @@ export const MessageDetail = memo(function MessageDetail({
   const pane = usePane();
   const header = useHeader();
   const isTablet = useIsTablet();
+  const isSystem = chat.type === "system";
   /** Held upright, a tablet has the order below the name as a phone does. */
   const isInHeader = usePageWidth() >= 900 && isTablet;
-  const { height: keyboard } = useKeyboardInset();
   const conversation = useRef<ConversationHandle>(null);
   const [stickyOrder, setStickyOrder] = useState<OrderResponse | null>(null);
   const [{ isFar, unreadBelow }, setAway] = useState({
@@ -324,125 +314,125 @@ export const MessageDetail = memo(function MessageDetail({
     if (orderId) chatHost().openOrder(orderId);
   };
 
-  // The keyboard height is negative while it is open
-  const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(0, keyboard.value + pane.below) }],
-  }));
-
   return (
     <View className="flex-1 bg-[#F9FAFB] overflow-hidden">
       <Pattern />
 
-      <View style={styles.fill}>
-        {isInUse && (
-          <Conversation
-            key={`${chat.id}-${session}`}
-            ref={conversation}
-            chat={chat}
-            isSettled={isSettled}
-            keyboard={keyboard}
-            hasOrderCard={!!stickyOrder && !isInHeader}
-            onOrder={setStickyOrder}
-            onAwayFromEnd={onAwayFromEnd}
-          />
-        )}
-      </View>
+      <KeyboardRoom below={pane.below}>
+        <View style={styles.fill}>
+          {isInUse && isSystem && system ? (
+            <SystemConversation
+              feed={system}
+              isSettled={isSettled}
+              top={pane.top + header + 8}
+              bottom={COMPOSER + pane.bottom + 20}
+            />
+          ) : null}
+          {isInUse && !isSystem && (
+            <Conversation
+              key={`${chat.id}-${session}`}
+              ref={conversation}
+              chat={chat}
+              isSettled={isSettled}
+              hasOrderCard={!!stickyOrder && !isInHeader}
+              onOrder={setStickyOrder}
+              onAwayFromEnd={onAwayFromEnd}
+            />
+          )}
+        </View>
 
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: pane.top }]}>
-        <View className={`flex-row items-center gap-4 ${isTablet ? "px-4" : "px-3"}`} style={{ height: header }}>
-          <View className="flex-1 min-w-0 flex-row items-center gap-3">
-            {/* On a tablet the list stays beside it */}
-            {isTablet ? null : (
-              <RoundButton label="Back" onPress={onBack}>
-                <ChevronLeft size={20} color="#374151" strokeWidth={2.5} />
-              </RoundButton>
-            )}
-            <View
-              className={isTablet ? "h-12 w-12 rounded-full bg-white" : "w-11 h-11 rounded-[18px] bg-white"}
-              style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}
-            >
-              <ImageWithFallback
-                src={personPhoto(chat.partnerAvatar, chat.partnerName)}
-                placeholderMode="avatar"
-                containerClassName={`w-full h-full overflow-hidden ${isTablet ? "rounded-full" : "rounded-[18px]"}`}
-                className="w-full h-full"
-                contentFit="cover"
-              />
-            </View>
-            <View className="flex-1 min-w-0">
-              <Text numberOfLines={1} className="font-bold text-gray-700 text-lg leading-[23px] tracking-tight">
-                {chat.partnerName}
-              </Text>
-              <View className="flex-row items-center gap-2 mt-0.5">
-                <View
-                  className={`w-1.5 h-1.5 rounded-full ${chat.type === "system" ? "bg-blue-400" : "bg-lime-500"}`}
-                />
-                <Text className="text-xs font-medium text-gray-500">
-                  {chat.type === "system" ? "Eatzy Official" : chatWords().partner}
+        {/* Header */}
+        <View style={[styles.header, { paddingTop: pane.top }]}>
+          <View className={`flex-row items-center gap-4 ${isTablet ? "px-4" : "px-3"}`} style={{ height: header }}>
+            <View className="flex-1 min-w-0 flex-row items-center gap-3">
+              {/* On a tablet the list stays beside it */}
+              {isTablet ? null : (
+                <RoundButton label="Back" onPress={onBack}>
+                  <ChevronLeft size={20} color="#374151" strokeWidth={2.5} />
+                </RoundButton>
+              )}
+              <View
+                className={isTablet ? "h-12 w-12 rounded-full bg-white" : "w-11 h-11 rounded-[18px] bg-white"}
+                style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}
+              >
+                <ChatAvatar chat={chat} className={isTablet ? "rounded-full" : "rounded-[18px]"} />
+              </View>
+              <View className="flex-1 min-w-0">
+                <Text numberOfLines={1} className="font-bold text-gray-700 text-lg leading-[23px] tracking-tight">
+                  {chat.partnerName}
                 </Text>
+                <View className="flex-row items-center gap-2 mt-0.5">
+                  <View
+                    className={`w-1.5 h-1.5 rounded-full ${chat.type === "system" ? "bg-blue-400" : "bg-lime-500"}`}
+                  />
+                  <Text className="text-xs font-medium text-gray-500">
+                    {chat.type === "system" ? "Eatzy Official" : chatWords().partner}
+                  </Text>
+                </View>
               </View>
             </View>
+            {isInHeader && stickyOrder ? <CompactOrderCard order={stickyOrder} onPress={openOrder} /> : null}
+            {isSystem ? null : (
+              <RoundButton label="Order info" onPress={openOrder}>
+                <Info size={20} color="#4B5563" />
+              </RoundButton>
+            )}
           </View>
-          {isInHeader && stickyOrder ? <CompactOrderCard order={stickyOrder} onPress={openOrder} /> : null}
-          <RoundButton label="Order info" onPress={openOrder}>
-            <Info size={20} color="#4B5563" />
-          </RoundButton>
-        </View>
-        {stickyOrder && !isInHeader ? (
-          <MotiView
-            from={{ height: 0, opacity: 0 }}
-            animate={{ height: ORDER_CARD_SPACE, opacity: 1 }}
-            transition={{ type: "timing", duration: 300 }}
-          >
-            <StickyOrderHeaderCard order={stickyOrder} onPress={openOrder} />
-          </MotiView>
-        ) : null}
-      </View>
-
-      {/* Composer, with the way back to the newest message above it */}
-      <Animated.View style={[styles.composerSlot, liftStyle]} pointerEvents="box-none">
-        <AnimatePresence>
-          {isFar && (
+          {stickyOrder && !isInHeader ? (
             <MotiView
-              key={unreadBelow > 0 ? "unread" : "down"}
-              from={{ opacity: 0, scale: 0.6, translateY: 20 }}
-              animate={{ opacity: 1, scale: 1, translateY: 0 }}
-              exit={{ opacity: 0, scale: 0.6, translateY: 20 }}
-              transition={{ type: "spring", stiffness: 300, damping: 26 }}
-              style={{ alignSelf: unreadBelow > 0 ? "center" : "flex-end", marginRight: unreadBelow > 0 ? 0 : 24 }}
-              className="mb-4"
+              from={{ height: 0, opacity: 0 }}
+              animate={{ height: ORDER_CARD_SPACE, opacity: 1 }}
+              transition={{ type: "timing", duration: 300 }}
             >
-              <Pressable
-                onPress={() => conversation.current?.scrollToEnd()}
-                accessibilityLabel="Scroll to newest message"
-                className={`bg-white rounded-full flex-row items-center justify-center gap-1.5 border border-gray-100 active:scale-95 ${
-                  unreadBelow > 0 ? "px-4 py-2" : "w-12 h-12"
-                }`}
-                style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}
-              >
-                {unreadBelow > 0 && (
-                  <Text className="text-[12px] font-bold tracking-tight text-gray-600">
-                    {unreadBelow} tin nhắn chưa đọc
-                  </Text>
-                )}
-                <ChevronDown
-                  size={unreadBelow > 0 ? 14 : 22}
-                  color={unreadBelow > 0 ? "#78C841" : "#4B5563"}
-                  strokeWidth={2.5}
-                />
-              </Pressable>
+              <StickyOrderHeaderCard order={stickyOrder} onPress={openOrder} />
             </MotiView>
-          )}
-        </AnimatePresence>
-        <Composer
-          key={session}
-          isSystem={chat.type === "system"}
-          bottom={pane.bottom}
-          onTyping={() => conversation.current?.noteTyping()}
-          onSend={(text) => conversation.current?.send(text)}
-        />
-      </Animated.View>
+          ) : null}
+        </View>
+
+        {/* Composer, with the way back to the newest message above it */}
+        <KeyboardLift style={styles.composerSlot}>
+          <AnimatePresence>
+            {isFar && (
+              <MotiView
+                key={unreadBelow > 0 ? "unread" : "down"}
+                from={{ opacity: 0, scale: 0.6, translateY: 20 }}
+                animate={{ opacity: 1, scale: 1, translateY: 0 }}
+                exit={{ opacity: 0, scale: 0.6, translateY: 20 }}
+                transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                style={{ alignSelf: unreadBelow > 0 ? "center" : "flex-end", marginRight: unreadBelow > 0 ? 0 : 24 }}
+                className="mb-4"
+              >
+                <Pressable
+                  onPress={() => conversation.current?.scrollToEnd()}
+                  accessibilityLabel="Scroll to newest message"
+                  className={`bg-white rounded-full flex-row items-center justify-center gap-1.5 border border-gray-100 active:scale-95 ${
+                    unreadBelow > 0 ? "px-4 py-2" : "w-12 h-12"
+                  }`}
+                  style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}
+                >
+                  {unreadBelow > 0 && (
+                    <Text className="text-[12px] font-bold tracking-tight text-gray-600">
+                      {unreadBelow} tin nhắn chưa đọc
+                    </Text>
+                  )}
+                  <ChevronDown
+                    size={unreadBelow > 0 ? 14 : 22}
+                    color={unreadBelow > 0 ? "#78C841" : "#4B5563"}
+                    strokeWidth={2.5}
+                  />
+                </Pressable>
+              </MotiView>
+            )}
+          </AnimatePresence>
+          <Composer
+            key={session}
+            isSystem={chat.type === "system"}
+            bottom={pane.bottom}
+            onTyping={() => conversation.current?.noteTyping()}
+            onSend={(text) => conversation.current?.send(text)}
+          />
+        </KeyboardLift>
+      </KeyboardRoom>
     </View>
   );
 });

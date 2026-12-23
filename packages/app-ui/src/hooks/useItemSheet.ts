@@ -17,7 +17,7 @@ const CLEAN_UP_MS = 600;
  * mostly opened with, and what it goes back to.
  *
  * `isInstant`: for a kit `Sheet` with a title that suits every item. It moves at the tap whichever item it is, with grey
- * shapes in it until it has stopped.
+ * shapes in it until it has stopped. Together with `isKeyed`: for a `SheetFrame`, with the form in it built anew.
  */
 export function useItemSheet<T extends { id: string | number }>(
   first: T | null | undefined,
@@ -53,7 +53,7 @@ export function useItemSheet<T extends { id: string | number }>(
       const wasUsed = isUsed.current;
       isUsed.current = true;
       const isReady = shownId.current === next.id && !wasUsed;
-      if (isReady || !isKeyed) tellOverlay(backdropName, true);
+      if (isReady || !isKeyed || isInstant) tellOverlay(backdropName, true);
       if (isReady || isInstant) tellOverlay(name, true);
       setState((s) => ({
         item: next,

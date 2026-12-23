@@ -53,10 +53,25 @@ export function Filled({ contentKey = "", waiting = <SheetSkeleton />, children 
   return useIsFilled(contentKey) ? children : waiting;
 }
 
+type SheetFrameProps = Omit<SheetProps, "footer" | "isForm">;
+
 /** Tall bottom sheet of the details and the forms. */
-export function Sheet(props: SheetProps) {
-  const { sheet, title, subtitle, icon, aside, height = "92%", footer, isForm, maxWidth } = props;
-  const children = <Filled contentKey={sheet.contentKey}>{props.children}</Filled>;
+export function Sheet({ footer, isForm, children, ...frame }: SheetProps) {
+  return (
+    <SheetFrame {...frame}>
+      <SheetBody footer={footer} isForm={isForm}>
+        <Filled contentKey={frame.sheet.contentKey}>{children}</Filled>
+      </SheetBody>
+    </SheetFrame>
+  );
+}
+
+/**
+ * A `Sheet` with nothing but its title. It can go on its way at the tap, whatever form is built in it then: put that in
+ * `Filled`, with a `SheetBody` of its own.
+ */
+export function SheetFrame(props: SheetFrameProps) {
+  const { sheet, title, subtitle, icon, aside, height = "92%", maxWidth, children } = props;
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -69,6 +84,15 @@ export function Sheet(props: SheetProps) {
       isBlurred
     >
       <SheetHeader title={title} subtitle={subtitle} icon={icon} aside={aside} onClose={sheet.close} />
+      {children}
+    </AppModal>
+  );
+}
+
+/** What scrolls in a sheet, and what stays below that. */
+export function SheetBody({ footer, isForm, children }: Pick<SheetProps, "footer" | "isForm" | "children">) {
+  return (
+    <>
       {isForm ? (
         <KeyboardAwareScreen safeBottom={false} bottomOffset={72} contentContainerStyle={styles.content}>
           {children}
@@ -83,7 +107,7 @@ export function Sheet(props: SheetProps) {
           {footer}
         </View>
       ) : null}
-    </AppModal>
+    </>
   );
 }
 
@@ -117,6 +141,13 @@ export function SheetHeader({ title, subtitle, icon: Icon, aside, onClose }: She
     </View>
   );
 }
+
+/** Stands in for a `SheetBody` in a sheet that is still on its way. */
+export const SheetWaiting = () => (
+  <View style={styles.content}>
+    <SheetSkeleton />
+  </View>
+);
 
 /** Two cards of a form or of details. Plain, since nothing should move but the sheet. */
 function SheetSkeleton() {

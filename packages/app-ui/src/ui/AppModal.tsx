@@ -81,6 +81,7 @@ export function AppModal({
           )}
           <SheetPanel
             damping={18}
+            isFixed={!dismissible}
             height={height}
             isDrawer={isDrawer}
             maxWidth={maxWidth}

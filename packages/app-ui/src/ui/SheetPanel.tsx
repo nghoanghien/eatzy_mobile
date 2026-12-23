@@ -19,6 +19,10 @@ interface SheetPanelProps {
   isDrawer?: boolean;
   damping?: number;
   stiffness?: number;
+  /** Has no grip and stays where it is under a finger. */
+  isFixed?: boolean;
+  /** Draws the handle itself, and can be pulled down as well. */
+  hasOwnGrip?: boolean;
   /** Below the content, on top of what the phone keeps for itself. */
   bottom?: number;
   /** Tailwind classes for the surface. */
@@ -27,6 +31,13 @@ interface SheetPanelProps {
 }
 
 const EDGE = 24;
+
+/** Shows that the sheet can be pulled down. Lies over the free space above the title. */
+export const Grip = () => (
+  <View pointerEvents="none" className="absolute left-0 right-0 top-2 items-center">
+    <View className="h-1.5 w-11 rounded-full bg-gray-400/40" />
+  </View>
+);
 
 /** Comes up from the bottom edge of a phone. On a tablet it is a window of its own in the middle of the screen. */
 export function SheetPanel({
@@ -38,17 +49,23 @@ export function SheetPanel({
   isDrawer = false,
   damping,
   stiffness,
+  isFixed = false,
+  hasOwnGrip = false,
   bottom = 0,
   className = "",
   children,
 }: SheetPanelProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
+  // A short one has nothing to be pulled by. As high as the screen, it is a page
+  const isTall = height !== "100%" && (height ?? maxHeight) !== undefined;
+  const isPullable = !isTablet && !isFixed && (hasOwnGrip || isTall);
   if (!isTablet || isDrawer)
     return (
       <OverlayPanel
         damping={damping}
         stiffness={stiffness}
+        isPullable={isPullable}
         className={`overflow-hidden ${className}`}
         style={{
           height: isTablet ? "90%" : height,
@@ -59,6 +76,7 @@ export function SheetPanel({
         }}
       >
         {children}
+        {isPullable && !hasOwnGrip ? <Grip /> : null}
       </OverlayPanel>
     );
   return (

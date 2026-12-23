@@ -152,6 +152,8 @@ function Row({ index, count, gap, drag, onMove, children }: RowProps) {
       {children(
         <GestureDetector gesture={pan}>
           <View
+            // The sheet around it stays where it is, see `isPullable` of `OverlayPanel`
+            nativeID="own-drag"
             accessible
             accessibilityLabel="Move"
             accessibilityHint="Drag up or down to change the order"

@@ -61,6 +61,9 @@ export const useOverlaySettled = () => {
 /** `OverlayPanel` báo cho lớp phủ `panel` biết nó đã dừng ở trong (`true`) hay ở ngoài màn hình (`false`). */
 const OverlayPanelContext = createContext<((isOpen: boolean) => void) | null>(null);
 
+/** Đóng lớp phủ như khi bấm nút back. */
+const OverlayRequestCloseContext = createContext<(() => void) | undefined>(undefined);
+
 /** Dành cho nội dung tự chuyển động trong lớp phủ `panel` thay cho `OverlayPanel`: gọi khi đã dừng lại. */
 export const useOverlayRest = () => useContext(OverlayPanelContext);
 
@@ -190,6 +193,10 @@ export interface OverlayTransitionProps {
   isEager?: boolean;
   /** Đã mở hoặc đóng xong. */
   onRest?: (isOpen: boolean) => void;
+  /** `bottom`: kéo xuống bằng ngón tay được, từ chỗ không cuộn hoặc từ danh sách đang ở trên cùng. */
+  isPullable?: boolean;
+  /** Đã kéo đủ xa; lúc này nó đang tự trượt ra. */
+  onPullAway?: () => void;
   /** Đúng một phần tử con. */
   children: ReactNode;
 }
@@ -316,6 +323,8 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   const isVisible = useRef(visible);
   isVisible.current = visible;
 
+  const requestClose = useCallback(() => onRequestClose.current?.(), []);
+
   const settle = useCallback(
     (isOpen: boolean) => {
       if (isVisible.current !== isOpen) return;
@@ -369,7 +378,9 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
       <OverlayNameContext.Provider value={name}>
         <OverlayClosingContext.Provider value={!visible}>
           <OverlayPanelContext.Provider value={animation === "panel" ? settle : null}>
-            <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+            <OverlayRequestCloseContext.Provider value={requestClose}>
+              <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+            </OverlayRequestCloseContext.Provider>
           </OverlayPanelContext.Provider>
         </OverlayClosingContext.Provider>
       </OverlayNameContext.Provider>
@@ -423,6 +434,8 @@ interface OverlayPanelProps {
   stiffness?: number;
   /** Độ mờ khi ở ngoài màn hình. */
   fadeFrom?: number;
+  /** Kéo xuống bằng ngón tay để đóng. */
+  isPullable?: boolean;
   /** `box-none`: phần trống quanh nội dung vẫn để nền bên dưới nhận chạm. */
   pointerEvents?: "auto" | "box-none";
   className?: string;
@@ -439,6 +452,7 @@ export function OverlayPanel({
   damping = 20,
   stiffness = 100,
   fadeFrom = 1,
+  isPullable,
   pointerEvents,
   className,
   style,
@@ -447,6 +461,7 @@ export function OverlayPanel({
   const name = useOverlayName();
   const isClosing = useOverlayClosing();
   const onRest = useContext(OverlayPanelContext);
+  const requestClose = useContext(OverlayRequestCloseContext);
   return (
     <Transition
       name={name}
@@ -456,6 +471,8 @@ export function OverlayPanel({
       stiffness={stiffness}
       damping={damping}
       onRest={onRest ?? undefined}
+      isPullable={isPullable}
+      onPullAway={requestClose}
     >
       {/* View native đo đúng phần tử này: không có nền thì React Native gộp nó mất, panel trượt không đủ xa */}
       <View collapsable={false} className={className} style={style} pointerEvents={pointerEvents}>

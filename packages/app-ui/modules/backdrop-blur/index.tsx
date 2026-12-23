@@ -2,7 +2,7 @@ import React, { type ComponentType, type ReactNode } from "react";
 import { Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { requireNativeModule, requireNativeView } from "expo";
 import { BlurView } from "expo-blur";
-import type { OverlayCoverableProps, OverlayTransitionProps } from "@repo/ui";
+import type { NativeKeyboardRoomProps, OverlayCoverableProps, OverlayTransitionProps } from "@repo/ui";
 
 /** The native blur needs Android 10. */
 export const HAS_BACKDROP_BLUR = Platform.OS === "ios" || (Platform.OS === "android" && Number(Platform.Version) >= 29);
@@ -20,10 +20,7 @@ const NativeBlur = isAndroid
   : null;
 
 interface BackdropSourceProps {
-  /**
-   * The glass takes a new picture at most this often. For a page that changes with every frame, as a map does: each
-   * picture draws the page once more.
-   */
+  /** The glass takes a new picture at most this often, else 20 times a second: each one draws the page once more. */
   refreshMs?: number;
   children: ReactNode;
 }
@@ -102,23 +99,33 @@ export function Morph({ onRest, ...props }: MorphProps) {
 const NativeTransition =
   Platform.OS === "android"
     ? requireNativeView<
-        Omit<OverlayTransitionProps, "onRest"> & {
+        Omit<OverlayTransitionProps, "onRest" | "onPullAway"> & {
           style?: StyleProp<ViewStyle>;
           onRest?: (e: { nativeEvent: { isOpen: boolean } }) => void;
+          onPullAway?: () => void;
         }
       >("EatzyTransition")
     : null;
 
 /** Moves the overlays of `@repo/ui`, see `configureOverlayTransition`. */
 export const OverlayTransition = NativeTransition
-  ? ({ onRest, ...props }: OverlayTransitionProps) => (
-      <NativeTransition {...props} style={styles.transition} onRest={(e) => onRest?.(e.nativeEvent.isOpen)} />
+  ? ({ onRest, onPullAway, ...props }: OverlayTransitionProps) => (
+      <NativeTransition
+        {...props}
+        style={styles.transition}
+        onRest={(e) => onRest?.(e.nativeEvent.isOpen)}
+        onPullAway={() => onPullAway?.()}
+      />
     )
   : null;
 
 /** Holds the pages below the overlays of `@repo/ui`, see `configureOverlayTransition`. */
 export const OverlayCoverable: ComponentType<OverlayCoverableProps> | null =
   Platform.OS === "android" ? requireNativeView<OverlayCoverableProps>("EatzyCoverable") : null;
+
+/** Keeps the field in use above the keyboard, see `configureKeyboardRoom` of `@repo/ui`. */
+export const NativeKeyboardRoom: ComponentType<NativeKeyboardRoomProps> | null =
+  Platform.OS === "android" ? requireNativeView<NativeKeyboardRoomProps>("EatzyKeyboardRoom") : null;
 
 interface RevealTriggerProps {
   /** Where the view around it starts, in dp. */

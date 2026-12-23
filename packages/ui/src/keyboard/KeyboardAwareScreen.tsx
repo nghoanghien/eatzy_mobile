@@ -13,6 +13,7 @@ import type {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../tailwind";
 import { isExpoGo } from "./KeyboardProvider";
+import { KeyboardRoom, hasKeyboardRoom } from "./KeyboardRoom";
 
 export interface KeyboardAwareScreenProps
   extends Omit<KeyboardAwareScrollViewProps, "contentContainerStyle"> {
@@ -32,9 +33,9 @@ export interface KeyboardAwareScreenProps
 /**
  * KeyboardAwareScreen
  *
- * High performance form screen wrapper using react-native-keyboard-controller.
- * Automatically scrolls active inputs into view with customizable offsets,
- * respects safe area bottom insets, and dismisses smoothly on drag or tap.
+ * Form screen wrapper: scrolls the field in use into view above the keyboard, respects the safe area below and
+ * dismisses the keyboard on drag. On Android a view of our own does it (see `KeyboardRoom`): with the scroll view of
+ * react-native-keyboard-controller, every form that was built, open or not, took part in each frame of the keyboard.
  * Falls back to standard ScrollView in Expo Go.
  */
 export const KeyboardAwareScreen = React.forwardRef<
@@ -78,6 +79,30 @@ export const KeyboardAwareScreen = React.forwardRef<
           >
             {children}
           </ScrollView>
+          {footer}
+        </View>
+      );
+    }
+
+    if (hasKeyboardRoom()) {
+      return (
+        <View className={cn("flex-1", className)} style={style}>
+          {header}
+          <KeyboardRoom margin={bottomOffset}>
+            <ScrollView
+              ref={ref}
+              keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+              keyboardDismissMode={keyboardDismissMode}
+              showsVerticalScrollIndicator={showsVerticalScrollIndicator}
+              contentContainerStyle={[
+                { flexGrow: 1, paddingBottom: resolvedBottomPadding },
+                contentContainerStyle,
+              ]}
+              {...props}
+            >
+              {children}
+            </ScrollView>
+          </KeyboardRoom>
           {footer}
         </View>
       );

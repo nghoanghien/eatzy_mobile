@@ -62,6 +62,16 @@ class RevealModule : Module() {
   }
 }
 
+class KeyboardRoomModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("EatzyKeyboardRoom")
+    View(KeyboardRoomView::class) {
+      Events("onLift")
+      Prop("spaceBelow") { view: KeyboardRoomView, space: Float -> view.spaceBelow = space }
+    }
+  }
+}
+
 class PageModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("EatzyPage")
@@ -82,7 +92,7 @@ class TransitionModule : Module() {
       Unit
     }
     View(TransitionView::class) {
-      Events("onRest")
+      Events("onRest", "onPullAway")
       Prop("kind") { view: TransitionView, kind: String -> view.kind = kind }
       Prop("closedOpacity") { view: TransitionView, opacity: Float -> view.closedOpacity = opacity }
       Prop("shift") { view: TransitionView, shift: Float -> view.shift = shift }
@@ -90,6 +100,7 @@ class TransitionModule : Module() {
       Prop("damping") { view: TransitionView, damping: Float -> view.damping = damping }
       Prop("duration") { view: TransitionView, duration: Float -> view.duration = duration }
       Prop("isEager") { view: TransitionView, isEager: Boolean -> view.isEager = isEager }
+      Prop("isPullable") { view: TransitionView, isPullable: Boolean -> view.isPullable = isPullable }
       Prop("name") { view: TransitionView, name: String -> view.state.name = name }
       Prop("isOpen") { view: TransitionView, isOpen: Boolean -> view.state.ask(isOpen) }
     }

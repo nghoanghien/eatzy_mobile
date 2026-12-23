@@ -4,3 +4,4 @@ export * from "./useKeyboardInset";
 export * from "./useFocusChain";
 export * from "./KeyboardProvider";
 
+export * from "./KeyboardRoom";

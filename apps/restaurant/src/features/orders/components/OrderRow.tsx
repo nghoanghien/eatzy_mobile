@@ -37,55 +37,58 @@ export const OrderRow = React.memo(function OrderRow({ order, onPress, figure, n
       accessibilityLabel={`Order ${order.code}, ${order.customer.name}, ${vnd(order.total)}`}
       className="active:scale-[0.98]"
     >
-      <View className="rounded-[36px] border border-gray-50 bg-white p-4" style={styles.card}>
-        <View className="mb-2 flex-row items-center justify-between gap-3">
-          <View className="flex-1 flex-row items-center gap-2.5">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-100">
-              <User size={20} color="#6B7280" />
-            </View>
-            <View className="flex-1">
-              <Text className={MICRO}>Customer</Text>
-              <Text numberOfLines={1} className="text-[15px] font-extrabold leading-5 tracking-tight text-[#1A1A1A]">
-                {order.customer.name || "Guest"}
-              </Text>
-            </View>
-          </View>
-          <View className="items-end self-start pt-1">
-            <Text className="text-[11px] font-bold text-gray-400">#{order.code}</Text>
-            <Text className="text-[10px] font-semibold text-gray-400/80">{note ?? timeOf(order.createdAt)}</Text>
-          </View>
-        </View>
-
-        <View className="mb-3 flex-row items-center gap-2 pr-4">
-          <View className="h-6 w-6 items-center justify-center rounded-full bg-lime-50">
-            <MapPin size={12} color="#84CC16" />
-          </View>
-          <Text numberOfLines={1} className="flex-1 text-xs font-bold text-gray-500">
-            {shortAddress(order.deliveryLocation.address)}
-          </Text>
-        </View>
-
-        <View className="flex-row items-end justify-between gap-4 border-t border-gray-100 pt-2.5">
-          <View className="flex-1">
-            <View className="mb-1 flex-row items-center gap-2">
-              <Text className={MICRO}>Items</Text>
-              <View className="rounded-md bg-gray-400 px-1.5 py-px">
-                <Text className="text-[9px] font-black leading-[13px] text-white">{count(quantity, "item")}</Text>
+      <View className="rounded-[36px] bg-white" style={styles.card}>
+        {/* One picture while the list moves */}
+        <View renderToHardwareTextureAndroid className="rounded-[36px] border border-gray-50 p-4">
+          <View className="mb-2 flex-row items-center justify-between gap-3">
+            <View className="flex-1 flex-row items-center gap-2.5">
+              <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-100">
+                <User size={20} color="#6B7280" />
+              </View>
+              <View className="flex-1">
+                <Text className={MICRO}>Customer</Text>
+                <Text numberOfLines={1} className="text-[15px] font-extrabold leading-5 tracking-tight text-[#1A1A1A]">
+                  {order.customer.name || "Guest"}
+                </Text>
               </View>
             </View>
-            <Text numberOfLines={1} className="text-[11px] font-medium italic text-gray-400">
-              {order.items.map((item) => `${item.quantity}x ${item.name}`).join(", ")}
+            <View className="items-end self-start pt-1">
+              <Text className="text-[11px] font-bold text-gray-400">#{order.code}</Text>
+              <Text className="text-[10px] font-semibold text-gray-400/80">{note ?? timeOf(order.createdAt)}</Text>
+            </View>
+          </View>
+
+          <View className="mb-3 flex-row items-center gap-2 pr-4">
+            <View className="h-6 w-6 items-center justify-center rounded-full bg-lime-50">
+              <MapPin size={12} color="#84CC16" />
+            </View>
+            <Text numberOfLines={1} className="flex-1 text-xs font-bold text-gray-500">
+              {shortAddress(order.deliveryLocation.address)}
             </Text>
           </View>
-          <View className="items-end">
-            <Text className={MICRO}>{label}</Text>
-            <Text
-              className={`font-anton text-xl font-semibold leading-[27px] tracking-tight ${
-                isMuted ? "text-gray-500" : "text-primary"
-              }`}
-            >
-              {value === null ? "Pending" : vnd(value)}
-            </Text>
+
+          <View className="flex-row items-end justify-between gap-4 border-t border-gray-100 pt-2.5">
+            <View className="flex-1">
+              <View className="mb-1 flex-row items-center gap-2">
+                <Text className={MICRO}>Items</Text>
+                <View className="rounded-md bg-gray-400 px-1.5 py-px">
+                  <Text className="text-[9px] font-black leading-[13px] text-white">{count(quantity, "item")}</Text>
+                </View>
+              </View>
+              <Text numberOfLines={1} className="text-[11px] font-medium italic text-gray-400">
+                {order.items.map((item) => `${item.quantity}x ${item.name}`).join(", ")}
+              </Text>
+            </View>
+            <View className="items-end">
+              <Text className={MICRO}>{label}</Text>
+              <Text
+                className={`font-anton text-xl font-semibold leading-[27px] tracking-tight ${
+                  isMuted ? "text-gray-500" : "text-primary"
+                }`}
+              >
+                {value === null ? "Pending" : vnd(value)}
+              </Text>
+            </View>
           </View>
         </View>
       </View>

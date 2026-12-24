@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { count, vnd } from "@repo/app-ui/kit";
 import { Bike, MapPin, MessageSquare, Package, Ticket, type LucideIcon } from "@repo/ui";
 import type { OrderItem, RestaurantOrder } from "../types/order.types";
@@ -29,11 +29,11 @@ export function OrderReceipt({ order }: { order: RestaurantOrder }) {
   const quantity = order.items.reduce((sum, item) => sum + item.quantity, 0);
   return (
     <>
-      <View className="flex-row items-center rounded-[28px] bg-[#111827] py-5" style={styles.figures}>
-        <Figure label="Earning" value={money(order.restaurantNetEarning)} tone="text-primary" />
-        <View className="h-8 w-px bg-white/10" />
+      <View className="flex-row items-center rounded-[28px] bg-gray-200/60 py-5">
+        <Figure label="Earning" value={money(order.restaurantNetEarning)} tone="text-lime-600" />
+        <View className="h-8 w-px bg-gray-300" />
         <Figure label="Quantity" value={count(quantity, "item")} />
-        <View className="h-8 w-px bg-white/10" />
+        <View className="h-8 w-px bg-gray-300" />
         <Figure label="Status" value={stateName(order)} />
       </View>
 
@@ -77,7 +77,7 @@ export function OrderReceipt({ order }: { order: RestaurantOrder }) {
       </Section>
 
       {order.driver ? (
-        <View className="flex-row items-center gap-4 rounded-[28px] border-2 border-blue-100 bg-blue-50 p-4">
+        <View className="flex-row items-center gap-4 rounded-[28px] border-2 border-blue-100 p-4">
           <View className="h-12 w-12 items-center justify-center rounded-2xl bg-blue-500">
             <Bike size={24} color="#FFFFFF" />
           </View>
@@ -153,21 +153,21 @@ export function OrderReceipt({ order }: { order: RestaurantOrder }) {
         </View>
       </Section>
 
-      <View className="rounded-[32px] bg-[#1A1A1A] p-5" style={styles.audit}>
-        <Text className="font-anton text-xs font-bold uppercase tracking-widest text-white/40">Payment audit</Text>
+      <View className="rounded-[32px] bg-gray-200/60 p-5">
+        <Text className="font-anton text-xs font-bold uppercase tracking-widest text-gray-500">Payment audit</Text>
         <View className="mt-5 gap-3.5">
-          <AuditLine label="Gross subtotal" value={vnd(order.subtotal)} tone="text-white/70" />
+          <AuditLine label="Gross subtotal" value={vnd(order.subtotal)} tone="text-gray-600" />
           <AuditLine
             label="Commission"
             value={order.restaurantCommissionAmount === null ? "Pending" : `-${vnd(order.restaurantCommissionAmount)}`}
-            tone="text-red-400"
+            tone="text-red-500"
           />
         </View>
-        <View className="my-4 h-px bg-white/10" />
+        <View className="my-4 h-px bg-gray-300/70" />
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-[10px] font-black uppercase tracking-widest text-primary">Your net income</Text>
-            <Text className="font-anton text-[30px] font-bold leading-[42px] text-white">
+            <Text className="text-[10px] font-black uppercase tracking-widest text-lime-700">Your net income</Text>
+            <Text className="font-anton text-[30px] font-black leading-[42px] tracking-tighter text-[#1A1A1A]">
               {money(order.restaurantNetEarning)}
             </Text>
           </View>
@@ -180,10 +180,10 @@ export function OrderReceipt({ order }: { order: RestaurantOrder }) {
   );
 }
 
-function Figure({ label, value, tone = "text-white" }: { label: string; value: string; tone?: string }) {
+function Figure({ label, value, tone = "text-[#1A1A1A]" }: { label: string; value: string; tone?: string }) {
   return (
     <View className="flex-1 items-center px-1.5">
-      <Text className="mb-0.5 text-[9px] font-semibold uppercase tracking-widest text-white/50">{label}</Text>
+      <Text className="mb-0.5 text-[9px] font-semibold uppercase tracking-widest text-gray-500">{label}</Text>
       <Text numberOfLines={1} className={`font-anton text-lg font-bold leading-[26px] ${tone}`}>
         {value}
       </Text>
@@ -200,7 +200,7 @@ interface SectionProps {
 
 function Section({ icon: Icon, title, aside, children }: SectionProps) {
   return (
-    <View className="rounded-[32px] border-2 border-gray-200 bg-white p-5">
+    <View className="rounded-[32px] border-2 border-gray-200 p-5">
       <View className="flex-row items-center gap-3">
         <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-100">
           <Icon size={20} color="#9CA3AF" />
@@ -238,8 +238,3 @@ const AuditLine = ({ label, value, tone }: { label: string; value: string; tone:
     <Text className={`text-sm font-bold ${tone}`}>{value}</Text>
   </View>
 );
-
-const styles = StyleSheet.create({
-  figures: { boxShadow: "0 10px 20px rgba(0,0,0,0.08)" },
-  audit: { boxShadow: "0 16px 32px rgba(0,0,0,0.16)" },
-});

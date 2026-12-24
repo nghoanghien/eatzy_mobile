@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, onlineManager } from "@tanstack/react-query";
 import { sileo } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
@@ -105,13 +105,19 @@ export function useRestaurantOrders(selectedId?: string) {
       locked.current = false;
     }
   };
-  const orders = [
-    ...new Map((query.data?.pages.flatMap((page) => page.result) ?? []).map((order) => [order.id, order])).values(),
-  ].map(mapOrderResponseToRestaurantOrder);
-  const pendingOrders = orders.filter((order) => order.status === "pending");
-  const inProgressOrders = orders.filter((order) => order.status === "in_progress");
-  const waitingDriverOrders = orders.filter((order) => order.status === "waiting_driver");
-  const otherOrders = orders.filter((order) => !["pending", "in_progress", "waiting_driver"].includes(order.status));
+  // The same objects until something is new: the rows are only drawn again for that
+  const { orders, pendingOrders, inProgressOrders, waitingDriverOrders, otherOrders } = useMemo(() => {
+    const all = [
+      ...new Map((query.data?.pages.flatMap((page) => page.result) ?? []).map((order) => [order.id, order])).values(),
+    ].map(mapOrderResponseToRestaurantOrder);
+    return {
+      orders: all,
+      pendingOrders: all.filter((order) => order.status === "pending"),
+      inProgressOrders: all.filter((order) => order.status === "in_progress"),
+      waitingDriverOrders: all.filter((order) => order.status === "waiting_driver"),
+      otherOrders: all.filter((order) => !["pending", "in_progress", "waiting_driver"].includes(order.status)),
+    };
+  }, [query.data]);
   const counts: OrderCounts = {
     pending: pendingOrders.length,
     in_progress: inProgressOrders.length,

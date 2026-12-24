@@ -16,8 +16,7 @@ interface DriverKycPanelProps {
 }
 
 /**
- * Port of web `DriverKycPanel.tsx`.
- * Uses local mock callbacks in Stage 1; ready to wire `driverApi.submitKycRevision` & `getKycHistory` in Stage 2.
+ * Uses local mock callbacks; ready to wire `driverApi.submitKycRevision` & `getKycHistory`.
  */
 export default function DriverKycPanel({
   profile,

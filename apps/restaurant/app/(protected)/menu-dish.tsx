@@ -27,6 +27,7 @@ import {
   dishUpdateSchema,
 } from "../../src/services/restaurant-api/menu";
 import { restaurantApi } from "../../src/services/restaurant-api";
+import { uncertainWrite } from "../../src/features/menu/writeGate";
 
 export default function MenuDishRoute() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -47,6 +48,7 @@ export default function MenuDishRoute() {
   const [error, setError] = useState<unknown>();
   const [selecting, setSelecting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   useEffect(() => {
     if (!loaded.current && menu.detail.data) {
       try {
@@ -68,7 +70,7 @@ export default function MenuDishRoute() {
       ),
     }));
   async function save() {
-    if (!menu.owner || !ready || menu.pending) return;
+    if (!menu.owner || !ready || menu.pending || uncertain) return;
     setError(undefined);
     try {
       const fields = fieldsFromDraft(draft);
@@ -100,7 +102,10 @@ export default function MenuDishRoute() {
       );
       if (menu.current()) router.back();
     } catch (cause) {
-      if (menu.current()) setError(cause);
+      if (menu.current()) {
+        setError(cause);
+        if (uncertainWrite(cause)) setUncertain(true);
+      }
     }
   }
   async function remove() {
@@ -145,6 +150,13 @@ export default function MenuDishRoute() {
             />
           )}
           {Boolean(error) && <Failure error={error} />}
+          {uncertain && (
+            <Text accessibilityRole="alert">
+              Quay lại thực đơn và kiểm tra dữ liệu đã lưu trước khi mở lại
+              form. Bản nháp hiện tại đã khóa lưu để tránh tạo trùng sau lỗi kết
+              nối.
+            </Text>
+          )}
           {!invalid && ready && (
             <>
               <View style={panel}>
@@ -377,7 +389,10 @@ export default function MenuDishRoute() {
               </Button>
               <Button
                 disabled={
-                  menu.pending || !menu.owner || Boolean(menu.query.error)
+                  menu.pending ||
+                  !menu.owner ||
+                  Boolean(menu.query.error) ||
+                  uncertain
                 }
                 onPress={() => void save()}
               >

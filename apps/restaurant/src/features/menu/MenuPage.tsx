@@ -62,7 +62,6 @@ export function MenuPage() {
   const insets = useSafeAreaInsets();
   const top = useHeaderHeight() + TABS;
   const isTablet = useIsTablet();
-  const DishForm = isTablet ? DishWindow : DishSheet;
   const columns = useColumns(340);
   const side = useSide();
   const width = (usePageWidth() - 2 * side - (columns - 1) * DISH_GAP) / columns;
@@ -302,10 +301,21 @@ export function MenuPage() {
           />
         }
       />
-      <ItemSheet handle={dishSheet} first={hasCategories ? NEW : null} delay={2000} isKeyed version={categories[0]?.id}>
+      <ItemSheet
+        handle={dishSheet}
+        first={hasCategories ? NEW : null}
+        delay={2000}
+        isKeyed
+        isInstant={!isTablet}
+        version={categories[0]?.id}
+      >
         {(sheet, formKey) =>
           (sheet.isPrepared || sheet.isInUse) && sheet.item ? (
-            <DishForm key={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
+            isTablet ? (
+              <DishWindow key={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
+            ) : (
+              <DishSheet formKey={formKey} sheet={sheet} dish={sheet.item.dish} categories={categories} menu={menu} />
+            )
           ) : null
         }
       </ItemSheet>

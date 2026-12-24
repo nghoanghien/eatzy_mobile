@@ -104,7 +104,12 @@ export function CategorySheet({ sheet, categories, dishes, menu }: CategorySheet
         />
       }
     >
-      <Sortable items={rows} keyOf={(row) => row.key} onMove={(from, to) => setRows((all) => moved(all, from, to))}>
+      <Sortable
+        gap={6}
+        items={rows}
+        keyOf={(row) => row.key}
+        onMove={(from, to) => setRows((all) => moved(all, from, to))}
+      >
         {(row, _, handle) => {
           const old = row.id === undefined ? undefined : before.get(row.id);
           const state = row.isDeleted
@@ -169,7 +174,7 @@ export function CategorySheet({ sheet, categories, dishes, menu }: CategorySheet
         <Pressable
           onPress={() => setRows((all) => [...all, { key: `new-${++nextKey}`, name: "" }])}
           accessibilityRole="button"
-          className="h-16 flex-row items-center justify-center gap-2 rounded-[28px] border-2 border-dashed border-gray-300 active:scale-[0.98] active:bg-gray-50"
+          className="-mt-1.5 h-16 flex-row items-center justify-center gap-2 rounded-[28px] border-2 border-dashed border-gray-300 active:scale-[0.98] active:bg-gray-50"
         >
           <Plus size={18} color="#6B7280" strokeWidth={2.6} />
           <Text className="text-sm font-bold text-gray-500">Add category</Text>

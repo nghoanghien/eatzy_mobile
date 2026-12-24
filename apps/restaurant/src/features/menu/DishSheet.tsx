@@ -3,12 +3,15 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   AmountField,
   Button,
+  Filled,
   ImageField,
   Labelled,
   PickerButton,
   PickerList,
   Segmented,
-  Sheet,
+  SheetBody,
+  SheetFrame,
+  SheetWaiting,
   TextField,
 } from "@repo/app-ui/kit";
 import { LayoutGrid, MotiView, Pressable } from "@repo/ui";
@@ -17,15 +20,24 @@ import { useDishForm, type DishFormProps } from "./useDishForm";
 
 export const STEPS = [-10, -1, 1, 10];
 
-export function DishSheet(props: DishFormProps) {
-  const { sheet, dish, categories } = props;
+/** Comes up at the tap, with grey shapes in it when its form still has to be built for that dish. */
+export function DishSheet({ formKey, ...props }: DishFormProps & { formKey: string }) {
+  return (
+    <SheetFrame sheet={props.sheet} title={props.dish ? "Edit dish" : "New dish"}>
+      <Filled contentKey={formKey} waiting={<SheetWaiting />}>
+        <DishFields key={formKey} {...props} />
+      </Filled>
+    </SheetFrame>
+  );
+}
+
+function DishFields(props: DishFormProps) {
+  const { dish, categories } = props;
   const [part, setPart] = useState<"info" | "options">("info");
   const { draft, set, stock, faults, isChecked, isChanged, isSending, ask } = useDishForm(props, setPart);
 
   return (
-    <Sheet
-      sheet={sheet}
-      title={dish ? "Edit dish" : "New dish"}
+    <SheetBody
       isForm
       footer={
         <Button
@@ -133,7 +145,7 @@ export function DishSheet(props: DishFormProps) {
           </>
         )}
       </MotiView>
-    </Sheet>
+    </SheetBody>
   );
 }
 

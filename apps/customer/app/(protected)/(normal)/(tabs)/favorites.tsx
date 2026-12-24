@@ -76,9 +76,17 @@ function FavoritesPage() {
     });
   }, [restaurants, query]);
 
-  const handleOpen = (restaurant: Restaurant) => {
-    router.push(`/restaurants/${restaurant.slug || restaurant.id}`);
-  };
+  // The same functions each time, or every card would be drawn again
+  const latest = useRef(toggleFavorite);
+  latest.current = toggleFavorite;
+  const open = useCallback(
+    (restaurant: Restaurant) => router.push(`/restaurants/${restaurant.slug || restaurant.id}`),
+    [router],
+  );
+  const remove = useCallback(
+    (restaurant: Restaurant) => void latest.current(Number(restaurant.id), restaurant.name),
+    [],
+  );
 
   const title = <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={goBack} />;
 
@@ -143,6 +151,10 @@ function FavoritesPage() {
         data={rows}
         keyExtractor={(row) => (typeof row === "string" ? row : String(row[0]?.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
+        // A few at a time: more of them at once hold up a list that is on the move
+        initialNumToRender={5}
+        maxToRenderPerBatch={2}
+        windowSize={11}
         renderItem={({ item }) => {
           if (item === "toolbar") return toolbar;
           if (item === "empty") return <View style={{ paddingHorizontal: side }}>{empty}</View>;
@@ -153,8 +165,8 @@ function FavoritesPage() {
                 <View key={restaurant.id} style={{ width: cardWidth }}>
                   <FavoriteRestaurantCard
                     restaurant={restaurant}
-                    onPress={() => handleOpen(restaurant)}
-                    onRemove={() => void toggleFavorite(Number(restaurant.id), restaurant.name)}
+                    onPress={open}
+                    onRemove={remove}
                     isLoading={isRestaurantMutating(Number(restaurant.id))}
                   />
                 </View>

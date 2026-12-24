@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import type { Restaurant } from "@repo/types";
 import { DottedText, Heart, ImageWithFallback, MapPin, MotiView, Star, Store, Pressable } from "@repo/ui";
@@ -8,13 +8,13 @@ import { CLOSED_TILE_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
 
 interface FavoriteRestaurantCardProps {
   restaurant: Restaurant;
-  onPress: () => void;
-  onRemove?: () => void;
+  onPress: (restaurant: Restaurant) => void;
+  onRemove: (restaurant: Restaurant) => void;
   isLoading?: boolean;
 }
 
 /** Portrait favourite tile: rating chip, heart toggle, name/address and a "Closed" ribbon. */
-export default function FavoriteRestaurantCard({
+export default memo(function FavoriteRestaurantCard({
   restaurant,
   onPress,
   onRemove,
@@ -30,7 +30,7 @@ export default function FavoriteRestaurantCard({
       sileo.error({ actionType: "store_closed", description: restaurant.name });
       return;
     }
-    onPress();
+    onPress(restaurant);
   };
 
   return (
@@ -40,8 +40,13 @@ export default function FavoriteRestaurantCard({
       style={{ aspectRatio: isTablet ? 7 / 8 : 4 / 5 }}
     >
       <View
-        className={`absolute inset-0 overflow-hidden ${isTablet ? "rounded-[40px]" : "rounded-[32px]"}`}
+        className={`absolute inset-0 ${isTablet ? "rounded-[40px]" : "rounded-[32px]"}`}
         style={{ boxShadow: isTablet ? "0 0 25px rgba(0,0,0,0.1)" : "0 3px 15px rgba(0,0,0,0.08)" }}
+      />
+      {/* One picture while the list scrolls, instead of the photo, its shades and its round corners each time */}
+      <View
+        renderToHardwareTextureAndroid
+        className={`absolute inset-0 overflow-hidden ${isTablet ? "rounded-[40px]" : "rounded-[32px]"}`}
       >
         <ImageWithFallback
           src={restaurant.imageUrl || ""}
@@ -55,7 +60,7 @@ export default function FavoriteRestaurantCard({
         <Scrim to="b" from="rgba(0,0,0,0.2)" end="rgba(0,0,0,0)" style={{ bottom: undefined, height: 96 }} />
       </View>
 
-      <View className={`flex-1 justify-between ${isTablet ? "p-4" : "p-3"}`}>
+      <View renderToHardwareTextureAndroid className={`flex-1 justify-between ${isTablet ? "p-4" : "p-3"}`}>
         <View className="flex-row justify-between items-start">
           {restaurant.rating ? (
             <MotiView
@@ -81,7 +86,7 @@ export default function FavoriteRestaurantCard({
           )}
 
           <Pressable
-            onPress={onRemove}
+            onPress={() => onRemove(restaurant)}
             disabled={isLoading}
             accessibilityLabel="Remove from favorites"
             className={`rounded-2xl bg-black/40 border border-white/10 items-center justify-center active:bg-red-500 ${isTablet ? "h-10 w-10" : "w-8 h-8"}`}
@@ -151,7 +156,7 @@ export default function FavoriteRestaurantCard({
       {isClosed && <ClosedRibbon side="right" top={isBroad ? 80 : 64} isLarge={isBroad} />}
     </Pressable>
   );
-}
+});
 
 interface FactProps {
   label: string;

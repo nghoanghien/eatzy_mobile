@@ -177,7 +177,7 @@ function OrderHistoryPage() {
         // Another chip means other cards: the ones on screen first, the rest a few at a time. On a tablet the rows see to
         // that by themselves
         initialNumToRender={isTablet ? 60 : 5}
-        maxToRenderPerBatch={isTablet ? 60 : 4}
+        maxToRenderPerBatch={isTablet ? 60 : 2}
         windowSize={isTablet ? 61 : 15}
         renderItem={({ item, index }) => {
           if (item === "toolbar") return toolbar;

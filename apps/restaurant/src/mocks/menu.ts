@@ -2,7 +2,7 @@ import type { HttpRequest } from "../services/restaurant-api/contracts";
 import type { CategoryDto, DishDto, MenuTreeDto } from "../services/restaurant-api/menu";
 import { RestaurantApiError } from "../services/restaurant-api/errors";
 import { isRecord } from "../services/restaurant-api/errors";
-import { categorySchema } from "../services/restaurant-api/menu";
+import { categorySchema, dishCreateSchema, dishUpdateSchema, type GroupWrite, type MenuGroupDto } from "../services/restaurant-api/menu";
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 export class MockMenu {
@@ -28,7 +28,56 @@ export class MockMenu {
     if (item.restaurant?.id !== owner) throw new RestaurantApiError("Món thuộc nhà hàng khác.", 403);
     return item;
   }
+  private groups(input: GroupWrite[], old: MenuGroupDto[] = []): MenuGroupDto[] {
+    const seen = new Set<number>();
+    return input.map(group => {
+      const persisted = group.id === null ? undefined : old.find(item => item.id === group.id);
+      if (group.id !== null && (!persisted || seen.has(group.id))) throw new RestaurantApiError("ID nhóm không thuộc món hoặc trùng lặp.", 400);
+      if (group.id !== null) seen.add(group.id);
+      const optionIds = new Set<number>();
+      return { id: group.id ?? ++this.nextId, name: group.groupName,
+        ...(group.minChoices !== undefined ? { minChoices: group.minChoices } : {}),
+        ...(group.maxChoices !== undefined ? { maxChoices: group.maxChoices } : {}),
+        menuOptions: group.menuOptions.map(option => {
+          const previous = option.id === null ? undefined : persisted?.menuOptions.find(item => item.id === option.id);
+          if (option.id !== null && (!previous || optionIds.has(option.id))) throw new RestaurantApiError("ID tùy chọn không thuộc nhóm hoặc trùng lặp.", 400);
+          if (option.id !== null) optionIds.add(option.id);
+          return { id: option.id ?? ++this.nextId, name: option.name, priceAdjustment: option.priceAdjustment, available: option.isAvailable ?? previous?.available ?? true };
+        }) };
+    });
+  }
   handle(request: HttpRequest, path: string, owner: number): { data: unknown } | undefined {
+    if (path === "/api/v1/dishes" && request.method === "POST") {
+      const parsed = dishCreateSchema.safeParse(request.body);
+      if (!parsed.success) throw new RestaurantApiError(parsed.error.issues.map(issue => issue.message).join("; "), 400);
+      const { restaurant, category, menuOptionGroups, ...fields } = parsed.data;
+      if (restaurant.id !== owner) throw new RestaurantApiError("Không có quyền tạo món.", 403);
+      const target = this.category(category.id, owner);
+      const groups = this.groups(menuOptionGroups ?? []);
+      const item: DishDto = { ...fields, id: ++this.nextId, restaurant: { id: owner }, category: { id: target.id, name: target.name }, menuOptionGroups: groups };
+      this.dishes.push(item);
+      return { data: clone(item) };
+    }
+    if (path === "/api/v1/dishes" && request.method === "PUT") {
+      const parsed = dishUpdateSchema.safeParse(request.body);
+      if (!parsed.success) throw new RestaurantApiError(parsed.error.issues.map(issue => issue.message).join("; "), 400);
+      const { id, restaurantId, categoryId, menuOptionGroups, ...fields } = parsed.data;
+      if (restaurantId !== owner) throw new RestaurantApiError("Không có quyền cập nhật món.", 403);
+      const item = this.dish(id, owner);
+      const category = categoryId === undefined ? item.category : this.category(categoryId, owner);
+      // Validate the entire child graph before replacing any persisted object.
+      const groups = menuOptionGroups === undefined ? item.menuOptionGroups : this.groups(menuOptionGroups, item.menuOptionGroups);
+      const updated = { ...item, ...fields, category: category ? { id: category.id, name: category.name } : undefined, menuOptionGroups: groups };
+      this.dishes = this.dishes.map(dish => dish.id === id ? updated : dish);
+      return { data: clone(updated) };
+    }
+    const deleteDish = /^\/api\/v1\/dishes\/([1-9]\d*)$/.exec(path);
+    if (deleteDish && request.method === "DELETE") {
+      const item = this.dish(Number(deleteDish[1]), owner);
+      if (this.receipts.has(item.id)) throw new RestaurantApiError("Món có lịch sử kho không thể xóa. Đặt tồn kho về 0 để ngừng bán.", 409);
+      this.dishes = this.dishes.filter(dish => dish.id !== item.id);
+      return { data: null };
+    }
     if (path === "/api/v1/dish-categories" && ["POST", "PUT"].includes(request.method)) {
       const body = request.body;
       if (!isRecord(body) || !isRecord(body.restaurant) || body.restaurant.id !== owner)

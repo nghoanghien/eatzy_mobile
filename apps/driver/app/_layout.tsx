@@ -16,6 +16,7 @@ import {
   playNativeSound,
   tabTarget,
   tellTransition,
+  NativeKeyboardRoom,
 } from "@repo/app-ui";
 import { configureChat } from "@repo/app-ui/chat";
 import { useEatzyFonts } from "@repo/fonts";
@@ -33,6 +34,7 @@ import {
   type SwipeConfirmationSheetProps,
   ThemeProvider,
   configureHaptics,
+  configureKeyboardRoom,
   configureOverlayTransition,
   configureUiSound,
   installWebText,
@@ -45,6 +47,8 @@ import { configureApiRuntime } from "@/shared/runtime";
 installWebText();
 // Sheets move in a view of their own, which nothing in JavaScript can hold up
 configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
+// Nor does the keyboard wait for it
+configureKeyboardRoom(NativeKeyboardRoom);
 configureApiRuntime();
 configureHaptics({ isEnabled: () => useAppSettingsStore.getState().hapticsEnabled });
 configureUiSound((name) => {

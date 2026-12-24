@@ -290,11 +290,11 @@ function BalanceCard({ balance, isHidden, onToggle, onManage }: BalanceCardProps
       <View className="flex-row items-center gap-2.5">
         <Text
           numberOfLines={1}
-          className={`shrink font-anton text-4xl leading-[52px] tracking-tight text-white ${isLoading ? "opacity-10" : ""}`}
+          className={`shrink font-anton text-4xl font-black leading-[52px] tracking-tighter text-white ${isLoading ? "opacity-10" : ""}`}
         >
           {isHidden || isLoading ? "••••••" : thousands(Math.floor(balance))}
         </Text>
-        <Text className="mt-2 font-anton text-lg leading-[27px] text-primary">VNĐ</Text>
+        <Text className="mt-2 font-anton text-lg font-black leading-[27px] tracking-tighter text-primary">VNĐ</Text>
         <Pressable
           onPress={onToggle}
           disabled={isLoading}

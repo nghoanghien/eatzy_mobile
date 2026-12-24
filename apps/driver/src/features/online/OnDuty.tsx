@@ -5,7 +5,7 @@ import { SCREEN_AWAKE_TAGS, useScreenAwake } from "@repo/hooks";
 import { useDriverLocationUpdate, useOrderNotifications } from "@repo/socket";
 import { useDriverStore } from "@repo/store";
 import { home } from "@/features/home/homeStore";
-import { INBOX_KEY } from "@/features/inbox/useInbox";
+import { INBOX_KEY } from "@repo/app-ui/inbox";
 import { openTab } from "@/features/navigation/openTab";
 import { OfferPopup } from "@/features/orders/OfferPopup";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";

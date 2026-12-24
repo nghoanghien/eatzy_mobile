@@ -9,6 +9,15 @@ import { RestaurantApiError } from "./errors";
 import { RestaurantSession } from "./session";
 import { decodeInboxPage } from "./notifications";
 import { decodeVoid } from "./decoders";
+import {
+  decodeArray,
+  decodeCategory,
+  decodeDish,
+  decodeMenuTree,
+  type CategoryWrite,
+  type DishCreate,
+  type DishUpdate,
+} from "./menu";
 
 export function createRestaurantApi(session: RestaurantSession) {
   const validId = (id: number) => {
@@ -17,6 +26,93 @@ export function createRestaurantApi(session: RestaurantSession) {
   };
   return {
     auth: session,
+    menu: {
+      tree: async (restaurantId: number, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `/api/v1/restaurants/${validId(restaurantId)}/menu`,
+          signal,
+          decode: decodeMenuTree,
+        }),
+      categories: async (restaurantId: number, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `/api/v1/dish-categories/restaurant/${validId(restaurantId)}`,
+          signal,
+          decode: decodeArray(decodeCategory),
+        }),
+      dishes: async (restaurantId: number, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `/api/v1/dishes/restaurant/${validId(restaurantId)}`,
+          signal,
+          decode: decodeArray(decodeDish),
+        }),
+      dish: async (id: number, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `/api/v1/dishes/${validId(id)}`,
+          signal,
+          decode: decodeDish,
+        }),
+      createCategory: async (restaurantId: number, data: CategoryWrite) =>
+        session.request({
+          method: "POST",
+          path: "/api/v1/dish-categories",
+          body: {
+            name: data.name,
+            restaurant: { id: validId(restaurantId) },
+            ...(data.displayOrder !== undefined
+              ? { displayOrder: data.displayOrder }
+              : {}),
+          },
+          decode: decodeCategory,
+        }),
+      updateCategory: async (
+        restaurantId: number,
+        id: number,
+        data: CategoryWrite,
+      ) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/dish-categories",
+          body: {
+            id: validId(id),
+            name: data.name,
+            restaurant: { id: validId(restaurantId) },
+            ...(data.displayOrder !== undefined
+              ? { displayOrder: data.displayOrder }
+              : {}),
+          },
+          decode: decodeCategory,
+        }),
+      deleteCategory: async (id: number) =>
+        session.request({
+          method: "DELETE",
+          path: `/api/v1/dish-categories/${validId(id)}`,
+          decode: decodeVoid,
+        }),
+      createDish: (data: DishCreate) =>
+        session.request({
+          method: "POST",
+          path: "/api/v1/dishes",
+          body: data,
+          decode: decodeDish,
+        }),
+      updateDish: (data: DishUpdate) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/dishes",
+          body: data,
+          decode: decodeDish,
+        }),
+      deleteDish: async (id: number) =>
+        session.request({
+          method: "DELETE",
+          path: `/api/v1/dishes/${validId(id)}`,
+          decode: decodeVoid,
+        }),
+    },
     notifications: {
       list: (beforeId?: number, size = 50, signal?: AbortSignal) =>
         session.request({

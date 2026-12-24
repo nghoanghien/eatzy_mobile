@@ -13,6 +13,7 @@ import {
   OfflineBanner,
   configureHaptics,
   configureUiSound,
+  configureKeyboardRoom,
   configureOverlayTransition,
   KeyboardProvider,
   BottomSheetModalProvider,
@@ -34,6 +35,7 @@ import {
   OverlayTransition,
   tellTransition,
   playNativeSound,
+  NativeKeyboardRoom,
 } from "@repo/app-ui";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
@@ -42,6 +44,8 @@ installWebText();
 
 // Sheets and drawers move in a view of their own, which nothing in JavaScript can hold up
 configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
+// Nor does the keyboard wait for it
+configureKeyboardRoom(NativeKeyboardRoom);
 
 // Mock vs real backend + app role for the shared mock adapter
 configureApiRuntime();

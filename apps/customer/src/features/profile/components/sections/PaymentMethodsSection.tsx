@@ -62,10 +62,10 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
           ) : (
             <View className="flex-row items-center gap-3">
               <View className="flex-row items-baseline gap-3">
-                <Text className="text-4xl leading-[44px] font-anton text-white">
+                <Text className="text-4xl leading-[44px] font-anton font-black tracking-tighter text-white">
                   {wallet ? (showBalance ? Math.floor(wallet.balance).toLocaleString("vi-VN") : "••••••") : "0"}
                 </Text>
-                <Text className="text-lg font-anton text-lime-500">VNĐ</Text>
+                <Text className="text-lg font-anton font-black tracking-tighter text-lime-500">VNĐ</Text>
               </View>
               <Pressable
                 onPress={() => setShowBalance((v) => !v)}

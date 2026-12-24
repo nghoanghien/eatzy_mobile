@@ -11,7 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
+import { KeyboardRoom, MotiView, Store, Truck, useLoading, Pressable } from "@repo/ui";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { useHeaderSpace } from "@/shared/tablet";
 import { GlassBar, PullToRefresh, useIsTablet, usePageSide } from "@repo/app-ui";
@@ -155,12 +155,6 @@ export default function OrderReviewPage() {
     lastY.value = y;
   });
 
-  // Lift the form above the keyboard while typing
-  const keyboard = useKeyboardInset();
-  const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(0, keyboard.height.value + SPACE_BELOW_CARD) }],
-  }));
-
   const headerStyle = useAnimatedStyle(() => ({
     opacity: 1 - headerHidden.value,
     transform: [{ translateY: -20 * headerHidden.value }, { scale: 1 - 0.05 * headerHidden.value }],
@@ -173,56 +167,58 @@ export default function OrderReviewPage() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
-      <Animated.ScrollView
-        className="flex-1"
-        style={liftStyle}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + headerSpace, paddingBottom: 100 }}
-        refreshControl={
-          <PullToRefresh
-            onRefresh={async () => {
-              if (orderId) await fetchOrder(orderId);
-            }}
-            pullText="Kéo để làm mới"
-            releaseText="Thả tay để làm mới"
-          />
-        }
-      >
-        <Animated.View className="pb-2" style={headerStyle}>
-          <PageTitle
-            title="Rate Your Experience"
-            subtitle={order ? `Share your feedback about #${order.id}` : "Loading order details..."}
-            onBack={goBack}
-          />
-        </Animated.View>
-
-        <View
-          className="mt-6 justify-center"
-          style={{ paddingHorizontal: side, minHeight: height - 250 - headerSpace - insets.top }}
+      {/* Keeps the field above the keyboard while typing */}
+      <KeyboardRoom margin={24} below={SPACE_BELOW_CARD}>
+        <Animated.ScrollView
+          className="flex-1"
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingTop: insets.top + headerSpace, paddingBottom: 100 }}
+          refreshControl={
+            <PullToRefresh
+              onRefresh={async () => {
+                if (orderId) await fetchOrder(orderId);
+              }}
+              pullText="Kéo để làm mới"
+              releaseText="Thả tay để làm mới"
+            />
+          }
         >
-          {isTablet ? (
-            // Room for both of them at once
-            <View className="flex-row items-start gap-6">
-              {isLoading
-                ? (["restaurant", "driver"] as const).map((variant) => (
-                    <View key={variant} className="flex-1">
-                      <ReviewShimmer variant={variant} />
-                    </View>
-                  ))
-                : cards}
-            </View>
-          ) : isLoading ? (
-            <ReviewShimmer variant={activeTab} />
-          ) : (
-            <CardSlider index={activeTab === "driver" ? 1 : 0} cardWidth={cardWidth}>
-              {cards}
-            </CardSlider>
-          )}
-        </View>
-      </Animated.ScrollView>
+          <Animated.View className="pb-2" style={headerStyle}>
+            <PageTitle
+              title="Rate Your Experience"
+              subtitle={order ? `Share your feedback about #${order.id}` : "Loading order details..."}
+              onBack={goBack}
+            />
+          </Animated.View>
+
+          <View
+            className="mt-6 justify-center"
+            style={{ paddingHorizontal: side, minHeight: height - 250 - headerSpace - insets.top }}
+          >
+            {isTablet ? (
+              // Room for both of them at once
+              <View className="flex-row items-start gap-6">
+                {isLoading
+                  ? (["restaurant", "driver"] as const).map((variant) => (
+                      <View key={variant} className="flex-1">
+                        <ReviewShimmer variant={variant} />
+                      </View>
+                    ))
+                  : cards}
+              </View>
+            ) : isLoading ? (
+              <ReviewShimmer variant={activeTab} />
+            ) : (
+              <CardSlider index={activeTab === "driver" ? 1 : 0} cardWidth={cardWidth}>
+                {cards}
+              </CardSlider>
+            )}
+          </View>
+        </Animated.ScrollView>
+      </KeyboardRoom>
 
       {/* Bottom switcher (BottomNav style) */}
       {isTablet ? null : (

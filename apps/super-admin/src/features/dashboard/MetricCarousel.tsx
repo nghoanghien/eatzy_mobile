@@ -120,7 +120,10 @@ export function MetricCarousel({ stats }: { stats: AdminDashboardStats }) {
               </View>
             </View>
             <View>
-              <Text numberOfLines={1} className={`font-anton text-[40px] font-bold leading-[54px] ${look.value}`}>
+              <Text
+                numberOfLines={1}
+                className={`font-anton text-[40px] font-black leading-[54px] tracking-tighter ${look.value}`}
+              >
                 {value}
               </Text>
               <View className="flex-row items-center justify-between gap-3">

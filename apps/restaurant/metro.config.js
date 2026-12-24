@@ -27,4 +27,16 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, "node_modules"),
 ];
 
+// SDK 52's Metro resolver does not follow this package's public subpath export.
+// Resolve only the declared, platform-independent validation entry through Node.
+const defaultResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === "@repo/lib/zod") {
+    return { type: "sourceFile", filePath: require.resolve("@repo/lib/zod") };
+  }
+  return defaultResolveRequest
+    ? defaultResolveRequest(context, moduleName, platform)
+    : context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = withNativeWind(config, { input: "./global.css" });

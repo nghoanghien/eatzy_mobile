@@ -1,9 +1,10 @@
+import { useIdleReady } from "@repo/app-ui";
 import React, { useState } from "react";
 import { router } from "expo-router";
 import { InboxSheet as InboxView } from "@repo/app-ui/inbox";
 import type { InboxItem } from "@/services/restaurant-api/notifications";
 import { tellFailure } from "@/shared/tell";
-import { inbox, useInboxStore } from "./inboxStore";
+import { INBOX_OVERLAY, inbox, useInboxStore } from "./inboxStore";
 import { useRestaurantInbox } from "./useRestaurantInbox";
 
 export function InboxSheet() {
@@ -11,6 +12,7 @@ export function InboxSheet() {
   const { items, unread, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage, markAllRead, markRead } =
     useRestaurantInbox();
   const [isBusy, setIsBusy] = useState(false);
+  const isPrepared = useIdleReady(1800);
 
   const readAll = async () => {
     setIsBusy(true);
@@ -33,6 +35,8 @@ export function InboxSheet() {
   return (
     <InboxView
       isOpen={isOpen}
+      name={INBOX_OVERLAY}
+      isPrepared={isPrepared}
       isBlurred
       onClose={inbox.close}
       items={items}

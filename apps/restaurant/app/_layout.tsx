@@ -15,6 +15,7 @@ import {
   sileo,
   tabTarget,
   tellTransition,
+  NativeKeyboardRoom,
 } from "@repo/app-ui";
 import { useEatzyFonts } from "@repo/fonts";
 import {
@@ -38,6 +39,7 @@ import {
   type SwipeConfirmationSheetProps,
   ThemeProvider,
   configureHaptics,
+  configureKeyboardRoom,
   configureOverlayTransition,
   configureUiSound,
   installWebText,
@@ -52,6 +54,8 @@ import { restaurantConfig } from "@/services/restaurant-api";
 installWebText();
 // Sheets move in a view of their own, which nothing in JavaScript can hold up
 configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
+// Nor does the keyboard wait for it
+configureKeyboardRoom(NativeKeyboardRoom);
 setErrorLanguage("en");
 setGlobalErrorNotifier((message) => sileo.error({ title: "That did not work", description: message }));
 configureHaptics({ isEnabled: () => useAppSettingsStore.getState().hapticsEnabled });

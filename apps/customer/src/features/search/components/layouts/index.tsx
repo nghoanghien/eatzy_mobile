@@ -1,6 +1,5 @@
 import React from "react";
 import { View } from "react-native";
-import { MotiView } from "@repo/ui";
 import type { RestaurantWithMenu } from "../../hooks/useSearch";
 import MagazineLayout1 from "./MagazineLayout1";
 import MagazineLayout2 from "./MagazineLayout2";
@@ -13,6 +12,7 @@ import MagazineLayout8 from "./MagazineLayout8";
 import MagazineLayout9 from "./MagazineLayout9";
 import MagazineLayout10 from "./MagazineLayout10";
 import MagazineLayout11 from "./MagazineLayout11";
+import { LoopView } from "@/components/ui/LoopView";
 
 /** Same `layoutType` → component mapping as the web `renderLayout` switch (1-11, default 1). */
 const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof MagazineLayout1>>> = {
@@ -43,7 +43,7 @@ const SOIL = "rgba(90,74,58,0.15)";
 export function MagazineShimmer() {
   return (
     <View className="mb-16 p-12 bg-[#F5E6D3]" style={{ opacity: 0.8 }}>
-      <MotiView from={{ opacity: 0.55 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 1000, loop: true }}>
+      <LoopView from={{ opacity: 0.55 }} to={{ opacity: 1 }} duration={1000} reverse>
         <View className="flex-row justify-between mb-6">
           <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
           <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
@@ -66,7 +66,7 @@ export function MagazineShimmer() {
             </View>
           ))}
         </View>
-      </MotiView>
+      </LoopView>
     </View>
   );
 }

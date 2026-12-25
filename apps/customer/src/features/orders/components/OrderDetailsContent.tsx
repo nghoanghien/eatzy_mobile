@@ -1,12 +1,12 @@
 import React from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { Easing } from "react-native-reanimated";
+import { ActivityIndicator, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Bike, MapPin, MessageSquare, MotiView, Package, ShieldCheck, User, XCircle } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 import { useOrderChatCount } from "@/features/messages/hooks/useOrderChatCount";
+import { LoopView } from "@/components/ui/LoopView";
 
 interface OrderDetailsContentProps {
   order: OrderResponse;
@@ -45,12 +45,15 @@ export default function OrderDetailsContent({
         {isFinding ? (
           <View className="items-center py-2">
             <View className="w-12 h-12 mb-3">
-              <MotiView
+              <LoopView
                 from={{ opacity: 0.2, scale: 1 }}
-                animate={{ opacity: 0, scale: 2 }}
-                transition={{ type: "timing", duration: 1000, easing: Easing.bezier(0, 0, 0.2, 1), loop: true, repeatReverse: false }}
-                className="absolute inset-0 rounded-full bg-lime-100"
-              />
+                to={{ opacity: 0, scale: 2 }}
+                duration={1000}
+                easing={Easing.bezier(0, 0, 0.2, 1)}
+                style={StyleSheet.absoluteFill}
+              >
+                <View className="flex-1 rounded-full bg-lime-100" />
+              </LoopView>
               <View className="w-full h-full rounded-full bg-lime-50 items-center justify-center">
                 <Bike size={24} color="#65A30D" />
               </View>

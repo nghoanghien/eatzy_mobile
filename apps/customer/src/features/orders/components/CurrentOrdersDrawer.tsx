@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -61,6 +61,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   const [showCancelReasons, setShowCancelReasons] = useState(false);
   const [isMapVisible, setIsMapVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [isPrepared, setIsPrepared] = useState(false);
   const detailScroll = useRef<Animated.ScrollView>(null);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
@@ -70,6 +71,17 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
     if (view === "DETAIL") setView("LIST");
     else onClose();
   });
+
+  // Drawing the cards takes over half a second on a slow phone, so do it once the page has settled
+  useEffect(() => {
+    const timer = setTimeout(() => setIsPrepared(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const openOrder = useCallback((id: number) => {
+    setActiveOrderId(id);
+    setView("DETAIL");
+  }, []);
 
   // Keep the selection valid as orders come and go
   useEffect(() => {
@@ -215,6 +227,8 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   return (
     <Overlay
       visible={open}
+      keepMounted={isPrepared}
+      opaque
       animationType="slide"
       onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
     >
@@ -278,14 +292,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                     />
                   ) : (
                     orders.map((o) => (
-                      <CurrentOrderCard
-                        key={o.id}
-                        order={o}
-                        onPress={() => {
-                          setActiveOrderId(o.id);
-                          setView("DETAIL");
-                        }}
-                      />
+                      <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />
                     ))
                   )}
                 </View>

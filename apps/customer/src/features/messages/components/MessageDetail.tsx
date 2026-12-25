@@ -36,6 +36,7 @@ import { useChatSession } from "../hooks/useChatSession";
 import { ChatBubble, type LocalMessage } from "./ChatBubble";
 import { MessageDetailShimmer } from "./MessageShimmers";
 import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
+import { LoopView } from "@/components/ui/LoopView";
 
 interface MessageDetailProps {
   chat: ChatSession;
@@ -464,13 +465,9 @@ function TypingBubble({ name }: { name: string }) {
     >
       <View className="flex-row gap-1">
         {[0, 1, 2].map((i) => (
-          <MotiView
-            key={i}
-            from={{ translateY: 0 }}
-            animate={{ translateY: -4 }}
-            transition={{ type: "timing", duration: 500, delay: i * 150, loop: true, repeatReverse: true }}
-            className="w-1.5 h-1.5 bg-gray-500 rounded-full"
-          />
+          <LoopView key={i} from={{ translateY: 0 }} to={{ translateY: -4 }} duration={500} delay={i * 150} reverse>
+            <View className="w-1.5 h-1.5 bg-gray-500 rounded-full" />
+          </LoopView>
         ))}
       </View>
       <Text className="text-[11px] font-bold text-gray-500 tracking-tight uppercase">{name} đang soạn tin...</Text>

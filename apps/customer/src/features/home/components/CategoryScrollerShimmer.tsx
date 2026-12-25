@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { MotiView } from "@repo/ui";
+import { LoopView } from "@/components/ui/LoopView";
 
 export default function CategoryScrollerShimmer() {
   return (
@@ -11,25 +11,21 @@ export default function CategoryScrollerShimmer() {
             const isCenter = i === 3;
             return (
               <View key={i} className="items-center" style={{ opacity: isCenter ? 1 : 0.6 }}>
-                <MotiView
-                  from={{ opacity: 0.6 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ type: "timing", duration: 1200, loop: true, repeatReverse: true, delay: i * 100 }}
-                  className="bg-white/20 rounded-2xl"
-                  style={{ width: isCenter ? 120 : 80, height: isCenter ? 50 : 34 }}
-                />
+                <LoopView from={{ opacity: 0.6 }} to={{ opacity: 1 }} duration={1200} delay={i * 100} reverse>
+                  <View
+                    className="bg-white/20 rounded-2xl"
+                    style={{ width: isCenter ? 120 : 80, height: isCenter ? 50 : 34 }}
+                  />
+                </LoopView>
               </View>
             );
           })}
         </View>
       </View>
       <View className="absolute left-1/2 -ml-[1.4px] top-24">
-        <MotiView
-          from={{ opacity: 0.3 }}
-          animate={{ opacity: 0.6 }}
-          transition={{ type: "timing", duration: 1500, loop: true, repeatReverse: true }}
-          className="w-[2.8px] h-12 bg-white/40 rounded-full"
-        />
+        <LoopView from={{ opacity: 0.3 }} to={{ opacity: 0.6 }} duration={1500} reverse>
+          <View className="w-[2.8px] h-12 bg-white/40 rounded-full" />
+        </LoopView>
       </View>
     </View>
   );

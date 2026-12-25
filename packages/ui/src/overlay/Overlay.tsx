@@ -12,6 +12,7 @@ import {
   overlayStore,
   useHasOverlayHost,
   useIsActiveOverlayHost,
+  useIsCovered,
   useOverlayEntries,
   type OverlayAnimation,
   type OverlayEntry,
@@ -26,6 +27,10 @@ interface OverlayProps {
   visible: boolean;
   onRequestClose?: () => void;
   animationType?: OverlayAnimation;
+  /** Dựng sẵn nội dung ở nền khi chưa mở, dùng cho lớp phủ nặng hay được mở. */
+  keepMounted?: boolean;
+  /** Nội dung che kín cả màn hình: trang bên dưới (trong `OverlayBackground`) ngừng vẽ khi đã mở xong. */
+  opaque?: boolean;
   children?: ReactNode;
 }
 
@@ -38,18 +43,26 @@ interface OverlayProps {
  *
  * Nội dung được render ở `OverlayHost`, nên context phải đến từ các provider bao quanh host đó.
  */
-export function Overlay({ visible, onRequestClose, animationType = "fade", children }: OverlayProps) {
+export function Overlay({
+  visible,
+  onRequestClose,
+  animationType = "fade",
+  keepMounted = false,
+  opaque = false,
+  children,
+}: OverlayProps) {
   const id = useId();
   const hasHost = useHasOverlayHost();
 
   // Đẩy nội dung mới nhất sang host sau mỗi lần render.
   useLayoutEffect(() => {
     if (!hasHost) return;
-    if (visible) overlayStore.upsert({ id, visible: true, animation: animationType, children, onRequestClose });
-    else overlayStore.close(id);
+    if (visible || keepMounted) {
+      overlayStore.upsert({ id, visible, animation: animationType, children, onRequestClose, keepMounted, opaque });
+    } else overlayStore.close(id);
   });
 
-  useLayoutEffect(() => () => overlayStore.close(id), [id]);
+  useLayoutEffect(() => () => overlayStore.dispose(id), [id]);
 
   // App chưa gắn `OverlayHost` (driver, restaurant) vẫn dùng Modal như cũ.
   if (!hasHost) {
@@ -82,30 +95,48 @@ export function OverlayHost({ root = false }: { root?: boolean }) {
   );
 }
 
+/** Bọc phần điều hướng: không vẽ gì khi có lớp phủ `opaque` che kín, để lớp phủ chạy mượt hơn. */
+export function OverlayBackground({ children }: { children: ReactNode }) {
+  const isCovered = useIsCovered();
+  return <View style={[styles.background, isCovered && styles.hidden]}>{children}</View>;
+}
+
 const ENTER = { duration: 260, easing: Easing.out(Easing.cubic) };
 const EXIT = { duration: 240, easing: Easing.inOut(Easing.cubic) };
 
 const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }) {
-  const { id, visible, animation, children } = entry;
+  const { id, visible, animation, opaque, children } = entry;
   const { height } = useWindowDimensions();
-  const progress = useSharedValue(animation === "none" ? 1 : 0);
+  const progress = useSharedValue(animation === "none" && visible ? 1 : 0);
+  const wasOpened = useRef(false);
 
   const onRequestClose = useRef(entry.onRequestClose);
   onRequestClose.current = entry.onRequestClose;
 
   useEffect(() => {
     if (visible) {
-      progress.value = animation === "none" ? 1 : withTiming(1, ENTER);
+      wasOpened.current = true;
+      if (animation === "none") progress.value = 1;
+      else {
+        progress.value = withTiming(1, ENTER, (finished) => {
+          if (finished && opaque) runOnJS(overlayStore.setCovered)(id, true);
+        });
+      }
       return;
     }
+    // Lớp phủ `keepMounted` được dựng sẵn, chưa mở lần nào
+    if (!wasOpened.current) return;
+    overlayStore.setCovered(id, false);
     if (animation === "none") {
+      progress.value = 0;
       overlayStore.remove(id);
       return;
     }
     progress.value = withTiming(0, EXIT, (finished) => {
       if (finished) runOnJS(overlayStore.remove)(id);
     });
-  }, [visible, animation, id, progress]);
+  }, [visible, animation, opaque, id, progress]);
+  useEffect(() => () => overlayStore.setCovered(id, false), [id]);
 
   // Nút back của Android: listener đăng ký sau cùng chạy trước, nên lớp phủ trên cùng đóng trước.
   useEffect(() => {
@@ -119,7 +150,7 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
 
   const style = useAnimatedStyle(() =>
     animation === "slide"
-      ? { opacity: 1, transform: [{ translateY: (1 - progress.value) * height }] }
+      ? { opacity: progress.value > 0 ? 1 : 0, transform: [{ translateY: (1 - progress.value) * height }] }
       : { opacity: progress.value, transform: [{ translateY: 0 }] }
   );
 
@@ -171,5 +202,7 @@ export function OverlayPanel({
 }
 
 const styles = StyleSheet.create({
+  background: { flex: 1 },
+  hidden: { opacity: 0 },
   host: { ...StyleSheet.absoluteFillObject, zIndex: 9000 },
 });

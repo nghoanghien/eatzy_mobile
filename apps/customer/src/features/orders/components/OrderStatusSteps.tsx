@@ -1,6 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Bike, Home, MotiView, Package, Store, type LucideIcon } from "@repo/ui";
+import { LoopView } from "@/components/ui/LoopView";
 
 interface Step {
   key: string;
@@ -85,13 +86,14 @@ export default function OrderStatusSteps({ status }: { status: string; createdAt
                   >
                     <Icon size={14} strokeWidth={2.5} color={isActive ? "#000" : "#9CA3AF"} />
                     {isCurrent && status !== "DELIVERED" && (
-                      <MotiView
+                      <LoopView
                         from={{ opacity: 0.8, scale: 1 }}
-                        animate={{ opacity: 0, scale: 1.5 }}
-                        transition={{ type: "timing", duration: 2000, loop: true }}
-                        className="absolute rounded-full border-2 border-primary"
-                        style={{ top: -4, left: -4, right: -4, bottom: -4 }}
-                      />
+                        to={{ opacity: 0, scale: 1.5 }}
+                        duration={2000}
+                        style={{ position: "absolute", top: -4, left: -4, right: -4, bottom: -4 }}
+                      >
+                        <View className="flex-1 rounded-full border-2 border-primary" />
+                      </LoopView>
                     )}
                   </View>
                   <Text

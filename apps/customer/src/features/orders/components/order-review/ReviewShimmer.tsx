@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { MotiView } from "@repo/ui";
+import { LoopView } from "@/components/ui/LoopView";
 
 /** Placeholder with the outline of `ReviewCard`. */
 export function ReviewShimmer({ variant }: { variant: "restaurant" | "driver" }) {
@@ -9,11 +9,7 @@ export function ReviewShimmer({ variant }: { variant: "restaurant" | "driver" })
       className="bg-white/40 rounded-[40px] border border-white/40 overflow-hidden"
       style={{ boxShadow: "0 40px 100px rgba(0,0,0,0.05)" }}
     >
-      <MotiView
-        from={{ opacity: 1 }}
-        animate={{ opacity: 0.5 }}
-        transition={{ type: "timing", duration: 1000, loop: true, repeatReverse: true }}
-      >
+      <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
         {variant === "restaurant" ? (
           <View className="h-36 bg-gray-200 rounded-[40px] p-5 justify-between">
             <View className="flex-row justify-between items-start">
@@ -45,7 +41,7 @@ export function ReviewShimmer({ variant }: { variant: "restaurant" | "driver" })
           <View className="h-32 bg-gray-50 rounded-[28px] mb-3" />
           <View className="h-14 rounded-[20px] bg-gray-100" />
         </View>
-      </MotiView>
+      </LoopView>
     </View>
   );
 }

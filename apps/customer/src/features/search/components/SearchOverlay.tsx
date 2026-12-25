@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X, Overlay } from "@repo/ui";
@@ -9,6 +9,7 @@ import { useUIStore } from "@/store/uiStore";
 import { FadeMask } from "@/components/ui/FadeMask";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
+import { LoopView } from "@/components/ui/LoopView";
 
 interface SearchOverlayProps {
   open: boolean;
@@ -105,12 +106,9 @@ export default function SearchOverlay({
             >
               <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
                 {isSearching && (
-                  <MotiView
-                    from={{ translateX: -200 }}
-                    animate={{ translateX: 400 }}
-                    transition={{ type: "timing", duration: 1500, loop: true }}
-                    className="absolute inset-y-0 left-0 w-1/2 bg-white/20"
-                  />
+                  <LoopView from={{ translateX: -200 }} to={{ translateX: 400 }} duration={1500} style={styles.sweep}>
+                    <View className="flex-1 bg-white/20" />
+                  </LoopView>
                 )}
                 <Search size={24} color="#fff" />
                 <TextInput
@@ -172,12 +170,9 @@ export default function SearchOverlay({
                   <Search size={20} color="#9CA3AF" />
                 </View>
                 {isSearching && (
-                  <MotiView
-                    from={{ translateX: -200 }}
-                    animate={{ translateX: 500 }}
-                    transition={{ type: "timing", duration: 1200, loop: true }}
-                    className="absolute inset-y-0 left-0 w-1/2 bg-gray-400/20"
-                  />
+                  <LoopView from={{ translateX: -200 }} to={{ translateX: 500 }} duration={1200} style={styles.sweep}>
+                    <View className="flex-1 bg-gray-400/20" />
+                  </LoopView>
                 )}
                 <TextInput
                   value={query}
@@ -252,3 +247,7 @@ export default function SearchOverlay({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  sweep: { position: "absolute", top: 0, bottom: 0, left: 0, width: "50%" },
+});

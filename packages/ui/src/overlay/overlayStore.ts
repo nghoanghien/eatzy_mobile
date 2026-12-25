@@ -8,15 +8,21 @@ export interface OverlayEntry {
   animation: OverlayAnimation;
   children: ReactNode;
   onRequestClose?: () => void;
+  /** Vẫn giữ nội dung (ẩn) sau khi đóng, để lần mở sau hiện ngay. */
+  keepMounted?: boolean;
+  /** Che kín cả màn hình: mở xong thì trang bên dưới ngừng vẽ. */
+  opaque?: boolean;
 }
 
 interface OverlayState {
   /** Các host đang gắn, trong cùng ở cuối; chỉ host cuối cùng vẽ lớp phủ. */
   hosts: string[];
   entries: OverlayEntry[];
+  /** Lớp phủ đang che kín màn hình (đã chạy xong animation mở). */
+  coveredBy: string | null;
 }
 
-let state: OverlayState = { hosts: [], entries: [] };
+let state: OverlayState = { hosts: [], entries: [], coveredBy: null };
 const listeners = new Set<() => void>();
 
 const setState = (patch: Partial<OverlayState>) => {
@@ -32,6 +38,7 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useOverlayEntries = () => useSyncExternalStore(subscribe, () => state.entries);
+export const useIsCovered = () => useSyncExternalStore(subscribe, () => state.coveredBy !== null);
 export const useHasOverlayHost = () => useSyncExternalStore(subscribe, () => state.hosts.length > 0);
 export const useIsActiveOverlayHost = (id: string) =>
   useSyncExternalStore(subscribe, () => state.hosts[state.hosts.length - 1] === id);
@@ -48,7 +55,7 @@ export const overlayStore = {
     const i = state.entries.findIndex((e) => e.id === entry.id);
     if (i === -1) return setState({ entries: [...state.entries, entry] });
     // Mở lại khi đang đóng dở: đưa lên trên cùng.
-    if (!state.entries[i].visible) {
+    if (entry.visible && !state.entries[i].visible) {
       return setState({ entries: [...state.entries.filter((e) => e.id !== entry.id), entry] });
     }
     const entries = state.entries.slice();
@@ -64,6 +71,24 @@ export const overlayStore = {
 
   /** Chỉ gỡ khi vẫn đang đóng (tránh gỡ nhầm lớp phủ vừa được mở lại). */
   remove(id: string) {
-    setState({ entries: state.entries.filter((e) => e.id !== id || e.visible) });
+    setState({ entries: state.entries.filter((e) => e.id !== id || e.visible || e.keepMounted) });
+  },
+
+  /** Component mở lớp phủ đã unmount: đóng rồi gỡ hẳn, kể cả lớp phủ `keepMounted`. */
+  dispose(id: string) {
+    const entry = state.entries.find((e) => e.id === id);
+    if (!entry) return;
+    const isHidden = entry.keepMounted && !entry.visible;
+    setState({
+      entries: isHidden
+        ? state.entries.filter((e) => e.id !== id)
+        : state.entries.map((e) => (e.id === id ? { ...e, visible: false, keepMounted: false } : e)),
+    });
+  },
+
+  setCovered(id: string, isCovered: boolean) {
+    if (isCovered) {
+      if (state.entries.some((e) => e.id === id && e.visible)) setState({ coveredBy: id });
+    } else if (state.coveredBy === id) setState({ coveredBy: null });
   },
 };

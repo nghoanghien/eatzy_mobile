@@ -1,11 +1,11 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
-import { Easing } from "react-native-reanimated";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Voucher } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Scrim } from "@/components/ui/Scrim";
-import { Check, ChevronRight, MotiView, Star, Store, Tag, Truck } from "@repo/ui";
+import { Check, ChevronRight, Star, Store, Tag, Truck } from "@repo/ui";
+import { LoopView } from "@/components/ui/LoopView";
 
 interface PromoVoucherCardProps {
   voucher: Voucher;
@@ -23,15 +23,14 @@ interface PromoVoucherCardProps {
 /** Light band sweeping over the "best match" ribbon. */
 function Shine() {
   return (
-    <MotiView
+    <LoopView
       from={{ translateX: -110 }}
-      animate={{ translateX: 110 }}
-      transition={{ type: "timing", duration: 2000, easing: Easing.linear, loop: true, repeatReverse: false }}
-      className="absolute inset-0"
-      style={{ opacity: 0.4 }}
+      to={{ translateX: 110 }}
+      duration={2000}
+      style={[StyleSheet.absoluteFill, { opacity: 0.4 }]}
     >
       <Scrim to="r" from="rgba(255,255,255,0)" via="rgba(255,255,255,0.8)" end="rgba(255,255,255,0)" />
-    </MotiView>
+    </LoopView>
   );
 }
 

@@ -117,7 +117,9 @@ export const refreshAuthSession = async (): Promise<string | null> => {
   } catch (refreshError) {
     isRefreshing = false;
     setAccessToken(null);
-    await refreshTokenHandler.clear();
+    // Only a refusal ends the session: being offline must not sign the user out
+    const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+    if (status !== undefined && status >= 400 && status < 500) await refreshTokenHandler.clear();
     refreshSubscribers = [];
     throw refreshError;
   }

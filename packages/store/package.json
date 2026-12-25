@@ -21,8 +21,7 @@
   "dependencies": {
     "@repo/types": "workspace:*",
     "expo-secure-store": "~14.0.1",
-    "react-native-mmkv": "^4.3.2",
-    "react-native-nitro-modules": "^0.37.1",
+    "react-native-mmkv": "3.3.3",
     "zustand": "^4.5.5"
   },
   "devDependencies": {

@@ -13,8 +13,9 @@ export function registerAudioAppStateListener(): () => void {
   }
 
   try {
+    // Must stay a literal `require`: Metro only bundles modules whose name it can read here
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const rn = (module.require ?? require)("react-native");
+    const rn = require("react-native") as typeof import("react-native");
     if (!rn?.AppState?.addEventListener) {
       return () => {};
     }

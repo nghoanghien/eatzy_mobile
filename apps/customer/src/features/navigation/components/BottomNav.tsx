@@ -27,6 +27,8 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
   const insets = useSafeAreaInsets();
   const { activeOrdersCount } = useCurrentOrders();
   const isVisible = useUIStore((s) => s.isBottomNavVisible);
+  // The web bar has no fill of its own, only the blurred page behind it. Android gets the colour that blur gives.
+  const isOverPhoto = pathname === "/home" || pathname === "/";
 
   const tabs: Tab[] = [
     { id: "orders", name: "Orders", icon: Truck, action: onCurrentOrdersPress, isActiveOverride: isOrdersOpen },
@@ -43,10 +45,17 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
       pointerEvents="box-none"
     >
       <MotiView
+        from={{ translateY: 100, opacity: 0 }}
         animate={{ translateY: isVisible ? 0 : 200, opacity: isVisible ? 1 : 0 }}
-        transition={{ type: "spring", damping: 20 }}
+        transition={{ type: "spring", damping: 20, opacity: { type: "timing", duration: 300 } }}
+        className="rounded-[32px]"
+        style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12)" }}
       >
-        <Glass className="flex-row items-center justify-between rounded-[32px] border border-white/40 bg-white/70 backdrop-blur-xl px-2 py-3 overflow-hidden">
+        <Glass
+          tint={isOverPhoto ? "dark" : "light"}
+          className="flex-row items-center justify-between rounded-[32px] border border-white/20 backdrop-blur-xl px-2 py-3 overflow-hidden"
+          androidClassName={isOverPhoto ? "bg-[#1C1A18]/80" : "bg-[#F7F7F7]/95 border-black/5"}
+        >
           {tabs.map((tab) => {
             const isActive =
               tab.isActiveOverride ??
@@ -57,11 +66,11 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
               <Pressable
                 key={tab.id}
                 onPress={() => (tab.path ? router.replace(tab.path as never) : tab.action?.())}
-                className="flex-1 h-[60px] items-center justify-center active:scale-95"
+                className="flex-1 h-[60px] items-center justify-center active:scale-[0.94]"
               >
                 <MotiView
                   animate={{ scale: isActive || isHome ? 1.1 : 1 }}
-                  transition={{ type: "spring", damping: 12 }}
+                  transition={{ type: "timing", duration: 300 }}
                   className={`items-center justify-center rounded-full ${
                     isHome
                       ? `w-14 h-14 mx-3 ${isActive ? "bg-black" : "bg-white/20"}`

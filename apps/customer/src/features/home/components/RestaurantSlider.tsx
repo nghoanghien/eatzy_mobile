@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { runOnJS } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import type { Restaurant } from "@repo/types";
 import {
   AnimatePresence,
@@ -16,6 +16,7 @@ import {
 } from "@repo/ui";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
+import { webTiming } from "@/shared/motion";
 
 interface RestaurantSliderProps {
   restaurants: Restaurant[];
@@ -26,6 +27,9 @@ interface RestaurantSliderProps {
   isFetchingNextPage?: boolean;
   hasNextPage?: boolean;
 }
+
+/** Half of the web slider height (`h-[50vh]`), minus half of the button. */
+const ARROW_TOP = 185;
 
 function formatShortAddress(address?: string | null) {
   if (!address) return "selected address";
@@ -66,16 +70,34 @@ export default function RestaurantSlider({
     onRestaurantChange(activeIndex === restaurants.length - 1 ? 0 : activeIndex + 1);
   };
 
+  // The cards give a little under the finger, then spring back (framer `dragElastic: 0.08`)
+  const dragX = useSharedValue(0);
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateX: dragX.value * 0.08 }] }));
+
   const pan = Gesture.Pan()
     .activeOffsetX([-16, 16])
     .failOffsetY([-16, 16])
+    .onUpdate((e) => {
+      dragX.value = e.translationX;
+    })
     .onEnd((e) => {
+      dragX.value = withSpring(0, { damping: 20, stiffness: 200 });
       const total = e.translationX + e.velocityX * 0.08;
       if (Math.abs(total) > 40) {
         if (total > 0) runOnJS(handlePrevious)();
         else runOnJS(handleNext)();
       }
     });
+
+  // Which side the next card comes from
+  const previousIndex = useRef(activeIndex);
+  const direction = useRef(1);
+  if (previousIndex.current !== activeIndex) {
+    const last = (restaurants?.length ?? 0) - 1;
+    const isWrap = last > 1 && Math.abs(activeIndex - previousIndex.current) === last;
+    direction.current = activeIndex > previousIndex.current !== isWrap ? 1 : -1;
+    previousIndex.current = activeIndex;
+  }
 
   if (!restaurants || restaurants.length === 0) {
     return (
@@ -125,24 +147,31 @@ export default function RestaurantSlider({
   const restaurant = restaurants[Math.min(activeIndex, restaurants.length - 1)];
   const cardWidth = width * 0.65;
   const imageHeight = Math.round(cardWidth / 1.35);
+  // `clamp(20px, 5vw, 26px)`
+  const titleSize = Math.min(26, Math.max(20, width * 0.05));
+
+  const cardLeft = (width - cardWidth) / 2;
+  // Web shows a 20px sliver of each neighbour and morphs it into the centre card (shared layout animation)
+  const sideOffset = cardWidth / 2 + 18;
+  const enterFrom = direction.current * sideOffset;
 
   return (
-    <View className="relative w-full px-4" style={{ minHeight: 400 }}>
+    <View className="relative w-full" style={{ minHeight: 400 }}>
       <GestureDetector gesture={pan}>
-        <View className="w-full items-center" style={{ minHeight: 400 }}>
-          <AnimatePresence exitBeforeEnter>
+        <Animated.View style={[{ minHeight: 400 }, dragStyle]}>
+          <AnimatePresence initial={false}>
             <MotiView
               key={`${restaurant.id}-${activeIndex}`}
-              from={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: "timing", duration: 350 }}
-              style={{ width: cardWidth }}
+              from={{ opacity: 0.3, scale: 0.18, translateX: enterFrom }}
+              animate={{ opacity: 1, scale: 1, translateX: 0 }}
+              exit={{ opacity: 0, scale: 0.18, translateX: -enterFrom }}
+              transition={webTiming(350)}
+              style={{ position: "absolute", top: 0, left: cardLeft, width: cardWidth, transformOrigin: "top" }}
             >
               <Pressable onPress={() => openRestaurant(restaurant)} className="active:scale-[0.98]">
                 <View
                   className="w-full rounded-[28px] overflow-hidden"
-                  style={{ height: imageHeight, boxShadow: "0 6px 30px rgba(0,0,0,0.12)" }}
+                  style={{ height: imageHeight, boxShadow: "0 0 30px rgba(0,0,0,0.12)" }}
                 >
                   <ImageWithFallback
                     src={restaurant.imageUrl ?? "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800"}
@@ -151,39 +180,47 @@ export default function RestaurantSlider({
                     contentFit="cover"
                   />
                 </View>
-                <View className="mt-5 w-full">
+                <MotiView
+                  from={{ opacity: 0, translateY: 15 }}
+                  animate={{ opacity: 1, translateY: 0 }}
+                  transition={webTiming(350)}
+                  className="mt-5 w-full"
+                >
                   <Text
-                    numberOfLines={2}
-                    className="font-anton text-[24px] text-white uppercase mb-3"
-                    style={{ letterSpacing: -0.3, lineHeight: 26 }}
+                    className="font-anton font-semibold text-white uppercase mb-3"
+                    style={{ fontSize: titleSize, lineHeight: titleSize, letterSpacing: -titleSize * 0.01 }}
                   >
                     {restaurant.name}
                   </Text>
-                  <Text numberOfLines={3} className="text-[12px] text-gray-300 leading-[18px] mb-4">
+                  <Text numberOfLines={3} className="text-[12px] text-gray-300 leading-[19.5px] mb-4">
                     {restaurant.description}
                   </Text>
-                  <Pressable onPress={() => openRestaurant(restaurant)} className="flex-row items-center pl-1 gap-2.5">
-                    <Text className="text-[13px] font-bold text-white uppercase">EXPLORE</Text>
+                  <Pressable
+                    onPress={() => openRestaurant(restaurant)}
+                    hitSlop={10}
+                    className="self-start flex-row items-center pl-1 gap-2.5 active:scale-[0.96]"
+                  >
+                    <Text className="text-[13px] leading-[19.5px] font-bold text-white uppercase">EXPLORE</Text>
                     <ChevronRight size={16} color="#fff" />
                   </Pressable>
-                </View>
+                </MotiView>
               </Pressable>
             </MotiView>
           </AnimatePresence>
-        </View>
+        </Animated.View>
       </GestureDetector>
 
       <Pressable
         onPress={handlePrevious}
-        className="absolute left-0 w-10 h-10 rounded-full bg-white/10 border-2 border-white/30 items-center justify-center z-30 active:scale-95"
-        style={{ top: imageHeight / 2 - 20 }}
+        className="absolute left-4 w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
+        style={{ top: ARROW_TOP }}
       >
         <ChevronLeft size={20} color="#fff" />
       </Pressable>
       <Pressable
         onPress={handleNext}
-        className="absolute right-0 w-10 h-10 rounded-full bg-white/10 border-2 border-white/30 items-center justify-center z-30 active:scale-95"
-        style={{ top: imageHeight / 2 - 20 }}
+        className="absolute right-4 w-10 h-10 rounded-full bg-white/[0.12] border-2 border-white/30 items-center justify-center z-30 active:scale-95"
+        style={{ top: ARROW_TOP }}
       >
         <ChevronRight size={20} color="#fff" />
       </Pressable>

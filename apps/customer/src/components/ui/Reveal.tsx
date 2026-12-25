@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useRef } from "react";
+import React, { createContext, useContext, useRef, type RefObject } from "react";
 import { useWindowDimensions, type StyleProp, type View, type ViewStyle } from "react-native";
 import Animated, {
   interpolate,
@@ -12,8 +12,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { EASE_IN_OUT } from "@/shared/motion";
 
-/** Scroll offset of the list that contains the `Reveal`s. */
-export const RevealScrollContext = createContext<SharedValue<number> | null>(null);
+/** The full screen list that contains the `Reveal`s: its scroll offset and the view around it. */
+export const RevealScrollContext = createContext<{ scrollY: SharedValue<number>; frame: RefObject<View> } | null>(null);
 
 interface RevealProps {
   /** Starting offset / scale (web `initial`). */
@@ -31,8 +31,19 @@ interface RevealProps {
 }
 
 /** Web `whileInView` + `viewport={{ once: true }}`, decided and played on the UI thread. */
-export function Reveal({ x = 0, y = 0, scale = 1, delay = 0, duration, margin = 0, className, style, children }: RevealProps) {
-  const scrollY = useContext(RevealScrollContext);
+export function Reveal({
+  x = 0,
+  y = 0,
+  scale = 1,
+  delay = 0,
+  duration,
+  margin = 0,
+  className,
+  style,
+  children,
+}: RevealProps) {
+  const list = useContext(RevealScrollContext);
+  const scrollY = list?.scrollY;
   const { height } = useWindowDimensions();
   const ref = useRef<View>(null);
   const top = useSharedValue<number | null>(null);
@@ -43,7 +54,12 @@ export function Reveal({ x = 0, y = 0, scale = 1, delay = 0, duration, margin = 
   const measure = () => {
     if (top.value !== null) return;
     ref.current?.measureInWindow((_x, windowY) => {
-      top.value = windowY + (scrollY?.value ?? 0);
+      const setTop = (frameY: number) => {
+        top.value = windowY - frameY + (scrollY?.value ?? 0);
+      };
+      // The page may still be sliding in, so where the list is on the screen says nothing yet
+      if (list?.frame.current) list.frame.current.measureInWindow((_frameX, frameY) => setTop(frameY));
+      else setTop(0);
     });
   };
 
@@ -56,7 +72,7 @@ export function Reveal({ x = 0, y = 0, scale = 1, delay = 0, duration, margin = 
       fade.value = withDelay(delay, withTiming(1, timing));
       move.value = withDelay(delay, duration ? withTiming(1, timing) : withSpring(1, { stiffness: 500, damping: 25 }));
     },
-    [height, margin, delay, duration]
+    [height, margin, delay, duration],
   );
 
   const animated = useAnimatedStyle(() => ({

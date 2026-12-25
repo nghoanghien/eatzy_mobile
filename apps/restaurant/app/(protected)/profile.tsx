@@ -1,6 +1,1 @@
-import React from "react";
-import { RestaurantSessionPanel } from "../../src/features/auth";
-
-export default function RestaurantProfileRoute() {
-  return <RestaurantSessionPanel />;
-}
+export { ProfileScreen as default } from "../../src/features/profile/ProfileScreen";

@@ -39,7 +39,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
         <View className="px-4 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
           <View className="flex-row items-center gap-2">
             <CreditCard size={20} color="#9CA3AF" />
-            <Text className="font-bold text-[#1A1A1A]">Payment Method</Text>
+            <Text className="text-base font-bold text-[#1A1A1A]">Payment Method</Text>
           </View>
           <Pressable onPress={() => setIsDrawerOpen(true)} className="flex-row items-center gap-0.5">
             <Text className="text-lime-600 font-bold text-[12px]">View all</Text>

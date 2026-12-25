@@ -16,7 +16,7 @@ export function AddressCard({ value, onPress }: { value: string; onPress: () => 
       <View className="px-6 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
         <View className="flex-row items-center gap-2">
           <MapPin size={20} color="#9CA3AF" />
-          <Text className="font-bold text-[#1A1A1A]">Delivery Address</Text>
+          <Text className="text-base font-bold text-[#1A1A1A]">Delivery Address</Text>
         </View>
         <View className="flex-row items-center gap-1">
           <Text className="text-lime-600 font-bold text-[12px]">Change</Text>
@@ -53,7 +53,7 @@ export function NotesInput({ value, onChange }: { value: string; onChange: (v: s
     <View className={CARD} style={CARD_SHADOW}>
       <View className="px-6 py-5 flex-row items-center gap-2">
         <FileText size={20} color="#9CA3AF" />
-        <Text className="font-bold text-[#1A1A1A]">Driver Notes</Text>
+        <Text className="text-base font-bold text-[#1A1A1A]">Driver Notes</Text>
       </View>
       <View className="p-5 pt-0 flex-row items-start gap-3">
         <View className="w-10 h-10 rounded-2xl bg-orange-100 items-center justify-center">
@@ -121,7 +121,7 @@ export function OrderSummaryList() {
       <View className="px-4 py-5 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
         <View className="flex-row items-center gap-2">
           <Package size={20} color="#9CA3AF" />
-          <Text className="font-bold text-[#1A1A1A]">Order Items</Text>
+          <Text className="text-base font-bold text-[#1A1A1A]">Order Items</Text>
         </View>
         {!isLoading && (
           <Text className="text-xs font-bold bg-[#1A1A1A] text-white px-2.5 py-1 rounded-lg overflow-hidden">
@@ -132,9 +132,9 @@ export function OrderSummaryList() {
 
       <View className="p-2">
         {isLoading ? (
-          <Text className="p-6 text-center text-gray-400">Loading...</Text>
+          <Text className="text-base p-6 text-center text-gray-400">Loading...</Text>
         ) : cartItems.length === 0 ? (
-          <Text className="p-6 text-center text-gray-400 font-medium">Your cart is empty</Text>
+          <Text className="text-base p-6 text-center text-gray-400 font-medium">Your cart is empty</Text>
         ) : (
           cartItems.map((item) => {
             const optionNames = Array.from(
@@ -187,7 +187,7 @@ export function CheckoutSummary({
     <View className="bg-white rounded-[32px] overflow-hidden border border-gray-100/50" style={CARD_SHADOW}>
       <View className="px-4 py-5 flex-row items-center gap-2">
         <Banknote size={20} color="#9CA3AF" />
-        <Text className="font-bold text-[#1A1A1A]">Payment Details</Text>
+        <Text className="text-base font-bold text-[#1A1A1A]">Payment Details</Text>
       </View>
 
       <View className="p-4 pt-0 gap-2">

@@ -1,0 +1,147 @@
+import { useRef, useState } from "react";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  onlineManager,
+} from "@tanstack/react-query";
+import {
+  restaurantApi,
+  restaurantSession,
+} from "../../services/restaurant-api";
+import { cancelled } from "../../services/restaurant-api/errors";
+import { useRestaurantIdentity, useRestaurantSession } from "../auth";
+import { useFocusedReads } from "../sync/useFocusedReads";
+import { createMenuWriteGate } from "../menu/writeGate";
+export function useRestaurantReviews(detailId?: number, listMode = true) {
+  const session = useRestaurantSession(),
+    identity = useRestaurantIdentity(),
+    client = useQueryClient();
+  const owner = identity.restaurant?.id;
+  const prefix = [
+    "auth-restaurant",
+    session.epoch,
+    session.user?.id,
+    owner,
+    "reviews",
+  ] as const;
+  const enabled = session.status === "authenticated" && Boolean(owner);
+  const current = () => restaurantSession.getSnapshot().epoch === session.epoch;
+  const guard = () => {
+    if (!current()) throw cancelled();
+  };
+  const options = {
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { persist: false, skipGlobalError: true },
+  } as const;
+  const query = useInfiniteQuery({
+    ...options,
+    queryKey: [...prefix, "list"],
+    initialPageParam: 1,
+    enabled: enabled && listMode,
+    queryFn: async ({ pageParam, signal }) => {
+      guard();
+      const page = await restaurantApi.reviews.byRestaurant(
+        owner!,
+        pageParam,
+        20,
+        signal,
+      );
+      guard();
+      return page;
+    },
+    getNextPageParam: (page) =>
+      page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined,
+  });
+  const summary = useQuery({
+    ...options,
+    queryKey: [...prefix, "summary"],
+    enabled: enabled && listMode,
+    queryFn: async ({ signal }) => {
+      guard();
+      const data = await restaurantApi.reviews.summary(signal);
+      guard();
+      return data;
+    },
+  });
+  const detail = useQuery({
+    ...options,
+    queryKey: [...prefix, "detail", detailId],
+    enabled: enabled && detailId !== undefined,
+    queryFn: async ({ signal }) => {
+      guard();
+      const data = await restaurantApi.reviews.detail(detailId!, signal);
+      guard();
+      return data;
+    },
+  });
+  const reconcile = async () => {
+    if (current())
+      await client.refetchQueries(
+        { queryKey: prefix, type: "active" },
+        { cancelRefetch: false },
+      );
+  };
+  useFocusedReads(
+    enabled && (listMode || detailId !== undefined),
+    session.epoch,
+    reconcile,
+  );
+  const gate = useRef({
+    epoch: session.epoch,
+    run: createMenuWriteGate(current, () => onlineManager.isOnline()),
+  });
+  if (gate.current.epoch !== session.epoch)
+    gate.current = {
+      epoch: session.epoch,
+      run: createMenuWriteGate(current, () => onlineManager.isOnline()),
+    };
+  const [pending, setPending] = useState(false);
+  const reply = async (id: number, text: string) =>
+    gate.current.run(
+      async () => {
+        setPending(true);
+        const result = await restaurantApi.reviews.reply(id, text);
+        guard();
+        client.setQueryData([...prefix, "detail", id], result);
+        return result;
+      },
+      async () => {
+        try {
+          await client.invalidateQueries({ queryKey: prefix });
+        } finally {
+          if (current()) setPending(false);
+        }
+      },
+    );
+  return {
+    query,
+    summary,
+    detail,
+    pending,
+    reply,
+    current,
+    owner,
+    epoch: session.epoch,
+    reviews: [
+      ...new Map(
+        (query.data?.pages.flatMap((page) => page.result) ?? []).map(
+          (review) => [review.id, review],
+        ),
+      ).values(),
+    ],
+    error: identity.error ?? query.error,
+    isLoading: identity.isLoading || query.isLoading,
+    refresh: async () => {
+      if (!current()) return;
+      await identity.refetch();
+      await reconcile();
+    },
+    loadMore: () => {
+      if (current() && query.hasNextPage && !query.isFetching)
+        void query.fetchNextPage();
+    },
+  };
+}

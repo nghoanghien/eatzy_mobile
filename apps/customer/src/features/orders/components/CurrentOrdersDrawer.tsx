@@ -170,7 +170,9 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
   const topStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(Math.min(ty.value, minY), [0, minY / 2, minY], [-1.1, -0.5, 0]) * topHeight.value }],
+    transform: [
+      { translateY: interpolate(Math.min(ty.value, minY), [0, minY / 2, minY], [-1.1, -0.5, 0]) * topHeight.value },
+    ],
   }));
 
   const handleCancelOrder = () => {
@@ -211,7 +213,11 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   };
 
   return (
-    <Overlay visible={open} animationType="slide" onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}>
+    <Overlay
+      visible={open}
+      animationType="slide"
+      onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}
+    >
       <View className="flex-1 bg-[#F8F9FA] overflow-hidden">
         <AnimatePresence initial={false}>
           {view === "LIST" ? (
@@ -240,11 +246,17 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                 }
               >
                 <View className="flex-row items-center gap-4 py-3 mb-1 px-1" style={{ paddingTop: insets.top + 12 }}>
-                  <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90">
+                  <Pressable
+                    onPress={onClose}
+                    className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+                  >
                     <ArrowLeft size={20} color="#374151" />
                   </Pressable>
                   <View>
-                    <Text className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton" style={{ lineHeight: 40, letterSpacing: -0.32 }}>
+                    <Text
+                      className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
+                      style={{ lineHeight: 40, letterSpacing: -0.32 }}
+                    >
                       Current Orders
                     </Text>
                     <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
@@ -294,7 +306,10 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                   <OrderMapView
                     restaurantLocation={
                       activeOrder.restaurant?.latitude && activeOrder.restaurant?.longitude
-                        ? { lat: Number(activeOrder.restaurant.latitude), lng: Number(activeOrder.restaurant.longitude) }
+                        ? {
+                            lat: Number(activeOrder.restaurant.latitude),
+                            lng: Number(activeOrder.restaurant.longitude),
+                          }
                         : undefined
                     }
                     deliveryLocation={
@@ -327,15 +342,26 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
               >
                 <View className="px-3 py-3 flex-row items-center justify-between">
                   <View className="flex-row items-center gap-4">
-                    <Pressable onPress={() => setView("LIST")} className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90">
+                    <Pressable
+                      onPress={() => setView("LIST")}
+                      className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+                    >
                       <ArrowLeft size={20} color="#374151" />
                     </Pressable>
                     <View>
-                      <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">Order #{activeOrder?.id}</Text>
-                      <Text className="text-xs font-medium text-gray-500 mt-0.5">{statusLabel(activeOrder?.orderStatus || "")}</Text>
+                      <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
+                        Order #{activeOrder?.id}
+                      </Text>
+                      <Text className="text-xs font-medium text-gray-500 mt-0.5">
+                        {statusLabel(activeOrder?.orderStatus || "")}
+                      </Text>
                     </View>
                   </View>
-                  <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center" style={{ boxShadow: BUTTON_SHADOW }}>
+                  <Pressable
+                    onPress={onClose}
+                    className="w-10 h-10 rounded-full bg-white items-center justify-center"
+                    style={{ boxShadow: BUTTON_SHADOW }}
+                  >
                     <X size={20} color="#4B5563" />
                   </Pressable>
                 </View>
@@ -359,27 +385,27 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                   </View>
                 </GestureDetector>
                 <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
-                <Animated.ScrollView
-                  ref={detailScroll}
-                  onScroll={onDetailScroll}
-                  scrollEventThrottle={16}
-                  overScrollMode="never"
-                  bounces={false}
-                  scrollEnabled={expanded}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
-                >
-                  {activeOrder && (
-                    <OrderDetailsContent
-                      order={activeOrder}
-                      showCancelReasons={showCancelReasons}
-                      setShowCancelReasons={setShowCancelReasons}
-                      onCancel={handleCancelOrder}
-                      onConfirmCancel={handleConfirmCancel}
-                      cancellationReasons={CANCELLATION_REASONS}
-                    />
-                  )}
-                </Animated.ScrollView>
+                  <Animated.ScrollView
+                    ref={detailScroll}
+                    onScroll={onDetailScroll}
+                    scrollEventThrottle={16}
+                    overScrollMode="never"
+                    bounces={false}
+                    scrollEnabled={expanded}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
+                  >
+                    {activeOrder && (
+                      <OrderDetailsContent
+                        order={activeOrder}
+                        showCancelReasons={showCancelReasons}
+                        setShowCancelReasons={setShowCancelReasons}
+                        onCancel={handleCancelOrder}
+                        onConfirmCancel={handleConfirmCancel}
+                        cancellationReasons={CANCELLATION_REASONS}
+                      />
+                    )}
+                  </Animated.ScrollView>
                 </GestureDetector>
               </Animated.View>
             </MotiView>

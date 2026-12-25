@@ -1,12 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useCartStore } from "@repo/store";
 import { formatVnd } from "@repo/lib";
 import { Banknote, ChevronRight, FileText, MapPin, MotiView, Package, Store, Tag } from "@repo/ui";
+import { Scrim } from "@/components/ui/Scrim";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 
 const CARD = "bg-white rounded-[28px] overflow-hidden border border-gray-100/50";
+const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
 const CARD_SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.03)" } as const;
 
 /** Tappable delivery address card (opens the map picker). */
@@ -23,24 +25,28 @@ export function AddressCard({ value, onPress }: { value: string; onPress: () => 
           <ChevronRight size={16} color="#65A30D" strokeWidth={3} />
         </View>
       </View>
-      <View className="p-4 pt-4 flex-row items-center gap-3">
+      <View className="p-4 pt-0 flex-row items-center gap-3">
         <View className="w-10 h-10 rounded-2xl bg-lime-100 items-center justify-center">
           <MapPin size={20} color="#78C841" />
         </View>
         <View className="flex-1 min-w-0">
           {/* Brief lime highlight whenever the address changes (web: framer highlight) */}
-          <MotiView
-            key={value}
-            from={{ backgroundColor: "rgba(132,204,22,0.45)" }}
-            animate={{ backgroundColor: "rgba(132,204,22,0)" }}
-            transition={{ type: "timing", duration: 1200 }}
-            className="py-2 px-2 rounded-lg border-b border-gray-100 min-h-[40px] justify-center"
-          >
-            <Text numberOfLines={2} className={`text-[14px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-300"}`}>
-              {value || "Choose your delivery address"}
-            </Text>
-          </MotiView>
-          <Text className="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tap to search address on map</Text>
+          <View className="py-2 border-b border-gray-100 min-h-[40px] justify-center">
+            <MotiView
+              key={value}
+              from={{ backgroundColor: "rgba(132,204,22,0.45)" }}
+              animate={{ backgroundColor: "rgba(132,204,22,0)" }}
+              transition={{ type: "timing", duration: 1200 }}
+              className="px-2 py-0.5 rounded-lg overflow-hidden"
+            >
+              <Text numberOfLines={1} className={`text-[14px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-300"}`}>
+                {value || "Choose your delivery address"}
+              </Text>
+            </MotiView>
+          </View>
+          <Text className="mt-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+            Tap to search address on map
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -49,6 +55,7 @@ export function AddressCard({ value, onPress }: { value: string; onPress: () => 
 
 /** Free-text note for the driver. */
 export function NotesInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [isFocused, setIsFocused] = useState(false);
   return (
     <View className={CARD} style={CARD_SHADOW}>
       <View className="px-6 py-5 flex-row items-center gap-2">
@@ -63,14 +70,18 @@ export function NotesInput({ value, onChange }: { value: string; onChange: (v: s
           <TextInput
             value={value}
             onChangeText={onChange}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             multiline
             numberOfLines={3}
             placeholder="Example: Call before arrival, don't ring the bell"
             placeholderTextColor="#D1D5DB"
             textAlignVertical="top"
-            className="text-[14px] font-bold text-[#1A1A1A] py-2 border-b border-gray-100 min-h-[72px]"
+            className={`text-[14px] ${value ? "font-bold" : "font-normal"} text-[#1A1A1A] py-2 border-b ${isFocused ? "border-orange-500" : "border-gray-100"} min-h-[79px]`}
           />
-          <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-2">Information will be shown to the driver</Text>
+          <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-2">
+            Information will be shown to the driver
+          </Text>
         </View>
       </View>
     </View>
@@ -91,7 +102,11 @@ export function PromoSummary({
 }) {
   const totalSaved = selectedDiscountValue + selectedShippingValue;
   return (
-    <Pressable onPress={onPress} className={`${CARD} p-5 flex-row items-center justify-between active:bg-gray-50`} style={CARD_SHADOW}>
+    <Pressable
+      onPress={onPress}
+      className={`${CARD} p-5 flex-row items-center justify-between active:bg-gray-50`}
+      style={CARD_SHADOW}
+    >
       <View className="flex-row items-center gap-3 flex-1">
         <View className="w-10 h-10 rounded-2xl bg-orange-50 border border-orange-100 items-center justify-center">
           <Tag size={20} color="#EA580C" />
@@ -130,7 +145,7 @@ export function OrderSummaryList() {
         )}
       </View>
 
-      <View className="p-2">
+      <View className="p-2 pt-0 gap-1">
         {isLoading ? (
           <Text className="text-base p-6 text-center text-gray-400">Loading...</Text>
         ) : cartItems.length === 0 ? (
@@ -138,19 +153,27 @@ export function OrderSummaryList() {
         ) : (
           cartItems.map((item) => {
             const optionNames = Array.from(
-              new Map((item.cartItemOptions ?? []).map((opt) => [opt.menuOption?.id || opt.id, opt])).values()
+              new Map((item.cartItemOptions ?? []).map((opt) => [opt.menuOption?.id || opt.id, opt])).values(),
             )
               .map((opt) => opt.menuOption?.name)
               .join(", ");
             return (
               <View key={item.id} className="flex-row items-center justify-between p-3">
                 <View className="flex-row items-center gap-4 flex-1 min-w-0">
-                  <View className="w-10 h-10 rounded-[14px] bg-gray-100 items-center justify-center">
+                  <View
+                    className="w-10 h-10 rounded-[14px] bg-gray-100 items-center justify-center"
+                    style={SMALL_SHADOW}
+                  >
                     <Text className="text-[#1A1A1A] font-anton font-bold text-lg">{item.quantity}x</Text>
                   </View>
                   <View className="flex-1 min-w-0">
-                    <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-[15px]">{item.dish?.name}</Text>
-                    <Text numberOfLines={2} className="text-[11px] text-gray-400 font-medium italic mt-0.5">
+                    <Text numberOfLines={1} className="font-bold text-[#1A1A1A] text-[15px] leading-[19px]">
+                      {item.dish?.name}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      className={`text-[11px] leading-[18px] text-gray-400 font-medium mt-0.5 ${optionNames ? "italic" : ""}`}
+                    >
                       {optionNames || "Standard option"}
                     </Text>
                   </View>
@@ -250,14 +273,17 @@ export function RestaurantPill({ name, slug, id }: { name?: string; slug?: strin
   return (
     <Pressable
       onPress={() => router.push(`/restaurants/${slug || id}`)}
-      className="flex-row items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-primary self-start max-w-full active:scale-95"
+      className="flex-row items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-primary self-start max-w-full overflow-hidden active:scale-95"
+      style={{ boxShadow: "0 4px 6px -1px rgba(132,204,22,0.2), 0 2px 4px -2px rgba(132,204,22,0.2)" }}
     >
+      <Scrim to="tr" from="rgba(255,255,255,0.2)" />
       <View className="w-6 h-6 rounded-lg bg-white/25 items-center justify-center">
         <Store size={13} color="#fff" strokeWidth={2.5} />
       </View>
-      <Text numberOfLines={1} className="text-[12px] font-semibold text-white flex-shrink">{name}</Text>
+      <Text numberOfLines={1} className="text-[12px] font-semibold tracking-tight text-white flex-shrink">
+        {name}
+      </Text>
       <ChevronRight size={12} color="rgba(255,255,255,0.6)" strokeWidth={3} />
     </Pressable>
   );
 }
-

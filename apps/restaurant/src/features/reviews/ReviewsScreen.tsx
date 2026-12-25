@@ -77,7 +77,7 @@ export function ReviewsScreen() {
           keyExtractor={(review) => String(review.id)}
           estimatedItemSize={190}
           contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
-          refreshing={reviews.query.isRefetching}
+          refreshing={reviews.refreshing}
           onRefresh={() => void reviews.refresh()}
           ListEmptyComponent={
             <Text>

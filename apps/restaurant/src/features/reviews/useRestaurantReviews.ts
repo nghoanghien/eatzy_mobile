@@ -99,6 +99,8 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
       run: createMenuWriteGate(current, () => onlineManager.isOnline()),
     };
   const [pending, setPending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshLock = useRef(false);
   const reply = async (id: number, text: string) =>
     gate.current.run(
       async () => {
@@ -121,6 +123,7 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     summary,
     detail,
     pending,
+    refreshing,
     reply,
     current,
     owner,
@@ -135,9 +138,16 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     error: identity.error ?? query.error,
     isLoading: identity.isLoading || query.isLoading,
     refresh: async () => {
-      if (!current()) return;
-      await identity.refetch();
-      await reconcile();
+      if (!current() || refreshLock.current) return;
+      refreshLock.current = true;
+      setRefreshing(true);
+      try {
+        await identity.refetch();
+        await reconcile();
+      } finally {
+        refreshLock.current = false;
+        if (current()) setRefreshing(false);
+      }
     },
     loadMore: () => {
       if (current() && query.hasNextPage && !query.isFetching)

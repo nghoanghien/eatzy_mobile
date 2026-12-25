@@ -1,11 +1,7 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import {
-  Button,
-  CustomSelect,
-  FloatingLabelInput,
-  vietnamAdministrative,
-} from "@repo/ui";
+import { Button, FloatingLabelInput, vietnamAdministrative } from "@repo/ui";
+import { StoreSelect } from "./StoreSelect";
 export function AddressComposer({
   onApply,
   onCancel,
@@ -42,7 +38,7 @@ export function AddressComposer({
         Chỉ thay địa chỉ trong bản nháp khi nhấn Áp dụng. Bạn cũng có thể nhập
         địa chỉ đầy đủ trực tiếp ở trên.
       </Text>
-      <CustomSelect
+      <StoreSelect
         label="Tỉnh / Thành phố"
         selectedValue={province}
         options={provinces.map((value) => ({
@@ -56,7 +52,7 @@ export function AddressComposer({
         }}
       />
       {province && (
-        <CustomSelect
+        <StoreSelect
           label="Quận / Huyện"
           selectedValue={district}
           options={districts.map((value) => ({
@@ -70,7 +66,7 @@ export function AddressComposer({
         />
       )}
       {district && (
-        <CustomSelect
+        <StoreSelect
           label="Phường / Xã"
           selectedValue={ward}
           options={wards.map((value) => ({

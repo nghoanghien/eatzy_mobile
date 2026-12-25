@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Switch, Text, View } from "react-native";
-import { Button, CustomSelect } from "@repo/ui";
+import { Button } from "@repo/ui";
+import { StoreSelect } from "./StoreSelect";
 import { Field, panel } from "../menu/MenuParts";
 import { newStoreWeek } from "./draft";
 import type { OpeningDay } from "./schedule";
@@ -55,7 +56,7 @@ export function ScheduleEditor({
               borderRadius: 12,
             }}
           >
-            <CustomSelect
+            <StoreSelect
               label="Ngày cần chỉnh sửa"
               selectedValue={day?.day}
               options={days.map((day) => ({ label: day.day, value: day.day }))}
@@ -130,7 +131,7 @@ export function ScheduleEditor({
                       })
                     }
                   >
-                    Bỏ ca {index + 1}
+                    {`Bỏ ca ${index + 1}`}
                   </Button>
                 </View>
               ))}
@@ -141,7 +142,7 @@ export function ScheduleEditor({
                   update({ shifts: [...day.shifts, { open: "", close: "" }] })
                 }
               >
-                Thêm ca cho {day.day}
+                {`Thêm ca cho ${day.day}`}
               </Button>
             </>
           )}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { View } from "react-native";
 import type { RestaurantWithMenu } from "../../hooks/useSearch";
 import MagazineLayout1 from "./MagazineLayout1";
@@ -12,7 +12,7 @@ import MagazineLayout8 from "./MagazineLayout8";
 import MagazineLayout9 from "./MagazineLayout9";
 import MagazineLayout10 from "./MagazineLayout10";
 import MagazineLayout11 from "./MagazineLayout11";
-import { LoopView } from "@/components/ui/LoopView";
+import { ShimmerBox } from "@/components/shimmer";
 
 /** Same `layoutType` → component mapping as the web `renderLayout` switch (1-11, default 1). */
 const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof MagazineLayout1>>> = {
@@ -29,44 +29,49 @@ const LAYOUTS: Record<number, React.ComponentType<React.ComponentProps<typeof Ma
   11: MagazineLayout11,
 };
 
-export function MagazineItem({ item }: { item: RestaurantWithMenu }) {
+export const MagazineItem = memo(function MagazineItem({ item }: { item: RestaurantWithMenu }) {
   const { restaurant, dishes, menuCategories, layoutType, distance } = item;
   const Layout = LAYOUTS[layoutType] ?? MagazineLayout1;
   return <Layout restaurant={restaurant} dishes={dishes} menuCategories={menuCategories} distance={distance} />;
-}
+});
 
-const BARK = "rgba(139,115,85,0.3)";
-const INK = "rgba(44,36,22,0.15)";
-const SOIL = "rgba(90,74,58,0.15)";
-
-/** Cream placeholder of the feed (web `MagazineLayout8Shimmer`). One animation for the whole block. */
+/** Cream placeholder of the feed (web `MagazineLayout8Shimmer`). */
 export function MagazineShimmer() {
   return (
     <View className="mb-16 p-12 bg-[#F5E6D3]" style={{ opacity: 0.8 }}>
-      <LoopView from={{ opacity: 0.55 }} to={{ opacity: 1 }} duration={1000} reverse>
-        <View className="flex-row justify-between mb-6">
-          <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
-          <View className="h-3 w-24 rounded" style={{ backgroundColor: BARK }} />
-        </View>
-        <View className="h-12 w-3/4 rounded self-center mb-10" style={{ backgroundColor: INK }} />
-        <View className="gap-10">
-          {[1, 2].map((item) => (
-            <View key={item} className="gap-4">
-              <View className="h-8 w-1/2 rounded" style={{ backgroundColor: INK }} />
-              <View className="flex-row gap-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <View key={star} className="h-3 w-3 rounded-full bg-[#D4A574]/30" />
-                ))}
-              </View>
-              <View className="bg-white/80" style={{ aspectRatio: 4 / 3, borderTopRightRadius: 64, borderBottomLeftRadius: 64 }} />
-              <View className="gap-2">
-                <View className="h-3 w-full rounded" style={{ backgroundColor: SOIL }} />
-                <View className="h-3 w-2/3 rounded" style={{ backgroundColor: SOIL }} />
-              </View>
+      <View className="flex-row justify-between mb-6">
+        <ShimmerBox tone="bark" className="h-3 w-24 rounded" />
+        <ShimmerBox tone="bark" className="h-3 w-24 rounded" />
+      </View>
+      <ShimmerBox tone="ink" className="h-12 w-3/4 rounded self-center mb-10" />
+      <View className="gap-10">
+        {[1, 2, 3, 4].map((item) => (
+          <View key={item} className="gap-4">
+            <ShimmerBox tone="ink" className="h-8 w-1/2 rounded" />
+            <View className="flex-row gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <View key={star} className="h-3 w-3 rounded-full bg-[#D4A574]/30" />
+              ))}
             </View>
-          ))}
-        </View>
-      </LoopView>
+            <ShimmerBox
+              tone="paper"
+              style={{
+                aspectRatio: 4 / 3,
+                borderTopRightRadius: 64,
+                borderBottomLeftRadius: 64,
+                boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
+              }}
+            />
+            <View className="gap-2">
+              <ShimmerBox tone="soil" className="h-3 w-full rounded" />
+              <ShimmerBox tone="soil" className="h-3 w-2/3 rounded" />
+            </View>
+          </View>
+        ))}
+      </View>
+      <View className="mt-12 pt-8 border-t border-[#D4A574]/30 items-center">
+        <ShimmerBox tone="bark" className="h-3 w-48 rounded" />
+      </View>
     </View>
   );
 }

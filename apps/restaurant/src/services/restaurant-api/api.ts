@@ -9,6 +9,7 @@ import { RestaurantApiError } from "./errors";
 import { RestaurantSession } from "./session";
 import { decodeInboxPage } from "./notifications";
 import { decodeVoid } from "./decoders";
+import { validateStorePatch, type StorePatch } from "./store";
 import {
   decodeOwnerReviews,
   decodeReview,
@@ -191,6 +192,13 @@ export function createRestaurantApi(session: RestaurantSession) {
         }),
     },
     restaurant: {
+      updateMine: async (patch: StorePatch) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/restaurants/my-restaurant",
+          body: validateStorePatch(patch),
+          decode: decodeRestaurant,
+        }),
       getMine: (signal?: AbortSignal) =>
         session.request({
           method: "GET",

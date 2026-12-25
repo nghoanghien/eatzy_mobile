@@ -44,6 +44,7 @@ export default function ProtectedLayout() {
           <Stack.Screen name="menu-categories" />
           <Stack.Screen name="history" />
           <Stack.Screen name="reviews" />
+          <Stack.Screen name="review-detail" />
           <Stack.Screen name="store" />
           <Stack.Screen name="reports" />
           <Stack.Screen name="wallet" />

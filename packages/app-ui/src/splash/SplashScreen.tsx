@@ -10,7 +10,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import { nativeSplash } from "../../modules/backdrop-blur";
 import { EASE_IN_OUT } from "../motion";
+import { splashLeaves, whenCalm } from "./splashHold";
 
 const VISIBLE_MS = 2500;
 const BAR_WIDTH = 60;
@@ -24,12 +26,23 @@ interface SplashScreenProps {
   glow?: string;
 }
 
+/** On Android the opening screen is there before React is, see `SplashView.kt`: this only says when the app is ready. */
+function NativeSplash() {
+  useEffect(
+    () =>
+      whenCalm(() => {
+        nativeSplash?.hide();
+        splashLeaves();
+      }),
+    [],
+  );
+  return null;
+}
+
+export const SplashScreen = nativeSplash ? NativeSplash : AnimatedSplash;
+
 /** Opening screen, same timeline as the web `SplashScreen`. */
-export function SplashScreen({
-  tagline = "Discover Amazing Food",
-  color = "#78C841",
-  glow = "#B4E50D",
-}: SplashScreenProps) {
+function AnimatedSplash({ tagline = "Discover Amazing Food", color = "#78C841", glow = "#B4E50D" }: SplashScreenProps) {
   const [isVisible, setIsVisible] = useState(true);
   const logo = useSharedValue(0);
   const title = useSharedValue(0);
@@ -41,7 +54,10 @@ export function SplashScreen({
     title.value = withDelay(300, withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) }));
     bar.value = withDelay(500, withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) }));
     slide.value = withRepeat(withTiming(1, { duration: 1500, easing: EASE_IN_OUT }), -1, false);
-    const timer = setTimeout(() => setIsVisible(false), VISIBLE_MS);
+    const timer = setTimeout(() => {
+      setIsVisible(false);
+      splashLeaves();
+    }, VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [bar, logo, slide, title]);
 

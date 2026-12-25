@@ -182,6 +182,17 @@ export function DrawnWhenSeen({
 export const tellTransition: ((name: string, isOpen: boolean) => void) | null =
   Platform.OS === "android" ? requireNativeModule("EatzyTransition").tell : null;
 
+interface NativeSplash {
+  /** Goes once it has been seen long enough. */
+  hide: () => void;
+  awaitFonts: () => void;
+}
+
+/** The opening screen that Android shows from the very start, or `null` where React has to draw it. */
+export const nativeSplash: NativeSplash | null = Platform.OS === "android" ? requireNativeModule("EatzySplash") : null;
+// They have been loading since the app started: nothing may ask for one before all of them are in the table
+nativeSplash?.awaitFonts();
+
 const styles = StyleSheet.create({
   source: { flex: 1 },
   trigger: { position: "absolute", width: 0, height: 0 },

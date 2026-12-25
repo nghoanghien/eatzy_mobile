@@ -3,6 +3,10 @@ apply plugin: 'com.android.library'
 group = 'com.eatzy.backdropblur'
 version = '1.0.0'
 
+// The four apps build this module in turns. With one folder for all of them, what the app before left there made the next
+// build stop on "Duplicate resources"
+layout.buildDirectory = file("build/${rootProject.name.replaceAll(/\W+/, "-")}")
+
 def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
 apply from: expoModulesCorePlugin
 applyKotlinExpoModulesCorePlugin()
@@ -19,6 +23,31 @@ android {
     abortOnError false
   }
 }
+
+// The fonts of the apps, in `assets/fonts` under the names that the styles use. See `AppFonts`
+def fontsPackage = new File(projectDir.canonicalFile, "../../../../fonts").canonicalFile
+def interFonts = new File(fontsPackage, "../../node_modules/@expo-google-fonts/inter")
+def fontAssets = layout.buildDirectory.dir("generated/eatzy-fonts").get().asFile
+def copyFonts = tasks.register("copyEatzyFonts", Sync) {
+  into new File(fontAssets, "fonts")
+  from(new File(fontsPackage, "Antonio")) { include "*.ttf" }
+  [
+    "100Thin": "Thin", "200ExtraLight": "ExtraLight", "300Light": "Light", "400Regular": "Regular", "500Medium": "Medium",
+    "600SemiBold": "SemiBold", "700Bold": "Bold", "800ExtraBold": "ExtraBold", "900Black": "Black",
+    "400Regular_Italic": "RegularItalic", "500Medium_Italic": "MediumItalic", "700Bold_Italic": "BoldItalic"
+  ].each { file, face ->
+    from(new File(interFonts, "${file}/Inter_${file}.ttf")) {
+      rename { "Inter-${face}.ttf" }
+    }
+  }
+  // Without them every text would fall back to the font of the phone
+  doLast {
+    def count = new File(fontAssets, "fonts").list().length
+    if (count != 19) throw new GradleException("Expected 19 fonts, found ${count}")
+  }
+}
+android.sourceSets.main.assets.srcDir(fontAssets)
+preBuild.dependsOn(copyFonts)
 
 dependencies {
   implementation 'com.facebook.react:react-android'

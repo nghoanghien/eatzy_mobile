@@ -10,13 +10,15 @@ import { coverOf, headerLook } from "@/features/navigation/headerLook";
 import { backOfPage } from "@/features/navigation/backOfPage";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
-import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawer";
+import CurrentOrders from "@/features/orders/components/CurrentOrders";
+import { Messages } from "@/features/messages/Messages";
 import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useCurrentPathname, useIsTablet } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
-import { useGoHome } from "@/hooks/useGoHome";
+import { openMessages } from "@repo/app-ui/chat";
+import { useGoHome, useGoTab } from "@/hooks/useGoHome";
 import { sileo, BackdropSource } from "@repo/app-ui";
 
 /** A page opened from a link has Home underneath. */
@@ -27,6 +29,7 @@ const isMainTab = (pathname: string) =>
   pathname === "/" ||
   pathname === "/profile" ||
   pathname.startsWith("/order-history") ||
+  pathname.startsWith("/current-orders") ||
   pathname.startsWith("/favorites");
 
 /**
@@ -44,6 +47,19 @@ function ShellRoute({ hasList, onChange }: { hasList: boolean; onChange: (pathna
   useMobileExitGuard(isMainTab(pathname) && !isHomeList, () =>
     sileo.warning({ title: "Press back again to exit", duration: 2000 }),
   );
+  return null;
+}
+
+/** Leads to the current orders of a phone from anywhere, see `openOrders`. */
+function OrdersAsked() {
+  const goTab = useGoTab();
+  const asked = useUIStore((s) => s.ordersAsked);
+  const seen = useRef(asked);
+  useEffect(() => {
+    if (seen.current === asked) return;
+    seen.current = asked;
+    goTab("/current-orders");
+  }, [asked, goTab]);
   return null;
 }
 
@@ -109,7 +125,7 @@ export default function NormalLayout() {
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
   const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
-  const openMessages = useCallback(() => router.push("/messages"), [router]);
+  const showMessages = useCallback(() => openMessages(), []);
   const goBack = useCallback(() => (router.canGoBack() ? router.back() : goHome()), [router, goHome]);
   const leavePage = useCallback(() => (backOfPage.current ?? goBack)(), [goBack]);
   const leaveResults = useCallback(() => {
@@ -137,11 +153,11 @@ export default function NormalLayout() {
       onLeaveList: () => leaveList.current(),
       onLogoPress: () => pressLogo.current(),
       onOrdersPress: openOrders,
-      onMessagesPress: openMessages,
+      onMessagesPress: showMessages,
       onSearchPress: openSearch,
       onCartPress: openCart,
     }),
-    [openMenu, leavePage, openOrders, openMessages, openSearch, openCart],
+    [openMenu, leavePage, openOrders, showMessages, openSearch, openCart],
   );
 
   const phoneBars = (
@@ -155,7 +171,7 @@ export default function NormalLayout() {
         isAway={isSearchMode || isRecommendedMode}
         onSearchPress={openSearch}
         onCartPress={openCart}
-        onMessagesPress={openMessages}
+        onMessagesPress={showMessages}
         onLogoPress={handleLogoPress}
       />
       {/* White page, so grey buttons and dark text */}
@@ -165,17 +181,14 @@ export default function NormalLayout() {
         isCovered={isTabCovered}
         hideSearchIcon
         onCartPress={openCart}
-        onMessagesPress={openMessages}
+        onMessagesPress={showMessages}
         onLogoPress={handleLogoPress}
       />
 
       {/* Always mounted: building it again slowed down every way back to a tab */}
-      <BottomNav
-        pathname={pathname}
-        onCurrentOrdersPress={openOrders}
-        isOrdersOpen={ordersOpen}
-        hidden={isTabCovered || effectiveSearchMode}
-      />
+      <BottomNav pathname={pathname} hidden={isTabCovered || effectiveSearchMode} />
+      <Messages />
+      <OrdersAsked />
     </>
   );
 
@@ -194,7 +207,7 @@ export default function NormalLayout() {
       {isTablet ? <TabletMenu onHome={handleLogoPress} /> : phoneBars}
 
       <CartOverlay open={cartOpen} onClose={closeCart} />
-      <CurrentOrdersDrawer open={ordersOpen} onClose={closeOrders} />
+      {isTablet ? <CurrentOrders open={ordersOpen} onClose={closeOrders} /> : null}
       <SearchOverlay
         onClose={closeSearch}
         onSearch={performSearch}

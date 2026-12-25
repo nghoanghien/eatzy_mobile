@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { MessagesScreen, useSystemFeed } from "@repo/app-ui/chat";
-import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
+import { pendingOpenOrder } from "@/features/orders/openOrders";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { PageHeader } from "@/features/navigation/components/TabletHeader";
 import { backOfPage } from "@/features/navigation/backOfPage";

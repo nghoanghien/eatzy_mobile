@@ -35,22 +35,23 @@ export default function DistanceWarningModal({
           <AlertTriangle size={32} color="#F97316" strokeWidth={2.5} />
         </View>
 
-        <Text className="text-gray-500 text-[15px] font-medium leading-6 text-center mb-3">
+        <Text className="text-gray-500 text-[15px] font-medium leading-6 text-center">
           To ensure the best food experience and delivery quality, Eatzy limits the maximum delivery radius to{" "}
-          <Text className="font-bold text-lg text-[#154D1B]">{maxDistance}km</Text>.
+          <Text className="font-bold text-lg leading-6 text-[#154D1B]">{maxDistance}km</Text>.
         </Text>
-        <Text className="text-gray-500 text-[15px] font-medium leading-6 text-center mb-8">
+        <Text className="mt-2 text-sm text-gray-500 font-medium text-center mb-8">
           Your current location at <Text className="text-[#1A1A1A] font-bold">&quot;{shortAddress}...&quot; </Text>
-          is <Text className="font-bold text-orange-600">{currentDistance.toFixed(1)}km</Text> away.
+          is <Text className="font-bold text-orange-600 bg-orange-50">{currentDistance.toFixed(1)}km</Text> away.
         </Text>
 
-        <View className="bg-[#E4F8D5] rounded-[32px] p-1.5 w-full">
+        <View className="bg-[#E4F8D5] rounded-[28px] p-1 w-full">
           <Pressable
             onPress={onSelectLocation || onClose}
             className="h-[60px] bg-primary rounded-[24px] flex-row items-center justify-center gap-3 px-6 active:scale-[0.98]"
+            style={{ boxShadow: "0 12px 30px rgba(0,0,0,0.1)" }}
           >
             <MapPin size={20} color="#154D1B" strokeWidth={2.5} />
-            <Text className="text-xl font-anton font-black uppercase text-[#154D1B]">Choose another location</Text>
+            <Text className="text-xl font-anton font-black tracking-tight uppercase text-[#154D1B]">Choose another location</Text>
             <ChevronRight size={20} color="#154D1B" strokeWidth={3} />
           </Pressable>
         </View>

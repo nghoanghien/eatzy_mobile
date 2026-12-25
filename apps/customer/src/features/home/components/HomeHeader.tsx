@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { Pressable, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Search, ShoppingCart } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
@@ -18,8 +19,7 @@ interface HomeHeaderProps {
   visible?: boolean;
 }
 
-const BADGE =
-  "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
+const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
 
 /**
  * Floating top bar: messages bell · my.Eatzy logo · search · cart.
@@ -39,9 +39,7 @@ export default function HomeHeader({
   const isLight = hideSearchIcon;
   const cartRef = useFlyTarget("header-cart-button");
 
-  const buttonClass = isLight
-    ? "bg-gray-100 border border-gray-200"
-    : "bg-white/10 border border-white/20";
+  const buttonClass = isLight ? "bg-gray-100 border border-gray-200" : "bg-white/10 border border-white/20";
   const iconColor = isLight ? "#111827" : "#FFFFFF";
 
   return (
@@ -74,12 +72,18 @@ export default function HomeHeader({
             </Glass>
           </Pressable>
 
-          <MotiView from={{ opacity: 0, translateX: -20 }} animate={{ opacity: 1, translateX: 0 }} transition={{ type: "spring", delay: 100 }}>
-          <Pressable onPress={onLogoPress} className="active:scale-[0.96]">
-            <Text className={`text-2xl font-black font-anton tracking-tight ${isLight ? "text-gray-900" : "text-white"}`}>
-              my.<Text className={isLight ? "text-gray-700" : "text-white/90"}>Eatzy</Text>
-            </Text>
-          </Pressable>
+          <MotiView
+            from={{ opacity: 0, translateX: -20 }}
+            animate={{ opacity: 1, translateX: 0 }}
+            transition={{ type: "spring", delay: 100 }}
+          >
+            <Pressable onPress={onLogoPress} className="active:scale-[0.96]">
+              <Text
+                className={`text-2xl font-black font-anton tracking-tight ${isLight ? "text-gray-900" : "text-white"}`}
+              >
+                my.<Text className={isLight ? "text-gray-700" : "text-white/90"}>Eatzy</Text>
+              </Text>
+            </Pressable>
           </MotiView>
         </View>
 
@@ -106,6 +110,36 @@ export default function HomeHeader({
         </MotiView>
       </View>
     </MotiView>
+  );
+}
+
+/**
+ * What scrolls under the header dissolves (web: a strip masked from 70% on). The part behind the status bar
+ * stays when the header slides away, so that the clock remains readable.
+ */
+export function HeaderFade({ visible }: { visible: boolean }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        className="absolute top-0 left-0 right-0 z-20 bg-[#F7F7F7]/95"
+        style={{ height: insets.top }}
+      />
+      <MotiView
+        pointerEvents="none"
+        animate={{ opacity: visible ? 1 : 0 }}
+        transition={{ type: "timing", duration: 250 }}
+        className="absolute top-0 left-0 right-0 z-20"
+        style={{ height: insets.top + 64 }}
+      >
+        <LinearGradient
+          colors={["rgba(247,247,247,0.95)", "rgba(247,247,247,0.95)", "rgba(247,247,247,0)"]}
+          locations={[0, 0.7, 1]}
+          style={{ flex: 1 }}
+        />
+      </MotiView>
+    </>
   );
 }
 

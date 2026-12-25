@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatePresence, ArrowLeft, BellRing, LayoutGrid, MotiView, Truck, type LucideIcon } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { ChatListSheet } from "@/features/messages/components/ChatListSheet";
 import MessageDetail from "@/features/messages/components/MessageDetail";
 import MessageList from "@/features/messages/components/MessageList";
@@ -32,7 +33,6 @@ export default function MessagesPage() {
 
   const [activeTab, setActiveTab] = useState<Tab>("ALL");
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
 
   const { orders, isLoading, refresh } = useCurrentOrders();
   const { unreadCounts } = useUnreadMessageCount();
@@ -92,17 +92,7 @@ export default function MessagesPage() {
         className="flex-1"
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await refresh();
-              setRefreshing(false);
-            }}
-            tintColor="#78C841"
-            colors={["#78C841"]}
-            progressViewOffset={insets.top}
-          />
+          <PullToRefresh onRefresh={refresh} />
         }
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 420 }}
       >

@@ -74,6 +74,11 @@ export default function SearchResults({
       isLoadingMore={isLoadingMore}
       onLoadMore={onLoadMore}
       onRefresh={onRefresh}
+      refreshTexts={{
+        pullText: "Pull to update results",
+        releaseText: "Release to search again",
+        refreshingText: "Searching...",
+      }}
       totalResults={displayCount}
       topSpace={112}
       endMessage={`Showing all ${displayCount} results`}

@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, Text, View } from "react-native";
 import Animated, {
   runOnJS,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
 import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading } from "@repo/ui";
@@ -27,6 +29,7 @@ import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal"
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
 import { useUIStore } from "@/store/uiStore";
 import { sileo } from "@/components/DynamicIslandToast";
+import { black, Scrim } from "@/components/ui/Scrim";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 
 const TOP_BAR_HEIGHT = 56;
@@ -134,6 +137,23 @@ export default function RestaurantDetailPage() {
     }
   });
 
+  // Light status bar icons over the photo, dark ones once the top bar has covered it
+  const [isBarSolid, setIsBarSolid] = useState(false);
+  useAnimatedReaction(
+    () => scrollY.value > 50,
+    (isSolid, wasSolid) => {
+      if (isSolid !== wasSolid) runOnJS(setIsBarSolid)(isSolid);
+    }
+  );
+  const [isFocused, setIsFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
+  const isPageCovered = useUIStore((s) => s.isCartOpen || s.isOrdersDrawerOpen);
+
   const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
   const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
   const barTitleStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(0, (scrollY.value - 50) / 50), 1) }));
@@ -200,6 +220,10 @@ export default function RestaurantDetailPage() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
+      {isFocused && !isPageCovered && (
+        <StatusBar style={isReviewsOpen || (isBarSolid && !isClosed) ? "dark" : "light"} animated />
+      )}
+
       {/* Closed banner */}
       {isClosed && (
         <MotiView
@@ -226,6 +250,7 @@ export default function RestaurantDetailPage() {
         style={{ height: headerHeight, paddingTop: insets.top }}
         pointerEvents="box-none"
       >
+        <Scrim to="b" from={black(0.45)} style={{ height: insets.top + 24, bottom: undefined }} />
         <Animated.View className="absolute inset-0 bg-[#F7F7F7]" style={barStyle} pointerEvents="none" />
         <View className="flex-1 flex-row items-center px-1" pointerEvents="none">
           <Animated.View className="w-10 h-10 items-center justify-center" style={barBackStyle}>

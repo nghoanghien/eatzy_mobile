@@ -5,7 +5,7 @@ import {
   AnimatePresence,
   Check,
   ChevronRight,
-  Loader2,
+  LoadingSpinner,
   LocateFixed,
   MapPin,
   MotiView,
@@ -73,7 +73,7 @@ export default function PlacePickerView({
           />
         ) : (
           <View className="flex-1 items-center justify-center bg-gray-50 gap-2">
-            <Loader2 size={20} color="#9CA3AF" />
+            <LoadingSpinner size={20} color="rgba(156,163,175,0.4)" />
             <Text className="text-[10px] font-medium text-gray-300">Loading Map...</Text>
           </View>
         )}
@@ -84,7 +84,8 @@ export default function PlacePickerView({
         <Pressable
           onPress={() => void search.handleLocateUser()}
           disabled={search.isLocating}
-          className="w-12 h-12 rounded-3xl bg-white/90 shadow-xl items-center justify-center active:scale-90"
+          className="w-12 h-12 rounded-3xl bg-white/90 items-center justify-center active:scale-90 disabled:opacity-70"
+          style={{ boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" }}
         >
           {search.isLocating ? <ActivityIndicator color="#4B5563" /> : <LocateFixed size={20} color="#374151" />}
         </Pressable>
@@ -98,7 +99,7 @@ export default function PlacePickerView({
       >
         <View
           className="bg-[#F7F7F7]/90 rounded-b-[32px]"
-          style={{ paddingTop: insets.top, boxShadow: "0 8px 40px rgba(0,0,0,0.1)" }}
+          style={{ paddingTop: insets.top, boxShadow: "0 10px 40px rgba(0,0,0,0.1)" }}
         >
           <View className="px-3 pt-3 flex-row items-center justify-between">
             <View className="flex-1 pr-3">
@@ -179,11 +180,16 @@ export default function PlacePickerView({
       >
         <View
           className="bg-white/90 rounded-t-[36px] p-3 gap-2"
-          style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 8px 40px rgba(0,0,0,0.05)" }}
+          style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 -10px 40px rgba(0,0,0,0.05)" }}
         >
           {onOpenSaved ? (
             <Pressable onPress={onOpenSaved} className="flex-row items-center justify-center gap-1.5 px-2 pb-1 active:opacity-60">
-              <Text className="text-[13px] font-bold text-lime-600 tracking-tight underline">Use saved address</Text>
+              <Text
+                className="text-[13px] leading-5 font-bold text-lime-600 tracking-tight underline"
+                style={{ textDecorationStyle: "dotted" }}
+              >
+                Use saved address
+              </Text>
               <ChevronRight size={14} color="#65A30D" strokeWidth={2.8} />
             </Pressable>
           ) : null}
@@ -207,7 +213,10 @@ export default function PlacePickerView({
             onPress={onConfirm}
             disabled={confirmDisabled || isProcessing}
             className="h-12 rounded-[20px] bg-[#1A1A1A] flex-row items-center justify-center gap-2 active:scale-95"
-            style={{ opacity: confirmDisabled || isProcessing ? 0.5 : 1 }}
+            style={{
+              opacity: confirmDisabled || isProcessing ? 0.5 : 1,
+              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)",
+            }}
           >
             {isProcessing ? <ActivityIndicator color="#fff" /> : <Check size={16} color="#fff" />}
             <Text className="text-white font-bold text-sm">{confirmText}</Text>

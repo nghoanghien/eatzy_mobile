@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from "react";
-import { Pressable, RefreshControl, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedScrollHandler,
@@ -11,6 +11,7 @@ import Animated, {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, Glass, MotiView, Store, Truck, useKeyboardInset, useLoading } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard";
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
 import { useOrderDetail } from "@/features/orders/hooks/useOrderDetail";
@@ -54,7 +55,6 @@ export default function OrderReviewPage() {
   const orderId = Number(id);
 
   const [activeTab, setActiveTab] = useState<Tab>("restaurant");
-  const [refreshing, setRefreshing] = useState(false);
   const { order, isLoading: isOrderLoading, fetchOrder } = useOrderDetail();
 
   useEffect(() => {
@@ -141,16 +141,9 @@ export default function OrderReviewPage() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: PAGE_PADDING, paddingTop: insets.top, paddingBottom: 100 }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              if (orderId) await fetchOrder(orderId);
-              setRefreshing(false);
-            }}
-            tintColor="#78C841"
-            progressViewOffset={insets.top}
-          />
+          <PullToRefresh onRefresh={async () => {
+  if (orderId) await fetchOrder(orderId);
+}} pullText="Kéo để làm mới" releaseText="Thả tay để làm mới" />
         }
       >
         <Animated.View className="flex-row items-center gap-4 pt-3 pb-2" style={headerStyle}>

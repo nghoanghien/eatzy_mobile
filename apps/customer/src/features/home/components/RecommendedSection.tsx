@@ -46,6 +46,11 @@ export default function RecommendedSection({
       isLoadingMore={isLoadingMore}
       onLoadMore={onLoadMore}
       onRefresh={onRefresh}
+      refreshTexts={{
+        pullText: "Pull to refresh dishes",
+        releaseText: "Release to refresh recommendations",
+        refreshingText: "Finding new dishes...",
+      }}
       totalResults={totalResults}
       onOverscrollTop={onBackToHome}
       endMessage="You've seen all recent recommendations"

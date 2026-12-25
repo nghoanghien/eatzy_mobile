@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
 import { CheckCircle2, Tag, Truck, X } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { AppModal } from "@/components/ui/AppModal";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import PromoVoucherCard from "./PromoVoucherCard";
@@ -103,7 +104,6 @@ export default function PromoSelectionModal({
   onRefresh,
 }: PromoSelectionModalProps) {
   useMobileBackHandler(isOpen, onClose);
-  const [refreshing, setRefreshing] = useState(false);
 
   return (
     <AppModal visible={isOpen} onClose={onClose} height="90%" className="bg-white">
@@ -123,15 +123,7 @@ export default function PromoSelectionModal({
         showsVerticalScrollIndicator={false}
         refreshControl={
           onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await onRefresh();
-                setRefreshing(false);
-              }}
-              tintColor="#78C841"
-            />
+            <PullToRefresh onRefresh={onRefresh} pullText="Pull to update vouchers" releaseText="Release to refresh" refreshingText="Finding offers..." inSheet />
           ) : undefined
         }
       >

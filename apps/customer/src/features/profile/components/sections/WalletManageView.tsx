@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -10,6 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import { AnimatePresence, ChevronLeft, MoreHorizontal, MotiText, X, haptic } from "@repo/ui";
+import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
 
@@ -31,7 +32,6 @@ export default function WalletManageView({ onBack, defaultType }: WalletManageVi
   const { wallet, refresh } = useCustomerWalletTransactions();
   const [activeType, setActiveType] = useState<WalletAction>(defaultType);
   const [amount, setAmount] = useState("0");
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const shake = useSharedValue(0);
   const alarm = useSharedValue(0);
@@ -90,17 +90,10 @@ export default function WalletManageView({ onBack, defaultType }: WalletManageVi
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={async () => {
-              setIsRefreshing(true);
-              await refresh();
-              setAmount("0");
-              setIsRefreshing(false);
-            }}
-            tintColor="#78C841"
-            colors={["#78C841"]}
-          />
+          <PullToRefresh onRefresh={async () => {
+  await refresh();
+  setAmount("0");
+}} pullText="Pull to update balance" releaseText="Release to update" refreshingText="Updating..." />
         }
       >
         {/* Header */}

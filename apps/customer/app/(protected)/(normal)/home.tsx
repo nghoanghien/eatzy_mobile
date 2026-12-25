@@ -144,7 +144,7 @@ export default function HomePage() {
     setHeaderVisible(true);
     setBottomNavVisible(true);
     setRecommendedMode(showRecommended);
-  }, [showRecommended, setHeaderVisible, setBottomNavVisible, setRecommendedMode]);
+  }, [showRecommended, isSearchMode, setHeaderVisible, setBottomNavVisible, setRecommendedMode]);
 
   // Another tab replaces Home: come back to the plain page, not to an old list
   useEffect(

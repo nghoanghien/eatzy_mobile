@@ -31,6 +31,7 @@ import { useUIStore } from "@/store/uiStore";
 import { sileo } from "@/components/DynamicIslandToast";
 import { black, Scrim } from "@/components/ui/Scrim";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
+import { useGoBack } from "@/hooks/useGoBack";
 
 const TOP_BAR_HEIGHT = 56;
 const TABS_HEIGHT = 60;
@@ -60,6 +61,7 @@ function DetailShimmer() {
 export default function RestaurantDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { hide } = useLoading();
   const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
@@ -232,7 +234,7 @@ export default function RestaurantDetailPage() {
           className="absolute top-0 left-0 right-0 bg-red-600 z-[300] rounded-b-[30px] flex-row items-center justify-between px-4 pr-6"
           style={{ height: 72 + insets.top, paddingTop: insets.top }}
         >
-          <Pressable onPress={() => router.back()} className="w-10 h-10 rounded-full bg-white/20 items-center justify-center active:scale-90">
+          <Pressable onPress={goBack} className="w-10 h-10 rounded-full bg-white/20 items-center justify-center active:scale-90">
             <ChevronLeft size={24} color="#fff" strokeWidth={3} />
           </Pressable>
           <View className="flex-row items-center gap-2.5">
@@ -271,7 +273,7 @@ export default function RestaurantDetailPage() {
       {/* Back: one touch target; the round button fades into the top bar's arrow */}
       {!isClosed && (
         <Pressable
-          onPress={() => router.back()}
+          onPress={goBack}
           className="absolute left-0 z-[60] pl-4 pt-4 w-[60px] h-[60px] active:scale-95"
           style={{ top: insets.top }}
         >

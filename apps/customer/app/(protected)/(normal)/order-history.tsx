@@ -31,6 +31,7 @@ import OrderDetailDrawer from "@/features/orders/components/OrderDetailDrawer";
 import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
+import { useGoBack } from "@/hooks/useGoBack";
 
 const STATUS_FILTERS: { value: string; label: string; icon: LucideIcon }[] = [
   { value: "ALL", label: "All", icon: LayoutGrid },
@@ -52,6 +53,7 @@ const STICKY_TOOLBAR = [1];
 
 export default function OrderHistoryPage() {
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { hide } = useLoading();
   const [input, setInput] = useState("");
@@ -86,7 +88,7 @@ export default function OrderHistoryPage() {
   const title = (
     <View className="flex-row items-center gap-4 pt-3 px-3">
       <Pressable
-        onPress={() => router.back()}
+        onPress={goBack}
         className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
       >
         <ArrowLeft size={20} color="#374151" />

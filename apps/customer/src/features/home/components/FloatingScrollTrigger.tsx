@@ -9,7 +9,7 @@ interface Props {
   onPress: () => void;
 }
 
-export default function FloatingScrollTrigger({ onPress }: Props) {
+function FloatingScrollTrigger({ onPress }: Props) {
   return (
     <MotiView
       from={{ opacity: 0, translateY: 50 }}
@@ -31,3 +31,5 @@ export default function FloatingScrollTrigger({ onPress }: Props) {
     </MotiView>
   );
 }
+
+export default React.memo(FloatingScrollTrigger);

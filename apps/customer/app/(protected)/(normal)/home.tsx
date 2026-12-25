@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
@@ -26,6 +26,10 @@ import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
 import { webTiming } from "@/shared/motion";
+
+const NO_ANIMATION = { type: "timing", duration: 0 } as const;
+/** Longest exit animation, its delay included */
+const HOME_EXIT_MS = 1000;
 
 export default function HomePage() {
   const insets = useSafeAreaInsets();
@@ -65,6 +69,7 @@ export default function HomePage() {
 
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showRecommended, setShowRecommended] = useState(false);
+  const openRecommended = useCallback(() => setShowRecommended(true), []);
 
   const params = useLocalSearchParams<{ recommend?: string }>();
 
@@ -165,170 +170,170 @@ export default function HomePage() {
   };
 
   const showHome = !isSearchMode && !showRecommended;
+
+  // Home slides off the screen but is never removed (`display: "none"` would do that too): building it again
+  // froze the way back for over a second. Only its endless animation stops there.
+  const [hasLeftHome, setHasLeftHome] = useState(false);
+  const isHomeParked = hasLeftHome && !showHome;
+  useEffect(() => {
+    if (showHome) {
+      setHasLeftHome(false);
+      return;
+    }
+    const timer = setTimeout(() => setHasLeftHome(true), HOME_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [showHome]);
   const categoriesEmpty = !isCategoriesLoading && (isCategoriesError || categories.length === 0);
 
   return (
     <View className="flex-1 bg-[#1A1A1A]">
       {/* Animated food background */}
-      <AnimatePresence>
-        {showHome && (
-          <MotiView
-            key="home-bg"
-            from={{ translateY: 0 }}
-            animate={{ translateY: 0 }}
-            exit={{ translateY: -screenHeight }}
-            transition={webTiming(600, 100)}
-            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-          >
-            <BackgroundTransition imageUrl={backgroundImage} categoryName={activeCategory?.name} />
-          </MotiView>
-        )}
-      </AnimatePresence>
+      <MotiView
+        animate={{ translateY: showHome ? 0 : -screenHeight }}
+        transition={showHome ? NO_ANIMATION : webTiming(600, 100)}
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+      >
+        <BackgroundTransition imageUrl={backgroundImage} categoryName={activeCategory?.name} />
+      </MotiView>
 
       {/* Main content */}
-      <AnimatePresence>
-        {showHome && (
-          <MotiView
-            key="home-content"
-            from={{ opacity: 1, translateY: 0 }}
-            animate={{ opacity: 1, translateY: 0 }}
-            exit={{ translateY: screenHeight }}
-            transition={webTiming(800, 150)}
-            style={{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }}
-          >
-            <ScrollView
-              className="flex-1"
-              showsVerticalScrollIndicator={false}
-              overScrollMode="never"
-              contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
-              refreshControl={
-                <PullToRefresh onRefresh={handleRefresh} pullText="Kéo để cập nhật món mới" releaseText="Thả để làm mới ngay" refreshingText="Đang tìm món ngon..." />
-              }
-            >
-              {categoriesEmpty ? (
-                <MotiView
-                  from={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="flex-1 items-center justify-center px-6 py-20"
-                >
-                  <View className="relative mb-6">
-                    <View className="w-16 h-16 rounded-[24px] bg-white/20 items-center justify-center border border-white/5">
-                      <Store size={32} color="rgba(255,255,255,0.3)" strokeWidth={1.2} />
-                    </View>
-                    <View className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white/10 items-center justify-center border-2 border-[#1A1A1A]">
-                      <RefreshCcw size={16} color="rgba(255,255,255,0.4)" strokeWidth={2.5} />
-                    </View>
-                  </View>
-                  <Text className="text-base font-bold text-white tracking-tight mb-2">
-                    {isCategoriesError ? "Lỗi tải dữ liệu" : "Chưa có danh mục nào"}
-                  </Text>
-                  <Text className="text-[13px] text-gray-400 font-medium leading-5 text-center max-w-[280px] mb-8">
-                    {isCategoriesError
-                      ? "Đã có lỗi xảy ra khi tải danh mục quán ăn, vui lòng thử lại."
-                      : "Ứng dụng đang trong quá trình cập nhật danh mục mới, quay lại sau nhé!"}
-                  </Text>
-                  <Pressable
-                    onPress={() => void refetchCategories()}
-                    disabled={isCategoriesLoading}
-                    className="flex-row items-center gap-2.5 px-8 py-3 bg-primary/60 border-2 border-white/20 rounded-full active:scale-95"
-                  >
-                    <RefreshCcw size={16} color="rgba(255,255,255,0.9)" strokeWidth={2.5} />
-                    <Text className="text-white/90 font-anton text-lg uppercase">Tải lại ngay</Text>
-                  </Pressable>
-                </MotiView>
-              ) : (
-                <>
-                  {/* Category ruler */}
-                  <MotiView
-                    from={{ opacity: 0, translateY: 80 }}
-                    animate={{ opacity: 1, translateY: 0 }}
-                    transition={{ type: "timing", delay: 150, duration: 400 }}
-                    style={{ height: rulerSectionHeight }}
-                    className="items-center justify-center"
-                  >
-                    {isCategoriesLoading ? (
-                      <CategoryScrollerShimmer />
-                    ) : (
-                      <CategoryScroller
-                        categories={categories}
-                        activeIndex={activeCategoryIndex}
-                        onCategoryChange={handleCategoryChange}
-                      />
-                    )}
-                  </MotiView>
-
-                  {/* Restaurant slider */}
-                  <MotiView
-                    from={{ opacity: 0, translateY: 80 }}
-                    animate={{ opacity: 1, translateY: 0 }}
-                    transition={{ type: "timing", delay: 150, duration: 400 }}
-                    style={{ minHeight: 400 }}
-                    className="flex-1 items-center"
-                  >
-                    {isHomeRestaurantsLoading || isCategoriesLoading ? (
-                      <View className="w-full items-center justify-center gap-4 py-20">
-                        <LoadingSpinner size={48} color="rgba(255,255,255,0.4)" />
-                        <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
-                          <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">
-                            Finding best tastes...
-                          </Text>
-                        </LoopView>
-                      </View>
-                    ) : (
-                      <MotiView
-                        key={activeCategory?.id}
-                        from={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ type: "timing", duration: 120 }}
-                        className="w-full"
-                      >
-                        <RestaurantSlider
-                          restaurants={restaurantsInCategory}
-                          activeIndex={activeRestaurantIndex}
-                          onRestaurantChange={handleRestaurantChange}
-                          onNext={goToNextRestaurant}
-                          onPrevious={goToPreviousRestaurant}
-                          isFetchingNextPage={isFetchingNextPage}
-                          hasNextPage={hasNextPage}
-                        />
-                      </MotiView>
-                    )}
-                  </MotiView>
-                </>
-              )}
-            </ScrollView>
-
-            {/* Delivery location + all categories (absolute, above the scroller) */}
+      <MotiView
+        animate={{ translateY: showHome ? 0 : screenHeight }}
+        transition={showHome ? NO_ANIMATION : webTiming(800, 150)}
+        pointerEvents={showHome ? "auto" : "none"}
+        style={{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }}
+      >
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          overScrollMode="never"
+          contentContainerStyle={{ minHeight: "100%", paddingTop: contentTop, paddingBottom: 96 }}
+          refreshControl={
+            <PullToRefresh onRefresh={handleRefresh} pullText="Kéo để cập nhật món mới" releaseText="Thả để làm mới ngay" refreshingText="Đang tìm món ngon..." />
+          }
+        >
+          {categoriesEmpty ? (
             <MotiView
-              from={{ opacity: 0, translateY: 80 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: "timing", duration: 600 }}
-              className="absolute left-3 right-3"
-              style={{ top: insets.top + 9.3 * vh, zIndex: showDistanceWarning ? 110 : 50 }}
-              pointerEvents="box-none"
+              from={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex-1 items-center justify-center px-6 py-20"
             >
-              <DeliveryLocationButton variant="compact" />
-            </MotiView>
-
-            <MotiView
-              from={{ opacity: 0, translateY: 80 }}
-              animate={{ opacity: 1, translateY: 0 }}
-              transition={{ type: "timing", duration: 600 }}
-              className="absolute right-3 z-30"
-              style={{ top: insets.top + 15.2 * vh }}
-            >
-              <Pressable onPress={() => setShowAllCategories(true)} className="active:scale-[0.97]">
-                <Glass className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden">
-                  <ListIcon size={16} color="#fff" />
-                  <Text className="text-white text-xs font-medium">All categories</Text>
-                </Glass>
+              <View className="relative mb-6">
+                <View className="w-16 h-16 rounded-[24px] bg-white/20 items-center justify-center border border-white/5">
+                  <Store size={32} color="rgba(255,255,255,0.3)" strokeWidth={1.2} />
+                </View>
+                <View className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white/10 items-center justify-center border-2 border-[#1A1A1A]">
+                  <RefreshCcw size={16} color="rgba(255,255,255,0.4)" strokeWidth={2.5} />
+                </View>
+              </View>
+              <Text className="text-base font-bold text-white tracking-tight mb-2">
+                {isCategoriesError ? "Lỗi tải dữ liệu" : "Chưa có danh mục nào"}
+              </Text>
+              <Text className="text-[13px] text-gray-400 font-medium leading-5 text-center max-w-[280px] mb-8">
+                {isCategoriesError
+                  ? "Đã có lỗi xảy ra khi tải danh mục quán ăn, vui lòng thử lại."
+                  : "Ứng dụng đang trong quá trình cập nhật danh mục mới, quay lại sau nhé!"}
+              </Text>
+              <Pressable
+                onPress={() => void refetchCategories()}
+                disabled={isCategoriesLoading}
+                className="flex-row items-center gap-2.5 px-8 py-3 bg-primary/60 border-2 border-white/20 rounded-full active:scale-95"
+              >
+                <RefreshCcw size={16} color="rgba(255,255,255,0.9)" strokeWidth={2.5} />
+                <Text className="text-white/90 font-anton text-lg uppercase">Tải lại ngay</Text>
               </Pressable>
             </MotiView>
+          ) : (
+            <>
+              {/* Category ruler */}
+              <MotiView
+                from={{ opacity: 0, translateY: 80 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: "timing", delay: 150, duration: 400 }}
+                style={{ height: rulerSectionHeight }}
+                className="items-center justify-center"
+              >
+                {isCategoriesLoading ? (
+                  <CategoryScrollerShimmer />
+                ) : (
+                  <CategoryScroller
+                    categories={categories}
+                    activeIndex={activeCategoryIndex}
+                    onCategoryChange={handleCategoryChange}
+                  />
+                )}
+              </MotiView>
 
-            {!categoriesEmpty && <FloatingScrollTrigger onPress={() => setShowRecommended(true)} />}
-          </MotiView>
-        )}
-      </AnimatePresence>
+              {/* Restaurant slider */}
+              <MotiView
+                from={{ opacity: 0, translateY: 80 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: "timing", delay: 150, duration: 400 }}
+                style={{ minHeight: 400 }}
+                className="flex-1 items-center"
+              >
+                {isHomeRestaurantsLoading || isCategoriesLoading ? (
+                  <View className="w-full items-center justify-center gap-4 py-20">
+                    <LoadingSpinner size={48} color="rgba(255,255,255,0.4)" />
+                    <LoopView from={{ opacity: 1 }} to={{ opacity: 0.5 }} duration={1000} reverse>
+                      <Text className="text-white/40 text-sm font-medium tracking-widest uppercase">
+                        Finding best tastes...
+                      </Text>
+                    </LoopView>
+                  </View>
+                ) : (
+                  <MotiView
+                    key={activeCategory?.id}
+                    from={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ type: "timing", duration: 120 }}
+                    className="w-full"
+                  >
+                    <RestaurantSlider
+                      restaurants={restaurantsInCategory}
+                      activeIndex={activeRestaurantIndex}
+                      onRestaurantChange={handleRestaurantChange}
+                      onNext={goToNextRestaurant}
+                      onPrevious={goToPreviousRestaurant}
+                      isFetchingNextPage={isFetchingNextPage}
+                      hasNextPage={hasNextPage}
+                    />
+                  </MotiView>
+                )}
+              </MotiView>
+            </>
+          )}
+        </ScrollView>
+
+        {/* Delivery location + all categories (absolute, above the scroller) */}
+        <MotiView
+          from={{ opacity: 0, translateY: 80 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: "timing", duration: 600 }}
+          className="absolute left-3 right-3"
+          style={{ top: insets.top + 9.3 * vh, zIndex: showDistanceWarning ? 110 : 50 }}
+          pointerEvents="box-none"
+        >
+          <DeliveryLocationButton variant="compact" />
+        </MotiView>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 80 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: "timing", duration: 600 }}
+          className="absolute right-3 z-30"
+          style={{ top: insets.top + 15.2 * vh }}
+        >
+          <Pressable onPress={() => setShowAllCategories(true)} className="active:scale-[0.97]">
+            <Glass className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden">
+              <ListIcon size={16} color="#fff" />
+              <Text className="text-white text-xs font-medium">All categories</Text>
+            </Glass>
+          </Pressable>
+        </MotiView>
+
+        {!categoriesEmpty && !isHomeParked && <FloatingScrollTrigger onPress={openRecommended} />}
+      </MotiView>
 
       <DistanceWarningHome
         isOpen={showDistanceWarning}

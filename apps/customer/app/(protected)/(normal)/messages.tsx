@@ -16,6 +16,7 @@ import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDraw
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
+import { useGoBack } from "@/hooks/useGoBack";
 
 type Tab = "ALL" | "driver" | "system";
 
@@ -27,6 +28,7 @@ const STATUS_FILTERS: { value: Tab; label: string; icon: LucideIcon }[] = [
 
 export default function MessagesPage() {
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { orderId: orderIdParam, from: fromParam } = useLocalSearchParams<{ orderId?: string; from?: string }>();
   const setReopenOrders = useUIStore((s) => s.setReopenOrders);
@@ -78,7 +80,7 @@ export default function MessagesPage() {
       // Return to the page underneath, with the orders drawer the chat was opened from
       if (fromParam === "detail") pendingOpenOrder.id = Number(orderIdParam);
       if (fromParam === "detail" || fromParam === "card") setReopenOrders(true);
-      router.back();
+      goBack();
     } else {
       setActiveChatId(null);
     }
@@ -98,7 +100,7 @@ export default function MessagesPage() {
       >
         <View className="px-3 py-3 flex-row items-center gap-3">
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             accessibilityLabel="Back"
             className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
             style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}

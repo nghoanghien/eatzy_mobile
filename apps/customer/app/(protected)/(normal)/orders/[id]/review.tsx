@@ -16,6 +16,7 @@ import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
 import { useOrderDetail } from "@/features/orders/hooks/useOrderDetail";
 import { useReview } from "@/features/orders/hooks/useReview";
+import { useGoBack } from "@/hooks/useGoBack";
 
 type Tab = "restaurant" | "driver";
 
@@ -49,6 +50,7 @@ function CardSlider({ index, cardWidth, children }: { index: number; cardWidth: 
 export default function OrderReviewPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { hide } = useLoading();
@@ -148,7 +150,7 @@ export default function OrderReviewPage() {
       >
         <Animated.View className="flex-row items-center gap-4 pt-3 pb-2" style={headerStyle}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
             style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >

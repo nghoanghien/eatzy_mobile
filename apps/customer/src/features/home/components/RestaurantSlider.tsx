@@ -45,7 +45,7 @@ function formatShortAddress(address?: string | null) {
     .join(", ");
 }
 
-export default function RestaurantSlider({
+function RestaurantSlider({
   restaurants,
   activeIndex,
   onRestaurantChange,
@@ -229,3 +229,5 @@ export default function RestaurantSlider({
     </View>
   );
 }
+
+export default React.memo(RestaurantSlider);

@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 
-export type OverlayAnimation = "fade" | "slide" | "none";
+export type OverlayAnimation = "fade" | "slide" | "panel" | "none";
 
 export interface OverlayEntry {
   id: string;

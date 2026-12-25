@@ -18,7 +18,7 @@ export function CustomerProfileCard({ profile }: { profile: ICustomerProfileDisp
       <View className="absolute top-0 right-0 w-32 h-32 bg-lime-500/5 rounded-full -mr-16 -mt-16" />
       <View>
         <View className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#F7F7F7]" style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.15)" }}>
-          <ImageWithFallback src={profile.profilePhoto} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
+          <ImageWithFallback src={profile.profilePhoto} placeholderMode="avatar" containerClassName="w-full h-full" className="w-full h-full" contentFit="cover" />
         </View>
         <View className="absolute -bottom-1 -right-1 w-7 h-7 bg-lime-500 rounded-xl border-4 border-white items-center justify-center">
           <ShieldCheck size={12} color="#fff" strokeWidth={3} />

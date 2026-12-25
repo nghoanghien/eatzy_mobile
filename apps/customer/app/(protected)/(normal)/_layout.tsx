@@ -65,7 +65,9 @@ export default function NormalLayout() {
 
   // Close every drawer/overlay and restore chrome when navigating to a new page
   useEffect(() => {
-    setOrdersDrawerOpen(false);
+    const { reopenOrders, setReopenOrders } = useUIStore.getState();
+    setOrdersDrawerOpen(reopenOrders);
+    setReopenOrders(false);
     setCartOpen(false);
     setMenuOpen(false);
     setSearchOpen(false);
@@ -102,7 +104,7 @@ export default function NormalLayout() {
         />
       )}
 
-      {!isRestaurantDetail && !effectiveSearchMode && !isReviewPage && (
+      {!isRestaurantDetail && !effectiveSearchMode && !isReviewPage && !isMessages && (
         <BottomNav onCurrentOrdersPress={() => setOrdersDrawerOpen(true)} isOrdersOpen={ordersOpen} />
       )}
 

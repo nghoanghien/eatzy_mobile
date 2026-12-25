@@ -16,7 +16,10 @@ interface UIState {
   activeChatOrderId: string | null;
   /** Category photo behind Home, reused (blurred) by the layers opened over it. */
   homePhoto: string | null;
+  /** Open the orders drawer on the next page change, which otherwise closes every drawer. */
+  reopenOrders: boolean;
 
+  setReopenOrders: (reopen: boolean) => void;
   setHomePhoto: (url: string | null) => void;
   setCartOpen: (open: boolean) => void;
   setOrdersDrawerOpen: (open: boolean) => void;
@@ -42,7 +45,9 @@ export const useUIStore = create<UIState>((set) => ({
   isBottomNavVisible: true,
   activeChatOrderId: null,
   homePhoto: null,
+  reopenOrders: false,
 
+  setReopenOrders: (reopen) => set({ reopenOrders: reopen }),
   setHomePhoto: (url) => set({ homePhoto: url }),
   setCartOpen: (open) => set({ isCartOpen: open }),
   setOrdersDrawerOpen: (open) => set({ isOrdersDrawerOpen: open }),

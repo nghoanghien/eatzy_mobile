@@ -1,58 +1,122 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FlatList,
+  Image,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ViewToken,
+} from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AlertCircle, ArrowLeft, ImageWithFallback, Info, MessageSquare, MotiView, Send } from "@repo/ui";
+import {
+  AlertCircle,
+  AnimatePresence,
+  ChevronDown,
+  ChevronLeft,
+  ImageWithFallback,
+  Info,
+  MessageSquare,
+  MotiView,
+  Send,
+  placeholderImages,
+  useKeyboardInset,
+} from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useUIStore } from "@/store/uiStore";
-import type { ChatMessage, ChatSession } from "../data/mockMessages";
+import type { ChatSession } from "../data/mockMessages";
 import { useChatSession } from "../hooks/useChatSession";
-import { StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
+import { ChatBubble, type LocalMessage } from "./ChatBubble";
+import { MessageDetailShimmer } from "./MessageShimmers";
+import { ORDER_CARD_SPACE, StickyOrderHeaderCard } from "./StickyOrderHeaderCard";
 
 interface MessageDetailProps {
   chat: ChatSession;
   onBack: () => void;
 }
 
-type LocalMessage = ChatMessage & { status?: "sending" | "sent" | "failed" };
+const HEADER = 68;
+const COMPOSER = 72;
+const PATTERN_WIDTH = 360;
+const PATTERN_HEIGHT = Math.round((PATTERN_WIDTH * 1024) / 572);
+const MINUTE = 60000;
+const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
-const QUICK_REPLIES = ["Tôi đang ở cổng", "Anh chờ em 2 phút nhé", "Cảm ơn bạn!"];
-
-function formatTime(ts: string) {
-  const d = new Date(ts);
-  return Number.isNaN(d.getTime()) ? ts : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function dayLabel(date: Date) {
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 }
 
-function TypingBubble() {
-  return (
-    <View className="flex-row items-center gap-2 mb-4 self-start bg-white/60 px-4 py-3 rounded-[24px] rounded-bl-[8px] border-2 border-white">
-      <View className="flex-row gap-1">
-        {[0, 1, 2].map((i) => (
-          <MotiView
-            key={i}
-            from={{ translateY: 0 }}
-            animate={{ translateY: -4 }}
-            transition={{ type: "timing", duration: 350, delay: i * 150, loop: true, repeatReverse: true }}
-            className="w-1.5 h-1.5 bg-gray-500 rounded-full"
-          />
-        ))}
-      </View>
-      <Text className="text-[11px] font-bold text-gray-500 tracking-tight uppercase">Typing</Text>
-    </View>
-  );
+interface Row {
+  message: LocalMessage;
+  day: string | null;
+  joinsPrev: boolean;
+  joinsNext: boolean;
 }
 
-/** One conversation: pinned order card, bubbles (me right / partner left), typing indicator and composer. */
+/** Groups messages of one sender within a minute and marks where a new day starts. */
+function toRows(messages: LocalMessage[]): Row[] {
+  const joins = (a?: LocalMessage, b?: LocalMessage) => {
+    if (!a || !b || a.senderId !== b.senderId) return false;
+    const [from, to] = [new Date(a.timestamp), new Date(b.timestamp)];
+    return to.getTime() - from.getTime() < MINUTE && from.toDateString() === to.toDateString();
+  };
+  return messages.map((message, i) => {
+    const date = new Date(message.timestamp);
+    const prev = messages[i - 1];
+    const isNewDay = !prev || new Date(prev.timestamp).toDateString() !== date.toDateString();
+    return {
+      message,
+      day: isNewDay ? dayLabel(date) : null,
+      joinsPrev: joins(prev, message),
+      joinsNext: joins(message, messages[i + 1]),
+    };
+  });
+}
+
+/** One conversation: order card in the header, bubbles over the food pattern, and the composer. */
 export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
   const insets = useSafeAreaInsets();
+  const { height: keyboard } = useKeyboardInset();
   const setActiveChatOrderId = useUIStore((s) => s.setActiveChatOrderId);
   const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
-  const listRef = useRef<FlatList<LocalMessage>>(null);
-  const [input, setInput] = useState("");
-  const isSystem = chat.type === "system";
+  const listRef = useRef<FlatList<Row>>(null);
+  const [isFar, setIsFar] = useState(false);
+  const [lastVisible, setLastVisible] = useState(Infinity);
 
-  const { localMessages, isLoading, isError, stickyOrder, sendMessage, refetch, orderId, handleUserTyping, partnerIsTyping } =
-    useChatSession({ chatId: chat.id, initialMessages: chat.messages, isDriverApp: false });
+  // How many were unread on opening; the hook marks them as read right away
+  const unread = useRef(chat.unreadCount || 0).current;
+
+  const {
+    localMessages,
+    isLoading,
+    isError,
+    stickyOrder,
+    sendMessage,
+    refetch,
+    orderId,
+    handleUserTyping,
+    partnerIsTyping,
+  } = useChatSession({ chatId: chat.id, initialMessages: chat.messages, isDriverApp: false });
+
+  const rows = useMemo(() => toRows(localMessages as LocalMessage[]), [localMessages]);
+  const [historySize, setHistorySize] = useState<number | null>(null);
+  if (historySize === null && !isLoading && rows.length > 0) setHistorySize(rows.length);
+  const firstUnread = unread > 0 && historySize !== null ? historySize - unread : -1;
+  const unreadBelow = firstUnread < 0 ? 0 : Math.max(0, (historySize ?? 0) - Math.max(firstUnread, lastVisible + 1));
+
+  // Bubbles pop in once; the ones that scroll back into view must not do it again
+  const shown = useRef(new Set<string>()).current;
 
   // Tell the unread-count hooks which conversation is on screen
   useEffect(() => {
@@ -60,19 +124,40 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
     return () => setActiveChatOrderId(null);
   }, [orderId, setActiveChatOrderId]);
 
-  // Newest message at the bottom
+  const scrollToEnd = useCallback((animated = true) => listRef.current?.scrollToEnd({ animated }), []);
+
+  // Open on the first unread message, otherwise on the newest one
   useEffect(() => {
-    if (localMessages.length > 0) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80);
-  }, [localMessages.length, partnerIsTyping]);
+    if (historySize === null) return;
+    const timer = setTimeout(() => {
+      if (firstUnread > 0) listRef.current?.scrollToIndex({ index: firstUnread, viewPosition: 0.66, animated: false });
+      else scrollToEnd(false);
+    }, 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the history arrives
+  }, [historySize]);
 
-  const messages = useMemo(() => localMessages as LocalMessage[], [localMessages]);
-
-  const handleSend = () => {
-    const text = input.trim();
-    if (!text) return;
-    sendMessage(text);
-    setInput("");
+  // Follow new messages, and keep the newest one above the keyboard
+  const lengthRef = useRef(0);
+  const onContentSizeChange = () => {
+    const grew = historySize !== null && rows.length > Math.max(historySize, lengthRef.current);
+    lengthRef.current = rows.length;
+    if (grew || (partnerIsTyping && !isFar)) scrollToEnd();
   };
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidShow", () => {
+      if (!isFar) scrollToEnd();
+    });
+    return () => sub.remove();
+  }, [isFar, scrollToEnd]);
+
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const last = viewableItems[viewableItems.length - 1]?.index;
+    if (last != null) setLastVisible(last);
+  }).current;
+
+  const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setIsFar(e.contentSize.height - e.contentOffset.y - e.layoutMeasurement.height > 300);
 
   const openOrder = () => {
     if (!orderId) return;
@@ -80,108 +165,346 @@ export default function MessageDetail({ chat, onBack }: MessageDetailProps) {
     setOrdersDrawerOpen(true);
   };
 
-  return (
-    <View className="flex-1 bg-[#F7F7F7]">
-      {/* Header */}
-      <View className="bg-[#F7F7F7]/95 px-3 pb-3 gap-3" style={{ paddingTop: insets.top + 8 }}>
-        <View className="flex-row items-center gap-3">
-          <Pressable onPress={onBack} className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90">
-            <ArrowLeft size={20} color="#374151" />
-          </Pressable>
-          <View className="w-10 h-10 rounded-full overflow-hidden bg-gray-100 border border-gray-100">
-            <ImageWithFallback src={chat.partnerAvatar || ""} placeholderMode="avatar" className="w-full h-full" contentFit="cover" />
-          </View>
-          <View className="flex-1 min-w-0">
-            <Text numberOfLines={1} className="font-anton font-bold text-lg text-[#1A1A1A] uppercase">{chat.partnerName}</Text>
-            <Text className="text-[11px] font-medium text-gray-400">{isSystem ? "Official channel" : "Your delivery driver"}</Text>
-          </View>
-        </View>
-        {stickyOrder ? <StickyOrderHeaderCard order={stickyOrder} onPress={openOrder} /> : null}
-      </View>
-
-      {/* Messages */}
-      {isError ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <EmptyState
-            icon={AlertCircle}
-            title="Couldn't load messages"
-            description="Please check your connection and try again."
-            buttonText="Retry"
-            onButtonPress={refetch}
-          />
-        </View>
-      ) : isLoading ? (
-        <View className="flex-1 px-4 pt-6 gap-4">
-          {[0.5, 0.7, 0.4].map((w, i) => (
-            <View key={i} className={`h-12 rounded-[24px] bg-gray-200/70 ${i % 2 ? "self-end" : "self-start"}`} style={{ width: `${w * 100}%` }} />
-          ))}
-        </View>
-      ) : messages.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <EmptyState icon={MessageSquare} title="No messages yet" description="Say hello to start the conversation." />
-        </View>
-      ) : (
-        <FlatList
-          ref={listRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 16, gap: 6 }}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <View className={`max-w-[80%] ${item.isMe ? "self-end items-end" : "self-start items-start"}`}>
+  const renderRow = useCallback(
+    ({ item, index }: { item: Row; index: number }) => {
+      const { id } = item.message;
+      const isNew = !shown.has(id);
+      shown.add(id);
+      return (
+        <View style={{ marginBottom: item.joinsNext ? 8 : 24 }}>
+          {item.day && (
+            <View className="items-center my-6">
               <View
-                className={`px-4 py-3 ${
-                  item.isMe ? "bg-primary rounded-[24px] rounded-br-[8px]" : "bg-white rounded-[24px] rounded-bl-[8px] border border-gray-100"
-                }`}
-                style={{ opacity: item.status === "sending" ? 0.6 : 1 }}
+                className="bg-gray-100 px-4 py-1.5 rounded-full border-2 border-white/40"
+                style={{ boxShadow: "0 0 12px rgba(0,0,0,0.1)" }}
               >
-                <Text className={`text-[15px] leading-5 ${item.isMe ? "text-white font-medium" : "text-[#1A1A1A]"}`}>{item.text}</Text>
+                <Text className="text-[13px] leading-[19px] font-bold text-gray-500 tracking-tight">{item.day}</Text>
               </View>
-              <Text className="text-[10px] text-gray-400 font-medium mt-1 px-1">
-                {item.status === "sending" ? "Sending..." : item.status === "failed" ? "Failed to send" : formatTime(item.timestamp)}
-              </Text>
             </View>
           )}
-          ListFooterComponent={partnerIsTyping ? <TypingBubble /> : null}
-        />
-      )}
+          {index === firstUnread && <UnreadDivider />}
+          <ChatBubble
+            message={item.message}
+            joinsPrev={item.joinsPrev}
+            joinsNext={item.joinsNext}
+            delay={isNew ? Math.min(Math.max((historySize ?? 0) - 1 - index, 0), 10) * 0.08 : null}
+          />
+        </View>
+      );
+    },
+    [firstUnread, historySize, shown],
+  );
 
-      {/* Composer */}
-      <View className="px-3 pt-3 bg-[#F7F7F7]/90 rounded-t-[36px]" style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 8px 40px rgba(0,0,0,0.1)" }}>
-        {isSystem ? (
-          <View className="flex-row items-center justify-center gap-3 p-4 bg-white/50 border-2 border-white rounded-[24px]">
-            <Info size={20} color="#9CA3AF" />
-            <Text className="text-[13px] font-bold uppercase tracking-tight text-gray-400">Official Eatzy Communication Channel</Text>
+  // The keyboard height is negative while it is open
+  const liftStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.min(0, keyboard.value + insets.bottom) }],
+  }));
+  const listStyle = useAnimatedStyle(() => ({ marginBottom: Math.max(0, -keyboard.value - insets.bottom) }));
+
+  const top = insets.top + HEADER + (stickyOrder ? ORDER_CARD_SPACE : 0);
+  const state = isError ? "error" : isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
+
+  return (
+    <View className="flex-1 bg-[#F9FAFB] overflow-hidden">
+      <Pattern />
+
+      <Animated.View style={[styles.fill, listStyle]}>
+        {state === "list" ? (
+          <FlatList
+            ref={listRef}
+            data={rows}
+            keyExtractor={(r) => r.message.id}
+            renderItem={renderRow}
+            contentContainerStyle={{
+              paddingTop: top,
+              paddingHorizontal: 12,
+              paddingBottom: COMPOSER + insets.bottom + 8,
+            }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            onContentSizeChange={onContentSizeChange}
+            onViewableItemsChanged={onViewable}
+            viewabilityConfig={VIEWABILITY}
+            onScrollToIndexFailed={() => scrollToEnd(false)}
+            ListFooterComponent={partnerIsTyping ? <TypingBubble name={chat.partnerName} /> : null}
+          />
+        ) : state === "loading" ? (
+          <View style={{ paddingTop: top + 24, paddingHorizontal: 12 }}>
+            <MessageDetailShimmer />
           </View>
         ) : (
-          <>
-            <View className="flex-row gap-2 mb-2">
-              {QUICK_REPLIES.map((q) => (
-                <Pressable key={q} onPress={() => sendMessage(q)} className="px-3 py-1.5 rounded-full bg-white border border-gray-100 active:scale-95">
-                  <Text className="text-[11px] font-bold text-gray-600">{q}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <View className="relative justify-center">
-              <TextInput
-                value={input}
-                onChangeText={(t) => {
-                  setInput(t);
-                  handleUserTyping();
-                }}
-                multiline
-                placeholder="Type a message..."
-                placeholderTextColor="#9CA3AF"
-                className="min-h-[48px] max-h-[120px] py-[13px] pl-4 pr-12 bg-white/70 border border-white rounded-[24px] text-[15px] text-[#1A1A1A]"
-                style={{ boxShadow: "inset 0 0 18px rgba(0,0,0,0.08)" }}
+          <View className="flex-1 items-center justify-center px-6" style={{ paddingTop: top }}>
+            {state === "error" ? (
+              <EmptyState
+                icon={AlertCircle}
+                title="Failed to Load Chat"
+                description="We couldn't retrieve the message history for this order. Please check your connection and try again."
+                buttonText="Retry"
+                onButtonPress={refetch}
               />
-              <Pressable onPress={handleSend} disabled={!input.trim()} className="absolute right-4 bottom-3.5 active:scale-90" style={{ opacity: input.trim() ? 1 : 0.3 }}>
-                <Send size={20} color="#111827" />
-              </Pressable>
-            </View>
-          </>
+            ) : (
+              <EmptyState
+                icon={MessageSquare}
+                title="No messages yet"
+                description="Start the conversation by sending a message to your assigned driver."
+              />
+            )}
+          </View>
         )}
+      </Animated.View>
+
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <View className="px-3 flex-row items-center gap-4" style={{ height: HEADER }}>
+          <View className="flex-1 min-w-0 flex-row items-center gap-3">
+            <RoundButton label="Back" onPress={onBack}>
+              <ChevronLeft size={20} color="#374151" strokeWidth={2.5} />
+            </RoundButton>
+            <View
+              className="w-11 h-11 rounded-[18px] bg-white"
+              style={{ boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,0.12)" }}
+            >
+              <ImageWithFallback
+                src={chat.partnerAvatar || ""}
+                placeholderMode="avatar"
+                containerClassName="w-full h-full rounded-[18px] overflow-hidden"
+                className="w-full h-full"
+                contentFit="cover"
+              />
+            </View>
+            <View className="flex-1 min-w-0">
+              <Text numberOfLines={1} className="font-bold text-gray-700 text-lg leading-[23px] tracking-tight">
+                {chat.partnerName}
+              </Text>
+              <View className="flex-row items-center gap-2 mt-0.5">
+                <View
+                  className={`w-1.5 h-1.5 rounded-full ${chat.type === "system" ? "bg-blue-400" : "bg-lime-500"}`}
+                />
+                <Text className="text-xs font-medium text-gray-500">
+                  {chat.type === "system" ? "Eatzy Official" : "Assigned Driver"}
+                </Text>
+              </View>
+            </View>
+          </View>
+          <RoundButton label="Order info" onPress={openOrder}>
+            <Info size={20} color="#4B5563" />
+          </RoundButton>
+        </View>
+        {stickyOrder ? (
+          <MotiView
+            from={{ height: 0, opacity: 0 }}
+            animate={{ height: ORDER_CARD_SPACE, opacity: 1 }}
+            transition={{ type: "timing", duration: 300 }}
+          >
+            <StickyOrderHeaderCard order={stickyOrder} onPress={openOrder} />
+          </MotiView>
+        ) : null}
+      </View>
+
+      {/* Composer, with the way back to the newest message above it */}
+      <Animated.View style={[styles.composerSlot, liftStyle]} pointerEvents="box-none">
+        <AnimatePresence>
+          {isFar && (
+            <MotiView
+              key={unreadBelow > 0 ? "unread" : "down"}
+              from={{ opacity: 0, scale: 0.6, translateY: 20 }}
+              animate={{ opacity: 1, scale: 1, translateY: 0 }}
+              exit={{ opacity: 0, scale: 0.6, translateY: 20 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
+              style={{ alignSelf: unreadBelow > 0 ? "center" : "flex-end", marginRight: unreadBelow > 0 ? 0 : 24 }}
+              className="mb-4"
+            >
+              <Pressable
+                onPress={() => scrollToEnd()}
+                accessibilityLabel="Scroll to newest message"
+                className={`bg-white rounded-full flex-row items-center justify-center gap-1.5 border border-gray-100 active:scale-95 ${
+                  unreadBelow > 0 ? "px-4 py-2" : "w-12 h-12"
+                }`}
+                style={{ boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}
+              >
+                {unreadBelow > 0 && (
+                  <Text className="text-[12px] font-bold tracking-tight text-gray-600">
+                    {unreadBelow} tin nhắn chưa đọc
+                  </Text>
+                )}
+                <ChevronDown
+                  size={unreadBelow > 0 ? 14 : 22}
+                  color={unreadBelow > 0 ? "#78C841" : "#4B5563"}
+                  strokeWidth={2.5}
+                />
+              </Pressable>
+            </MotiView>
+          )}
+        </AnimatePresence>
+        <Composer
+          isSystem={chat.type === "system"}
+          bottom={insets.bottom}
+          onTyping={handleUserTyping}
+          onSend={sendMessage}
+        />
+      </Animated.View>
+    </View>
+  );
+}
+
+interface ComposerProps {
+  isSystem: boolean;
+  bottom: number;
+  onTyping: () => void;
+  onSend: (text: string) => void;
+}
+
+/** Keeps the draft to itself, so typing does not redraw the messages. */
+function Composer({ isSystem, bottom, onTyping, onSend }: ComposerProps) {
+  const [text, setText] = useState("");
+  const handleSend = () => {
+    if (!text.trim()) return;
+    onSend(text);
+    setText("");
+  };
+  return (
+    <View style={[styles.composer, { paddingBottom: 12 + bottom }]}>
+      {isSystem ? (
+        <View className="flex-row items-center justify-center gap-3 p-4 bg-white/50 border-2 border-white rounded-[24px]">
+          <Info size={20} color="#9CA3AF" />
+          <Text className="text-[13px] font-bold uppercase tracking-tight text-gray-400">
+            Official Eatzy Communication Channel
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.input}>
+          <TextInput
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              onTyping();
+            }}
+            multiline
+            placeholder="Type a message here"
+            placeholderTextColor="#9CA3AF"
+            className="min-h-[46px] max-h-[120px] py-3 pl-4 pr-12 text-[15px] leading-[21px] tracking-tight text-gray-800"
+          />
+          <Pressable
+            onPress={handleSend}
+            accessibilityLabel="Send"
+            hitSlop={12}
+            className="absolute right-5 bottom-3.5 active:scale-90"
+          >
+            <Send size={20} color="#111827" />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      className="w-10 h-10 rounded-full bg-white/60 border border-gray-100 items-center justify-center active:scale-90"
+      style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** Food drawings behind the messages, tiled at the web's 360px. */
+function Pattern() {
+  const { width, height } = useWindowDimensions();
+  const columns = Math.ceil(width / PATTERN_WIDTH);
+  const lines = Math.ceil(height / PATTERN_HEIGHT);
+  return (
+    <View pointerEvents="none" style={styles.pattern}>
+      {Array.from({ length: columns * lines }, (_, i) => (
+        <Image
+          key={i}
+          source={placeholderImages.backgroundPatternLight}
+          fadeDuration={0}
+          style={{
+            position: "absolute",
+            left: (i % columns) * PATTERN_WIDTH,
+            top: Math.floor(i / columns) * PATTERN_HEIGHT,
+            width: PATTERN_WIDTH,
+            height: PATTERN_HEIGHT,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function UnreadDivider() {
+  return (
+    <View className="items-center my-6">
+      <View
+        className="bg-amber-100 px-4 py-1.5 rounded-full border border-amber-200 flex-row items-center gap-1.5"
+        style={{ boxShadow: "0 4px 12px rgba(0,0,0,0.08)" }}
+      >
+        <View className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        <Text className="text-[12px] leading-[18px] font-bold text-amber-800 tracking-tight uppercase">
+          Tin nhắn chưa đọc
+        </Text>
       </View>
     </View>
   );
 }
+
+function TypingBubble({ name }: { name: string }) {
+  return (
+    <MotiView
+      from={{ opacity: 0, translateY: 10, scale: 0.8 }}
+      animate={{ opacity: 1, translateY: 0, scale: 1 }}
+      className="flex-row items-center gap-2 mb-4 self-start px-4 py-3 rounded-[24px] rounded-bl-[8px] border-2 border-white bg-[#FBFCFC]"
+      style={{ boxShadow: "0 0 20px rgba(0,0,0,0.12)" }}
+    >
+      <View className="flex-row gap-1">
+        {[0, 1, 2].map((i) => (
+          <MotiView
+            key={i}
+            from={{ translateY: 0 }}
+            animate={{ translateY: -4 }}
+            transition={{ type: "timing", duration: 500, delay: i * 150, loop: true, repeatReverse: true }}
+            className="w-1.5 h-1.5 bg-gray-500 rounded-full"
+          />
+        ))}
+      </View>
+      <Text className="text-[11px] font-bold text-gray-500 tracking-tight uppercase">{name} đang soạn tin...</Text>
+    </MotiView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  pattern: { ...StyleSheet.absoluteFillObject, opacity: 0.32, overflow: "hidden" },
+  header: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(247,247,247,0.94)",
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    boxShadow: "0 10px 40px rgba(0,0,0,0.1)",
+  },
+  composerSlot: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  composer: {
+    padding: 12,
+    backgroundColor: "rgba(247,247,247,0.94)",
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
+    boxShadow: "0 -10px 40px rgba(0,0,0,0.1)",
+  },
+  input: {
+    backgroundColor: "#FBFBFB",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#fff",
+    overflow: "hidden",
+    boxShadow: "inset 0 0 18px rgba(0,0,0,0.08)",
+  },
+});

@@ -112,7 +112,7 @@ export default function TransactionDetailDrawer({ transaction, isOpen, onClose }
               <View className="gap-3 p-3 bg-[#F8F9FA]">
                 {order.orderStatus === "CANCELLED" && <CancellationAlert reason={order.cancellationReason} />}
                 <MobileCarousel>
-                  <RestaurantCard restaurant={order.restaurant} />
+                  <RestaurantCard restaurant={order.restaurant} onLeave={onClose} />
                   <DriverCard driver={order.driver} />
                 </MobileCarousel>
                 <OrderItemsList order={order} />

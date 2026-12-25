@@ -66,7 +66,8 @@ export function ReviewCard({
           <ImageWithFallback
             src={imageUrl || ""}
             placeholderMode={isRestaurant ? "horizontal" : "avatar"}
-            className="absolute inset-0 w-full h-full"
+            containerClassName="absolute inset-0"
+            className="w-full h-full"
             contentFit="cover"
           />
           <Scrim to="t" from="rgba(0,0,0,0.9)" via="rgba(0,0,0,0.4)" end="rgba(0,0,0,0.2)" />

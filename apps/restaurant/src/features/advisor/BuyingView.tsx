@@ -85,7 +85,7 @@ export function BuyingView({ data }: { data: Briefing }) {
         </>
       ) : null}
       <View className="flex-row pt-1">
-        <Button look="plain" label="Open stock" icon={Boxes} onPress={() => openPage("inventory")} />
+        <Button look="onPage" label="Open stock" icon={Boxes} onPress={() => openPage("inventory")} />
       </View>
     </View>
   );

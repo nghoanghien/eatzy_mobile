@@ -1,10 +1,9 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppModal, LoopView } from "@repo/app-ui";
 import { Segmented, SheetHeader, copy, type SheetState } from "@repo/app-ui/kit";
-import { ArrowUp, MotiView, Pressable, ShieldCheck, Sparkles, useKeyboardInset } from "@repo/ui";
+import { ArrowUp, KeyboardLift, KeyboardRoom, MotiView, Pressable, ShieldCheck, Sparkles } from "@repo/ui";
 import { LONGEST_QUESTION, type ChatAnswer, type ChatMode } from "@/services/restaurant-api/advisor";
 import type { Turn, useAdvisorChat } from "./useAdvisorChat";
 
@@ -61,14 +60,10 @@ interface ChatSheetProps {
 
 export function ChatSheet({ sheet, chat, hasModel }: ChatSheetProps) {
   const insets = useSafeAreaInsets();
-  const { height: keyboard } = useKeyboardInset();
   const [picked, setPicked] = useState<ChatMode>("single");
   const mode: ChatMode = hasModel ? picked : "rule";
   const { turns, isWaiting, ask, again } = chat;
   const list = useRef<ScrollView>(null);
-
-  // The keyboard height is negative while it is open
-  const lifted = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, -keyboard.value - insets.bottom) }));
 
   return (
     <AppModal
@@ -81,7 +76,7 @@ export function ChatSheet({ sheet, chat, hasModel }: ChatSheetProps) {
       isBlurred
     >
       <SheetHeader title="Ask the advisor" onClose={sheet.close} />
-      <Animated.View style={[styles.fill, lifted]}>
+      <KeyboardRoom below={insets.bottom}>
         {hasModel ? (
           <View className="gap-2 px-3 pb-2">
             <Segmented segments={MODES} value={mode} onChange={setPicked} />
@@ -102,8 +97,10 @@ export function ChatSheet({ sheet, chat, hasModel }: ChatSheetProps) {
             turns.map((turn) => <TurnView key={turn.id} turn={turn} onAgain={() => again(turn, mode)} />)
           )}
         </ScrollView>
-        <Composer isBusy={isWaiting} onSend={(question) => ask(question, mode)} />
-      </Animated.View>
+        <KeyboardLift>
+          <Composer isBusy={isWaiting} onSend={(question) => ask(question, mode)} />
+        </KeyboardLift>
+      </KeyboardRoom>
     </AppModal>
   );
 }

@@ -85,7 +85,7 @@ export function HoursView({ data, onHours }: { data: Briefing; onHours: () => vo
         <Text className="px-3 text-xs font-medium leading-[18px] text-gray-400">{data.hoursNote}</Text>
       ) : null}
       <View className="flex-row pt-1">
-        <Button look="plain" label="Change opening hours" icon={Clock} onPress={onHours} />
+        <Button look="onPage" label="Change opening hours" icon={Clock} onPress={onHours} />
       </View>
     </View>
   );

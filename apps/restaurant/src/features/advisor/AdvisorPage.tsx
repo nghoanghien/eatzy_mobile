@@ -21,7 +21,7 @@ import { openStock } from "@/features/inventory/stockTab";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { ReplyDraft } from "@/services/restaurant-api/advisor";
 import { Centred, Figures } from "@/features/reports/ReportKit";
-import { PAGE_TABS, PageTabs } from "@/shared/PageTabs";
+import { PAGE_TABS, PageTabs, TABS_FADE } from "@/shared/PageTabs";
 import { tellFailure } from "@/shared/tell";
 import { BuyingView } from "./BuyingView";
 import { ChatSheet } from "./ChatSheet";
@@ -172,6 +172,7 @@ function Parts({ advisor, sentIds, onAsk, onDraft }: PartsProps) {
       </ScrollView>
       <PageHeader
         title="Advisor"
+        fade={TABS_FADE}
         actions={[
           {
             icon: RefreshCw,

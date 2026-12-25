@@ -184,3 +184,45 @@ test("report grouping uses creation time in Vietnam and preserves negative/zero 
   );
   assert.equal(reportOrders(rows)[0]!.totalAmount, -5);
 });
+
+test("wallet responses from another owner are rejected before entering query caches", async () => {
+  const { api, server } = await setupMenu();
+  const other = walletSeed(102, 2, []);
+  server.enqueueFault({
+    method: "GET",
+    path: "/api/v1/wallets/my-wallet",
+    response: server.reply(200, other.wallet),
+  });
+  await assert.rejects(
+    api.wallet.mine(),
+    (error) => error instanceof Error && error.message.includes("hợp đồng"),
+  );
+  const page = pageLedger(walletSeed(102, 1, []).entries, {});
+  server.enqueueFault({
+    method: "GET",
+    path: "/api/v1/wallet-transactions/my-transactions",
+    response: server.reply(200, page),
+  });
+  await assert.rejects(
+    api.wallet.transactions(),
+    (error) => error instanceof Error && error.message.includes("hợp đồng"),
+  );
+});
+
+test("ledger sorts signed raw amounts and instants, keeping IDs stable on timestamp ties", () => {
+  const entries = walletSeed(101, 1, []).entries;
+  assert.equal(
+    pageLedger(entries, { sort: "amount,asc" }).result[0]!.amount,
+    -5000,
+  );
+  assert.equal(
+    pageLedger(entries, { sort: "amount,desc" }).result[0]!.amount,
+    900000,
+  );
+  const earlier = { ...entries[0]!, createdAt: "2026-12-01T08:00:00+07:00" };
+  const later = { ...entries[1]!, createdAt: "2026-12-01T02:00:00Z" };
+  assert.equal(
+    pageLedger([earlier, later], { sort: "createdAt,desc" }).result[0]!.id,
+    later.id,
+  );
+});

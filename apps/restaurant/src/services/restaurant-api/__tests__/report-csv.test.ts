@@ -128,4 +128,7 @@ test("CSV reads the report API after validating dates and suppresses stale-accou
     ),
   );
   assert.equal(calls, 2);
+  await assert.rejects(
+    prepareOrderCsv(reportDays("2026-12-23", "2026-12-23"), read, () => true),
+  );
 });

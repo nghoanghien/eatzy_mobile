@@ -70,8 +70,11 @@ export type WalletFilters = {
   transactionId: string;
   direction: "ALL" | "IN" | "OUT";
   status: string;
+  sort?: string;
 };
 export function walletFilters(input: WalletFilters): LedgerParams {
+  if (!["ALL", "IN", "OUT"].includes(input.direction))
+    throw new RestaurantApiError("Chiều giao dịch không hợp lệ.", 400);
   if (input.transactionId && !/^[1-9]\d*$/.test(input.transactionId))
     throw new RestaurantApiError("ID giao dịch phải là số nguyên dương.", 400);
   if (input.status && !["SUCCESS", "PENDING", "FAILED"].includes(input.status))
@@ -89,6 +92,7 @@ export function walletFilters(input: WalletFilters): LedgerParams {
     input.status ? `status:'${input.status}'` : "",
   ].filter(Boolean);
   return ledgerParams({
+    sort: input.sort,
     search: input.search || undefined,
     transactionId: input.transactionId
       ? Number(input.transactionId)

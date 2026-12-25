@@ -76,5 +76,13 @@ export async function prepareOrderCsv(
   if (!current() || signal?.aborted) throw cancelled();
   const rows = await read(period, signal);
   if (!current() || signal?.aborted) throw cancelled();
+  if (
+    rows.some(
+      (row) =>
+        Date.parse(row.orderTime) < Date.parse(period.startDate) ||
+        Date.parse(row.orderTime) > Date.parse(period.endDate),
+    )
+  )
+    throw Error("Server trả đơn ngoài kỳ đã chọn; chưa thể tạo CSV.");
   return orderCsv(rows);
 }

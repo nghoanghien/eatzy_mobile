@@ -185,18 +185,20 @@ export function pageLedger(
     );
   const [field, direction] = sort.split(",");
   const get = (row: LedgerEntry) =>
-    field === "orderId"
-      ? (row.order?.id ?? -1)
-      : row[
-          field as
-            | "id"
-            | "createdAt"
-            | "transactionDate"
-            | "amount"
-            | "balanceAfter"
-            | "transactionType"
-            | "status"
-        ];
+    field === "createdAt" || field === "transactionDate"
+      ? Date.parse(row[field])
+      : field === "orderId"
+        ? (row.order?.id ?? -1)
+        : row[
+            field as
+              | "id"
+              | "createdAt"
+              | "transactionDate"
+              | "amount"
+              | "balanceAfter"
+              | "transactionType"
+              | "status"
+          ];
   rows.sort((a, b) => {
     const aa = get(a),
       bb = get(b);

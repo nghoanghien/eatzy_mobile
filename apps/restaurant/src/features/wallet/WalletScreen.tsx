@@ -19,9 +19,17 @@ const initialFilters = (): WalletFilters => ({
   transactionId: "",
   direction: "ALL",
   status: "",
+  sort: "createdAt,desc",
 });
+const sortOptions = [
+  { value: "createdAt,desc", label: "Mới nhất trước" },
+  { value: "createdAt,asc", label: "Cũ nhất trước" },
+  { value: "amount,desc", label: "Số tiền giảm dần" },
+  { value: "amount,asc", label: "Số tiền tăng dần" },
+];
 export function WalletScreen() {
   const [draft, setDraft] = useState(initialFilters),
+    [applied, setApplied] = useState(initialFilters),
     [params, setParams] = useState<LedgerParams>({}),
     [error, setError] = useState<unknown>();
   const [openFilters, setOpenFilters] = useState(false),
@@ -33,6 +41,7 @@ export function WalletScreen() {
     try {
       const next = walletFilters(draft);
       setParams(next);
+      setApplied({ ...draft });
       setError(undefined);
       setSelected(undefined);
       setOpenFilters(false);
@@ -116,10 +125,17 @@ export function WalletScreen() {
             onChange={(status) => edit({ status })}
           />
           <Button onPress={apply}>Áp dụng tìm kiếm ví</Button>
+          <FinanceChoices
+            label="Sắp xếp giao dịch"
+            value={draft.sort ?? "createdAt,desc"}
+            options={sortOptions}
+            onChange={(sort) => edit({ sort })}
+          />
           <Button
             variant="secondary"
             onPress={() => {
               setDraft(initialFilters());
+              setApplied(initialFilters());
               setParams({});
               setSelected(undefined);
               setError(undefined);
@@ -131,9 +147,9 @@ export function WalletScreen() {
       )}
       {Boolean(error) && <Failure error={error} />}
       <Text style={{ fontSize: 20, fontWeight: "700" }}>Lịch sử giao dịch</Text>
-      <Text>{`Đã tải ${wallet.entries.length}${wallet.total === undefined ? "" : `/${wallet.total}`} giao dịch · Mới nhất trước · Giờ Việt Nam`}</Text>
+      <Text>{`Đã tải ${wallet.entries.length}${wallet.total === undefined ? "" : `/${wallet.total}`} giao dịch · ${sortOptions.find((option) => option.value === (params.sort ?? "createdAt,desc"))?.label ?? "Theo lựa chọn"} · Giờ Việt Nam`}</Text>
       {Boolean(params.search || params.transactionId || params.filter) && (
-        <Text>{`Bộ lọc đang áp dụng: ${params.search || ""}${params.transactionId ? ` · ID ${params.transactionId}` : ""}${params.filter ? ` · ${params.filter}` : ""}`}</Text>
+        <Text>{`Bộ lọc đang áp dụng: ${applied.direction === "IN" ? "Ghi có" : applied.direction === "OUT" ? "Ghi nợ" : "Mọi loại"} · ${applied.status || "Mọi trạng thái"}${params.search ? ` · Nội dung: ${params.search}` : ""}${params.transactionId ? ` · ID ${params.transactionId}` : ""}`}</Text>
       )}
       {wallet.ledger.isLoading && (
         <ActivityIndicator accessibilityLabel="Đang tải giao dịch" />

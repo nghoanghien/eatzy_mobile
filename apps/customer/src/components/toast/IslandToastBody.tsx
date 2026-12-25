@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Image } from "expo-image";
 import {
   AlertCircle,
@@ -12,7 +12,9 @@ import {
   Store,
   Trash2,
   type LucideIcon,
+  Pressable,
 } from "@repo/ui";
+import { Shake } from "./Shake";
 import type { ToastItem } from "./toast-store";
 
 const POP = { type: "spring", stiffness: 400, damping: 20 } as const;
@@ -26,10 +28,22 @@ interface BodyProps {
   onDismiss: () => void;
 }
 
-function IconTile({ icon: Icon, color, className, size = 24, fill }: { icon: LucideIcon; color: string; className: string; size?: number; fill?: string }) {
+function IconTile({
+  icon: Icon,
+  color,
+  className,
+  size = 24,
+  fill,
+}: {
+  icon: LucideIcon;
+  color: string;
+  className: string;
+  size?: number;
+  fill?: string;
+}) {
   return (
     <MotiView
-      from={{ scale: 0.6, opacity: 0 }}
+      from={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={POP}
       className={`w-10 h-10 rounded-2xl items-center justify-center ${className}`}
@@ -41,13 +55,29 @@ function IconTile({ icon: Icon, color, className, size = 24, fill }: { icon: Luc
 
 function Photo({ uri, className }: { uri?: string; className: string }) {
   return (
-    <MotiView from={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={`overflow-hidden ${className}`}>
+    <MotiView
+      from={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      className={`overflow-hidden ${className}`}
+    >
       <Image source={{ uri: uri || FALLBACK_DISH }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
     </MotiView>
   );
 }
 
-function Lines({ title, titleClass, subtitle, subtitleClass = "text-white/40", lines }: { title: string; titleClass: string; subtitle?: string; subtitleClass?: string; lines?: number }) {
+function Lines({
+  title,
+  titleClass,
+  subtitle,
+  subtitleClass = "text-white/40",
+  lines,
+}: {
+  title: string;
+  titleClass: string;
+  subtitle?: string;
+  subtitleClass?: string;
+  lines?: number;
+}) {
   return (
     <View className="flex-1 min-w-0">
       <Text className={titleClass}>{title}</Text>
@@ -57,6 +87,19 @@ function Lines({ title, titleClass, subtitle, subtitleClass = "text-white/40", l
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** A line of text coming in from the left. */
+function SlideIn({ delay, children }: { delay: number; children: React.ReactNode }) {
+  return (
+    <MotiView
+      from={{ opacity: 0, translateX: -10 }}
+      animate={{ opacity: 1, translateX: 0 }}
+      transition={{ type: "spring", stiffness: 500, damping: 25, delay }}
+    >
+      {children}
+    </MotiView>
   );
 }
 
@@ -73,15 +116,35 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
     case "favorite_add":
       return (
         <View className="flex-row items-center gap-4 py-1">
-          <IconTile icon={Heart} color="#000" fill="#000" className="bg-rose-500" />
-          <Lines title={description} titleClass={DISPLAY} subtitle={title} subtitleClass="text-white/50" />
+          <MotiView
+            from={{ scale: 0, rotate: "-30deg" }}
+            animate={{ scale: 1, rotate: "0deg" }}
+            transition={POP}
+            className="w-10 h-10 rounded-2xl bg-rose-500 items-center justify-center"
+            style={{ boxShadow: "0 10px 15px -3px rgba(244,63,94,0.3), 0 4px 6px -4px rgba(244,63,94,0.3)" }}
+          >
+            <Heart size={24} color="#000" fill="#000" />
+          </MotiView>
+          <View className="flex-1 min-w-0">
+            <SlideIn delay={100}>
+              <Text className={DISPLAY}>{description}</Text>
+            </SlideIn>
+            <SlideIn delay={200}>
+              <Text className="text-[12px] leading-[17px] text-white/50">{title}</Text>
+            </SlideIn>
+          </View>
         </View>
       );
 
     case "favorite_remove":
       return (
         <View className="flex-row items-center gap-4 py-1">
-          <IconTile icon={HeartOff} color="rgba(255,255,255,0.4)" size={20} className="bg-white/10 border border-white/5" />
+          <IconTile
+            icon={HeartOff}
+            color="rgba(255,255,255,0.4)"
+            size={20}
+            className="bg-white/10 border border-white/5"
+          />
           <Lines title={description} titleClass={DISPLAY} subtitle={title} />
           <View className="w-8 h-8 rounded-full border border-white/10 items-center justify-center opacity-40">
             <ChevronRight size={16} color="#fff" />
@@ -92,8 +155,15 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
     case "review_validation":
       return (
         <View className="flex-row items-center gap-4 py-1">
-          <IconTile icon={AlertCircle} color={ORANGE} className="bg-[#FF9B2F]/20 border border-[#FF9B2F]/30" />
-          <Lines title="Thông tin còn thiếu" titleClass="font-bold text-[15px] leading-[19px] text-[#FF9B2F]" subtitle={title} lines={1} />
+          <Shake axis="y" steps={[0, -5, 0]} duration={500} times={2}>
+            <IconTile icon={AlertCircle} color={ORANGE} className="bg-[#FF9B2F]/20 border border-[#FF9B2F]/30" />
+          </Shake>
+          <Lines
+            title="Thông tin còn thiếu"
+            titleClass="font-bold text-[15px] leading-[19px] text-[#FF9B2F]"
+            subtitle={title}
+            lines={1}
+          />
         </View>
       );
 
@@ -104,8 +174,14 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
     case "profile_update_error":
       return (
         <View className="flex-row items-start gap-4 py-1">
-          <IconTile icon={AlertCircle} color={RED} className="bg-[#FB4141]/20 border border-[#FB4141]/30" />
-          <Lines title="Thao tác không thành công" titleClass="font-bold text-[15px] leading-[19px] text-[#FB4141] mb-0.5" subtitle={description || title} />
+          <Shake steps={[-4, 4, -4, 4, 0]} duration={400}>
+            <IconTile icon={AlertCircle} color={RED} className="bg-[#FB4141]/20 border border-[#FB4141]/30" />
+          </Shake>
+          <Lines
+            title="Thao tác không thành công"
+            titleClass="font-bold text-[15px] leading-[19px] text-[#FB4141] mb-0.5"
+            subtitle={description || title}
+          />
         </View>
       );
 
@@ -138,7 +214,9 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
     case "order_cancel":
       return (
         <View className="flex-row items-center gap-4 py-1">
-          <IconTile icon={Trash2} color="#78C841" size={20} className="bg-primary/20 border border-primary/30" />
+          <Shake steps={[-2, 2, -2, 2, 0]} duration={400}>
+            <IconTile icon={Trash2} color="#78C841" size={20} className="bg-primary/20 border border-primary/30" />
+          </Shake>
           <Lines title={description || "Hủy đơn hàng"} titleClass={`${STRONG} text-white`} subtitle={title} />
         </View>
       );
@@ -150,7 +228,7 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
           <View className="flex-1 min-w-0">
             <Text className="text-white font-anton font-bold text-[17px] leading-[21px] uppercase">{description}</Text>
             {chips?.length ? (
-              <Text className="text-white/50 text-[11px] font-medium mt-1 pr-2">{chips.join(", ")}</Text>
+              <Text className="text-white/50 text-[11px] font-medium italic mt-1 pr-2">{chips.join(", ")}</Text>
             ) : (
               <Text className="text-white/40 text-[10px] font-medium mt-1">Đã sẵn sàng để thưởng thức!</Text>
             )}
@@ -165,7 +243,13 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
           {avatarUrl ? (
             <Photo uri={avatarUrl} className="w-10 h-10 rounded-2xl border-2 border-white" />
           ) : (
-            <IconTile icon={actionType === "review_restaurant_success" ? Store : Bike} color="#000" size={20} className="bg-primary" />
+            <IconTile
+              icon={actionType === "review_restaurant_success" ? Store : Bike}
+              color="#000"
+              fill="#000"
+              size={20}
+              className="bg-primary"
+            />
           )}
           <Lines title={title} titleClass={`${STRONG} text-white`} subtitle={description} lines={1} />
         </View>
@@ -185,16 +269,32 @@ export function IslandToastBody({ toast, onDismiss }: BodyProps) {
               <Check size={10} strokeWidth={4} color="#000" />
             </MotiView>
           </View>
-          <Lines title={title} titleClass={`${STRONG} text-white mb-1`} subtitle={description} subtitleClass="text-white/50 font-medium" />
+          <Lines
+            title={title}
+            titleClass={`${STRONG} text-white mb-1`}
+            subtitle={description}
+            subtitleClass="text-white/50 font-medium"
+          />
         </View>
       );
 
     case "store_closed":
       return (
         <View className="flex-row items-center gap-4 py-1">
-          <View className="w-12 h-12 bg-red-500/20 rounded-2xl items-center justify-center border border-red-500/30">
-            <Store size={28} color="#EF4444" strokeWidth={2.5} />
-          </View>
+          <Shake
+            steps={[-2, 2, -2, 2, 0]}
+            duration={500}
+            times={-1}
+            pause={2000}
+            className="w-12 h-12 bg-red-500/20 rounded-2xl items-center justify-center border border-red-500/30"
+          >
+            <View>
+              <Store size={28} color="#EF4444" strokeWidth={2.5} />
+              <View className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-slate-900 items-center justify-center">
+                <View className="w-1.5 h-1.5 bg-white rounded-full" />
+              </View>
+            </View>
+          </Shake>
           <Lines
             title="Nhà hàng tạm đóng cửa"
             titleClass="font-semibold text-[17px] leading-[21px] text-red-500 tracking-tight mb-0.5"

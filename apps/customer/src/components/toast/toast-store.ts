@@ -62,6 +62,8 @@ type Listener = (toasts: ToastItem[]) => void;
 
 /** Like the web, a new toast takes the place of the previous one. Sticky banners are never evicted. */
 const MAX_FLOATING = 1;
+/** They share one id, so that the island on screen folds and opens again with the new content. */
+const ISLAND_ID = "island";
 
 class ToastStore {
   private toasts: ToastItem[] = [];
@@ -82,7 +84,7 @@ class ToastStore {
   }
 
   add(item: Omit<ToastItem, "id" | "createdAt"> & { id?: string }): string {
-    const id = item.id ?? `toast-${Date.now()}-${++this.counter}`;
+    const id = item.id ?? (item.sticky ? `toast-${Date.now()}-${++this.counter}` : ISLAND_ID);
     const next: ToastItem = { ...item, id, dismissible: item.dismissible !== false, createdAt: Date.now() };
 
     const existing = this.toasts.findIndex((t) => t.id === id);
@@ -161,7 +163,7 @@ export const toast = {
       error: string | ((e: unknown) => string | ToastOptions);
     }
   ): Promise<T> => {
-    const id = `promise-${Date.now()}`;
+    const id = ISLAND_ID;
     toastStore.add({ id, type: "loading", title: messages.loading, duration: Infinity, dismissible: false });
     try {
       const data = await (typeof promise === "function" ? promise() : promise);

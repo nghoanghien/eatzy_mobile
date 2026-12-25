@@ -12,7 +12,12 @@ import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
+import { useGoHome } from "@/hooks/useGoHome";
 import { sileo } from "@/components/DynamicIslandToast";
+import { BackdropSource } from "../../../modules/backdrop-blur";
+
+/** A page opened from a link has Home underneath. */
+export const unstable_settings = { initialRouteName: "(tabs)" };
 
 /**
  * Authenticated shell shared by every "normal" customer page (web: `(protected)/(normal)/layout.tsx`).
@@ -21,6 +26,7 @@ import { sileo } from "@/components/DynamicIslandToast";
 export default function NormalLayout() {
   const pathname = useCurrentPathname();
   const router = useRouter();
+  const goHome = useGoHome();
 
   const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
@@ -51,7 +57,8 @@ export default function NormalLayout() {
   // top, so that going back shows the same list.
   const effectiveSearchMode = isHome && (isSearchMode || isRecommendedMode);
   // Pages with a white background use the light header variant
-  const useLightHeader = effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
+  const useLightHeader =
+    effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
   const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
 
   // Web `StatusBarHandler`: the bar is only dark over the Home photo
@@ -60,7 +67,7 @@ export default function NormalLayout() {
 
   const isMainTab = isHome || isOrderHistory || isFavorites || pathname === "/profile";
   useMobileExitGuard(isMainTab && !effectiveSearchMode, () =>
-    sileo.warning({ title: "Press back again to exit", duration: 2000 })
+    sileo.warning({ title: "Press back again to exit", duration: 2000 }),
   );
 
   // Close every drawer/overlay and restore chrome when navigating to a new page
@@ -80,19 +87,34 @@ export default function NormalLayout() {
     if (isSearchMode) setSearchOpen(false);
   }, [isSearchMode, setSearchOpen]);
 
+  // Stable, for the overlays below are memoized
   const openOrders = useCallback(() => setOrdersDrawerOpen(true), [setOrdersDrawerOpen]);
-
-  const handleLogoPress = () => {
-    if (isHome && !isSearchMode && !isRecommendedMode) return;
+  const closeOrders = useCallback(() => setOrdersDrawerOpen(false), [setOrdersDrawerOpen]);
+  const openCart = useCallback(() => setCartOpen(true), [setCartOpen]);
+  const closeCart = useCallback(() => setCartOpen(false), [setCartOpen]);
+  const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
+  const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
+  const openMessages = useCallback(() => router.push("/messages"), [router]);
+  const leaveRecommended = useCallback(() => setRecommendedMode(false), [setRecommendedMode]);
+  const leaveResults = useCallback(() => {
     clearSearch();
     setRecommendedMode(false);
-    if (!isHome) router.dismissTo("/home");
-  };
+  }, [clearSearch, setRecommendedMode]);
+
+  const handleLogoPress = useCallback(() => {
+    if (isHome && !isSearchMode && !isRecommendedMode) return;
+    leaveResults();
+    if (!isHome) goHome();
+  }, [isHome, isSearchMode, isRecommendedMode, leaveResults, goHome]);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
-      <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }} />
+      <BackdropSource>
+        <Stack
+          screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }}
+        />
+      </BackdropSource>
 
       {!hideHeaderEntirely && useLightHeader && <HeaderFade visible={isHeaderVisible} />}
       {!hideHeaderEntirely && (
@@ -100,9 +122,9 @@ export default function NormalLayout() {
           visible={isHeaderVisible}
           hideSearchIcon={useLightHeader}
           hideCart={isRestaurantDetail}
-          onSearchPress={() => setSearchOpen(true)}
-          onCartPress={() => setCartOpen(true)}
-          onMessagesPress={() => router.push("/messages")}
+          onSearchPress={openSearch}
+          onCartPress={openCart}
+          onMessagesPress={openMessages}
           onLogoPress={handleLogoPress}
         />
       )}
@@ -114,22 +136,20 @@ export default function NormalLayout() {
         hidden={isRestaurantDetail || effectiveSearchMode || isReviewPage || isMessages}
       />
 
-      <CartOverlay open={cartOpen} onClose={() => setCartOpen(false)} />
-      <CurrentOrdersDrawer open={ordersOpen} onClose={() => setOrdersDrawerOpen(false)} />
+      <CartOverlay open={cartOpen} onClose={closeCart} />
+      <CurrentOrdersDrawer open={ordersOpen} onClose={closeOrders} />
       <SearchOverlay
         open={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        onClose={closeSearch}
         onSearch={performSearch}
         isSearchMode={effectiveSearchMode}
         isSearchBarCompact={!isHeaderVisible && effectiveSearchMode}
         isSearching={isSearching}
         searchQuery={searchQuery}
         activeFilters={filters}
-        onReturnHome={() => {
-          clearSearch();
-          setRecommendedMode(false);
-        }}
-        onOpenCart={() => setCartOpen(true)}
+        onReturnHome={leaveResults}
+        onBack={isHome && isRecommendedMode && !isSearchMode ? leaveRecommended : undefined}
+        onOpenCart={openCart}
       />
       <DeliveryLocationButton variant="listener" />
     </View>

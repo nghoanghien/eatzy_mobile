@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCartStore } from "@repo/store";
 import {
   AnimatePresence,
-  CartOverlayShimmer,
   Check,
   CheckCircle2,
   Compass,
@@ -16,22 +15,32 @@ import {
   X,
   useLoading,
   Overlay,
+  OverlayBackdrop,
   OverlayPanel,
+  Pressable,
 } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import { CartOverlayShimmer } from "@/components/shimmer";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useGoHome } from "@/hooks/useGoHome";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCart } from "../hooks/useCart";
 import CartItemCard from "./CartItemCard";
 
 /** Full-height cart panel listing one basket per restaurant, with edit / bulk-delete mode. */
-export default function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
+  const goHome = useGoHome();
   const { show } = useLoading();
   const { carts, isLoading, totalItems, deleteCart, deleteCarts, isDeleting, deletingCartIds, refresh } = useCart();
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
+
+  // Built while the page is idle, so that the first tap opens it at once
+  const isPrepared = useIdleReady(2500);
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -45,7 +54,7 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
         if (aClosed === bClosed) return 0;
         return aClosed ? 1 : -1;
       }),
-    [carts]
+    [carts],
   );
 
   const toggleSelection = (cartId: number) => {
@@ -76,14 +85,15 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
   };
 
   return (
-    <Overlay visible={open} onRequestClose={onClose}>
-      <View className="flex-1 bg-[#0A0A0A]/40">
-        <Pressable className="absolute inset-0" onPress={onClose} />
+    <Overlay visible={open} keepMounted={isPrepared} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1">
+        <OverlayBackdrop className="bg-[#0A0A0A]/40" onPress={onClose} />
         <OverlayPanel
           from="right"
-          distance={420}
+          distance={screenWidth}
           damping={28}
           stiffness={220}
+          fadeFrom={0.5}
           className="flex-1 bg-[#F8F9FA]"
         >
           {/* Header */}
@@ -97,7 +107,9 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                 <View className="px-2 h-7 justify-center bg-[#1A1A1A] rounded-lg">
                   <Text className="text-[10px] font-black font-anton text-white uppercase">{carts.length} BASKETS</Text>
                 </View>
-                <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">• {totalItems} items</Text>
+                <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                  • {totalItems} items
+                </Text>
               </View>
             </View>
             <View className="flex-row items-center gap-3">
@@ -108,13 +120,22 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                     isEditMode ? "bg-[#1A1A1A] border-[#1A1A1A]" : "bg-white border-gray-100"
                   }`}
                 >
-                  {isEditMode ? <Check size={14} color="#fff" strokeWidth={3} /> : <Pencil size={14} color="#1A1A1A" strokeWidth={3} />}
-                  <Text className={`text-[13px] font-anton font-semibold uppercase ${isEditMode ? "text-white" : "text-[#1A1A1A]"}`}>
+                  {isEditMode ? (
+                    <Check size={14} color="#fff" strokeWidth={3} />
+                  ) : (
+                    <Pencil size={14} color="#1A1A1A" strokeWidth={3} />
+                  )}
+                  <Text
+                    className={`text-[13px] font-anton font-semibold uppercase ${isEditMode ? "text-white" : "text-[#1A1A1A]"}`}
+                  >
                     {isEditMode ? "Done" : "Edit"}
                   </Text>
                 </Pressable>
               )}
-              <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-95">
+              <Pressable
+                onPress={onClose}
+                className="w-10 h-10 rounded-full bg-gray-100 items-center justify-center active:scale-95"
+              >
                 <X size={20} color="#4B5563" />
               </Pressable>
             </View>
@@ -126,7 +147,13 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
             contentContainerStyle={{ padding: 12, paddingBottom: 140, gap: 8 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <PullToRefresh onRefresh={refresh} pullText="Pull to refresh cart" releaseText="Release to refresh" refreshingText="Updating..." inSheet />
+              <PullToRefresh
+                onRefresh={refresh}
+                pullText="Pull to refresh cart"
+                releaseText="Release to refresh"
+                refreshingText="Updating..."
+                inSheet
+              />
             }
           >
             {isLoading ? (
@@ -144,7 +171,7 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                 buttonIcon={Compass}
                 onButtonPress={() => {
                   onClose();
-                  setTimeout(() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } }), 300);
+                  setTimeout(() => goHome({ recommend: "true" }), 300);
                 }}
                 className="py-12"
               />
@@ -167,7 +194,9 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                     <View className="h-px bg-gray-400 w-16" />
                     <View className="items-center gap-1.5">
                       <CheckCircle2 size={14} color="#9CA3AF" />
-                      <Text className="text-[12px] font-bold text-gray-400 uppercase font-anton tracking-wider">End of list</Text>
+                      <Text className="text-[12px] font-bold text-gray-400 uppercase font-anton tracking-wider">
+                        End of list
+                      </Text>
                     </View>
                     <View className="h-px bg-gray-400 w-16" />
                   </View>
@@ -194,7 +223,11 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
                   style={{ opacity: isDeleting ? 0.7 : 1 }}
                 >
                   <View className="w-10 h-10 rounded-2xl bg-white/20 items-center justify-center">
-                    {isDeleting ? <ActivityIndicator color="#fff" /> : <Trash size={20} color="#fff" strokeWidth={2.5} />}
+                    {isDeleting ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Trash size={20} color="#fff" strokeWidth={2.5} />
+                    )}
                   </View>
                   <Text className="text-base font-bold tracking-tight text-white">
                     {isDeleting ? "Processing..." : `Delete (${selectedIds.size}) selected baskets`}
@@ -208,3 +241,6 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
     </Overlay>
   );
 }
+
+/** The shell renders on every page change; without `memo` this would be built again each time. */
+export default React.memo(CartOverlay);

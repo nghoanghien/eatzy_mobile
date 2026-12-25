@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  AnimatePresence,
   Bell,
   CreditCard,
   HelpCircle,
@@ -18,6 +19,7 @@ import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
+import { SlidePage } from "@/features/profile/components/SlidePage";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
@@ -26,6 +28,7 @@ import { mockCustomerProfile } from "@/features/profile/data/mockProfileData";
 import { useCustomerAddresses } from "@/features/profile/hooks/useCustomerAddresses";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
 import { useCustomerWalletTransactions } from "@/features/profile/hooks/useCustomerWalletTransactions";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 
@@ -38,11 +41,8 @@ const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> =
   payment: { title: "WALLET & PAYMENT", subtitle: "Manage your balance and transactions" },
 };
 
-const PAGE_SPRING = { type: "spring", damping: 25, stiffness: 180, mass: 0.8 } as const;
-
-export default function ProfilePage() {
+function ProfilePage() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
   const { show, hide } = useLoading();
   const { user, refreshUser } = useAuth();
@@ -56,17 +56,31 @@ export default function ProfilePage() {
   const [section, setSection] = useState<MobileSection | null>(null);
   const [walletView, setWalletView] = useState<WalletView>("main");
 
+  // Built while the menu is on screen, so that a tap only has to slide them in
+  const isPrepared = useIdleReady(1200);
+  const openPages = useSharedValue<string[]>([]);
+  const openSection = (next: MobileSection | null) => {
+    openPages.value = next ? [next] : [];
+    requestAnimationFrame(() => setSection(next));
+  };
+  const openWallet = (next: WalletView) => {
+    openPages.value = next === "main" ? ["payment"] : ["payment", next];
+    requestAnimationFrame(() => setWalletView(next));
+  };
+
   const isSubPageOpen = section !== null || walletView !== "main";
 
   useMobileBackHandler(isSubPageOpen, () => {
-    if (walletView !== "main") setWalletView("main");
-    else setSection(null);
+    if (walletView !== "main") openWallet("main");
+    else openSection(null);
   });
 
-  useEffect(() => {
-    const timer = setTimeout(hide, 500);
-    return () => clearTimeout(timer);
-  }, [hide]);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(hide, 500);
+      return () => clearTimeout(timer);
+    }, [hide]),
+  );
 
   // Sub pages are full screen: hide the global header and the floating nav
   useEffect(() => {
@@ -112,15 +126,9 @@ export default function ProfilePage() {
     else await refreshUser();
   }, [section, refreshProfile, refreshAddresses, refreshWallet, refreshUser]);
 
-  const refreshControl = (
-    <PullToRefresh onRefresh={handleRefresh} />
-  );
+  const refreshControl = <PullToRefresh onRefresh={handleRefresh} />;
 
-  const shell = {
-    ...(section ? SECTION_META[section] : { title: "", subtitle: "" }),
-    onBack: () => setSection(null),
-    refreshControl,
-  };
+  const shellOf = (id: MobileSection) => ({ ...SECTION_META[id], onBack: () => openSection(null), refreshControl });
 
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
@@ -146,19 +154,19 @@ export default function ProfilePage() {
               icon={<User size={20} color="#4B5563" />}
               label="Personal Info"
               subLabel="Edit Profile"
-              onPress={() => setSection("personal")}
+              onPress={() => openSection("personal")}
             />
             <ProfileMenuItem
               icon={<MapPin size={20} color="#4B5563" />}
               label="Saved Addresses"
               subLabel="Home, Office"
-              onPress={() => setSection("addresses")}
+              onPress={() => openSection("addresses")}
             />
             <ProfileMenuItem
               icon={<CreditCard size={20} color="#4B5563" />}
               label="Wallet & Payment"
               subLabel="Top-up, History"
-              onPress={() => setSection("payment")}
+              onPress={() => openSection("payment")}
             />
           </View>
         </FadeUp>
@@ -184,42 +192,31 @@ export default function ProfilePage() {
       </ScrollView>
 
       {/* Sub page */}
-      <AnimatePresence>
-        {section !== null && (
-          <MotiView
-            key="sub-page"
-            from={{ translateX: width }}
-            animate={{ translateX: 0 }}
-            exit={{ translateX: width }}
-            transition={PAGE_SPRING}
-            className="absolute inset-0 bg-[#F7F7F7]"
-          >
-            {section === "personal" && <PersonalInfoSection profile={displayProfile} shell={shell} />}
-            {section === "addresses" && <SavedAddressesSection shell={shell} />}
-            {section === "payment" && (
-              <PaymentMethodsSection
-                shell={shell}
-                onOpenManage={(type) => setWalletView(type === "TOPUP" ? "topup" : "withdraw")}
-              />
-            )}
-          </MotiView>
-        )}
-        {walletView !== "main" && (
-          <MotiView
-            key="wallet-manage"
-            from={{ translateX: width }}
-            animate={{ translateX: 0 }}
-            exit={{ translateX: width }}
-            transition={PAGE_SPRING}
-            className="absolute inset-0 bg-[#F7F7F7]"
-          >
-            <WalletManageView
-              onBack={() => setWalletView("main")}
-              defaultType={walletView === "topup" ? "TOPUP" : "WITHDRAW"}
-            />
-          </MotiView>
-        )}
-      </AnimatePresence>
+      <SlidePage id="personal" openPages={openPages} isOpen={section === "personal"} isPrepared={isPrepared}>
+        <PersonalInfoSection profile={displayProfile} shell={shellOf("personal")} />
+      </SlidePage>
+      <SlidePage id="addresses" openPages={openPages} isOpen={section === "addresses"} isPrepared={isPrepared}>
+        <SavedAddressesSection shell={shellOf("addresses")} />
+      </SlidePage>
+      <SlidePage id="payment" openPages={openPages} isOpen={section === "payment"} isPrepared={isPrepared}>
+        <PaymentMethodsSection
+          shell={shellOf("payment")}
+          onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
+        />
+      </SlidePage>
+      {(["topup", "withdraw"] as const).map((view) => (
+        <SlidePage
+          key={view}
+          id={view}
+          openPages={openPages}
+          isOpen={walletView === view}
+          isPrepared={isPrepared && section === "payment"}
+        >
+          <WalletManageView onBack={() => openWallet("main")} defaultType={view === "topup" ? "TOPUP" : "WITHDRAW"} />
+        </SlidePage>
+      ))}
     </View>
   );
 }
+
+export default React.memo(ProfilePage);

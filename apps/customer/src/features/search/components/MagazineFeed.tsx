@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo, useRef } from "react";
-import { Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import { Text, View, type FlatList } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { Reveal, RevealScrollContext } from "@/components/ui/Reveal";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useUIStore } from "@/store/uiStore";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
 import { MotiView } from "@repo/ui";
@@ -24,12 +25,18 @@ interface MagazineFeedProps {
   totalResults?: number;
   /** Fired when the user pulls beyond the top (used by Recommended to return Home). */
   onOverscrollTop?: () => void;
+  /** `false` while the page is kept ready out of sight; it then goes back to its first look. */
+  isShown?: boolean;
   /** Space between the status bar and the title (web `pt-*`). */
   topSpace?: number;
   refreshTexts?: { pullText: string; releaseText: string; refreshingText: string };
 }
 
 const HIDE_THRESHOLD = 100;
+/** The page slides in for 600 ms. The restaurants are heavy: building them first held the slide back by seconds. */
+const ENTER_MS = 650;
+
+const renderItem = ({ item }: { item: RestaurantWithMenu }) => <MagazineItem item={item} />;
 
 /**
  * Vertical editorial feed with infinite scroll + pull to refresh. Hides the global header and
@@ -48,8 +55,11 @@ export default function MagazineFeed({
   onOverscrollTop,
   refreshTexts,
   topSpace = 96,
+  isShown = true,
 }: MagazineFeedProps) {
   const insets = useSafeAreaInsets();
+  const hasEntered = useIdleReady(ENTER_MS, isShown);
+  const isWaiting = isLoading || !hasEntered;
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
   const scrollY = useSharedValue(0);
@@ -57,6 +67,14 @@ export default function MagazineFeed({
   const revealContext = useMemo(() => ({ scrollY, frame }), [scrollY]);
   const lastY = useSharedValue(0);
   const isBarVisible = useSharedValue(true);
+
+  const list = useRef<FlatList<RestaurantWithMenu>>(null);
+  const isReset = !isShown && !hasEntered;
+  useEffect(() => {
+    if (!isReset) return;
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    isBarVisible.value = true;
+  }, [isReset, isBarVisible]);
 
   const setBarsVisible = useCallback(
     (visible: boolean) => {
@@ -87,25 +105,28 @@ export default function MagazineFeed({
     <RevealScrollContext.Provider value={revealContext}>
       <View ref={frame} collapsable={false} className="flex-1">
         <Animated.FlatList
-          data={isLoading ? [] : results}
+          ref={list}
+          data={isWaiting ? [] : results}
           keyExtractor={(item) => String(item.restaurant.id)}
-          renderItem={({ item }) => <MagazineItem item={item} />}
+          renderItem={renderItem}
+          initialNumToRender={1}
+          maxToRenderPerBatch={1}
+          windowSize={5}
           onScroll={handleScroll}
           scrollEventThrottle={16}
           onEndReachedThreshold={0.6}
           onEndReached={() => {
-            if (hasMore && !isLoadingMore && !isLoading) onLoadMore?.();
+            if (hasMore && !isLoadingMore && !isWaiting) onLoadMore?.();
           }}
           refreshControl={
-            onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isLoading} {...refreshTexts} /> : undefined
+            onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isWaiting} {...refreshTexts} /> : undefined
           }
           contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={<View>{header}</View>}
           ListEmptyComponent={
-            isLoading ? (
+            isWaiting ? (
               <MotiView from={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ type: "timing", duration: 300 }}>
-                <MagazineShimmer />
                 <MagazineShimmer />
               </MotiView>
             ) : (
@@ -117,7 +138,7 @@ export default function MagazineFeed({
               <Reveal y={10} duration={300} className="py-4">
                 <MagazineShimmer />
               </Reveal>
-            ) : !hasMore && results.length > 0 ? (
+            ) : !hasMore && !isWaiting && results.length > 0 ? (
               <View className="items-center py-12">
                 <View className="px-6 py-3 bg-gray-100 rounded-full">
                   <Text className="text-sm text-gray-500">{endMessage}</Text>

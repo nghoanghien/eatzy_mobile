@@ -13,6 +13,8 @@ android/
 ios/
 apps/*/android/
 apps/*/ios/
+# Our own native modules are source, not generated
+!apps/*/modules/*/android/
 
 # Local env files
 .env

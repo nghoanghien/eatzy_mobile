@@ -1,14 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
-import { useRouter } from "expo-router";
+import { FlatList, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
 import {
@@ -16,13 +8,14 @@ import {
   CheckCircle2,
   Compass,
   LayoutGrid,
-  OrderCardShimmer,
   Receipt,
   Store,
   XCircle,
   useLoading,
   type LucideIcon,
+  Pressable,
 } from "@repo/ui";
+import { OrderHistoryCardShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SearchField } from "@/components/ui/SearchField";
 import { StickyBar } from "@/components/ui/StickyBar";
@@ -32,6 +25,7 @@ import OrderHistoryCard from "@/features/orders/components/OrderHistoryCard";
 import { useOrderHistory } from "@/features/orders/hooks/useOrderHistory";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useGoHome } from "@/hooks/useGoHome";
 
 const STATUS_FILTERS: { value: string; label: string; icon: LucideIcon }[] = [
   { value: "ALL", label: "All", icon: LayoutGrid },
@@ -51,9 +45,9 @@ function filterChipClass(value: string, active: boolean) {
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
 
-export default function OrderHistoryPage() {
-  const router = useRouter();
+function OrderHistoryPage() {
   const goBack = useGoBack();
+  const goHome = useGoHome();
   const insets = useSafeAreaInsets();
   const { hide } = useLoading();
   const [input, setInput] = useState("");
@@ -67,9 +61,11 @@ export default function OrderHistoryPage() {
 
   const { orders, isLoading, refresh } = useOrderHistory({ status: statusFilter, search: query });
 
-  useEffect(() => {
-    if (!isLoading) hide();
-  }, [isLoading, hide]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLoading) hide();
+    }, [isLoading, hide]),
+  );
 
   // Back to top whenever the filter/search changes
   useEffect(() => {
@@ -142,11 +138,7 @@ export default function OrderHistoryPage() {
   );
 
   const empty = isLoading ? (
-    <View className="gap-2.5">
-      <OrderCardShimmer />
-      <OrderCardShimmer />
-      <OrderCardShimmer />
-    </View>
+    <OrderHistoryCardShimmer />
   ) : query || statusFilter !== "ALL" ? (
     <EmptyState
       icon={Store}
@@ -161,7 +153,7 @@ export default function OrderHistoryPage() {
       description="Start ordering to build your order history!"
       buttonText="Explore now"
       buttonIcon={Compass}
-      onButtonPress={() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } })}
+      onButtonPress={() => goHome({ recommend: "true" })}
       className="py-24"
     />
   );
@@ -226,3 +218,5 @@ export default function OrderHistoryPage() {
     </View>
   );
 }
+
+export default React.memo(OrderHistoryPage);

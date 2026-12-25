@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useOverlayClosing, useOverlayMoving } from "@repo/ui";
+import { useIsPageVisible } from "./pageVisibility";
 import { Animated, Easing, type EasingFunction, type StyleProp, type ViewStyle } from "react-native";
 
 interface LoopFrame {
@@ -7,6 +8,8 @@ interface LoopFrame {
   scale?: number;
   translateX?: number;
   translateY?: number;
+  /** Degrees. */
+  rotate?: number;
 }
 
 interface LoopViewProps {
@@ -38,10 +41,11 @@ export function LoopView({
   children,
 }: LoopViewProps) {
   const progress = useRef(new Animated.Value(0)).current;
-  // Inside a sheet that is closed but kept mounted there is nobody to see it
+  // Inside a sheet or a page that is kept mounted but not shown there is nobody to see it
   const isClosed = useOverlayClosing();
   const isMoving = useOverlayMoving();
-  const isPaused = isClosed || isMoving;
+  const isPageVisible = useIsPageVisible();
+  const isPaused = isClosed || isMoving || !isPageVisible;
 
   useEffect(() => {
     if (isPaused) return;
@@ -59,10 +63,16 @@ export function LoopView({
     progress.interpolate({ inputRange: [0, 1], outputRange: [from[key] ?? rest, to[key] ?? rest] });
   const has = (key: keyof LoopFrame) => from[key] !== undefined || to[key] !== undefined;
 
+  const turn = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [`${from.rotate ?? 0}deg`, `${to.rotate ?? 0}deg`],
+  });
+
   const transform = [
     ...(has("translateX") ? [{ translateX: between("translateX", 0) }] : []),
     ...(has("translateY") ? [{ translateY: between("translateY", 0) }] : []),
     ...(has("scale") ? [{ scale: between("scale", 1) }] : []),
+    ...(has("rotate") ? [{ rotate: turn }] : []),
   ];
 
   return (

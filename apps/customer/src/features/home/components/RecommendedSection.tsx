@@ -9,6 +9,7 @@ import MagazineFeed from "@/features/search/components/MagazineFeed";
 import type { RestaurantWithMenu } from "@/features/search/hooks/useSearch";
 
 interface Props {
+  isShown: boolean;
   results: RestaurantWithMenu[];
   onBackToHome?: () => void;
   isLoading?: boolean;
@@ -19,7 +20,8 @@ interface Props {
   onRefresh?: () => Promise<void>;
 }
 
-export default function RecommendedSection({
+function RecommendedSection({
+  isShown,
   results,
   onBackToHome,
   isLoading = false,
@@ -40,6 +42,7 @@ export default function RecommendedSection({
 
   return (
     <MagazineFeed
+      isShown={isShown}
       results={results}
       isLoading={isLoading}
       hasMore={hasNextPage}
@@ -55,10 +58,17 @@ export default function RecommendedSection({
       onOverscrollTop={onBackToHome}
       endMessage="You've seen all recent recommendations"
       header={
-        <MotiView from={{ opacity: 0, translateY: 20 }} animate={{ opacity: 1, translateY: 0 }} transition={{ delay: 200 }} className="mb-12">
+        <MotiView
+          from={{ opacity: 0, translateY: 20 }}
+          animate={isShown ? { opacity: 1, translateY: 0 } : { opacity: 0, translateY: 20 }}
+          transition={{ delay: 200 }}
+          className="mb-12"
+        >
           <View className="flex-row items-center gap-4 mb-4">
             <View className="w-12 h-1 bg-black" />
-            <Text className="text-[10px] font-anton font-bold text-amber-600 uppercase tracking-[4px]">Curated For You</Text>
+            <Text className="text-[10px] font-anton font-bold text-amber-600 uppercase tracking-[4px]">
+              Curated For You
+            </Text>
           </View>
           <Text className="text-5xl font-anton font-bold text-black mb-4 uppercase tracking-tighter leading-[48px]">
             DINING{"\n"}RECOMMENDATIONS
@@ -84,3 +94,5 @@ export default function RecommendedSection({
     />
   );
 }
+
+export default React.memo(RecommendedSection);

@@ -1,13 +1,28 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AnimatePresence, Filter, Glass, Home, MotiView, Search, ShoppingCart, X, Overlay } from "@repo/ui";
+import {
+  AnimatePresence,
+  ArrowLeft,
+  Filter,
+  Glass,
+  Home,
+  MotiView,
+  Search,
+  ShoppingCart,
+  X,
+  Overlay,
+  Pressable,
+} from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 import { FadeMask } from "@/components/ui/FadeMask";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
+import { FocusRing } from "@/components/ui/FocusRing";
+import { SearchIcon } from "@/components/ui/SearchField";
+import { GlassBar } from "@/components/ui/GlassBar";
 import { LoopView } from "@/components/ui/LoopView";
 
 interface SearchOverlayProps {
@@ -22,9 +37,14 @@ interface SearchOverlayProps {
   activeFilters?: SearchFilterValues;
   /** Clear search + recommended state and go back to Home (bottom home button). */
   onReturnHome?: () => void;
+  /** Shows a round back button beside the bottom bar. */
+  onBack?: () => void;
   onOpenCart?: () => void;
 }
 
+const TAP_SPRING = { stiffness: 180, damping: 10 };
+/** Tailwind `shadow-xl` */
+const HOME_SHADOW = { boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" };
 const QUICK_SEARCH_TAGS = ["Cơm", "Phở/Bún", "Trà sữa", "Cà phê", "Ăn vặt", "Healthy"];
 const DEFAULT_FILTERS: SearchFilterValues = { minPrice: 0, maxPrice: 500000, sort: "recommended", category: null };
 
@@ -34,7 +54,7 @@ const DEFAULT_FILTERS: SearchFilterValues = { minPrice: 0, maxPrice: 500000, sor
  *  2. `isSearchMode` → compact search bar docked to the top of the results, plus a bottom
  *     bar with Filters · Home · Cart.
  */
-export default function SearchOverlay({
+function SearchOverlay({
   open,
   onClose,
   onSearch,
@@ -44,6 +64,7 @@ export default function SearchOverlay({
   searchQuery = "",
   activeFilters,
   onReturnHome,
+  onBack,
   onOpenCart,
 }: SearchOverlayProps) {
   useMobileBackHandler(open, onClose);
@@ -53,6 +74,7 @@ export default function SearchOverlay({
   const isCartOpen = useUIStore((s) => s.isCartOpen);
 
   const [query, setQuery] = useState(searchQuery);
+  const [isBarFocused, setIsBarFocused] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<SearchFilterValues>(activeFilters || DEFAULT_FILTERS);
 
@@ -119,13 +141,19 @@ export default function SearchOverlay({
                   placeholderTextColor="rgba(255,255,255,0.6)"
                   className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
                 />
-                <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white/10 border border-white/20 items-center justify-center">
+                <Pressable
+                  onPress={onClose}
+                  className="w-10 h-10 rounded-full bg-white/10 border border-white/20 items-center justify-center"
+                >
                   <X size={20} color="#fff" />
                 </Pressable>
               </Glass>
             </MotiView>
 
-            <View className="flex-row flex-wrap gap-2 justify-center px-4" style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}>
+            <View
+              className="flex-row flex-wrap gap-2 justify-center px-4"
+              style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
+            >
               {QUICK_SEARCH_TAGS.map((tag, index) => (
                 <MotiView
                   key={tag}
@@ -162,38 +190,54 @@ export default function SearchOverlay({
               className="absolute top-0 inset-x-0 z-[50]"
             >
               <FadeMask>
-              <View className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50" style={{ paddingTop: insets.top + 12 }}>
-              <View className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden" style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}>
-                <View className="absolute left-5 z-20">
-                  <Search size={20} color="#9CA3AF" />
+                <View
+                  className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50"
+                  style={{ paddingTop: insets.top + 12 }}
+                >
+                  <View>
+                    <FocusRing isFocused={isBarFocused} radius={24} />
+                    <View
+                      className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden"
+                      style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
+                    >
+                      <View className="absolute left-5 z-20">
+                        <SearchIcon isFocused={isBarFocused} />
+                      </View>
+                      {isSearching && (
+                        <LoopView
+                          from={{ translateX: -200 }}
+                          to={{ translateX: 500 }}
+                          duration={1200}
+                          style={styles.sweep}
+                        >
+                          <View className="flex-1 bg-gray-400/20" />
+                        </LoopView>
+                      )}
+                      <TextInput
+                        value={query}
+                        onChangeText={setQuery}
+                        onSubmitEditing={submit}
+                        returnKeyType="search"
+                        placeholder="Search dishes, restaurants..."
+                        onFocus={() => setIsBarFocused(true)}
+                        onBlur={() => setIsBarFocused(false)}
+                        placeholderTextColor="#D1D5DB"
+                        className="py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
+                      />
+                      {query ? (
+                        <Pressable
+                          onPress={() => {
+                            setQuery("");
+                            onSearch?.("");
+                          }}
+                          className="absolute right-3 w-8 h-8 rounded-xl bg-gray-200/50 items-center justify-center z-20"
+                        >
+                          <X size={16} color="#6B7280" />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
                 </View>
-                {isSearching && (
-                  <LoopView from={{ translateX: -200 }} to={{ translateX: 500 }} duration={1200} style={styles.sweep}>
-                    <View className="flex-1 bg-gray-400/20" />
-                  </LoopView>
-                )}
-                <TextInput
-                  value={query}
-                  onChangeText={setQuery}
-                  onSubmitEditing={submit}
-                  returnKeyType="search"
-                  placeholder="Search dishes, restaurants..."
-                  placeholderTextColor="#D1D5DB"
-                  className="py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
-                />
-                {query ? (
-                  <Pressable
-                    onPress={() => {
-                      setQuery("");
-                      onSearch?.("");
-                    }}
-                    className="absolute right-3 w-8 h-8 rounded-xl bg-gray-200/50 items-center justify-center z-20"
-                  >
-                    <X size={16} color="#6B7280" />
-                  </Pressable>
-                ) : null}
-              </View>
-              </View>
               </FadeMask>
             </MotiView>
 
@@ -208,32 +252,54 @@ export default function SearchOverlay({
                 style={{ bottom: Math.max(insets.bottom, 8) }}
                 pointerEvents="box-none"
               >
-                <View className="rounded-[32px]" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12)" }}>
-                <Glass
-                  className="flex-row items-center gap-3 rounded-[32px] border border-white/40 backdrop-blur-xl px-3 py-3 overflow-hidden"
-                  androidClassName="bg-[#F7F7F7]/[0.98] border-black/5"
-                >
-                  <Pressable onPress={() => setFilterOpen(true)} className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-95">
-                    <Filter size={22} color="#6B7280" strokeWidth={2.5} />
-                    <Text className="text-[11px] font-bold text-gray-500">Filters</Text>
-                  </Pressable>
+                <View className="flex-row items-center gap-2" pointerEvents="box-none">
+                  {onBack && (
+                    <GlassBar round className="px-3 py-3">
+                      <Pressable
+                        onPress={onBack}
+                        pressSpring={TAP_SPRING}
+                        accessibilityLabel="Back"
+                        className="items-center justify-center w-14 h-14 rounded-full active:scale-[0.94]"
+                      >
+                        <ArrowLeft size={24} color="#6B7280" strokeWidth={2.5} />
+                      </Pressable>
+                    </GlassBar>
+                  )}
+                  <GlassBar className="flex-row items-center gap-3 px-3 py-3">
+                    <Pressable
+                      onPress={() => setFilterOpen(true)}
+                      className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-[0.94]"
+                      pressSpring={TAP_SPRING}
+                    >
+                      <Filter size={22} color="#6B7280" strokeWidth={2.5} />
+                      <Text className="text-[11px] font-bold text-gray-500">Filters</Text>
+                    </Pressable>
 
-                  <Pressable onPress={handleReturnHome} className="items-center justify-center w-14 h-14 rounded-full bg-black mx-1 active:scale-95">
-                    <Home size={24} color="#fff" strokeWidth={2.5} />
-                  </Pressable>
+                    <Pressable
+                      onPress={handleReturnHome}
+                      className="items-center justify-center w-14 h-14 rounded-full bg-black mx-1 active:scale-[0.94]"
+                      pressSpring={TAP_SPRING}
+                      style={HOME_SHADOW}
+                    >
+                      <Home size={24} color="#fff" strokeWidth={2.5} />
+                    </Pressable>
 
-                  <Pressable onPress={onOpenCart} className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-95">
-                    <View>
-                      <ShoppingCart size={22} color="#6B7280" strokeWidth={2.5} />
-                      {totalItems > 0 && (
-                        <View className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-primary items-center justify-center border border-white">
-                          <Text className="text-[9px] text-black font-bold">{totalItems}</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text className="text-[11px] font-bold text-gray-500">Cart</Text>
-                  </Pressable>
-                </Glass>
+                    <Pressable
+                      onPress={onOpenCart}
+                      className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-[0.94]"
+                      pressSpring={TAP_SPRING}
+                    >
+                      <View>
+                        <ShoppingCart size={22} color="#6B7280" strokeWidth={2.5} />
+                        {totalItems > 0 && (
+                          <View className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-primary items-center justify-center border border-white">
+                            <Text className="text-[9px] text-black font-bold">{totalItems}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text className="text-[11px] font-bold text-gray-500">Cart</Text>
+                    </Pressable>
+                  </GlassBar>
                 </View>
               </MotiView>
             )}
@@ -241,7 +307,12 @@ export default function SearchOverlay({
         )}
       </AnimatePresence>
 
-      <FilterModal open={filterOpen} onClose={() => setFilterOpen(false)} filters={filters} onApply={handleApplyFilter} />
+      <FilterModal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        filters={filters}
+        onApply={handleApplyFilter}
+      />
     </>
   );
 }
@@ -249,3 +320,6 @@ export default function SearchOverlay({
 const styles = StyleSheet.create({
   sweep: { position: "absolute", top: 0, bottom: 0, left: 0, width: "50%" },
 });
+
+/** The shell renders on every page change; without `memo` this would be built again each time. */
+export default React.memo(SearchOverlay);

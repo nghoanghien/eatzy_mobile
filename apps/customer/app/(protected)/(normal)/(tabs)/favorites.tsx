@@ -1,17 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  Text,
-  View,
-  useWindowDimensions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { FlatList } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { FavoriteResponse, Restaurant, RestaurantStatus } from "@repo/types";
-import { ArrowLeft, CheckCircle2, Compass, Heart, RestaurantCardShimmer, Store, useLoading } from "@repo/ui";
+import { ArrowLeft, CheckCircle2, Compass, Heart, Store, useLoading, Pressable } from "@repo/ui";
+import { RestaurantCardShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SearchField } from "@/components/ui/SearchField";
 import { StickyBar } from "@/components/ui/StickyBar";
@@ -20,13 +14,15 @@ import FavoriteRestaurantCard from "@/features/favorites/components/FavoriteRest
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useGoHome } from "@/hooks/useGoHome";
 
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
 
-export default function FavoritesPage() {
+function FavoritesPage() {
   const router = useRouter();
   const goBack = useGoBack();
+  const goHome = useGoHome();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const { hide, show } = useLoading();
@@ -36,9 +32,7 @@ export default function FavoritesPage() {
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
   const lastY = useRef(0);
 
-  useEffect(() => {
-    hide();
-  }, [hide]);
+  useFocusEffect(useCallback(() => hide(), [hide]));
 
   // Hide the floating nav while scrolling down, show it again on scroll up
   const handleScroll = useCallback(
@@ -123,10 +117,7 @@ export default function FavoritesPage() {
   );
 
   const empty = isLoading ? (
-    <View className="flex-row flex-wrap gap-2">
-      <RestaurantCardShimmer />
-      <RestaurantCardShimmer />
-    </View>
+    <RestaurantCardShimmer />
   ) : restaurants.length === 0 ? (
     <EmptyState
       icon={Heart}
@@ -134,7 +125,7 @@ export default function FavoritesPage() {
       description="Start adding restaurants to your favorites by clicking the heart icon"
       buttonText="Explore Restaurants"
       buttonIcon={Compass}
-      onButtonPress={() => router.dismissTo({ pathname: "/home", params: { recommend: "true" } })}
+      onButtonPress={() => goHome({ recommend: "true" })}
       className="py-20"
     />
   ) : (
@@ -211,3 +202,5 @@ export default function FavoritesPage() {
     </View>
   );
 }
+
+export default React.memo(FavoritesPage);

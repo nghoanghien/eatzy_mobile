@@ -35,7 +35,7 @@ interface InboxSheetProps {
   header?: ReactNode;
 }
 
-/** The notifications, newest first; the new ones have a green icon and a dot. */
+/** The notifications, newest first; the new ones have a dot. */
 export function InboxSheet(props: InboxSheetProps) {
   const {
     isOpen,
@@ -133,8 +133,8 @@ export const InboxRow = memo(function InboxRow({ item, onPress }: InboxRowProps)
       accessibilityRole="button"
       className="flex-row items-start gap-3 rounded-[28px] bg-gray-200/50 p-4 active:scale-[0.98]"
     >
-      <View className={`h-10 w-10 items-center justify-center rounded-2xl ${isNew ? "bg-lime-500" : "bg-white"}`}>
-        <Icon size={18} color={isNew ? "#FFFFFF" : "#6B7280"} />
+      <View className="h-10 w-10 items-center justify-center rounded-2xl bg-white">
+        <Icon size={18} color="#6B7280" />
       </View>
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center justify-between gap-2">

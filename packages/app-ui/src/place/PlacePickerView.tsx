@@ -217,8 +217,8 @@ export function PlacePickerView({
                   }}
                   returnKeyType="search"
                   placeholder="Search address, building, street..."
-                  placeholderTextColor="#D1D5DB"
-                  className="flex-1 p-0 text-lg font-bold font-anton text-gray-900"
+                  placeholderTextColor="#9CA3AF"
+                  className="flex-1 p-0 text-[15px] font-semibold tracking-tight text-[#1A1A1A]"
                 />
               </View>
               {search.searchQuery ? (
@@ -244,16 +244,16 @@ export function PlacePickerView({
                       <Pressable
                         key={place.id}
                         onPress={() => search.handleSelectSuggestion(place)}
-                        className="px-3 py-2 flex-row items-start gap-3 rounded-[16px] active:bg-gray-50"
+                        className="flex-row items-center gap-3 rounded-[24px] p-2.5 active:bg-gray-50"
                       >
-                        <View className="w-9 h-9 rounded-full bg-gray-100 items-center justify-center mt-0.5">
-                          <MapPin size={16} color="#6B7280" />
+                        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-gray-100">
+                          <MapPin size={18} color="#6B7280" strokeWidth={2.2} />
                         </View>
                         <View className="flex-1 min-w-0">
-                          <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">
+                          <Text numberOfLines={1} className="text-sm font-bold leading-5 tracking-tight text-[#1A1A1A]">
                             {place.text}
                           </Text>
-                          <Text numberOfLines={1} className="text-xs text-gray-500">
+                          <Text numberOfLines={1} className="text-xs font-medium leading-[17px] text-gray-400">
                             {place.place_name}
                           </Text>
                         </View>

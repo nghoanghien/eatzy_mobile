@@ -14,6 +14,7 @@ import queryString from "query-string";
 import { applyKitchenAction } from "./kitchen";
 import { MockInbox } from "./inbox";
 import { MockMenu } from "./menu";
+import { MockReviews } from "./reviews";
 import type { InboxItem } from "../services/restaurant-api/notifications";
 import type {
   ConnectEvents,
@@ -63,6 +64,7 @@ export class RestaurantMockServer {
   private faults: MockFault[] = [];
   readonly calls: RequestTrace[] = [];
   private inbox: MockInbox;
+  private reviews: MockReviews;
   private eventOnline = true;
   private eventListeners = new Set<{
     token: string;
@@ -73,6 +75,7 @@ export class RestaurantMockServer {
 
   constructor(private readonly now: () => number = Date.now) {
     this.inbox = new MockInbox(now);
+    this.reviews = new MockReviews(now, this.db.orders);
   }
 
   connectEvents: ConnectEvents = (token, event, state) => {
@@ -152,6 +155,33 @@ export class RestaurantMockServer {
     this.orderEvent(order.id);
     return order.id;
   }
+  settleOrder(id: number, net: number | null, commission: number | null) {
+    if (
+      ![net, commission].every(
+        (value) => value === null || (Number.isFinite(value) && value >= 0),
+      )
+    )
+      throw new RestaurantApiError("Snapshot không hợp lệ.", 400);
+    const order = this.db.orders.find((item) => item.id === id);
+    if (!order) throw new RestaurantApiError("Không tìm thấy đơn.", 404);
+    order.restaurantNetEarning = net;
+    order.restaurantCommissionAmount = commission;
+    this.orderEvent(id);
+  }
+  newReview(restaurantId = 1, rating = 5) {
+    const template = this.db.orders.find(
+      (order) => order.restaurant.id === restaurantId,
+    );
+    if (!template) throw new RestaurantApiError("Không tìm thấy quán.", 404);
+    const order = JSON.parse(JSON.stringify(template)) as typeof template;
+    order.id = Math.max(2000, ...this.db.orders.map((order) => order.id)) + 1;
+    order.createdAt = new Date(this.now()).toISOString();
+    order.orderStatus = "DELIVERED";
+    order.paymentStatus = "PAID";
+    const reviewId = this.reviews.add(restaurantId, order, rating);
+    this.db.orders.push(order);
+    return reviewId;
+  }
 
   reset(
     options: { emptyOrders?: boolean; orderCountPerRestaurant?: number } = {},
@@ -160,6 +190,7 @@ export class RestaurantMockServer {
     if (!Number.isInteger(count) || count < 0 || count > 500)
       throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
     this.db = createFixtures(count);
+    this.reviews = new MockReviews(this.now, this.db.orders);
     this.menu = new MockMenu();
     this.inbox = new MockInbox(this.now);
     this.lastEvent.clear();
@@ -398,6 +429,13 @@ export class RestaurantMockServer {
           403,
         );
 
+      const reviewResponse = this.reviews.handle(
+        request,
+        url.pathname,
+        parsed.query,
+        account.restaurantId,
+      );
+      if (reviewResponse) return this.reply(200, reviewResponse.data);
       const menuResponse = this.menu.handle(
         request,
         url.pathname,

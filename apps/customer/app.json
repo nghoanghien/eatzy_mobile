@@ -36,6 +36,7 @@
       "bundleIdentifier": "com.eatzy.customer"
     },
     "android": {
+      "backgroundColor": "#78C841",
       "adaptiveIcon": {
         "backgroundColor": "#84CC16"
       },

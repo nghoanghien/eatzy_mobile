@@ -110,7 +110,7 @@ export function ShiftsView({ shifts, day, onDay, onOpen }: ShiftsViewProps) {
             onButtonPress={() => onOpen(newShift(day))}
           />
         ) : (
-          <Columns>
+          <Columns stackGap={8}>
             {rows.map((placed) => (
               <ShiftCard key={placed.at} placed={placed} onOpen={onOpen} />
             ))}

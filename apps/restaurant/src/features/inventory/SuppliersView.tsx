@@ -32,7 +32,7 @@ export function SuppliersView({ ops, search, onOpen, onAdd }: SuppliersViewProps
   const rows = suppliers.filter(({ name }) => name.toLowerCase().includes(wanted));
   return (
     <View className="gap-3">
-      <Columns least={320} most={3}>
+      <Columns least={320} most={3} stackGap={8}>
         {rows.map((supplier, i) => (
           <FadeUp key={supplier.id} delay={Math.min(i, 6) * 40}>
             <SupplierCard

@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, type Context, type ReactNode } from "react";
 import { Platform, StyleSheet, Text, TextInput, type TextStyle } from "react-native";
 import { getDisplayTextFix } from "./displayFontMetrics";
+import { useTypedValue } from "./useTypedValue";
 
 // `true` khi Text nằm trong một Text khác (RN không export công khai).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -99,7 +100,8 @@ export function installWebText() {
     input.render = function WebTextInput(props, ref) {
       const face = resolveFace((StyleSheet.flatten(props.style as TextStyle) ?? {}) as TextStyle);
       const style = [props.style, face, { includeFontPadding: false }];
-      return renderInput({ ...props, allowFontScaling: props.allowFontScaling ?? false, style }, ref);
+      const typed = useTypedValue(props as Parameters<typeof useTypedValue>[0]);
+      return renderInput({ ...props, ...typed, allowFontScaling: props.allowFontScaling ?? false, style }, ref);
     };
   }
 }

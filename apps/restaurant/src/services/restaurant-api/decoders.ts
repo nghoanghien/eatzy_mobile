@@ -100,7 +100,12 @@ export const decodeRestaurant: Decoder<RestaurantDto> = (value) => {
     const owner = value.owner;
     if (owner === null) extra.owner = null;
     else {
-      if (!isRecord(owner) || !positiveId(owner.id) || typeof owner.name !== "string") invalidResponse();
+      if (
+        !isRecord(owner) ||
+        !positiveId(owner.id) ||
+        typeof owner.name !== "string"
+      )
+        invalidResponse();
       extra.owner = { id: owner.id, name: owner.name };
     }
   }

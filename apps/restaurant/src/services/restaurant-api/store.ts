@@ -16,7 +16,10 @@ export const storePatchSchema = z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || /^\+?[\d ()-]{6,25}$/.test(value),
+        (value) =>
+          value === "" ||
+          (/^\+?[\d ()-]{6,25}$/.test(value) &&
+            value.replace(/\D/g, "").length >= 6),
         "Số liên hệ không hợp lệ.",
       ),
     latitude: z.number().finite().min(-90).max(90),

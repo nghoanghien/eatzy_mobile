@@ -3,10 +3,10 @@
  * Unifies Moti (declarative framer-motion like syntax) and react-native-reanimated.
  */
 import {
-  MotiView,
-  MotiText,
-  MotiScrollView,
-  MotiImage,
+  MotiView as BaseMotiView,
+  MotiText as BaseMotiText,
+  MotiScrollView as BaseMotiScrollView,
+  MotiImage as BaseMotiImage,
   AnimatePresence,
   useDynamicAnimation,
   useAnimationState,
@@ -33,6 +33,13 @@ import Animated, {
   Extrapolation,
   runOnJS,
 } from "react-native-reanimated";
+
+import { withStableMotion } from "./stableMotion";
+
+const MotiView = withStableMotion(BaseMotiView, "MotiView");
+const MotiText = withStableMotion(BaseMotiText, "MotiText");
+const MotiScrollView = withStableMotion(BaseMotiScrollView, "MotiScrollView");
+const MotiImage = withStableMotion(BaseMotiImage, "MotiImage");
 
 // 1. Declarative Moti exports
 export {

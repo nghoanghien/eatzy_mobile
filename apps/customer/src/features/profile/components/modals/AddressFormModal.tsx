@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Overlay } from "@repo/ui";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import type { IAddress } from "@repo/types";
 import PlacePickerView from "@/features/location/components/PlacePickerView";
 import { usePlaceSearch } from "@/features/location/hooks/usePlaceSearch";
@@ -57,22 +57,22 @@ export default function AddressFormModal({
       {isOpen ? (
         <PlacePickerView
           search={search}
-          title={initialData ? "Edit address" : "New address"}
-          subtitle="Name your address, then drag the map or search"
-          confirmText={initialData ? "Save changes" : "Save address"}
+          title={initialData ? "Update address" : "Add new address"}
+          subtitle="Drag and drop the pin or search for your address"
+          addressCaption="Selected address"
+          confirmText={initialData ? "Save changes" : "Add new address"}
           onClose={onClose}
           onConfirm={handleConfirm}
           confirmDisabled={!canConfirm}
           isProcessing={isProcessing}
           headerExtra={
-            <View className="px-3 pt-3 gap-1">
-              <Text className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-1">LABEL</Text>
+            <View className="px-3 pt-3">
               <TextInput
                 value={label}
                 onChangeText={setLabel}
                 placeholder="Label: Home, Office..."
                 placeholderTextColor="#9CA3AF"
-                className="h-11 px-4 rounded-xl bg-slate-50 border-2 border-dashed border-slate-200 text-[#1A1A1A] font-bold text-sm"
+                className="h-11 px-4 rounded-2xl bg-slate-50/60 border-2 border-dashed border-slate-200 text-[#1A1A1A] font-bold text-sm"
               />
             </View>
           }

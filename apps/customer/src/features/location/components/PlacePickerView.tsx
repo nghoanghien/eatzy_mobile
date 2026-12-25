@@ -29,6 +29,8 @@ interface PlacePickerViewProps {
   headerExtra?: React.ReactNode;
   /** Optional "use saved address" shortcut above the address summary. */
   onOpenSaved?: () => void;
+  /** Optional small title above the address summary. */
+  addressCaption?: string;
 }
 
 /**
@@ -46,6 +48,7 @@ export default function PlacePickerView({
   isProcessing,
   headerExtra,
   onOpenSaved,
+  addressCaption,
 }: PlacePickerViewProps) {
   const insets = useSafeAreaInsets();
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -183,6 +186,10 @@ export default function PlacePickerView({
               <Text className="text-[13px] font-bold text-lime-600 tracking-tight underline">Use saved address</Text>
               <ChevronRight size={14} color="#65A30D" strokeWidth={2.8} />
             </Pressable>
+          ) : null}
+
+          {addressCaption ? (
+            <Text className="text-[13px] text-center font-bold text-gray-500 tracking-tight uppercase">{addressCaption}</Text>
           ) : null}
 
           <View className="flex-row items-center gap-3">

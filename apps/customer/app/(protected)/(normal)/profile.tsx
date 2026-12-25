@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AnimatePresence,
-  ArrowLeft,
   Bell,
   CreditCard,
   HelpCircle,
@@ -15,7 +14,6 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
-import { FadeMask } from "@/components/ui/FadeMask";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { CustomerProfileCard, FadeUp, ProfileMenuItem } from "@/features/profile/components/ProfileBits";
@@ -43,6 +41,7 @@ const PAGE_SPRING = { type: "spring", damping: 25, stiffness: 180, mass: 0.8 } a
 
 export default function ProfilePage() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
   const { show, hide } = useLoading();
   const { user, refreshUser } = useAuth();
@@ -118,7 +117,20 @@ export default function ProfilePage() {
     }
   }, [section, refreshProfile, refreshAddresses, refreshWallet, refreshUser]);
 
-  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#78C841" progressViewOffset={insets.top} />;
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      tintColor="#78C841"
+      progressViewOffset={insets.top}
+    />
+  );
+
+  const shell = {
+    ...(section ? SECTION_META[section] : { title: "", subtitle: "" }),
+    onBack: () => setSection(null),
+    refreshControl,
+  };
 
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
@@ -129,16 +141,35 @@ export default function ProfilePage() {
         refreshControl={refreshControl}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: insets.top + 72, paddingBottom: 160, gap: 32 }}
       >
-        <MotiView from={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "timing", duration: 500 }}>
+        <MotiView
+          from={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: "timing", duration: 500 }}
+        >
           <CustomerProfileCard profile={displayProfile} />
         </MotiView>
 
         <FadeUp delay={100}>
           <Text className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 pl-2">Account</Text>
           <View className="gap-1">
-            <ProfileMenuItem icon={<User size={20} color="#4B5563" />} label="Personal Info" subLabel="Edit Profile" onPress={() => setSection("personal")} />
-            <ProfileMenuItem icon={<MapPin size={20} color="#4B5563" />} label="Saved Addresses" subLabel="Home, Office" onPress={() => setSection("addresses")} />
-            <ProfileMenuItem icon={<CreditCard size={20} color="#4B5563" />} label="Wallet & Payment" subLabel="Top-up, History" onPress={() => setSection("payment")} />
+            <ProfileMenuItem
+              icon={<User size={20} color="#4B5563" />}
+              label="Personal Info"
+              subLabel="Edit Profile"
+              onPress={() => setSection("personal")}
+            />
+            <ProfileMenuItem
+              icon={<MapPin size={20} color="#4B5563" />}
+              label="Saved Addresses"
+              subLabel="Home, Office"
+              onPress={() => setSection("addresses")}
+            />
+            <ProfileMenuItem
+              icon={<CreditCard size={20} color="#4B5563" />}
+              label="Wallet & Payment"
+              subLabel="Top-up, History"
+              onPress={() => setSection("payment")}
+            />
           </View>
         </FadeUp>
 
@@ -152,7 +183,13 @@ export default function ProfilePage() {
         </FadeUp>
 
         <FadeUp delay={300}>
-          <ProfileMenuItem icon={<LogOut size={20} color="#EF4444" />} label="Log Out" subLabel="v2.4.8" isDestructive onPress={handleLogout} />
+          <ProfileMenuItem
+            icon={<LogOut size={20} color="#EF4444" />}
+            label="Log Out"
+            subLabel="v2.4.8"
+            isDestructive
+            onPress={handleLogout}
+          />
         </FadeUp>
       </ScrollView>
 
@@ -161,46 +198,35 @@ export default function ProfilePage() {
         {section !== null && (
           <MotiView
             key="sub-page"
-            from={{ translateX: 500 }}
+            from={{ translateX: width }}
             animate={{ translateX: 0 }}
-            exit={{ translateX: 500 }}
+            exit={{ translateX: width }}
             transition={PAGE_SPRING}
             className="absolute inset-0 bg-[#F7F7F7]"
           >
-            {section === "payment" && walletView !== "main" ? (
-              <WalletManageView balance={0} onBack={() => setWalletView("main")} defaultType={walletView === "topup" ? "TOPUP" : "WITHDRAW"} />
-            ) : (
-              <ScrollView
-                className="flex-1"
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                refreshControl={refreshControl}
-                stickyHeaderIndices={[0]}
-                contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + 80 }}
-              >
-                <FadeMask>
-                <View className="bg-[#F7F7F7]/95 py-4 mb-2 -mx-3 px-3" style={{ paddingTop: insets.top + 16 }}>
-                  <View className="flex-row items-center gap-4">
-                    <Pressable onPress={() => setSection(null)} className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90">
-                      <ArrowLeft size={20} color="#374151" />
-                    </Pressable>
-                    <View className="flex-1">
-                      <Text className="text-[32px] font-bold text-[#1A1A1A] font-anton uppercase" style={{ lineHeight: 36 }}>
-                        {SECTION_META[section].title}
-                      </Text>
-                      <Text className="text-sm font-medium text-gray-500 mt-0.5">{SECTION_META[section].subtitle}</Text>
-                    </View>
-                  </View>
-                </View>
-                </FadeMask>
-
-                {section === "personal" && <PersonalInfoSection profile={displayProfile} />}
-                {section === "addresses" && <SavedAddressesSection />}
-                {section === "payment" && (
-                  <PaymentMethodsSection onOpenManage={(type) => setWalletView(type === "TOPUP" ? "topup" : "withdraw")} />
-                )}
-              </ScrollView>
+            {section === "personal" && <PersonalInfoSection profile={displayProfile} shell={shell} />}
+            {section === "addresses" && <SavedAddressesSection shell={shell} />}
+            {section === "payment" && (
+              <PaymentMethodsSection
+                shell={shell}
+                onOpenManage={(type) => setWalletView(type === "TOPUP" ? "topup" : "withdraw")}
+              />
             )}
+          </MotiView>
+        )}
+        {walletView !== "main" && (
+          <MotiView
+            key="wallet-manage"
+            from={{ translateX: width }}
+            animate={{ translateX: 0 }}
+            exit={{ translateX: width }}
+            transition={PAGE_SPRING}
+            className="absolute inset-0 bg-[#F7F7F7]"
+          >
+            <WalletManageView
+              onBack={() => setWalletView("main")}
+              defaultType={walletView === "topup" ? "TOPUP" : "WITHDRAW"}
+            />
           </MotiView>
         )}
       </AnimatePresence>

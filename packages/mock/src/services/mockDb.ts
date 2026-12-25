@@ -11,6 +11,7 @@ import type {
   Voucher,
   SystemParameter,
   ReviewDTO,
+  CreateReviewRequest,
   FullReportDTO,
   RevenueReportItemDTO,
   OrderReportItemDTO,
@@ -945,6 +946,23 @@ class MockDatabase {
   // =================== REVIEWS ===================
   getReviews(): ReviewDTO[] {
     return this.reviews;
+  }
+
+  addReview(request: CreateReviewRequest): ReviewDTO {
+    const order = this.getOrderById(request.order.id);
+    const review: ReviewDTO = {
+      id: Math.max(0, ...this.reviews.map((r) => r.id)) + 1,
+      order: { id: request.order.id },
+      customer: { id: order?.customer?.id ?? 1, name: order?.customer?.name ?? "" },
+      reviewTarget: request.reviewTarget,
+      targetName: (request.reviewTarget === "driver" ? order?.driver?.name : order?.restaurant?.name) ?? "",
+      rating: request.rating,
+      comment: request.comment,
+      reply: null,
+      createdAt: new Date().toISOString(),
+    };
+    this.reviews = [review, ...this.reviews];
+    return review;
   }
 
   replyReview(reviewId: number, replyText: string): boolean {

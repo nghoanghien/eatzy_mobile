@@ -26,6 +26,7 @@ import { useEatzyFonts } from "@repo/fonts";
 import { configureApiRuntime } from "@/shared/config/runtime";
 import { Toaster } from "@/components/toast";
 import SplashScreen from "@/components/SplashScreen";
+import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)
@@ -70,7 +71,7 @@ export default function RootLayout() {
               <BottomSheetModalProvider>
                 <NotificationProvider renderToaster={false}>
                   <LoadingProvider>
-                    <SwipeConfirmationProvider>
+                    <SwipeConfirmationProvider Sheet={SwipeConfirmSheet} minProcessingMs={2000}>
                       <StatusBar style="light" />
                       <OfflineBanner />
                       <GlassTarget>

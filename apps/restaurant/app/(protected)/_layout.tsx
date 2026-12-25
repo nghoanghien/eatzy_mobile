@@ -46,6 +46,7 @@ export default function ProtectedLayout() {
           <Stack.Screen name="reviews" />
           <Stack.Screen name="review-detail" />
           <Stack.Screen name="store" />
+          <Stack.Screen name="store-edit" />
           <Stack.Screen name="reports" />
           <Stack.Screen name="wallet" />
           <Stack.Screen name="profile" />

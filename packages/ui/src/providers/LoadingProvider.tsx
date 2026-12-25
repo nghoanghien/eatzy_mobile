@@ -12,7 +12,7 @@ const LoadingContext = createContext<LoadingContextValue | null>(null);
 
 export const LoadingProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState("Đang xử lý...");
+  const [message, setMessage] = useState("Đang tải...");
 
   const show = useCallback((msg?: string) => {
     if (msg) setMessage(msg);

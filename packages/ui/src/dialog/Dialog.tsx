@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
@@ -9,6 +8,7 @@ import {
 } from "react-native";
 import { X } from "lucide-react-native";
 import { cn } from "../tailwind";
+import { Overlay } from "../overlay/Overlay";
 
 export interface DialogProps {
   visible: boolean;
@@ -44,13 +44,7 @@ export const Dialog: React.FC<DialogProps> = ({
   testID,
 }) => {
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      visible={visible}
-      onRequestClose={dismissible ? onClose : undefined}
-      statusBarTranslucent
-    >
+    <Overlay visible={visible} onRequestClose={dismissible ? onClose : undefined}>
       <View
         className="flex-1 bg-black/80 items-center justify-center p-5"
         accessibilityViewIsModal={true}
@@ -95,7 +89,7 @@ export const Dialog: React.FC<DialogProps> = ({
           {children}
         </View>
       </View>
-    </Modal>
+    </Overlay>
   );
 };
 

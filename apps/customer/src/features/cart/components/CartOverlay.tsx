@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCartStore } from "@repo/store";
@@ -15,6 +15,8 @@ import {
   Trash,
   X,
   useLoading,
+  Overlay,
+  OverlayPanel,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -74,13 +76,14 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
   };
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={open} onRequestClose={onClose}>
       <View className="flex-1 bg-[#0A0A0A]/40">
         <Pressable className="absolute inset-0" onPress={onClose} />
-        <MotiView
-          from={{ translateX: 500 }}
-          animate={{ translateX: 0 }}
-          transition={{ type: "spring", damping: 28, stiffness: 220 }}
+        <OverlayPanel
+          from="right"
+          distance={420}
+          damping={28}
+          stiffness={220}
           className="flex-1 bg-[#F8F9FA]"
         >
           {/* Header */}
@@ -208,8 +211,8 @@ export default function CartOverlay({ open, onClose }: { open: boolean; onClose:
               </MotiView>
             )}
           </AnimatePresence>
-        </MotiView>
+        </OverlayPanel>
       </View>
-    </Modal>
+    </Overlay>
   );
 }

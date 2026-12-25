@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { List as ListIcon } from "lucide-react-native";
-import { AnimatePresence, Glass, Loader2, MotiView, RefreshCcw, Store, useLoading } from "@repo/ui";
+import { AnimatePresence, Glass, Loader2, MotiView, RefreshCcw, Store, useLoading, Overlay } from "@repo/ui";
 import {
   BackgroundTransition,
   CategoryScroller,
@@ -368,7 +368,7 @@ export default function HomePage() {
       )}
 
       {/* All categories picker */}
-      <Modal visible={showAllCategories} transparent animationType="fade" onRequestClose={() => setShowAllCategories(false)} statusBarTranslucent>
+      <Overlay visible={showAllCategories} onRequestClose={() => setShowAllCategories(false)}>
         <Pressable className="flex-1 bg-black/60" onPress={() => setShowAllCategories(false)}>
           {/* Unfolds from the "All categories" chip (web: shared `layoutId="all-categories"`) */}
           <MotiView
@@ -407,7 +407,7 @@ export default function HomePage() {
             </Pressable>
           </MotiView>
         </Pressable>
-      </Modal>
+      </Overlay>
     </View>
   );
 }

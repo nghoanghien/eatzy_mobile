@@ -1,7 +1,7 @@
 import React from "react";
-import { Modal, Pressable, Text, View, type DimensionValue } from "react-native";
+import { Pressable, Text, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MotiView, X } from "@repo/ui";
+import { Overlay, OverlayPanel, X } from "@repo/ui";
 
 interface GreenSheetProps {
   visible: boolean;
@@ -24,13 +24,10 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Overlay visible={visible} onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/40">
         <Pressable className="flex-1" onPress={onClose} />
-        <MotiView
-          from={{ translateY: 600 }}
-          animate={{ translateY: 0 }}
-          transition={{ type: "spring", damping: 20, stiffness: 100 }}
+        <OverlayPanel
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ maxHeight, paddingBottom: insets.bottom }}
         >
@@ -57,8 +54,8 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
             </Pressable>
           </View>
           {children}
-        </MotiView>
+        </OverlayPanel>
       </View>
-    </Modal>
+    </Overlay>
   );
 }

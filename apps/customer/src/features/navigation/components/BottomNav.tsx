@@ -55,7 +55,7 @@ export default function BottomNav({ onCurrentOrdersPress, isOrdersOpen }: Bottom
         <Glass
           tint={isOverPhoto ? "dark" : "light"}
           className="flex-row items-center justify-between rounded-[32px] border border-white/20 backdrop-blur-xl px-2 py-3 overflow-hidden"
-          androidClassName={isOverPhoto ? "bg-[#1C1A18]/80" : "bg-[#F7F7F7]/95 border-black/5"}
+          androidClassName={isOverPhoto ? "bg-[#1C1A18]/80" : "bg-[#F7F7F7]/[0.98] border-black/5"}
         >
           {tabs.map((tab) => {
             const isActive =

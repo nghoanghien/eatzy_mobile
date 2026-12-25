@@ -123,7 +123,7 @@ export function HeaderFade({ visible }: { visible: boolean }) {
     <>
       <View
         pointerEvents="none"
-        className="absolute top-0 left-0 right-0 z-20 bg-[#F7F7F7]/95"
+        className="absolute top-0 left-0 right-0 z-20 bg-[#F7F7F7]"
         style={{ height: insets.top }}
       />
       <MotiView
@@ -134,7 +134,7 @@ export function HeaderFade({ visible }: { visible: boolean }) {
         style={{ height: insets.top + 64 }}
       >
         <LinearGradient
-          colors={["rgba(247,247,247,0.95)", "rgba(247,247,247,0.95)", "rgba(247,247,247,0)"]}
+          colors={["#F7F7F7", "#F7F7F7", "rgba(247,247,247,0)"]}
           locations={[0, 0.7, 1]}
           style={{ flex: 1 }}
         />

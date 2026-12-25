@@ -1,4 +1,5 @@
-import { useFonts } from "expo-font";
+import { useEffect, useState } from "react";
+import { isLoaded, loadAsync } from "expo-font";
 import {
   Inter_100Thin,
   Inter_200ExtraLight,
@@ -13,9 +14,9 @@ import {
 
 /**
  * Complete Eatzy Font Mapping:
- * - Antonio: 7 weights (Headlines, Numbers, Anton Brand)
+ * - Antonio: 7 weights (Headlines, Numbers, Anton Brand). The files already contain the Big Shoulders
+ *   glyphs the web patches in for Vietnamese (size-adjust 107.8%), plus Antonio's own kerning.
  * - Inter: 9 weights (Primary Brand Sans, matching eatzy_frontend)
- * - BigShoulders: 5 weights (Vietnamese unicode glyph patch matching web)
  */
 export const eatzyFonts = {
   // --- 1. Antonio Fonts (Brand Display & Numbers) ---
@@ -27,18 +28,7 @@ export const eatzyFonts = {
   "Antonio-SemiBold": require("../Antonio/Antonio-SemiBold.ttf"),
   "Antonio-Bold": require("../Antonio/Antonio-Bold.ttf"),
 
-  // Direct aliases for "Anton" / "Antonio"
-  "Anton": require("../Antonio/Antonio-Bold.ttf"),
-  "Antonio": require("../Antonio/Antonio-Bold.ttf"),
-
-  // --- 2. Big Shoulders Display (Vietnamese glyph fallback matching web) ---
-  "BigShoulders-Regular": require("../Patch/BigShoulders-Regular.ttf"),
-  "BigShoulders-SemiBold": require("../Patch/BigShoulders-SemiBold.ttf"),
-  "BigShoulders-Bold": require("../Patch/BigShoulders-Bold.ttf"),
-  "BigShoulders-ExtraBold": require("../Patch/BigShoulders-ExtraBold.ttf"),
-  "BigShoulders-Black": require("../Patch/BigShoulders-Black.ttf"),
-
-  // --- 3. Inter Fonts (Primary Brand Sans matching eatzy_frontend) ---
+  // --- 2. Inter Fonts (Primary Brand Sans matching eatzy_frontend) ---
   "Inter-Thin": Inter_100Thin,
   "Inter-ExtraLight": Inter_200ExtraLight,
   "Inter-Light": Inter_300Light,
@@ -48,18 +38,6 @@ export const eatzyFonts = {
   "Inter-Bold": Inter_700Bold,
   "Inter-ExtraBold": Inter_800ExtraBold,
   "Inter-Black": Inter_900Black,
-
-  // Direct aliases for "Inter"
-  "Inter": Inter_400Regular,
-  Inter_100Thin,
-  Inter_200ExtraLight,
-  Inter_300Light,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-  Inter_900Black,
 };
 
 // Backward compatibility alias
@@ -74,11 +52,36 @@ export const fontFamilies = {
   oswald: "Antonio-Medium",
 };
 
+const fontNames = Object.keys(eatzyFonts) as (keyof typeof eatzyFonts)[];
+
 /**
- * Centralized hook to load Eatzy brand fonts (Inter + Antonio + BigShoulders).
+ * Nạp từng font một. `useFonts` nạp tất cả song song, mà bảng font của React Native Android
+ * (`ReactFontManager`) không an toàn khi nhiều luồng cùng ghi: mỗi lần mở app lại rớt ngẫu nhiên vài
+ * font và chữ đậm hiện thành Roboto thường, dù vẫn báo "đã nạp xong".
+ */
+async function loadFontsInSequence() {
+  for (const name of fontNames) {
+    if (!isLoaded(name)) await loadAsync({ [name]: eatzyFonts[name] });
+  }
+}
+
+/**
+ * Centralized hook to load Eatzy brand fonts (Inter + Antonio).
  * Sub-apps call this in their root _layout.tsx.
  */
 export function useEatzyFonts() {
-  const [fontsLoaded, fontError] = useFonts(eatzyFonts);
+  const [fontsLoaded, setFontsLoaded] = useState(() => fontNames.every((name) => isLoaded(name)));
+  const [fontError, setFontError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    loadFontsInSequence()
+      .then(() => isMounted && setFontsLoaded(true))
+      .catch((error: Error) => isMounted && setFontError(error));
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return { fontsLoaded, fontError };
 }

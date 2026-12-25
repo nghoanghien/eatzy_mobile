@@ -4,6 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
 import { CheckCircle2, Compass, LayoutGrid, Receipt, Store, XCircle, useLoading } from "@repo/ui";
+import { EndOfList } from "@/components/ui/EndOfList";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { OrderHistoryCardShimmer } from "@/components/shimmer";
 import {
@@ -96,7 +97,7 @@ function OrderHistoryPage() {
     <PageTitle
       title="Orders History"
       subtitle="Manage and track your past orders"
-      onBack={goBack}
+      onBack={isTablet ? goBack : undefined}
       onLayout={(e) => {
         titleHeight.current = e.nativeEvent.layout.height;
       }}
@@ -204,20 +205,7 @@ function OrderHistoryPage() {
           );
         }}
         ListHeaderComponent={title}
-        ListFooterComponent={
-          !isLoading && orders.length >= 3 ? (
-            <View className="py-12 flex-row items-center justify-center gap-4 opacity-30">
-              <View className="h-px bg-gray-400 w-24" />
-              <View className="items-center gap-2">
-                <CheckCircle2 size={16} color="#9CA3AF" />
-                <Text className="text-[14px] font-bold text-gray-400 uppercase font-anton tracking-wider">
-                  End of list
-                </Text>
-              </View>
-              <View className="h-px bg-gray-400 w-24" />
-            </View>
-          ) : null
-        }
+        ListFooterComponent={!isLoading && orders.length >= 3 ? <EndOfList /> : null}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={

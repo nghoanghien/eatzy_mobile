@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { router, useNavigationContainerRef } from "expo-router";
+import { tabTarget } from "@repo/app-ui";
 
 interface NavState {
   key?: string;
@@ -8,7 +9,7 @@ interface NavState {
   routes: { name: string; state?: NavState }[];
 }
 
-export type TabPath = "/home" | "/order-history" | "/favorites" | "/profile";
+export type TabPath = "/home" | "/current-orders" | "/order-history" | "/favorites" | "/profile";
 
 const GROUPS = ["(protected)", "(normal)", "(tabs)"];
 
@@ -48,6 +49,8 @@ export function useGoTab() {
   const closeAll = useCloseAll();
   return useCallback(
     (path: TabPath) => {
+      // It is there before the pages over it are gone
+      tabTarget.set(path.slice(1));
       closeAll();
       router.navigate(path);
     },

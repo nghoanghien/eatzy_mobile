@@ -4,7 +4,8 @@ import { FlatList } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { FavoriteResponse, Restaurant, RestaurantStatus } from "@repo/types";
-import { CheckCircle2, Compass, Heart, Store, useLoading } from "@repo/ui";
+import { Compass, Heart, Store, useLoading } from "@repo/ui";
+import { EndOfList } from "@/components/ui/EndOfList";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { RestaurantCardShimmer } from "@/components/shimmer";
 import { PullToRefresh, SearchField, StickyBar, EmptyState, useIsTablet } from "@repo/app-ui";
@@ -88,7 +89,9 @@ function FavoritesPage() {
     [],
   );
 
-  const title = <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={goBack} />;
+  const title = (
+    <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={isTablet ? goBack : undefined} />
+  );
 
   const toolbar = (
     <StickyBar
@@ -175,20 +178,7 @@ function FavoritesPage() {
           );
         }}
         ListHeaderComponent={title}
-        ListFooterComponent={
-          !isLoading && filtered.length >= 5 ? (
-            <View className="py-12 flex-row items-center justify-center gap-4 opacity-30">
-              <View className="h-px bg-gray-400 w-24" />
-              <View className="items-center gap-2">
-                <CheckCircle2 size={16} color="#9CA3AF" />
-                <Text className="text-[14px] font-bold text-gray-400 uppercase font-anton tracking-wider">
-                  End of list
-                </Text>
-              </View>
-              <View className="h-px bg-gray-400 w-24" />
-            </View>
-          ) : null
-        }
+        ListFooterComponent={!isLoading && filtered.length >= 5 ? <EndOfList /> : null}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         refreshControl={

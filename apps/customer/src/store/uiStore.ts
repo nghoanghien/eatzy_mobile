@@ -27,7 +27,13 @@ interface UIState {
   homePhoto: string | null;
   /** Open the orders drawer on the next page change, which otherwise closes every drawer. */
   reopenOrders: boolean;
+  /** Goes up each time something other than the bottom bar asks for the page with the current orders. */
+  ordersAsked: number;
+  /** One of them is open on a phone, over the whole screen. */
+  isOrderShown: boolean;
 
+  askOrders: () => void;
+  setOrderShown: (shown: boolean) => void;
   setReopenOrders: (reopen: boolean) => void;
   setHomePhoto: (url: string | null) => void;
   setCartOpen: (open: boolean) => void;
@@ -55,7 +61,11 @@ export const useUIStore = create<UIState>((set) => ({
   isBottomNavVisible: true,
   homePhoto: null,
   reopenOrders: false,
+  ordersAsked: 0,
+  isOrderShown: false,
 
+  askOrders: () => set((s) => ({ ordersAsked: s.ordersAsked + 1 })),
+  setOrderShown: (shown) => set({ isOrderShown: shown }),
   setReopenOrders: (reopen) => set({ reopenOrders: reopen }),
   setHomePhoto: (url) => set({ homePhoto: url }),
   setCartOpen: (open) => {

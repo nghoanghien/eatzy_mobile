@@ -1,26 +1,35 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
-import { ArrowLeft, Compass, FileText, LoadingSpinner, X, Overlay, OverlayBackdrop, Pressable } from "@repo/ui";
+import { ArrowLeft, Compass, FileText, LoadingSpinner, Overlay, OverlayBackdrop, Pressable } from "@repo/ui";
 import { useGoHome } from "@/hooks/useGoHome";
 import {
   PullToRefresh,
   SheetPanel,
   ShimmerBox,
-  StickyBar,
   TabPager,
   EmptyState,
   sileo,
+  useCurrentPathname,
   useIsTablet,
   useTabPager,
 } from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { DrawerHeader } from "@/components/ui/DrawerHeader";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
+import { pendingOpenOrder } from "../openOrders";
 import { statusLabel } from "../constants";
 import CancelOrderSheet, { type CancelOrderHandle } from "./CancelOrderSheet";
 import CurrentOrderCard from "./CurrentOrderCard";
@@ -37,14 +46,23 @@ const VIEWS = ["LIST", "DETAIL"] as const;
 /** By then they stand still. */
 const SLIDE_MS = 340;
 const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
-const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
 /** Smallest visible part of the panel on short screens: the driver, or the search for one. */
 const MIN_PEEK = 280;
 /** How long a new order may take to get into the list. */
 const PLACED_FOR = 30_000;
 
-function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface CurrentOrdersProps {
+  /** On screen. */
+  open: boolean;
+  /** Of the drawer on a tablet. On a phone they are a page of the bottom bar. */
+  onClose?: () => void;
+}
+
+const stay = () => {};
+
+/** The orders that are on their way, and each of them with its map. */
+function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
   const insets = useSafeAreaInsets();
   // The list is in its header there and the map next to the order, so nothing pushes anything away
   const isTablet = useIsTablet();
@@ -71,13 +89,19 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [view, setView] = useState<"LIST" | "DETAIL">("LIST");
   const { place, slideTo, jumpTo } = useTabPager(VIEWS, view);
+  const asked = useUIStore((s) => s.ordersAsked);
+  const setOrderShown = useUIStore((s) => s.setOrderShown);
+  const isOnTop = useCurrentPathname() === "/current-orders";
+  const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
+  const lastY = useRef(0);
   // They are on their way at the tap already, whatever React still has to draw for it
   const show = useCallback(
     (next: "LIST" | "DETAIL") => {
       slideTo(next);
+      setOrderShown(next === "DETAIL");
       requestAnimationFrame(() => setView(next));
     },
-    [slideTo],
+    [setOrderShown, slideTo],
   );
   const [isMapVisible, setIsMapVisible] = useState(false);
   const [isPrepared, setIsPrepared] = useState(false);
@@ -93,10 +117,10 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     return () => clearTimeout(timer);
   }, [activeId]);
 
-  // Android back: DETAIL → LIST, otherwise close
-  useMobileBackHandler(open, () => {
-    if (view === "DETAIL" && !isTablet) show("LIST");
-    else onClose();
+  // Android back: DETAIL → LIST. The list is a page like any other
+  useMobileBackHandler(isTablet ? open : open && isOnTop && view === "DETAIL", () => {
+    if (isTablet) onClose();
+    else show("LIST");
   });
 
   // Drawing the cards takes over half a second on a slow phone, so do it once the page has settled
@@ -108,12 +132,13 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const openOrder = useCallback(
     (id: number) => {
       slideTo("DETAIL");
+      setOrderShown(true);
       requestAnimationFrame(() => {
         setActiveOrderId(id);
         setView("DETAIL");
       });
     },
-    [slideTo],
+    [setOrderShown, slideTo],
   );
 
   // Keep the selection valid as orders come and go
@@ -123,7 +148,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     }
   }, [orders, activeOrderId]);
 
-  // Opening: refresh, honour an order that was just placed or deep-linked, or jump straight to the only order
+  // Opening: refresh, and honour an order that was just placed or deep-linked. A drawer jumps straight to the only order
   const isAsked = useRef(false);
   useEffect(() => {
     if (open) {
@@ -135,10 +160,14 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
         jumpTo("DETAIL");
         setActiveOrderId(pending);
         setView("DETAIL");
+        setOrderShown(true);
         pendingOpenOrder.id = null;
         pendingOpenOrder.order = null;
       } else if (isAsked.current && orders.length > 0) {
         // More orders came in: stay with the one that was asked for
+      } else if (!isTablet) {
+        // The order that was open is over
+        if (view === "DETAIL" && !isLoading && !orders.some((o) => o.id === activeOrderId)) show("LIST");
       } else if (orders.length === 1) {
         jumpTo("DETAIL");
         setActiveOrderId(orders[0].id);
@@ -148,13 +177,14 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       }
     } else {
       isAsked.current = false;
+      setOrderShown(false);
       const timer = setTimeout(() => {
         jumpTo("LIST");
         setView("LIST");
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [open, orders.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, orders.length, asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The native map is only there once everything stands still, and stays for as long as the drawer is open: taking it
   // away at the tap on "back" held up the page that comes in
@@ -194,13 +224,6 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </Text>
           </View>
         </View>
-        <Pressable
-          onPress={onClose}
-          className="w-10 h-10 rounded-full bg-white items-center justify-center"
-          style={{ boxShadow: BUTTON_SHADOW }}
-        >
-          <X size={20} color="#4B5563" />
-        </Pressable>
       </View>
       {activeOrder && (
         <View className="px-1">
@@ -224,7 +247,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
       actionType: "order_cancel",
     });
     void refetch();
-    if (orders.length <= 1) setTimeout(onClose, 500);
+    if (isTablet && orders.length <= 1) setTimeout(onClose, 500);
     else show("LIST");
   };
 
@@ -245,7 +268,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   const handleExplore = () => {
     onClose();
-    setTimeout(() => goHome({ recommend: "true" }), 300);
+    setTimeout(() => goHome({ recommend: "true" }), isTablet ? 300 : 0);
   };
 
   // Kept while the drawer opens and closes: drawing the cards again held up the answer to the tap
@@ -361,15 +384,24 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     </>
   );
 
+  // Hide the floating nav while scrolling down, show it again on scroll up
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    setBottomNavVisible(!(y > lastY.current && y > 20));
+    lastY.current = y;
+  };
+
   const phonePages = (
     <TabPager ids={VIEWS} value={view} place={place}>
       {(id) =>
         id === "LIST" ? (
-          <View className="flex-1 bg-[#F7F7F7]">
+          // Same place and size as History and Favorites
+          <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
             <ScrollView
               className="flex-1"
-              contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-              stickyHeaderIndices={[0]}
+              contentContainerStyle={{ paddingBottom: 140 }}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
               showsVerticalScrollIndicator={false}
               refreshControl={
                 <PullToRefresh
@@ -381,29 +413,8 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
                 />
               }
             >
-              {/* Same place and size as the titles of History and Favorites */}
-              <StickyBar
-                className="flex-row items-center gap-4 mb-1 px-3"
-                style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
-              >
-                <Pressable
-                  onPress={onClose}
-                  className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-                >
-                  <ArrowLeft size={20} color="#374151" />
-                </Pressable>
-                <View>
-                  <Text
-                    className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton"
-                    style={{ lineHeight: 36, letterSpacing: -0.3 }}
-                  >
-                    Current Orders
-                  </Text>
-                  <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
-                </View>
-              </StickyBar>
-
-              <View className="pt-2 px-3">{cards}</View>
+              <PageTitle title="Current Orders" subtitle={`${orders.length} orders processing`} />
+              <View className="px-3 pt-5">{cards}</View>
             </ScrollView>
           </View>
         ) : (
@@ -469,40 +480,11 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     );
   return (
     <>
-      <Overlay
-        visible={open}
-        name={ORDERS_OVERLAY}
-        keepMounted={isPrepared}
-        opaque
-        animationType="slide"
-        onRequestClose={() => (view === "DETAIL" ? show("LIST") : onClose())}
-      >
-        <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
-      </Overlay>
+      <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
       {cancel}
     </>
   );
 }
 
-/**
- * Deep-link hand-off (web: `sessionStorage.pending_open_order_id`): a notification tap can set
- * the order id before opening the drawer so it lands directly on that order's detail.
- */
-export const pendingOpenOrder: { id: number | null; order?: OrderResponse | null } = { id: null };
-
-const isWhole = (order: OrderResponse) => !!order.restaurant && !!order.orderItems?.every((item) => item.dish);
-
-/** Shows an order that was just placed, on Home once the pages over it are gone. */
-export function showPlacedOrder(order: OrderResponse, goHome: () => void) {
-  const { setOrdersDrawerOpen, setReopenOrders } = useUIStore.getState();
-  pendingOpenOrder.id = order.id;
-  pendingOpenOrder.order = isWhole(order) ? order : null;
-  setOrdersDrawerOpen(true);
-  // Going to another page closes the drawers, but there is none to go to when Home was right below
-  setReopenOrders(true);
-  goHome();
-  setTimeout(() => setReopenOrders(false), 1500);
-}
-
 /** The shell renders on every page change; without `memo` this would be built again each time. */
-export default React.memo(CurrentOrdersDrawer);
+export default React.memo(CurrentOrders);

@@ -1,10 +1,9 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { useRouter } from "expo-router";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store, Pressable } from "@repo/ui";
-import { useOrderChatCount } from "@repo/app-ui/chat";
+import { openMessages, useOrderChatCount } from "@repo/app-ui/chat";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
 import { LoopView } from "@repo/app-ui";
 
@@ -25,7 +24,6 @@ function AnimatedDots() {
 
 /** Order summary card with a coloured status "shell" peeking out underneath. */
 function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (orderId: number) => void }) {
-  const router = useRouter();
   const config = getOrderStatusStyle(order.orderStatus);
   const StatusIcon = config.icon;
   const msgCount = useOrderChatCount(order.id);
@@ -128,7 +126,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
 
         {order.driver ? (
           <Pressable
-            onPress={() => router.push({ pathname: "/messages", params: { orderId: String(order.id), from: "card" } })}
+            onPress={() => openMessages(order.id, "card")}
             className="relative w-7 h-7 rounded-full bg-white items-center justify-center border border-gray-100 active:scale-90"
             style={{ boxShadow: SMALL_SHADOW }}
           >

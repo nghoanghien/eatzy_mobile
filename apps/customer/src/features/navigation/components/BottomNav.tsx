@@ -5,13 +5,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon, playUiSound } from "@repo/ui";
 import { GlassBar, tabTarget, usePageSide } from "@repo/app-ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
+import type { TabPath } from "@/hooks/useGoHome";
 import { useUIStore } from "@/store/uiStore";
 
 interface BottomNavProps {
   /** The page on top. */
   pathname: string;
-  onCurrentOrdersPress: () => void;
-  isOrdersOpen?: boolean;
   /** The page has no bottom bar. */
   hidden?: boolean;
 }
@@ -20,11 +19,11 @@ interface Tab {
   id: string;
   name: string;
   icon: LucideIcon;
-  path?: "/order-history" | "/home" | "/favorites" | "/profile";
+  path: TabPath;
 }
 
 const TABS: Tab[] = [
-  { id: "orders", name: "Orders", icon: Truck },
+  { id: "current-orders", name: "Orders", icon: Truck, path: "/current-orders" },
   { id: "order-history", name: "History", icon: History, path: "/order-history" },
   { id: "home", name: "Home", icon: Home, path: "/home" },
   { id: "favorites", name: "Favorites", icon: Heart, path: "/favorites" },
@@ -41,21 +40,25 @@ const SHADOW_MD = "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1
 const SHADOW_LG = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)";
 
 const tabOfPath = (pathname: string) =>
-  pathname === "/" ? "home" : (TABS.find((t) => t.path && pathname.includes(t.path))?.id ?? "");
+  pathname === "/" ? "home" : (TABS.find((t) => pathname.includes(t.path))?.id ?? "");
+
+/** An order that is open takes the whole screen. */
+const isBarWanted = (ui: { isBottomNavVisible: boolean; isOrderShown: boolean }) =>
+  ui.isBottomNavVisible && !ui.isOrderShown;
 
 const indexOfTab = (tab: string) => TABS.findIndex(({ id }) => id === tab);
 
 /** Floating glass pill navigation (port of the web `BottomNav` mobile bar). */
-function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidden = false }: BottomNavProps) {
+function BottomNav({ pathname, hidden = false }: BottomNavProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const side = usePageSide(520, 8);
   const { activeOrdersCount } = useCurrentOrders();
-  const isShown = useUIStore((s) => s.isBottomNavVisible);
+  const isShown = useUIStore(isBarWanted);
   const isVisible = isShown && !hidden;
   const currentTab = tabOfPath(pathname);
 
-  // Moves on the tap as well, before the drawer or the page has been rendered
+  // Moves on the tap as well, before the page has been rendered
   const [actives] = useState(
     () => new Map(TABS.map(({ id }) => [id, new Animated.Value(id === tabTarget.get() ? 1 : 0)])),
   );
@@ -65,7 +68,6 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
     const value = actives.get(id);
     if (value) Animated.timing(value, { ...TRANSITION, toValue: isActive ? 1 : 0 }).start();
   }).current;
-  useEffect(() => activate("orders", isOrdersOpen), [activate, isOrdersOpen]);
   useEffect(() => {
     let shown = tabTarget.get();
     return tabTarget.subscribe((tab) => {
@@ -85,10 +87,10 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
         Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }),
         Animated.timing(shownBy, { ...TRANSITION, toValue: isUp ? 1 : 0 }),
       ]).start();
-    let isUp = !hidden && useUIStore.getState().isBottomNavVisible;
+    let isUp = !hidden && isBarWanted(useUIStore.getState());
     slide(isUp);
     return useUIStore.subscribe((ui) => {
-      const next = !hidden && ui.isBottomNavVisible;
+      const next = !hidden && isBarWanted(ui);
       if (next === isUp) return;
       isUp = next;
       slide(next);
@@ -96,11 +98,6 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
   }, [hidden, hiddenBy, shownBy]);
 
   const handlePress = (tab: Tab) => {
-    if (!tab.path) {
-      activate("orders", true);
-      requestAnimationFrame(onCurrentOrdersPress);
-      return;
-    }
     if (tab.id === currentTab) return;
     playUiSound("tap");
     tabTarget.set(tab.id);
@@ -131,7 +128,7 @@ function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidde
               key={tab.id}
               tab={tab}
               on={actives.get(tab.id)!}
-              badge={tab.id === "orders" ? activeOrdersCount : 0}
+              badge={tab.id === "current-orders" ? activeOrdersCount : 0}
               onPress={() => handlePress(tab)}
             />
           ))}

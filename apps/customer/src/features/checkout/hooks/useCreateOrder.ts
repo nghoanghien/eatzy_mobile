@@ -5,7 +5,7 @@ import { orderApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { useGoHome } from "@/hooks/useGoHome";
 import { Linking } from "react-native";
-import { showPlacedOrder } from "@/features/orders/components/CurrentOrdersDrawer";
+import { showPlacedOrder } from "@/features/orders/openOrders";
 import type { CreateOrderRequest, OrderResponse } from "@repo/types";
 
 interface UseCreateOrderOptions {

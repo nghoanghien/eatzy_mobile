@@ -83,7 +83,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   blurhash = DEFAULT_BLURHASH,
   contentFit = "cover",
   cachePolicy = "memory-disk",
-  transition = 300,
+  transition,
   style,
   onError,
   onLoad,
@@ -123,26 +123,6 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
 
   const renderPlaceholder = () => {
     switch (placeholderMode) {
-      case "vertical":
-        return (
-          <View className="flex-1 w-full h-full items-center justify-center bg-zinc-900 aspect-[3/4] overflow-hidden">
-            <ExpoImage
-              source={placeholderImages.vertical}
-              contentFit="cover"
-              className="w-full h-full opacity-40 absolute inset-0"
-            />
-          </View>
-        );
-      case "horizontal":
-        return (
-          <View className="flex-1 w-full h-full items-center justify-center bg-zinc-900 aspect-[16/9] overflow-hidden">
-            <ExpoImage
-              source={placeholderImages.horizontal}
-              contentFit="cover"
-              className="w-full h-full opacity-40 absolute inset-0"
-            />
-          </View>
-        );
       case "avatar":
         return (
           <View className="flex-1 items-center justify-center bg-dark-card border border-dark-border rounded-full">
@@ -164,6 +144,35 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
         );
     }
   };
+
+  // Web: the brand pattern always sits underneath, the photo fades in over it (or never shows up)
+  const pattern = placeholderMode === "vertical" || placeholderMode === "horizontal" ? placeholderImages[placeholderMode] : null;
+  if (pattern) {
+    const imageClass = cn("w-full h-full", className);
+    return (
+      <View className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}>
+        <ExpoImage source={pattern} contentFit="cover" className="absolute inset-0 opacity-40" />
+        {normalizedSource ? (
+          <ExpoImage
+            source={normalizedSource}
+            contentFit={contentFit}
+            cachePolicy={cachePolicy}
+            transition={transition ?? 700}
+            className={imageClass}
+            style={style}
+            onError={(e) => {
+              setHasError(true);
+              onError?.(e);
+            }}
+            onLoad={onLoad}
+            {...props}
+          />
+        ) : (
+          <View className={imageClass} />
+        )}
+      </View>
+    );
+  }
 
   // If there's no valid source and no fallback image source, display UI placeholder
   if (!normalizedSource) {
@@ -193,7 +202,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
         placeholder={{ blurhash }}
         contentFit={contentFit}
         cachePolicy={cachePolicy}
-        transition={transition}
+        transition={transition ?? 300}
         className={cn("w-full h-full", className)}
         style={style}
         onError={(e) => {

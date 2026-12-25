@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import Animated, {
+  runOnJS,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
@@ -23,6 +30,9 @@ import { sileo } from "@/components/DynamicIslandToast";
 import { flyToCart, type Rect } from "@/components/fly/flyToCart";
 
 const TOP_BAR_HEIGHT = 56;
+const TABS_HEIGHT = 60;
+/** Space kept above a section after tapping its tab (web: 125px). */
+const TABS_SCROLL_OFFSET = 125;
 
 function DetailShimmer() {
   return (
@@ -95,33 +105,48 @@ export default function RestaurantDetailPage() {
   }, [restaurant?.status, isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ----- Scroll spy & jump-to-category -----
-  const scrollRef = useRef<ScrollView>(null);
-  const [scrollY, setScrollY] = useState(0);
+  // Everything that follows the scroll runs on the UI thread; React only hears about a new active category.
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useSharedValue(0);
+  const tabsY = useSharedValue(Number.MAX_SAFE_INTEGER);
   const menuY = useRef(0);
   const sectionY = useRef<Record<string, number>>({});
-  const TABS_HEIGHT = 60;
+  const sectionTops = useSharedValue<{ id: string; top: number }[]>([]);
+  const spiedId = useSharedValue<string | null>(null);
+  const headerHeight = TOP_BAR_HEIGHT + insets.top;
 
-  const handleScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = e.nativeEvent.contentOffset.y;
-      setScrollY(y);
-      // Active category = last section whose top passed the sticky header
-      const probe = y + TOP_BAR_HEIGHT + insets.top + TABS_HEIGHT + 40 - menuY.current;
-      let current: string | null = null;
-      for (const c of categories) {
-        const top = sectionY.current[c.id];
-        if (top !== undefined && top <= probe) current = c.id;
-      }
-      if (current) setActiveCategoryId((prev) => (prev !== current ? current : prev));
-    },
-    [categories, insets.top]
-  );
+  const syncSectionTops = useCallback(() => {
+    sectionTops.value = categories
+      .filter((c) => sectionY.current[c.id] !== undefined)
+      .map((c) => ({ id: c.id, top: menuY.current + sectionY.current[c.id] }));
+  }, [categories, sectionTops]);
+
+  const handleScroll = useAnimatedScrollHandler((e) => {
+    const y = e.contentOffset.y;
+    scrollY.value = y;
+    // Active category = last section whose top passed the sticky header
+    const probe = y + headerHeight + TABS_HEIGHT + 40;
+    let current: string | null = null;
+    for (const s of sectionTops.value) if (s.top <= probe) current = s.id;
+    if (current && current !== spiedId.value) {
+      spiedId.value = current;
+      runOnJS(setActiveCategoryId)(current);
+    }
+  });
+
+  const barStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 100, 1) }));
+  const barBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(scrollY.value, 0) / 50, 1) }));
+  const barTitleStyle = useAnimatedStyle(() => ({ opacity: Math.min(Math.max(0, (scrollY.value - 50) / 50), 1) }));
+  const roundBackStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, 1 - scrollY.value / 50)) }));
+  // Web `sticky top-[55px]`: the tabs stop right under the top bar
+  const tabsStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, scrollY.value - (tabsY.value - headerHeight + 1)) }],
+  }));
 
   const scrollToCategory = (id: string) => {
     const top = sectionY.current[id];
     if (top === undefined) return;
-    setActiveCategoryId(id);
-    scrollRef.current?.scrollTo({ y: menuY.current + top - TABS_HEIGHT - TOP_BAR_HEIGHT - insets.top + 8, animated: true });
+    scrollRef.current?.scrollTo({ y: menuY.current + top - TABS_SCROLL_OFFSET - insets.top, animated: true });
   };
 
   const handleDishPress = (dish: Dish) => {
@@ -198,49 +223,50 @@ export default function RestaurantDetailPage() {
       {/* Collapsing top bar: fades in a solid bar with the title once scrolled */}
       <View
         className="absolute top-0 left-0 right-0 z-50"
-        style={{ height: TOP_BAR_HEIGHT + insets.top, paddingTop: insets.top }}
+        style={{ height: headerHeight, paddingTop: insets.top }}
         pointerEvents="box-none"
       >
-        <View className="absolute inset-0 bg-[#F7F7F7]" style={{ opacity: Math.min(scrollY / 100, 1) }} pointerEvents="none" />
-        <View className="flex-1 flex-row items-center px-1">
-          <Pressable
-            onPress={() => router.back()}
-            className="w-10 h-10 items-center justify-center"
-            style={{ opacity: Math.min(1, scrollY / 50) }}
-            pointerEvents={scrollY > 0 ? "auto" : "none"}
-          >
+        <Animated.View className="absolute inset-0 bg-[#F7F7F7]" style={barStyle} pointerEvents="none" />
+        <View className="flex-1 flex-row items-center px-1" pointerEvents="none">
+          <Animated.View className="w-10 h-10 items-center justify-center" style={barBackStyle}>
             <ArrowLeft size={24} color="#1A1A1A" />
-          </Pressable>
-          <View className="flex-1 min-w-0 pr-10" style={{ opacity: Math.max(0, (scrollY - 50) / 50) }} pointerEvents="none">
-            <Text numberOfLines={1} className="text-[22px] font-black uppercase text-[#1A1A1A] font-anton text-center">
+          </Animated.View>
+          <Animated.View className="flex-1 min-w-0 pr-10" style={barTitleStyle}>
+            <Text
+              numberOfLines={1}
+              className="text-[22px] font-black uppercase text-[#1A1A1A] font-anton text-center"
+              style={{ letterSpacing: -0.22 }}
+            >
               {restaurant.name}
             </Text>
-          </View>
+          </Animated.View>
         </View>
       </View>
 
-      {/* Round back button over the hero (fades out on scroll) */}
+      {/* Back: one touch target; the round button fades into the top bar's arrow */}
       {!isClosed && (
         <Pressable
           onPress={() => router.back()}
-          className="absolute left-4 z-[60] w-10 h-10 rounded-full bg-white/80 border border-gray-100 items-center justify-center active:scale-95"
-          style={{ top: insets.top + 16, opacity: Math.max(0, 1 - scrollY / 50) }}
-          pointerEvents={scrollY < 100 ? "auto" : "none"}
+          className="absolute left-0 z-[60] pl-4 pt-4 w-[60px] h-[60px] active:scale-95"
+          style={{ top: insets.top }}
         >
-          <ChevronLeft size={24} color="#1A1A1A" />
+          <Animated.View
+            className="w-10 h-10 rounded-full bg-white/80 border border-gray-100 items-center justify-center"
+            style={[{ boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }, roundBackStyle]}
+          >
+            <ChevronLeft size={24} color="#1A1A1A" />
+          </Animated.View>
         </Pressable>
       )}
 
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        stickyHeaderIndices={[1]}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 24 }}
       >
-        {/* 0: hero + title block */}
-        <View className="relative px-4 gap-6" style={{ paddingTop: 60 }}>
+        {/* Hero + title block */}
+        <View className="relative px-4 gap-6" style={{ paddingTop: 60 + insets.top }}>
           <RestaurantHero
             coverImageUrl={detail?.coverImageUrl}
             restaurantName={restaurant.name}
@@ -275,16 +301,22 @@ export default function RestaurantDetailPage() {
           </View>
         </View>
 
-        {/* 1: sticky category tabs */}
-        <View style={{ paddingTop: insets.top + TOP_BAR_HEIGHT - 4, marginTop: -(insets.top + TOP_BAR_HEIGHT - 4), backgroundColor: "#F7F7F7" }}>
+        {/* Sticky category tabs */}
+        <Animated.View
+          style={[{ zIndex: 40 }, tabsStyle]}
+          onLayout={(e) => {
+            tabsY.value = e.nativeEvent.layout.y;
+          }}
+        >
           <RestaurantCategoryTabs categories={categories} activeCategoryId={activeCategoryId} onSelect={scrollToCategory} />
-        </View>
+        </Animated.View>
 
-        {/* 2: menu */}
+        {/* Menu */}
         <View
           className="mt-6"
           onLayout={(e) => {
             menuY.current = e.nativeEvent.layout.y;
+            syncSectionTops();
           }}
         >
           <RestaurantMenu
@@ -297,10 +329,11 @@ export default function RestaurantDetailPage() {
             removeItem={removeItem}
             onSectionLayout={(id, y) => {
               sectionY.current[id] = y;
+              syncSectionTops();
             }}
           />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <DishCustomizeDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} dish={drawerDish} onConfirm={handleConfirmDish} />
       <ReviewsModal restaurant={restaurant} isOpen={isReviewsOpen} onClose={() => setIsReviewsOpen(false)} />

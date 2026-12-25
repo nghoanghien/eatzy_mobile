@@ -182,12 +182,19 @@ export default function CategoryScroller({ categories, activeIndex, onCategoryCh
     if (Object.keys(layouts.current).length < infinite.length) return;
 
     itemLayouts.value = infinite.map((_, i) => layouts.current[i]);
-    if (!hasAligned.current) {
-      hasAligned.current = true;
-      const l = layouts.current[count + activeIndex];
-      scrollX.value = l.x + l.width / 2 - screenWidth / 2;
-      scrollToDisplayIndex(count + activeIndex, false);
-    }
+    if (hasAligned.current) return;
+    const l = layouts.current[count + activeIndex];
+    scrollX.value = l.x + l.width / 2 - screenWidth / 2;
+    alignOnce();
+  };
+
+  // The first jump only works once both the labels and the scrollable width are known, in either order
+  const contentWidth = useRef(0);
+  const alignOnce = () => {
+    if (hasAligned.current || contentWidth.current <= screenWidth * 1.5) return;
+    if (Object.keys(layouts.current).length < infinite.length) return;
+    hasAligned.current = true;
+    requestAnimationFrame(() => scrollToDisplayIndex(count + activeIndex, false));
   };
 
   const settle = (offsetX: number) => {
@@ -232,6 +239,10 @@ export default function CategoryScroller({ categories, activeIndex, onCategoryCh
         horizontal
         showsHorizontalScrollIndicator={false}
         overScrollMode="never"
+        onContentSizeChange={(w) => {
+          contentWidth.current = w;
+          alignOnce();
+        }}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         onScrollBeginDrag={() => {

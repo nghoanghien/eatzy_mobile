@@ -17,13 +17,13 @@ function VoucherChip({ voucher }: { voucher: Voucher }) {
   return (
     <View
       className="flex-row items-center gap-3 rounded-[22px] bg-white px-3 py-3 min-w-[140px]"
-      style={{ boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}
+      style={{ boxShadow: "0 0 10px rgba(0,0,0,0.05), 0 0 4px rgba(0,0,0,0.02)" }}
     >
       <View className={`w-8 h-8 rounded-full items-center justify-center ${isFreeship ? "bg-blue-100" : "bg-lime-100"}`}>
         {isFreeship ? <Truck size={14} color="#2563EB" strokeWidth={2.5} /> : <Tag size={14} color="#4D7C0F" strokeWidth={2.5} />}
       </View>
       <View className="min-w-0">
-        <Text className={`text-[16px] font-anton font-bold ${isFreeship ? "text-blue-600" : "text-[#1A1A1A]"}`}>{discount}</Text>
+        <Text className={`text-[16px] leading-5 tracking-tight font-anton font-bold ${isFreeship ? "text-blue-600" : "text-[#1A1A1A]"}`}>{discount}</Text>
         <Text numberOfLines={1} className="text-[9px] font-medium text-gray-400 tracking-wider">
           {minOrder > 0 ? `Min ${formatVnd(minOrder)}` : "No Min"}
         </Text>
@@ -41,9 +41,9 @@ export function RestaurantVouchers({ restaurantId }: { restaurantId: number | nu
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}
+      contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 20, gap: 12 }}
     >
-      {vouchers.map((v) => (
+      {vouchers.slice(0, 6).map((v) => (
         <VoucherChip key={v.id} voucher={v} />
       ))}
     </ScrollView>

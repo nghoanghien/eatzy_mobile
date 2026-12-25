@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import type { CartItem, Dish, MenuCategory } from "@repo/types";
 import { CheckCircle2 } from "@repo/ui";
 import DishCard from "./DishCard";
@@ -16,7 +16,7 @@ export function RestaurantCategoryTabs({ categories, activeCategoryId, onSelect 
     <View className="bg-[#F7F7F7] border-b-2 border-gray-300">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24, paddingHorizontal: 16, paddingVertical: 16 }}>
         {categories.map((c, idx) => (
-          <Pressable key={c.id && c.id !== "NaN" ? c.id : `cat-tab-${idx}`} onPress={() => onSelect(c.id)}>
+          <Pressable key={c.id && c.id !== "NaN" ? c.id : `cat-tab-${idx}`} onPress={() => onSelect(c.id)} className="pb-1">
             <Text
               className={`text-[20px] font-bold uppercase font-anton ${activeCategoryId === c.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
               style={{ letterSpacing: -0.2 }}
@@ -52,6 +52,8 @@ export function RestaurantMenu({
   removeItem,
   onSectionLayout,
 }: RestaurantMenuProps) {
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = (screenWidth - 12 - 6) / 2;
   const getDishCount = (dishId: string) =>
     cartItems.filter((item) => String(item.dish.id) === dishId).reduce((sum, item) => sum + item.quantity, 0);
   const getCartItem = (dishId: string) => cartItems.find((item) => String(item.dish.id) === dishId);
@@ -66,14 +68,14 @@ export function RestaurantMenu({
             onLayout={(e) => onSectionLayout(c.id, e.nativeEvent.layout.y)}
           >
             <View className="items-center mb-6">
-              <Text className="text-[20px] font-bold text-[#1A1A1A] uppercase font-anton">{c.name}</Text>
+              <Text className="text-[20px] font-bold text-[#1A1A1A] uppercase tracking-wide font-anton">{c.name}</Text>
             </View>
 
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
               {dishes.map((d) => {
                 const cartItem = getCartItem(d.id);
                 return (
-                  <View key={d.id} style={{ width: "49%" }}>
+                  <View key={d.id} style={{ width: cardWidth }}>
                     <DishCard
                       dish={d}
                       count={getDishCount(d.id)}

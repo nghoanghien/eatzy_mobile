@@ -109,11 +109,18 @@ export default function OrderHistoryPage() {
             onChangeText={setInput}
             onSubmitEditing={() => setQuery(input)}
             returnKeyType="search"
-            placeholder="Search orders, restaurants or address..."
-            placeholderTextColor="#D1D5DB"
-            className="bg-slate-50 border-2 border-white rounded-3xl py-4 pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
+            accessibilityLabel="Search orders, restaurants or address"
+            className="h-16 bg-slate-50 border-2 border-white rounded-3xl pl-14 pr-12 text-lg font-bold font-anton text-gray-900"
             style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.09)" }}
           />
+          {/* Android wraps a long native placeholder on two lines, the web clips it */}
+          {!input && (
+            <View pointerEvents="none" className="absolute left-[58px] right-12">
+              <Text numberOfLines={1} ellipsizeMode="clip" className="text-lg font-bold font-anton text-gray-300">
+                Search orders, restaurants or address...
+              </Text>
+            </View>
+          )}
           {input ? (
             <Pressable
               onPress={() => {

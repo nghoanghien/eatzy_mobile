@@ -141,7 +141,7 @@ export function LiquidGlassToast({
                   boxShadow: `inset 0 0 20px ${theme.glow}, 0 12px 28px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.04)`,
                 }}
               >
-                <BlurView intensity={35} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+                <BlurView intensity={35} tint="light" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
 
                 <View className="flex-row items-center justify-between gap-3 px-3.5" style={{ paddingVertical: isTwoLine || chips?.length ? 12 : 10, minHeight: 44 }}>
                   <View className="flex-row flex-1 min-w-0 gap-2.5" style={{ alignItems: isExpanded && isTwoLine ? "flex-start" : "center" }}>

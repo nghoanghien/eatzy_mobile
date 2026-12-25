@@ -47,6 +47,8 @@ export interface RestaurantOrder {
   code: string;
   status: RestaurantTab | "picked" | "completed" | "cancelled" | "unsupported";
   rawOrderStatus: string;
+  paymentMethod?: string;
+  paymentStatus?: string;
   workflowStatus?: string;
   driverAcceptance: "finding" | "pending" | "accepted";
   driverOfferExpiresAt?: string | null;

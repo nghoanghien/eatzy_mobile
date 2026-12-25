@@ -32,6 +32,8 @@ export function mapOrderResponseToRestaurantOrder(
     id: String(response.id),
     code: String(response.id),
     rawOrderStatus: response.orderStatus,
+    paymentMethod: response.paymentMethod,
+    paymentStatus: response.paymentStatus,
     workflowStatus: response.workflowStatus,
     status: mapApiStatusToRestaurantTab(response.orderStatus),
     driverAcceptance: !response.driver

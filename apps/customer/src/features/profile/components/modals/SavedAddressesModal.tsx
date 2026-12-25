@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { IAddress } from "@repo/types";
-import { MapPin, MotiView, Plus, X, useSwipeConfirmation } from "@repo/ui";
+import { MapPin, MotiView, Plus, X, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { AppModal } from "@/components/ui/AppModal";
+import { SavedAddressesShimmer } from "@/components/shimmer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "./AddressFormModal";
@@ -67,7 +68,7 @@ export default function SavedAddressesModal({ isOpen, onClose, onSelect }: Saved
         {/* List */}
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
           {isLoading ? (
-            [0, 1, 2, 3].map((i) => <View key={i} className="h-[120px] rounded-[36px] bg-gray-200/60" />)
+            <SavedAddressesShimmer count={4} />
           ) : addresses.length === 0 ? (
             <EmptyState
               icon={MapPin}

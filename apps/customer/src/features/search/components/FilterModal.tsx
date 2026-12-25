@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Check,
@@ -13,6 +13,7 @@ import {
   Tag,
   X,
   type LucideIcon,
+  Pressable,
 } from "@repo/ui";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useRestaurantTypes } from "@/features/restaurant/hooks/useRestaurantTypes";

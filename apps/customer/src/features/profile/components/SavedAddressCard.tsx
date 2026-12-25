@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { IAddress } from "@repo/types";
-import { Briefcase, Edit3, Home, Map, MapPin, Trash2, type LucideIcon } from "@repo/ui";
+import { Briefcase, Edit3, Home, Map, MapPin, Trash2, type LucideIcon, Pressable } from "@repo/ui";
 
 const BUTTON_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
 

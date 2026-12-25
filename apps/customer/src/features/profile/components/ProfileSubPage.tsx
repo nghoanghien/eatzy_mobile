@@ -1,14 +1,7 @@
 import React from "react";
-import {
-  Pressable,
-  Text,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type RefreshControlProps,
-} from "react-native";
+import { Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type RefreshControlProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, KeyboardAwareScreen } from "@repo/ui";
+import { ArrowLeft, KeyboardAwareScreen, Pressable } from "@repo/ui";
 import { FadeMask } from "@/components/ui/FadeMask";
 
 /** What the Profile tab hands to each of its sub pages. */

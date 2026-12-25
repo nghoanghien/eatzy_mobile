@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
-import { MotiView, MapPin, ChevronRight, Glass, Overlay } from "@repo/ui";
+import { Text, View } from "react-native";
+import { MotiView, MapPin, ChevronRight, Glass, Overlay, Pressable } from "@repo/ui";
 
 interface DistanceWarningHomeProps {
   isOpen: boolean;
@@ -10,12 +10,7 @@ interface DistanceWarningHomeProps {
 }
 
 /** Ultra-compact glass distance warning (same copy as web). */
-export default function DistanceWarningHome({
-  isOpen,
-  distance,
-  onClose,
-  onChangeAddress,
-}: DistanceWarningHomeProps) {
+export default function DistanceWarningHome({ isOpen, distance, onClose, onChangeAddress }: DistanceWarningHomeProps) {
   const formattedDistance = useMemo(() => {
     if (distance === null) return "";
     if (distance < 2000) return `(cách ${Math.round(distance)}m)`;

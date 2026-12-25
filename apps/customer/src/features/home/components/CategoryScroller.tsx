@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
-  Pressable,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import { Pressable } from "@repo/ui";
 import Svg, { Path } from "react-native-svg";
 import Animated, {
   interpolateColor,

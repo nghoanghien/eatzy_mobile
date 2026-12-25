@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
 import { useUserLocation } from "@repo/hooks";
-import { ChevronDown, Glass, MapPin } from "@repo/ui";
+import { ChevronDown, Glass, MapPin, Pressable } from "@repo/ui";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
 import SavedAddressesModal from "@/features/profile/components/modals/SavedAddressesModal";
@@ -74,17 +74,24 @@ function DeliveryLocationButton({ variant = "compact", className = "" }: Deliver
           className={`flex-row items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 border border-gray-200 active:scale-[0.98] ${className}`}
         >
           <MapPin size={16} color="#374151" />
-          <Text numberOfLines={1} className="text-sm font-medium text-gray-900 max-w-[180px]">{displayName}</Text>
+          <Text numberOfLines={1} className="text-sm font-medium text-gray-900 max-w-[180px]">
+            {displayName}
+          </Text>
           <ChevronDown size={16} color="#6B7280" />
         </Pressable>
       );
     }
 
     return (
-      <Pressable onPress={() => setIsModalOpen(true)} className={`self-start max-w-full active:scale-[0.98] ${className}`}>
+      <Pressable
+        onPress={() => setIsModalOpen(true)}
+        className={`self-start max-w-full active:scale-[0.98] ${className}`}
+      >
         <Glass className="flex-row items-center gap-2 px-3 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden">
           <MapPin size={16} color="#A3E635" />
-          <Text numberOfLines={1} className="text-sm font-bold text-white flex-shrink">{displayName}</Text>
+          <Text numberOfLines={1} className="text-sm font-bold text-white flex-shrink">
+            {displayName}
+          </Text>
           <ChevronDown size={16} color="rgba(255,255,255,0.6)" />
         </Glass>
       </Pressable>

@@ -1,19 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import {
-  AlertCircle,
-  ArrowRight,
-  Ban,
-  CheckCircle2,
-  ChevronLeft,
-  Clock,
-  MotiView,
-  OrderDetailDrawerShimmer,
-  X,
-} from "@repo/ui";
+import { AlertCircle, ArrowRight, Ban, CheckCircle2, ChevronLeft, Clock, MotiView, X, Pressable } from "@repo/ui";
+import { OrderDetailShimmer } from "@/components/shimmer";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { AppModal } from "@/components/ui/AppModal";
 import {
@@ -108,7 +99,9 @@ export default function TransactionDetailDrawer({ transaction, isOpen, onClose }
 
           <DetailScroll onClose={onClose}>
             {isLoading ? (
-              <OrderDetailDrawerShimmer />
+              <View className="p-3 bg-[#F8F9FA]">
+                <OrderDetailShimmer />
+              </View>
             ) : order ? (
               <View className="gap-3 p-3 bg-[#F8F9FA]">
                 {order.orderStatus === "CANCELLED" && <CancellationAlert reason={order.cancellationReason} />}
@@ -157,7 +150,15 @@ function DetailScroll({ onClose, children }: { onClose: () => void; children: Re
     <ScrollView
       className="flex-1"
       showsVerticalScrollIndicator={false}
-      refreshControl={<PullToRefresh onRefresh={onClose} pullText="Pull to close" releaseText="Release to close" refreshingText="Closing..." inSheet />}
+      refreshControl={
+        <PullToRefresh
+          onRefresh={onClose}
+          pullText="Pull to close"
+          releaseText="Release to close"
+          refreshingText="Closing..."
+          inSheet
+        />
+      }
     >
       {children}
     </ScrollView>

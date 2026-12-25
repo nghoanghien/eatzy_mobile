@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -13,6 +13,7 @@ import {
   MapPin,
   MotiView,
   Store,
+  Pressable,
 } from "@repo/ui";
 import { PrefetchRestaurant } from "@/features/restaurant/components/PrefetchRestaurant";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
@@ -34,15 +35,17 @@ const ARROW_TOP = 185;
 
 function formatShortAddress(address?: string | null) {
   if (!address) return "selected address";
-  return address
-    .split(",")
-    .map((s) => s.trim())
-    // Filter out parts that are purely numbers (postal codes)
-    .filter((s) => !/^\d+$/.test(s))
-    // Clean leading house numbers from the first part
-    .map((s, idx) => (idx === 0 ? s.replace(/^\d+[\d\-/]*\s+/, "") : s))
-    .slice(0, 3)
-    .join(", ");
+  return (
+    address
+      .split(",")
+      .map((s) => s.trim())
+      // Filter out parts that are purely numbers (postal codes)
+      .filter((s) => !/^\d+$/.test(s))
+      // Clean leading house numbers from the first part
+      .map((s, idx) => (idx === 0 ? s.replace(/^\d+[\d\-/]*\s+/, "") : s))
+      .slice(0, 3)
+      .join(", ")
+  );
 }
 
 function RestaurantSlider({

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -12,7 +12,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
-import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading } from "@repo/ui";
+import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable } from "@repo/ui";
 import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import DishCustomizeDrawer, { type DishCustomizePayload } from "@/features/cart/components/DishCustomizeDrawer";
 import FloatingRestaurantCart from "@/features/cart/components/FloatingRestaurantCart";
@@ -21,12 +21,17 @@ import { useDeliveryDistanceValidator } from "@/features/checkout/hooks/useDeliv
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useRestaurantWithMenu } from "@/features/restaurant";
 import { RestaurantAvatar, RestaurantHero } from "@/features/restaurant/components/RestaurantHero";
-import { RestaurantHeader, RestaurantRating, RestaurantShipping } from "@/features/restaurant/components/RestaurantInfo";
+import {
+  RestaurantHeader,
+  RestaurantRating,
+  RestaurantShipping,
+} from "@/features/restaurant/components/RestaurantInfo";
 import { RestaurantCategoryTabs, RestaurantMenu } from "@/features/restaurant/components/RestaurantMenu";
 import { RestaurantVouchers } from "@/features/restaurant/components/RestaurantVouchers";
 import { ReviewsModal } from "@/features/restaurant/components/ReviewsModal";
 import StoreClosedModal from "@/features/restaurant/components/StoreClosedModal";
 import { useRestaurantShippingInfo } from "@/features/restaurant/hooks/useRestaurantShippingInfo";
+import { RestaurantDetailShimmer } from "@/components/shimmer";
 import { useUIStore } from "@/store/uiStore";
 import { sileo } from "@/components/DynamicIslandToast";
 import { black, Scrim } from "@/components/ui/Scrim";
@@ -37,26 +42,6 @@ const TOP_BAR_HEIGHT = 56;
 const TABS_HEIGHT = 60;
 /** Space kept above a section after tapping its tab (web: 125px). */
 const TABS_SCROLL_OFFSET = 125;
-
-function DetailShimmer() {
-  return (
-    <View className="flex-1 bg-[#F7F7F7]">
-      <View className="h-[160px] bg-gray-200" />
-      <View className="px-4 -mt-10 flex-row gap-4">
-        <View className="w-[120px] h-[120px] rounded-[30px] bg-gray-300 border-4 border-white" />
-        <View className="flex-1 gap-2 pt-12">
-          <View className="h-6 w-3/4 rounded-lg bg-gray-200" />
-          <View className="h-4 w-1/2 rounded-lg bg-gray-200" />
-        </View>
-      </View>
-      <View className="flex-row flex-wrap px-2 mt-8" style={{ gap: 6 }}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={{ width: "49%", aspectRatio: 4 / 5 }} className="rounded-[28px] bg-gray-200" />
-        ))}
-      </View>
-    </View>
-  );
-}
 
 export default function RestaurantDetailPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -91,8 +76,14 @@ export default function RestaurantDetailPage() {
   const { isFavorite, toggleFavorite, isMutating } = useFavorites();
   const favorited = numericRestaurantId ? isFavorite(numericRestaurantId) : false;
 
-  const { baseFee, finalFee, distance, hasFreeship, isLoading: isLoadingShipping, selectedLocation } =
-    useRestaurantShippingInfo(numericRestaurantId);
+  const {
+    baseFee,
+    finalFee,
+    distance,
+    hasFreeship,
+    isLoading: isLoadingShipping,
+    selectedLocation,
+  } = useRestaurantShippingInfo(numericRestaurantId);
   const { showWarning, setShowWarning, handleRestrictedAction, maxDistance, isOverDistance } =
     useDeliveryDistanceValidator(distance);
 
@@ -145,14 +136,14 @@ export default function RestaurantDetailPage() {
     () => scrollY.value > 50,
     (isSolid, wasSolid) => {
       if (isSolid !== wasSolid) runOnJS(setIsBarSolid)(isSolid);
-    }
+    },
   );
   const [isFocused, setIsFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
       return () => setIsFocused(false);
-    }, [])
+    }, []),
   );
   const isPageCovered = useUIStore((s) => s.isCartOpen || s.isOrdersDrawerOpen);
 
@@ -192,7 +183,7 @@ export default function RestaurantDetailPage() {
     const success = await addToCart(
       Number(drawerDish.id),
       payload.quantity,
-      selectedOptionIds.length > 0 ? selectedOptionIds : undefined
+      selectedOptionIds.length > 0 ? selectedOptionIds : undefined,
     );
 
     if (success) {
@@ -208,7 +199,7 @@ export default function RestaurantDetailPage() {
     }
   };
 
-  if (isLoading) return <DetailShimmer />;
+  if (isLoading) return <RestaurantDetailShimmer />;
 
   if (!restaurant) {
     return (
@@ -234,7 +225,10 @@ export default function RestaurantDetailPage() {
           className="absolute top-0 left-0 right-0 bg-red-600 z-[300] rounded-b-[30px] flex-row items-center justify-between px-4 pr-6"
           style={{ height: 72 + insets.top, paddingTop: insets.top }}
         >
-          <Pressable onPress={goBack} className="w-10 h-10 rounded-full bg-white/20 items-center justify-center active:scale-90">
+          <Pressable
+            onPress={goBack}
+            className="w-10 h-10 rounded-full bg-white/20 items-center justify-center active:scale-90"
+          >
             <ChevronLeft size={24} color="#fff" strokeWidth={3} />
           </Pressable>
           <View className="flex-row items-center gap-2.5">
@@ -335,7 +329,11 @@ export default function RestaurantDetailPage() {
             tabsY.value = e.nativeEvent.layout.y;
           }}
         >
-          <RestaurantCategoryTabs categories={categories} activeCategoryId={activeCategoryId} onSelect={scrollToCategory} />
+          <RestaurantCategoryTabs
+            categories={categories}
+            activeCategoryId={activeCategoryId}
+            onSelect={scrollToCategory}
+          />
         </Animated.View>
 
         {/* Menu */}
@@ -362,7 +360,12 @@ export default function RestaurantDetailPage() {
         </View>
       </Animated.ScrollView>
 
-      <DishCustomizeDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} dish={drawerDish} onConfirm={handleConfirmDish} />
+      <DishCustomizeDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        dish={drawerDish}
+        onConfirm={handleConfirmDish}
+      />
       <ReviewsModal restaurant={restaurant} isOpen={isReviewsOpen} onClose={() => setIsReviewsOpen(false)} />
 
       {!isClosed && <FloatingRestaurantCart restaurantId={restaurant.id} restaurantName={restaurant.name} />}
@@ -378,7 +381,11 @@ export default function RestaurantDetailPage() {
           setLocationPickerOpen(true);
         }}
       />
-      <StoreClosedModal isOpen={showClosedModal} onClose={() => setShowClosedModal(false)} restaurantName={restaurant.name || ""} />
+      <StoreClosedModal
+        isOpen={showClosedModal}
+        onClose={() => setShowClosedModal(false)}
+        restaurantName={restaurant.name || ""}
+      />
     </View>
   );
 }

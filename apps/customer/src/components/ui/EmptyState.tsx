@@ -1,6 +1,6 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
-import { MotiView, ChevronRight, type LucideIcon } from "@repo/ui";
+import { Text, View } from "react-native";
+import { MotiView, ChevronRight, type LucideIcon, Pressable } from "@repo/ui";
 
 interface EmptyStateProps {
   icon: LucideIcon;
@@ -35,9 +35,7 @@ export function EmptyState({
       </View>
 
       <Text className="text-base font-bold tracking-tight text-[#1A1A1A] mb-1 text-center">{title}</Text>
-      <Text className="text-gray-400 text-[11px] font-medium leading-4 max-w-[220px] text-center">
-        {description}
-      </Text>
+      <Text className="text-gray-400 text-[11px] font-medium leading-4 max-w-[220px] text-center">{description}</Text>
 
       {buttonText ? (
         <View className="bg-[#E4F8D5] rounded-full p-1.5 mt-6 self-center">

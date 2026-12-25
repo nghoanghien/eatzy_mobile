@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { ChevronLeft, ChevronRight, MotiView, Overlay } from "@repo/ui";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ChevronLeft, ChevronRight, MotiView, Overlay, Pressable } from "@repo/ui";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];

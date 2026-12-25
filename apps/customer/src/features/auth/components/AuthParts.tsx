@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { ArrowLeft, ChevronRight, Eye, EyeOff, LoadingSpinner, MotiView } from "@repo/ui";
+import { Animated, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ArrowLeft, ChevronRight, Eye, EyeOff, LoadingSpinner, MotiView, Pressable } from "@repo/ui";
+import { FocusRing, useFade } from "@/components/ui/FocusRing";
 
-const FOCUS_RING = { boxShadow: "0 0 0 4px rgba(243,244,246,0.5)" } as const;
+const FOCUS_COLOR = "rgba(243,244,246,0.5)";
 const BADGE_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
 const BUTTON_SHADOW = { boxShadow: "0 15px 40px rgba(0,0,0,0.15)" } as const;
 const OTP_FOCUS = { boxShadow: "0 0 0 5px rgba(59,130,246,0.2)" } as const;
@@ -124,14 +125,14 @@ export function AuthField({
   ...props
 }: AuthFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
+  const focus = useFade(isFocused);
   const [isRevealed, setIsRevealed] = useState(false);
 
   return (
     <View className="gap-2">
-      <View
-        className={`rounded-full border ${isFocused ? "bg-white border-gray-100" : "bg-gray-100 border-transparent"}`}
-        style={[{ height: size }, isFocused && FOCUS_RING]}
-      >
+      <View className="rounded-full border border-transparent bg-gray-100" style={{ height: size }}>
+        <Animated.View pointerEvents="none" style={[styles.focus, { opacity: focus }]} />
+        <FocusRing isFocused={isFocused} radius={size / 2 + 1} color={FOCUS_COLOR} />
         <TextInput
           ref={inputRef}
           autoCapitalize="none"
@@ -297,6 +298,17 @@ export function OtpField({
 
 const styles = StyleSheet.create({
   input: { paddingVertical: 0 },
+  focus: {
+    position: "absolute",
+    top: -1,
+    left: -1,
+    right: -1,
+    bottom: -1,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#F3F4F6",
+    backgroundColor: "#fff",
+  },
   activeBox: { transform: [{ scale: 1.05 }] },
   hiddenInput: { position: "absolute", left: 0, right: 0, top: 0, height: 46, opacity: 0 },
 });

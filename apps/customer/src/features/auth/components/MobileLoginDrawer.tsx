@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronRight, Key, MotiView } from "@repo/ui";
+import { ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
 import { loginSchema } from "@repo/lib";
 import { toast } from "@/components/toast";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";

@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, Text, View, type DimensionValue } from "react-native";
+import { Text, View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Overlay, OverlayPanel, X } from "@repo/ui";
+import { Overlay, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface GreenSheetProps {
   visible: boolean;
@@ -31,11 +31,15 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
           className="bg-white rounded-t-[40px] overflow-hidden"
           style={{ maxHeight, paddingBottom: insets.bottom }}
         >
-          <View className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"
+          <View
+            className="flex-row items-center justify-between px-5 py-5 pb-4 bg-[#E4F8D5] rounded-[40px]"
             style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
           >
             <View className="gap-1 flex-1 pr-3">
-              <Text numberOfLines={1} className="text-2xl font-anton font-bold uppercase tracking-tight leading-6 text-[#154D1B]">
+              <Text
+                numberOfLines={1}
+                className="text-2xl font-anton font-bold uppercase tracking-tight leading-6 text-[#154D1B]"
+              >
                 {title}
               </Text>
               {(badge || subtitle) && (
@@ -46,12 +50,17 @@ export function GreenSheet({ visible, onClose, title, badge, subtitle, children,
                     </View>
                   ) : null}
                   {subtitle ? (
-                    <Text className="text-[9px] text-[#154D1B]/50 font-bold uppercase tracking-widest">• {subtitle}</Text>
+                    <Text className="text-[9px] text-[#154D1B]/50 font-bold uppercase tracking-widest">
+                      • {subtitle}
+                    </Text>
                   ) : null}
                 </View>
               )}
             </View>
-            <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95">
+            <Pressable
+              onPress={onClose}
+              className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95"
+            >
               <X size={20} color="#154D1B" strokeWidth={3} />
             </Pressable>
           </View>

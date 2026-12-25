@@ -6,6 +6,25 @@ export type ToastVariant = "island" | "full-width-sticky";
 export type ToastTheme = ToastType | "rose";
 export type ToastIconName = "heart" | "cart" | "message" | "store" | "receipt" | "user";
 
+/** Rich bodies of the web app (`actionType` of its `sileo.*` calls). */
+export type ToastActionType =
+  | "favorite_add"
+  | "favorite_remove"
+  | "favorite_error"
+  | "review_validation"
+  | "review_restaurant_success"
+  | "review_restaurant_error"
+  | "review_driver_success"
+  | "review_driver_error"
+  | "cart_add"
+  | "order_place"
+  | "order_cancel"
+  | "new_message"
+  | "store_closed"
+  | "profile_update_success"
+  | "profile_update_error"
+  | "error";
+
 export interface ToastAction {
   label: string;
   onClick: () => void;
@@ -15,6 +34,9 @@ export interface ToastItem {
   id: string;
   type: ToastType;
   theme?: ToastTheme;
+  actionType?: ToastActionType;
+  /** Title used inside the body when the pill shows a fixed one. */
+  bodyTitle?: string;
   icon?: ToastIconName;
   title: string;
   description?: string;
@@ -38,8 +60,8 @@ export type ToastOptions = Partial<Omit<ToastItem, "createdAt" | "title">> & { t
 
 type Listener = (toasts: ToastItem[]) => void;
 
-/** Same capacity rule as the StructPaper store: latest 3 floating toasts, sticky banners are never evicted. */
-const MAX_FLOATING = 3;
+/** Like the web, a new toast takes the place of the previous one. Sticky banners are never evicted. */
+const MAX_FLOATING = 1;
 
 class ToastStore {
   private toasts: ToastItem[] = [];
@@ -113,11 +135,11 @@ const make =
 
 /** Imperative API (mirrors the StructPaper `toast` object). */
 export const toast = {
-  success: make("success", 3500),
-  error: make("error", 4500),
-  warning: make("warning", 4000),
-  info: make("info", 3500),
-  default: make("default", 3500),
+  success: make("success", 6000),
+  error: make("error", 6000),
+  warning: make("warning", 6000),
+  info: make("info", 6000),
+  default: make("default", 6000),
   loading: make("loading", Infinity),
   /** Full-width banner pinned under the status bar until dismissed. */
   sticky: (input: Input, description?: string | ToastOptions, extra?: ToastOptions): string => {
@@ -133,26 +155,22 @@ export const toast = {
   },
   promise: async <T,>(
     promise: Promise<T> | (() => Promise<T>),
-    messages: { loading: string; success: string | ((d: T) => string); error: string | ((e: unknown) => string) }
+    messages: {
+      loading: string;
+      success: string | ((d: T) => string | ToastOptions);
+      error: string | ((e: unknown) => string | ToastOptions);
+    }
   ): Promise<T> => {
     const id = `promise-${Date.now()}`;
     toastStore.add({ id, type: "loading", title: messages.loading, duration: Infinity, dismissible: false });
     try {
       const data = await (typeof promise === "function" ? promise() : promise);
-      toastStore.update(id, {
-        type: "success",
-        title: typeof messages.success === "function" ? messages.success(data) : messages.success,
-        duration: 3500,
-        dismissible: true,
-      });
+      const result = typeof messages.success === "function" ? messages.success(data) : messages.success;
+      toastStore.update(id, { type: "success", duration: 6000, dismissible: true, createdAt: Date.now(), ...normalise(result) });
       return data;
     } catch (err) {
-      toastStore.update(id, {
-        type: "error",
-        title: typeof messages.error === "function" ? messages.error(err) : messages.error,
-        duration: 4500,
-        dismissible: true,
-      });
+      const result = typeof messages.error === "function" ? messages.error(err) : messages.error;
+      toastStore.update(id, { type: "error", duration: 6000, dismissible: true, createdAt: Date.now(), ...normalise(result) });
       throw err;
     }
   },

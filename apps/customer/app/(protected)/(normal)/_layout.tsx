@@ -11,6 +11,7 @@ import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
 import { useUIStore } from "@/store/uiStore";
+import { sileo } from "@/components/DynamicIslandToast";
 
 /**
  * Authenticated shell shared by every "normal" customer page (web: `(protected)/(normal)/layout.tsx`).
@@ -32,6 +33,8 @@ export default function NormalLayout() {
   const searchOpen = useUIStore((s) => s.isSearchOpen);
   const setSearchOpen = useUIStore((s) => s.setSearchOpen);
   const setMenuOpen = useUIStore((s) => s.setMenuOpen);
+  const isLocationPickerOpen = useUIStore((s) => s.isLocationPickerOpen);
+  const isSavedAddressesOpen = useUIStore((s) => s.isSavedAddressesOpen);
 
   const { isSearchMode, clearSearch, performSearch, isSearching, searchQuery, filters } = useSearch();
 
@@ -48,7 +51,14 @@ export default function NormalLayout() {
   const useLightHeader = effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
   const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
 
-  useMobileExitGuard(isHome && !effectiveSearchMode);
+  // Web `StatusBarHandler`: the bar is only dark over the Home photo
+  const isMainOverlayOpen = cartOpen || ordersOpen || isLocationPickerOpen || isSavedAddressesOpen;
+  const isDarkStatusBar = isHome && !effectiveSearchMode && !isMainOverlayOpen;
+
+  const isMainTab = isHome || isOrderHistory || isFavorites || pathname === "/profile";
+  useMobileExitGuard(isMainTab && !effectiveSearchMode, () =>
+    sileo.warning({ title: "Press back again to exit", duration: 2000 })
+  );
 
   // Reset recommended mode when leaving Home
   useEffect(() => {
@@ -79,7 +89,7 @@ export default function NormalLayout() {
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
-      <StatusBar style={useLightHeader && !isHome ? "dark" : effectiveSearchMode ? "dark" : "light"} />
+      <StatusBar style={isDarkStatusBar ? "light" : "dark"} animated />
       <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: "#F7F7F7" } }} />
 
       {!hideHeaderEntirely && (

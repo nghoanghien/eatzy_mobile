@@ -53,6 +53,8 @@ export default function HomePage() {
   } = useHomePage();
 
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
+  const setHomePhoto = useUIStore((s) => s.setHomePhoto);
+  useEffect(() => setHomePhoto(backgroundImage), [backgroundImage, setHomePhoto]);
   const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);

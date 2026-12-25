@@ -7,6 +7,7 @@ import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 import { FadeMask } from "@/components/ui/FadeMask";
+import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
 
 interface SearchOverlayProps {
@@ -47,7 +48,7 @@ export default function SearchOverlay({
 }: SearchOverlayProps) {
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { totalItems } = useCart();
   const router = useRouter();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
@@ -90,15 +91,16 @@ export default function SearchOverlay({
     <>
       {/* 1. Full overlay with quick tags */}
       <Overlay visible={open && !isSearchMode} onRequestClose={onClose}>
-        <Pressable className="flex-1 bg-black/60" onPress={onClose}>
+        <PhotoBackdrop />
+        <Pressable className="flex-1" onPress={onClose}>
           <Pressable>
             {/* Grows out of the header search icon (web: shared `layoutId="search-bar"` morph) */}
             <MotiView
               from={{ opacity: 0, scale: 0.2, translateX: screenWidth / 2 - 40, translateY: -58 }}
               animate={{ opacity: 1, scale: 1, translateX: 0, translateY: 0 }}
-              transition={{ type: "spring", damping: 16, stiffness: 150 }}
+              transition={{ type: "spring", damping: 18, stiffness: 150 }}
               className="mx-4"
-              style={{ marginTop: insets.top + 90 }}
+              style={{ marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
             >
               <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
                 {isSearching && (
@@ -126,13 +128,13 @@ export default function SearchOverlay({
               </Glass>
             </MotiView>
 
-            <View className="flex-row flex-wrap gap-2 justify-center px-4 mt-8">
+            <View className="flex-row flex-wrap gap-2 justify-center px-4" style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}>
               {QUICK_SEARCH_TAGS.map((tag, index) => (
                 <MotiView
                   key={tag}
                   from={{ opacity: 0, scale: 0.8, translateY: 10 }}
                   animate={{ opacity: 1, scale: 1, translateY: 0 }}
-                  transition={{ type: "spring", delay: 150 + index * 50, damping: 12 }}
+                  transition={{ type: "spring", delay: 150 + index * 50, damping: 12, stiffness: 150 }}
                 >
                   <Pressable
                     onPress={() => {
@@ -212,7 +214,11 @@ export default function SearchOverlay({
                 style={{ bottom: Math.max(insets.bottom, 8) }}
                 pointerEvents="box-none"
               >
-                <Glass className="flex-row items-center gap-3 rounded-[32px] border border-white/40 bg-white/70 backdrop-blur-xl px-3 py-3 overflow-hidden">
+                <View className="rounded-[32px]" style={{ boxShadow: "0 8px 32px rgba(0,0,0,0.12)" }}>
+                <Glass
+                  className="flex-row items-center gap-3 rounded-[32px] border border-white/40 backdrop-blur-xl px-3 py-3 overflow-hidden"
+                  androidClassName="bg-[#F7F7F7]/95 border-black/5"
+                >
                   <Pressable onPress={() => setFilterOpen(true)} className="items-center justify-center w-[72px] h-14 rounded-2xl gap-1 active:scale-95">
                     <Filter size={22} color="#6B7280" strokeWidth={2.5} />
                     <Text className="text-[11px] font-bold text-gray-500">Filters</Text>
@@ -234,6 +240,7 @@ export default function SearchOverlay({
                     <Text className="text-[11px] font-bold text-gray-500">Cart</Text>
                   </Pressable>
                 </Glass>
+                </View>
               </MotiView>
             )}
           </>

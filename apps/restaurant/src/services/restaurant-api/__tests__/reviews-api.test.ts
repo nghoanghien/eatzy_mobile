@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setupMenu, status } from "./menu.helpers";
+import { RestaurantMockServer } from "../../../mocks/server";
+import { createMockTransport } from "../../../mocks/transport";
+import { RestaurantSession } from "../session";
+import { createRestaurantApi } from "../api";
 async function setup() {
   const result = await setupMenu();
   result.server.reset({ orderCountPerRestaurant: 125 });
@@ -81,7 +85,7 @@ test("review reply checks ownership/body, changes GET and response rate while ke
   );
 });
 test("new review scenario updates list/summary by ID even when names collide; timeout write is read back once", async () => {
-  const { api, server } = await setup();
+  const { api, server, session } = await setup();
   const before = await api.reviews.summary();
   const id = server.newReview(1, 1);
   const page = await api.reviews.byRestaurant(1);
@@ -104,6 +108,17 @@ test("new review scenario updates list/summary by ID even when names collide; ti
     ).length,
     1,
   );
+  await session.login({
+    username: "restaurant.b@example.test",
+    password: "eatzy123",
+  });
+  const other = await api.reviews.byRestaurant(2);
+  assert.equal(other.meta.total, 25);
+  assert.equal((await api.reviews.summary()).totalReviews, 25);
+  assert.ok(
+    other.result.every((review) => review.id >= 20000 && review.id < 30000),
+  );
+  assert.equal(other.result[0]?.targetName, page.result[1]?.targetName);
 });
 test("review summary empty and failure remain distinguishable, and old account writes abort", async () => {
   const { api, server, session } = await setup();
@@ -138,4 +153,25 @@ test("review summary empty and failure remain distinguishable, and old account w
   });
   await rejected;
   assert.notEqual((await api.reviews.detail(20001)).reply, "Cũ");
+});
+
+test("reply response time uses minutes and empty-order reset cannot leave orphan review seeds", async () => {
+  let now = Date.parse("2026-12-25T14:00:00Z");
+  const server = new RestaurantMockServer(() => now);
+  const session = new RestaurantSession(createMockTransport(server));
+  const api = createRestaurantApi(session);
+  const login = () =>
+    session.login({
+      username: "restaurant.a@example.test",
+      password: "eatzy123",
+    });
+  await login();
+  const id = server.newReview(1, 5);
+  now += 30000;
+  await api.reviews.reply(id, "Đã phản hồi");
+  assert.equal((await api.reviews.summary()).averageResponseTime, 0.5);
+  server.reset({ emptyOrders: true, orderCountPerRestaurant: 125 });
+  await login();
+  assert.equal((await api.reviews.summary()).totalReviews, 0);
+  assert.equal((await api.reviews.byRestaurant(1)).result.length, 0);
 });

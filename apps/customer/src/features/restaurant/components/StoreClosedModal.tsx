@@ -1,8 +1,8 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Overlay, OverlayPanel, X } from "@repo/ui";
+import { ArrowLeft, Overlay, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface StoreClosedModalProps {
   isOpen: boolean;
@@ -30,17 +30,24 @@ export default function StoreClosedModal({ isOpen, onClose, restaurantName }: St
                 <View className="px-2 py-1 bg-[#154D1B] rounded-xl">
                   <Text className="text-[10px] font-black font-anton text-white uppercase tracking-widest">CLOSED</Text>
                 </View>
-                <Text className="text-[10px] text-[#154D1B]/50 font-bold uppercase tracking-widest">• STORE STATUS</Text>
+                <Text className="text-[10px] text-[#154D1B]/50 font-bold uppercase tracking-widest">
+                  • STORE STATUS
+                </Text>
               </View>
             </View>
-            <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95">
+            <Pressable
+              onPress={onClose}
+              className="w-10 h-10 rounded-full bg-white items-center justify-center active:scale-95"
+            >
               <X size={20} color="#154D1B" strokeWidth={3} />
             </Pressable>
           </View>
 
           <View className="px-6 py-8 pb-6 items-center">
             <View className="mb-8 gap-3 items-center">
-              <Text className="text-[#1A1A1A] font-anton font-bold text-xl uppercase text-center">{restaurantName}</Text>
+              <Text className="text-[#1A1A1A] font-anton font-bold text-xl uppercase text-center">
+                {restaurantName}
+              </Text>
               <Text className="text-gray-500 text-[15px] font-medium leading-6 text-center px-2">
                 The restaurant is currently <Text className="font-bold text-red-500 uppercase">closed</Text>.{"\n"}
                 Good food needs time to prepare carefully, please come back later or choose another restaurant!

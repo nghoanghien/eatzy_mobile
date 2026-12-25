@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { formatVnd } from "@repo/lib";
-import { ChevronRight, ImageWithFallback } from "@repo/ui";
+import { ChevronRight, ImageWithFallback, Pressable } from "@repo/ui";
 
 interface OrderCardData {
   orderId?: string | number;

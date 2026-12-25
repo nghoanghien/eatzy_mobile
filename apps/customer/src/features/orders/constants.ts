@@ -8,14 +8,16 @@ export interface OrderStatusStyle {
   /** Tailwind background class for the card "shell". */
   bg: string;
   iconBg: string;
+  /** Border of the chip on the photo. */
+  border: string;
   /** Raw hex used for icon strokes. */
   iconColor: string;
 }
 
-const AMBER = { color: "text-amber-700", bg: "bg-amber-200/30", iconBg: "bg-amber-200/40", iconColor: "#B45309" };
-const LIME = { color: "text-lime-700", bg: "bg-lime-200/30", iconBg: "bg-lime-200/40", iconColor: "#4D7C0F" };
-const RED = { color: "text-red-700", bg: "bg-red-50/95", iconBg: "bg-red-200/40", iconColor: "#B91C1C" };
-const GRAY = { color: "text-gray-700", bg: "bg-gray-200/30", iconBg: "bg-gray-200/40", iconColor: "#374151" };
+const AMBER = { color: "text-amber-700", bg: "bg-amber-200/30", iconBg: "bg-amber-200/40", border: "border-amber-100/50", iconColor: "#B45309" };
+const LIME = { color: "text-lime-700", bg: "bg-lime-200/30", iconBg: "bg-lime-200/40", border: "border-lime-100/50", iconColor: "#4D7C0F" };
+const RED = { color: "text-red-700", bg: "bg-red-50/95", iconBg: "bg-red-200/40", border: "border-red-100/50", iconColor: "#B91C1C" };
+const GRAY = { color: "text-gray-700", bg: "bg-gray-200/30", iconBg: "bg-gray-200/40", border: "border-gray-100/50", iconColor: "#374151" };
 
 /** Visual config per backend order status (mirrors web `statusConfig`). */
 export const ORDER_STATUS_STYLES: Record<string, OrderStatusStyle> = {

@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import type { CartItem, Dish, MenuCategory } from "@repo/types";
-import { CheckCircle2 } from "@repo/ui";
+import { CheckCircle2, Pressable } from "@repo/ui";
 import DishCard from "./DishCard";
 
 interface RestaurantCategoryTabsProps {

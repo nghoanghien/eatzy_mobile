@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
+import { RecentOrderCardShimmer } from "@/components/shimmer";
 import type { OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { AlertCircle, ImageWithFallback, MessageSquareText, RecentOrderCardShimmer, ShoppingBag, User } from "@repo/ui";
+import { AlertCircle, ImageWithFallback, MessageSquareText, ShoppingBag, User, Pressable } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useOrderChatCount } from "../hooks/useOrderChatCount";

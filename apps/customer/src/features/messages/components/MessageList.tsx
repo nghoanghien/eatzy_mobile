@@ -1,6 +1,6 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
-import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare } from "@repo/ui";
+import { Text, View } from "react-native";
+import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { ChatSession } from "../data/mockMessages";
 

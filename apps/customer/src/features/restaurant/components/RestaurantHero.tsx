@@ -1,7 +1,7 @@
 import React from "react";
-import { ActivityIndicator, Pressable, Text, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Text, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ImageWithFallback, Star } from "@repo/ui";
+import { ImageWithFallback, Star, Pressable } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
 import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 
@@ -40,7 +40,13 @@ export function RestaurantHero({
       {isClosed && <View style={StyleSheet.absoluteFill} className="bg-primary/20" />}
 
       {/* Fade into #F7F7F7 */}
-      <Scrim to="t" from="rgba(247,247,247,1)" via="rgba(247,247,247,0.8)" end="rgba(247,247,247,0)" style={{ top: undefined, height: 160 }} />
+      <Scrim
+        to="t"
+        from="rgba(247,247,247,1)"
+        via="rgba(247,247,247,0.8)"
+        end="rgba(247,247,247,0)"
+        style={{ top: undefined, height: 160 }}
+      />
 
       <Pressable
         onPress={() => numericRestaurantId && onToggleFavorite(numericRestaurantId, restaurantName)}
@@ -55,7 +61,9 @@ export function RestaurantHero({
         ) : (
           <Star size={16} color={favorited ? "#FBBF24" : "#fff"} fill={favorited ? "#FBBF24" : "transparent"} />
         )}
-        <Text className="text-white text-[11px] font-anton uppercase tracking-widest">{favorited ? "Saved" : "Save"}</Text>
+        <Text className="text-white text-[11px] font-anton uppercase tracking-widest">
+          {favorited ? "Saved" : "Save"}
+        </Text>
       </Pressable>
     </View>
   );
@@ -63,9 +71,17 @@ export function RestaurantHero({
 
 export function RestaurantAvatar({ avatarUrl }: { avatarUrl?: string }) {
   return (
-    <View className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white" style={{ boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}>
+    <View
+      className="w-[120px] h-[120px] rounded-[30px] bg-white border-4 border-white"
+      style={{ boxShadow: "0 4px 6px rgba(0,0,0,0.1)" }}
+    >
       <View className="flex-1 rounded-[28px] overflow-hidden">
-        <ImageWithFallback src={avatarUrl || ""} placeholderMode="vertical" className="w-full h-full" contentFit="cover" />
+        <ImageWithFallback
+          src={avatarUrl || ""}
+          placeholderMode="vertical"
+          className="w-full h-full"
+          contentFit="cover"
+        />
       </View>
     </View>
   );

@@ -1,11 +1,12 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Voucher } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { Scrim } from "@/components/ui/Scrim";
-import { Check, ChevronRight, Star, Store, Tag, Truck } from "@repo/ui";
+import { Check, ChevronRight, Pressable, Star, Store, Tag, Truck } from "@repo/ui";
 import { LoopView } from "@/components/ui/LoopView";
+import { useFade } from "@/components/ui/FocusRing";
 
 interface PromoVoucherCardProps {
   voucher: Voucher;
@@ -47,6 +48,7 @@ export default function PromoVoucherCard({
   onNavigateAway,
 }: PromoVoucherCardProps) {
   const router = useRouter();
+  const chosen = useFade(selected && !disabled, 500);
   const isFreeship = voucher.discountType === "FREESHIP";
 
   const benefitText = isFreeship
@@ -90,11 +92,13 @@ export default function PromoVoucherCard({
       ? `Min. Order ${formatVnd(voucher.minOrderValue)}`
       : "No Min. Order";
 
+  const Icon = isFreeship ? Truck : Tag;
+  const grow = chosen.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
   const accent = isFreeship ? "text-blue-600" : "text-primary";
   const showReasonPanel = disabled && !!reason;
 
   return (
-    <View className="w-full mb-4 relative">
+    <View className="w-full mb-3 relative">
       {isBest && !disabled && (
         <View
           className="absolute -top-3 left-6 z-20 flex-row items-center gap-1.5 h-[22px] px-3 rounded-full overflow-hidden"
@@ -111,16 +115,18 @@ export default function PromoVoucherCard({
         <Pressable
           onPress={() => !disabled && onSelect()}
           className={`relative p-3.5 pr-12 rounded-[28px] border-[3px] flex-row items-stretch gap-4 z-10 ${
-            disabled
-              ? "bg-gray-50 border-gray-100"
-              : selected
-                ? isFreeship
-                  ? "bg-blue-50 border-blue-400"
-                  : "bg-lime-50 border-primary"
-                : "bg-white border-gray-100"
+            disabled ? "bg-gray-50 border-gray-100" : "bg-white border-gray-100"
           }`}
           style={{ boxShadow: "0 0 15px rgba(0,0,0,0.06)" }}
         >
+          <Animated.View pointerEvents="none" style={[styles.chosen, { opacity: chosen }]}>
+            <View
+              className={`flex-1 rounded-[28px] border-[3px] ${
+                isFreeship ? "bg-blue-50 border-blue-400" : "bg-lime-50 border-primary"
+              }`}
+            />
+          </Animated.View>
+
           {typeof voucher.remainingUsage === "number" && (
             <View className="absolute -top-2 -right-1 z-10 bg-black px-2.5 py-0.5 rounded-xl border-2 border-black" style={{ opacity: disabled ? 0.5 : 1 }}>
               <Text className="text-white font-anton font-bold text-[12px]">x{voucher.remainingUsage}</Text>
@@ -129,16 +135,15 @@ export default function PromoVoucherCard({
 
           <View className="flex-1 justify-center min-w-0">
             <View className="flex-row items-center gap-2.5 mb-1">
-              <View
-                className={`w-8 h-8 rounded-xl items-center justify-center ${
-                  selected ? (isFreeship ? "bg-blue-200" : "bg-lime-200") : "bg-gray-100"
-                }`}
-              >
-                {isFreeship ? (
-                  <Truck size={16} color={selected ? "#1D4ED8" : "#9CA3AF"} strokeWidth={3} />
-                ) : (
-                  <Tag size={16} color={selected ? "#3F6212" : "#9CA3AF"} strokeWidth={3} />
-                )}
+              <View className="w-8 h-8 rounded-xl items-center justify-center bg-gray-100">
+                <Icon size={16} color="#9CA3AF" strokeWidth={3} />
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: chosen }]}>
+                  <View
+                    className={`flex-1 rounded-xl items-center justify-center ${isFreeship ? "bg-blue-200" : "bg-lime-200"}`}
+                  >
+                    <Icon size={16} color={isFreeship ? "#1D4ED8" : "#3F6212"} strokeWidth={3} />
+                  </View>
+                </Animated.View>
               </View>
               <Text className="flex-1 text-[10px] leading-[15px] font-extrabold uppercase tracking-wider text-gray-400" style={{ opacity: disabled ? 0.6 : 1 }}>
                 {title}
@@ -167,13 +172,16 @@ export default function PromoVoucherCard({
 
           {!disabled && (
             <View className="absolute top-1/2 right-4 -mt-3.5" pointerEvents="none">
-              <View
-                className={`w-7 h-7 rounded-full items-center justify-center ${
-                  selected ? (isFreeship ? "bg-blue-500" : "bg-lime-500") : "bg-gray-100 scale-90"
-                }`}
-              >
-                {selected ? <Check size={16} color="#fff" strokeWidth={6} /> : null}
-              </View>
+              <Animated.View style={{ transform: [{ scale: grow }] }}>
+                <View className="w-7 h-7 rounded-full bg-gray-100" />
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: chosen }]}>
+                  <View
+                    className={`flex-1 rounded-full items-center justify-center ${isFreeship ? "bg-blue-500" : "bg-lime-500"}`}
+                  >
+                    <Check size={16} color="#fff" strokeWidth={6} />
+                  </View>
+                </Animated.View>
+              </Animated.View>
             </View>
           )}
         </Pressable>
@@ -208,3 +216,8 @@ export default function PromoVoucherCard({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Over the border of the card, not inside it
+  chosen: { position: "absolute", top: -3, left: -3, right: -3, bottom: -3 },
+});

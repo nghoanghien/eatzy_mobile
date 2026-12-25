@@ -1,8 +1,9 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { formatVnd } from "@repo/lib";
 import type { Restaurant } from "@repo/types";
-import { ChevronRight, MapPin, Navigation, Star, TextShimmer } from "@repo/ui";
+import { ChevronRight, MapPin, Navigation, Star, Pressable } from "@repo/ui";
+import { TextShimmer } from "@/components/shimmer";
 
 /** Title, description and address block (web `RestaurantHeader`). */
 export function RestaurantHeader({ restaurant, children }: { restaurant: Restaurant; children?: React.ReactNode }) {
@@ -74,7 +75,7 @@ export function RestaurantShipping({
       <Navigation size={12} color="#1A1A1A" />
       <View className="flex-row items-baseline gap-1.5">
         {isLoading ? (
-          <TextShimmer height={16} className="w-[70px]" />
+          <TextShimmer width={70} height={16} />
         ) : isOverDistance ? (
           <Text className="text-[13px] font-anton font-bold text-gray-400 uppercase tracking-tight">Out of range</Text>
         ) : hasFreeship && finalFee < baseFee ? (

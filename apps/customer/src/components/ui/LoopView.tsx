@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { useOverlayClosing } from "@repo/ui";
+import { useOverlayClosing, useOverlayMoving } from "@repo/ui";
 import { Animated, Easing, type EasingFunction, type StyleProp, type ViewStyle } from "react-native";
 
 interface LoopFrame {
@@ -39,7 +39,9 @@ export function LoopView({
 }: LoopViewProps) {
   const progress = useRef(new Animated.Value(0)).current;
   // Inside a sheet that is closed but kept mounted there is nobody to see it
-  const isPaused = useOverlayClosing();
+  const isClosed = useOverlayClosing();
+  const isMoving = useOverlayMoving();
+  const isPaused = isClosed || isMoving;
 
   useEffect(() => {
     if (isPaused) return;

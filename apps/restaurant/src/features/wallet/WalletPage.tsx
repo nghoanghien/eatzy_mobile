@@ -210,7 +210,10 @@ function BalanceCard({ balance, isHidden, onToggle, onWithdraw }: BalanceCardPro
         <View className="mt-3 h-10 w-44 rounded-xl bg-white/10" />
       ) : (
         <View className="mt-1 flex-row items-center">
-          <Text numberOfLines={1} className="shrink font-anton text-4xl leading-[52px] tracking-tight text-white">
+          <Text
+            numberOfLines={1}
+            className="shrink font-anton text-4xl font-black leading-[52px] tracking-tighter text-white"
+          >
             {isHidden ? "••••••" : thousands(balance)}
             <Text className="text-lg text-lime-500">{"  "}VND</Text>
           </Text>

@@ -44,7 +44,7 @@ export function RecipesView({ ops, search, onOpen }: RecipesViewProps) {
           note="Of the price"
         />
       </Figures>
-      <Columns least={340}>
+      <Columns least={340} stackGap={8}>
         {rows.map((meal, i) => (
           <FadeUp key={meal.id} delay={Math.min(i, 6) * 40}>
             <MealCard meal={meal} onOpen={onOpen} />

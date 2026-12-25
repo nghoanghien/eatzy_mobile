@@ -139,7 +139,7 @@ export function RevenueReport({ rows }: { rows: RevenueRow[] }) {
       </View>
       <Panel title="Day by day">
         <View className="gap-3">
-          <Columns least={300} most={3}>
+          <Columns least={300} most={3} stackGap={7}>
             {days.map((row) => (
               <View key={row.date} className="gap-2 rounded-[28px] bg-gray-200/50 p-5">
                 <View className="mb-1 flex-row items-center justify-between">

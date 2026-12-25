@@ -20,7 +20,7 @@ import { serializeSchedule, parseSchedule } from "@/features/store/schedule";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { Ingredient, Supplier } from "@/services/restaurant-api/ops";
 import { CHOICE_WIDTH, Centred, Figures } from "@/features/reports/ReportKit";
-import { PAGE_TABS, PageTabs } from "@/shared/PageTabs";
+import { PAGE_TABS, PageTabs, TABS_FADE } from "@/shared/PageTabs";
 import { IngredientSheet } from "./IngredientSheet";
 import { MoveSheet } from "./MoveSheet";
 import { ClosureSheet, OpeningView } from "./OpeningView";
@@ -168,6 +168,7 @@ export function InventoryPage() {
       </ScrollView>
       <PageHeader
         title="Stock & shifts"
+        fade={TABS_FADE}
         search={placeholder ? { value: search, onChange: setSearch, placeholder } : undefined}
         actions={add ? [add] : []}
         below={<PageTabs tabs={TABS} value={tab} onChange={setTab} />}

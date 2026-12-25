@@ -45,7 +45,7 @@ export function MenuReport({ data }: { data: MenuReportData }) {
       from={{ opacity: 0, translateY: 10 }}
       animate={{ opacity: 1, translateY: 0 }}
       transition={{ type: "timing", duration: 220 }}
-      className="gap-2.5"
+      className={isTablet ? "gap-2.5" : "gap-1.5"}
     >
       {dishes.map((dish, i) => (
         <DishRow key={dish.dishId} dish={dish} rank={view === "top" ? i + 1 : undefined} />

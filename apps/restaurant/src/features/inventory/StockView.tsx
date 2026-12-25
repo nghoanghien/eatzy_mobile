@@ -9,10 +9,10 @@ import { LOW_PORTIONS, type StockState } from "./kitchen";
 import { quantity } from "./units";
 import type { StockItem, StoreOps } from "./useStoreOps";
 
-const STATES: Record<StockState, { label: string; tone: "red" | "amber" | "green"; color: string }> = {
-  out: { label: "None left", tone: "red", color: "#EF4444" },
-  low: { label: "Running low", tone: "amber", color: "#F59E0B" },
-  enough: { label: "Enough", tone: "green", color: "#84CC16" },
+const STATES: Record<StockState, { label: string; color: string }> = {
+  out: { label: "None left", color: "#EF4444" },
+  low: { label: "Running low", color: "#F59E0B" },
+  enough: { label: "Enough", color: "#84CC16" },
 };
 const ORDER: StockState[] = ["out", "low", "enough"];
 
@@ -39,7 +39,9 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
     );
   const short = items.filter(({ state }) => state !== "enough");
   const wanted = search.toLowerCase();
-  const rows = (part === "low" ? short : items)
+  // Those that are not wanted stay built, and are only taken out of the layout
+  const isWanted = ({ state }: StockItem) => part === "all" || state !== "enough";
+  const rows = items
     .filter(({ ingredient }) => ingredient.name.toLowerCase().includes(wanted))
     .sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
   const lost = losses.filter(({ diffRate }) => diffRate >= 0.02).sort((a, b) => b.diffRate - a.diffRate);
@@ -71,21 +73,23 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
           onChange={setPart}
         />
       </Centred>
-      <Columns least={320} most={3}>
+      <Columns least={320} most={3} stackGap={8}>
         {rows.map((item, i) => (
-          <FadeUp key={item.id} delay={Math.min(i, 6) * 40}>
-            <StockCard item={item} onOpen={onOpen} />
-          </FadeUp>
+          <View key={item.id} style={isWanted(item) ? undefined : styles.out}>
+            <FadeUp delay={Math.min(i, 6) * 40}>
+              <StockCard item={item} onOpen={onOpen} />
+            </FadeUp>
+          </View>
         ))}
       </Columns>
-      {rows.length === 0 ? (
+      {rows.some(isWanted) ? null : (
         <EmptyState
           className="py-12"
           icon={SearchX}
           title={wanted ? "Nothing found" : "Nothing is running low"}
           description={wanted ? "Try another name." : "Every ingredient is there for a while."}
         />
-      ) : null}
+      )}
       {part === "all" && !wanted && lost.length > 0 ? (
         <>
           <Heading title="Missing when counted" note="Last 30 days" />
@@ -118,7 +122,7 @@ export function StockView({ ops, search, onOpen, onAdd }: StockViewProps) {
 
 const StockCard = memo(function StockCard({ item, onOpen }: { item: StockItem; onOpen: (item: StockItem) => void }) {
   const { ingredient, onHand, portions, state, countedAt, supplier } = item;
-  const { label, tone, color } = STATES[state];
+  const { label, color } = STATES[state];
   // Three times the point where it runs low is a full meter
   const fill =
     portions === null
@@ -141,7 +145,7 @@ const StockCard = memo(function StockCard({ item, onOpen }: { item: StockItem; o
           <Text numberOfLines={1} className="flex-1 text-base font-bold tracking-tight text-[#1A1A1A]">
             {ingredient.name}
           </Text>
-          <Pill label={label} tone={tone} />
+          {state === "out" ? <Pill label={label} tone="red" /> : null}
         </View>
         {/* Below the pill: with the name of the supplier it takes the whole width */}
         <Text numberOfLines={2} className="mt-0.5 text-xs font-medium leading-[17px] text-gray-500">
@@ -165,4 +169,7 @@ const StockCard = memo(function StockCard({ item, onOpen }: { item: StockItem; o
   );
 });
 
-const styles = StyleSheet.create({ card: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" } });
+const styles = StyleSheet.create({
+  out: { display: "none" },
+  card: { boxShadow: "0 4px 25px rgba(0,0,0,0.03)" },
+});

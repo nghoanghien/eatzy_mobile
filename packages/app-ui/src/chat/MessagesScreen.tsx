@@ -9,12 +9,16 @@ import { ChatLayer, type ChatLayerHandle } from "./ChatLayer";
 import { ChatListSheet } from "./ChatListSheet";
 import { useChatFeedStore } from "./feed";
 import { chatHost, chatWords, hasChat, partnerOf } from "./host";
+import { linkedChat } from "./MessagesLayer";
 import { MessageItemShimmer } from "./MessageShimmers";
 import { MessageList } from "./MessageList";
 import { RecentOrdersList } from "./RecentOrdersList";
 import { sessionOf, type SystemFeed } from "./system";
 import { chatIdOf, type ChatSession } from "./types";
 import { WideMessages } from "./WideMessages";
+
+/** By then the page is out of sight. */
+const LEFT_MS = 400;
 
 type Tab = "all" | ChatSession["type"];
 
@@ -35,6 +39,8 @@ interface MessagesScreenProps {
   system?: SystemFeed;
   /** On a tablet: what the bar of the app itself takes away at both sides of the top row. */
   barSides?: [left: number, right: number];
+  /** Built ahead and out of sight, see `MessagesLayer`. */
+  isAway?: boolean;
 }
 
 /** Active orders on top, and over them a sheet with the conversations. */
@@ -48,6 +54,7 @@ export function MessagesScreen({
   onLeaveChat,
   system,
   barSides,
+  isAway,
 }: MessagesScreenProps) {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
@@ -81,9 +88,32 @@ export function MessagesScreen({
   const shown = useMemo(() => chats.filter((c) => tab === "all" || c.type === tab), [chats, tab]);
 
   const hasLinked = !!orderId && chats.some((c) => c.id === chatIdOf(orderId));
+  /** Opened at the tap already. */
+  const openedId = useRef<number | null>(null);
   useEffect(() => {
-    if (orderId && hasLinked) openChat(chatIdOf(orderId));
-  }, [hasLinked, orderId, openChat]);
+    if (!orderId || !hasLinked || isAway) return;
+    if (openedId.current !== orderId) openChat(chatIdOf(orderId));
+    openedId.current = null;
+  }, [hasLinked, orderId, openChat, isAway]);
+  const known = useRef(chats);
+  known.current = chats;
+  useEffect(() => {
+    if (isAway === undefined) return;
+    linkedChat.open = (id) => {
+      if (!known.current.some((c) => c.id === chatIdOf(id))) return;
+      openedId.current = id;
+      openChat(chatIdOf(id));
+    };
+    return () => {
+      linkedChat.open = null;
+    };
+  }, [isAway === undefined, openChat]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The next visit starts with the list
+  useEffect(() => {
+    if (!isAway) return;
+    const timer = setTimeout(() => chat.current?.close(), LEFT_MS);
+    return () => clearTimeout(timer);
+  }, [isAway]);
 
   const tabs = [
     { value: "all", label: "All", icon: LayoutGrid },

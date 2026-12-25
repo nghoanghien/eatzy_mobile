@@ -22,6 +22,12 @@ export function useIsTablet() {
   return width >= TABLET && Math.min(screen.width, screen.height) >= TABLET;
 }
 
+/** The same outside of React, at this moment. */
+export function isTabletNow() {
+  const screen = Dimensions.get("screen");
+  return Dimensions.get("window").width >= TABLET && Math.min(screen.width, screen.height) >= TABLET;
+}
+
 /** Without the menu at its left. */
 export const usePageWidth = () => useWindowDimensions().width - useContext(RailContext);
 

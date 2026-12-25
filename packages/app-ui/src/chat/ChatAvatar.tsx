@@ -9,7 +9,7 @@ export function ChatAvatar({ chat, className }: { chat: ChatSession; className: 
   if (chat.type === "system")
     return (
       <View className={`h-full w-full items-center justify-center bg-[#1A1A1A] ${className}`}>
-        <BellRing size={20} color="#A3E635" strokeWidth={2.4} />
+        <BellRing size={20} color="#D1D5DB" strokeWidth={2.4} />
       </View>
     );
   return (

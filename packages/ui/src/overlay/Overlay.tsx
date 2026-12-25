@@ -121,7 +121,7 @@ export function Overlay({
   // App chưa gắn `OverlayHost` (driver, restaurant) vẫn dùng Modal như cũ.
   if (!hasHost) {
     return (
-      <Modal visible={visible} transparent animationType={animationType === "panel" ? "fade" : animationType} onRequestClose={onRequestClose} statusBarTranslucent>
+      <Modal visible={visible} transparent animationType={animationType === "panel" || animationType === "page" ? "fade" : animationType} onRequestClose={onRequestClose} statusBarTranslucent>
         {children}
       </Modal>
     );
@@ -389,12 +389,15 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   // `panel`: nền và panel bên trong tự chuyển động
   if (animation === "panel" || animation === "none") return content;
   const isSlide = animation === "slide";
+  const isPage = animation === "page";
   return (
     <Transition
       name={name}
       isOpen={visible}
       kind={isSlide ? "bottom" : "fade"}
       closedOpacity={isSlide ? 1 : 0}
+      shift={isPage ? 30 : 0}
+      isEager={isPage}
       duration={isSlide ? 260 : FADE_MS}
       onRest={settle}
     >

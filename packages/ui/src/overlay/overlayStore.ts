@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 
-export type OverlayAnimation = "fade" | "slide" | "panel" | "none";
+/** `page`: một trang dựng sẵn, hiện dần và nhích vào từ bên phải. */
+export type OverlayAnimation = "fade" | "slide" | "page" | "panel" | "none";
 
 export interface OverlayEntry {
   id: string;

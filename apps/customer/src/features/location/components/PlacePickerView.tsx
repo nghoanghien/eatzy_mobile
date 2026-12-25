@@ -155,7 +155,7 @@ export default function PlacePickerView({
                           <MapPin size={16} color="#6B7280" />
                         </View>
                         <View className="flex-1 min-w-0">
-                          <Text numberOfLines={1} className="font-bold text-[#1A1A1A]">{place.text}</Text>
+                          <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A]">{place.text}</Text>
                           <Text numberOfLines={1} className="text-xs text-gray-500">{place.place_name}</Text>
                         </View>
                       </Pressable>

@@ -130,7 +130,7 @@ export function ReviewCard({
                 style={{ opacity: rating === 0 || isSubmitting ? 0.4 : 1 }}
               >
                 {isSubmitting ? <ActivityIndicator color="#fff" /> : <Send size={18} color="#fff" />}
-                <Text className="text-white font-anton uppercase tracking-widest">Submit review</Text>
+                <Text className="text-base text-white font-anton uppercase tracking-widest">Submit review</Text>
               </Pressable>
             </>
           ) : (

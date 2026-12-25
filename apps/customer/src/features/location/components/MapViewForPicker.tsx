@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Mapbox, isMapboxNativeAvailable, MapPin, Hand } from "@repo/ui";
+import { Mapbox, MapPin, Hand, useMapboxReady } from "@repo/ui";
 import { MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
 import type { MapPosition } from "../hooks/usePlaceSearch";
 
@@ -27,6 +27,7 @@ export default function MapViewForPicker({
 }: MapViewForPickerProps) {
   const cameraRef = useRef<{ setCamera: (config: Record<string, unknown>) => void } | null>(null);
   const lastFlyVersion = useRef(flyVersion);
+  const mapStatus = useMapboxReady();
 
   const center: [number, number] = pickupPos
     ? [pickupPos.lng, pickupPos.lat]
@@ -44,14 +45,16 @@ export default function MapViewForPicker({
     });
   }, [flyVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!isMapboxNativeAvailable() || !Mapbox) {
+  if (mapStatus === "loading") return <View className="flex-1 bg-gray-100" />;
+
+  if (mapStatus === "unavailable") {
     return (
       <View className="flex-1 items-center justify-center bg-gray-100 gap-3 px-8">
         <View className="w-16 h-16 rounded-3xl bg-white items-center justify-center shadow-sm">
           <MapPin size={28} color="#78C841" />
         </View>
         <Text className="text-sm font-bold text-gray-500 text-center">
-          Bản đồ yêu cầu Development Build. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.
+          Chưa mở được bản đồ. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.
         </Text>
       </View>
     );

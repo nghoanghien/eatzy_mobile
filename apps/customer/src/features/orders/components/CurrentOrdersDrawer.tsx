@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  useAnimatedScrollHandler,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderApi } from "@repo/api";
@@ -34,12 +35,22 @@ import OrderDetailsContent from "./OrderDetailsContent";
 import OrderMapView from "./OrderMapView";
 import OrderStatusSteps from "./OrderStatusSteps";
 
-const COLLAPSED_PEEK = 240;
+/** Web: the 92% high panel rests 540px down and springs with these values. */
+const PANEL_REST_Y = 540;
+const PANEL_SPRING = { stiffness: 300, damping: 30 };
+/** List and detail push each other sideways. */
+const VIEW_SPRING = { type: "spring", stiffness: 100, damping: 18 } as const;
+const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)";
+const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
+const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
+const PANEL_HEIGHT_RATIO = 0.92;
+/** Smallest visible part of the panel on short screens. */
+const MIN_PEEK = 200;
 
 export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { confirm } = useSwipeConfirmation();
   const { hide: hideLoading } = useLoading();
   const { orders, isLoading, refetch, refresh } = useCurrentOrders({ isDrawerOpen: open });
@@ -50,7 +61,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   const [showCancelReasons, setShowCancelReasons] = useState(false);
   const [isMapVisible, setIsMapVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const detailScroll = useRef<ScrollView>(null);
+  const detailScroll = useRef<Animated.ScrollView>(null);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
 
@@ -98,35 +109,68 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   }, [view]);
 
   // ----- Bottom panel (drag between peek and fully open) -----
-  const panelHeight = height * 0.92;
-  const minY = panelHeight - COLLAPSED_PEEK;
-  const ty = useSharedValue(minY);
+  const panelHeight = height * PANEL_HEIGHT_RATIO;
+  const minY = Math.min(PANEL_REST_Y, panelHeight - MIN_PEEK);
+  const ty = useSharedValue(panelHeight);
   const startY = useSharedValue(0);
+  const isExpanded = useSharedValue(false);
+  const isDragging = useSharedValue(false);
+  const dragOrigin = useSharedValue(0);
+  const scrollY = useSharedValue(0);
+  const topHeight = useSharedValue(320);
 
   useEffect(() => {
+    isExpanded.value = false;
+    setExpanded(false);
     if (view === "DETAIL") {
-      ty.value = minY;
-      setExpanded(false);
+      scrollY.value = 0;
+      ty.value = withSpring(minY, PANEL_SPRING);
+    } else {
+      ty.value = panelHeight;
     }
-  }, [view, minY, ty]);
+  }, [view, minY, panelHeight, ty, isExpanded, scrollY]);
 
-  const pan = Gesture.Pan()
-    .onStart(() => {
-      startY.value = ty.value;
-    })
-    .onUpdate((e) => {
-      ty.value = Math.min(Math.max(startY.value + e.translationY, 0), minY);
-    })
-    .onEnd((e) => {
-      const goUp = e.velocityY < -300 || (ty.value < minY / 2 && e.velocityY < 300);
-      const target = goUp ? 0 : minY;
-      ty.value = withSpring(target, { damping: 30, stiffness: 300 });
-      runOnJS(setExpanded)(target === 0);
-    });
+  const onDetailScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+
+  // The handle always moves the panel. The content does so while the panel is down, and once it is
+  // open only when pulled down from the very top; any other movement scrolls.
+  const makePan = (fromHandle: boolean) =>
+    Gesture.Pan()
+      .activeOffsetY([-6, 6])
+      .onStart(() => {
+        startY.value = ty.value;
+        dragOrigin.value = 0;
+        isDragging.value = fromHandle || !isExpanded.value;
+      })
+      .onUpdate((e) => {
+        if (!isDragging.value) {
+          if (scrollY.value > 0 || e.translationY <= 0) return;
+          isDragging.value = true;
+          dragOrigin.value = e.translationY;
+        }
+        const next = startY.value + e.translationY - dragOrigin.value;
+        // Web `dragElastic={0.1}`
+        ty.value = next < 0 ? next * 0.1 : next > minY ? minY + (next - minY) * 0.1 : next;
+      })
+      .onEnd((e) => {
+        if (!isDragging.value) return;
+        isDragging.value = false;
+        const moved = e.translationY - dragOrigin.value;
+        if (moved < -50 || e.velocityY < -300) isExpanded.value = true;
+        else if (moved > 50 || e.velocityY > 300) isExpanded.value = false;
+        ty.value = withSpring(isExpanded.value ? 0 : minY, PANEL_SPRING);
+        runOnJS(setExpanded)(isExpanded.value);
+      });
+
+  const handlePan = makePan(true);
+  const contentScroll = Gesture.Native();
+  const contentPan = makePan(false).simultaneousWithExternalGesture(contentScroll);
 
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
   const topStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(ty.value, [0, minY / 2, minY], [-320, -160, 0]) }],
+    transform: [{ translateY: interpolate(Math.min(ty.value, minY), [0, minY / 2, minY], [-1.1, -0.5, 0]) * topHeight.value }],
   }));
 
   const handleCancelOrder = () => {
@@ -169,15 +213,15 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
   return (
     <Overlay visible={open} animationType="slide" onRequestClose={() => (view === "DETAIL" ? setView("LIST") : onClose())}>
       <View className="flex-1 bg-[#F8F9FA] overflow-hidden">
-        <AnimatePresence exitBeforeEnter>
+        <AnimatePresence initial={false}>
           {view === "LIST" ? (
             <MotiView
               key="list"
-              from={{ translateX: -400, opacity: 0 }}
-              animate={{ translateX: 0, opacity: 1 }}
-              exit={{ translateX: -400, opacity: 0 }}
-              transition={{ type: "timing", duration: 250 }}
-              className="flex-1 bg-[#F7F7F7]"
+              from={{ translateX: -width }}
+              animate={{ translateX: 0 }}
+              exit={{ translateX: -width }}
+              transition={VIEW_SPRING}
+              className="absolute inset-0 bg-[#F7F7F7]"
             >
               <ScrollView
                 className="flex-1"
@@ -200,7 +244,7 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                     <ArrowLeft size={20} color="#374151" />
                   </Pressable>
                   <View>
-                    <Text className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton" style={{ lineHeight: 36 }}>
+                    <Text className="text-[32px] font-bold text-[#1A1A1A] uppercase font-anton" style={{ lineHeight: 40, letterSpacing: -0.32 }}>
                       Current Orders
                     </Text>
                     <Text className="text-sm font-medium text-gray-500 mt-1">{orders.length} orders processing</Text>
@@ -238,11 +282,11 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
           ) : (
             <MotiView
               key="detail"
-              from={{ translateX: 400, opacity: 0 }}
-              animate={{ translateX: 0, opacity: 1 }}
-              exit={{ translateX: 400, opacity: 0 }}
-              transition={{ type: "timing", duration: 250 }}
-              className="flex-1 bg-black"
+              from={{ translateX: width }}
+              animate={{ translateX: 0 }}
+              exit={{ translateX: width }}
+              transition={VIEW_SPRING}
+              className="absolute inset-0 bg-black overflow-hidden"
             >
               {/* Background map */}
               <View className="absolute inset-0 bg-gray-100">
@@ -263,8 +307,6 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                         ? { lat: Number(activeOrder.driver.latitude), lng: Number(activeOrder.driver.longitude) }
                         : undefined
                     }
-                    restaurantName={activeOrder.restaurant?.name}
-                    deliveryAddress={activeOrder.deliveryAddress}
                     orderStatus={activeOrder.orderStatus}
                   />
                 ) : (
@@ -277,7 +319,10 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
               {/* Top card: title + stepper (slides away while the panel is dragged up) */}
               <Animated.View
-                style={[topStyle, { paddingTop: insets.top }]}
+                onLayout={(e) => {
+                  topHeight.value = e.nativeEvent.layout.height;
+                }}
+                style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
                 className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
               >
                 <View className="px-3 py-3 flex-row items-center justify-between">
@@ -286,11 +331,11 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                       <ArrowLeft size={20} color="#374151" />
                     </Pressable>
                     <View>
-                      <Text className="text-2xl font-anton font-bold text-[#1A1A1A] uppercase">Order #{activeOrder?.id}</Text>
+                      <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">Order #{activeOrder?.id}</Text>
                       <Text className="text-xs font-medium text-gray-500 mt-0.5">{statusLabel(activeOrder?.orderStatus || "")}</Text>
                     </View>
                   </View>
-                  <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center">
+                  <Pressable onPress={onClose} className="w-10 h-10 rounded-full bg-white items-center justify-center" style={{ boxShadow: BUTTON_SHADOW }}>
                     <X size={20} color="#4B5563" />
                   </Pressable>
                 </View>
@@ -305,16 +350,21 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
 
               {/* Draggable bottom panel */}
               <Animated.View
-                style={[panelStyle, { height: panelHeight }]}
-                className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px] overflow-hidden"
+                style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
+                className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
               >
-                <GestureDetector gesture={pan}>
+                <GestureDetector gesture={handlePan}>
                   <View className="w-full h-8 items-center justify-center pt-2">
                     <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
                   </View>
                 </GestureDetector>
-                <ScrollView
+                <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
+                <Animated.ScrollView
                   ref={detailScroll}
+                  onScroll={onDetailScroll}
+                  scrollEventThrottle={16}
+                  overScrollMode="never"
+                  bounces={false}
                   scrollEnabled={expanded}
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
@@ -329,7 +379,8 @@ export default function CurrentOrdersDrawer({ open, onClose }: { open: boolean; 
                       cancellationReasons={CANCELLATION_REASONS}
                     />
                   )}
-                </ScrollView>
+                </Animated.ScrollView>
+                </GestureDetector>
               </Animated.View>
             </MotiView>
           )}

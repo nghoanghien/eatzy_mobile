@@ -10,6 +10,14 @@ import { RestaurantSession } from "./session";
 import { decodeInboxPage } from "./notifications";
 import { decodeVoid } from "./decoders";
 import {
+  decodeOwnerReviews,
+  decodeReview,
+  decodeReviewPage,
+  decodeReviewSummary,
+  reviewPaging,
+  reviewReply,
+} from "./reviews";
+import {
   decodeArray,
   decodeCategory,
   decodeDish,
@@ -26,6 +34,53 @@ export function createRestaurantApi(session: RestaurantSession) {
   };
   return {
     auth: session,
+    reviews: {
+      mine: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/reviews/my-restaurant",
+          signal,
+          decode: decodeOwnerReviews,
+        }),
+      byRestaurant: async (
+        restaurantId: number,
+        page = 1,
+        size = 20,
+        signal?: AbortSignal,
+      ) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/reviews/target-id",
+          query: {
+            reviewTarget: "restaurant",
+            targetId: validId(restaurantId),
+            ...reviewPaging(page, size),
+          },
+          signal,
+          decode: decodeReviewPage,
+        }),
+      detail: async (id: number, signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: `/api/v1/reviews/${validId(id)}`,
+          signal,
+          decode: decodeReview,
+        }),
+      summary: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/reports/reviews",
+          signal,
+          decode: decodeReviewSummary,
+        }),
+      reply: async (id: number, reply: string) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/reviews",
+          body: { id: validId(id), reply: reviewReply(reply) },
+          decode: decodeReview,
+        }),
+    },
     menu: {
       tree: async (restaurantId: number, signal?: AbortSignal) =>
         session.request({

@@ -21,6 +21,7 @@ import { useSearch } from "@/features/search/hooks/useSearch";
 import { useSearchRestaurants } from "@/features/search/hooks/useSearchRestaurants";
 import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
 import { webTiming } from "@/shared/motion";
 
@@ -66,7 +67,9 @@ export default function HomePage() {
 
   const params = useLocalSearchParams<{ recommend?: string }>();
 
-  useMobileBackHandler(showRecommended, () => setShowRecommended(false));
+  // A restaurant can be open on top of the results: Back must close that first
+  const isOnTop = useCurrentPathname() === "/home";
+  useMobileBackHandler(isOnTop && showRecommended, () => setShowRecommended(false));
   useMobileBackHandler(showAllCategories, () => setShowAllCategories(false));
 
   const { location: deliveryLocation, isLoading: isLocationLoading } = useDeliveryLocation();
@@ -119,6 +122,8 @@ export default function HomePage() {
     refresh: refreshSearch,
   } = useSearch();
 
+  useMobileBackHandler(isOnTop && isSearchMode, clearSearch);
+
   const { showDistanceWarning, setShowDistanceWarning, distance } = useDistanceWarning({
     isSearchMode,
     showRecommended,
@@ -131,6 +136,15 @@ export default function HomePage() {
     setBottomNavVisible(true);
     setRecommendedMode(showRecommended);
   }, [showRecommended, setHeaderVisible, setBottomNavVisible, setRecommendedMode]);
+
+  // Another tab replaces Home: come back to the plain page, not to an old list
+  useEffect(
+    () => () => {
+      setRecommendedMode(false);
+      clearSearch();
+    },
+    [setRecommendedMode, clearSearch]
+  );
 
   // External reset (logo press in the layout)
   useEffect(() => {
@@ -403,7 +417,7 @@ export default function HomePage() {
                       }}
                       className="px-4 py-3 border-b border-white/10 flex-row items-center justify-between active:bg-white/10"
                     >
-                      <Text className="font-medium text-white">{c.name}</Text>
+                      <Text className="text-base font-medium text-white">{c.name}</Text>
                       {idx === activeCategoryIndex && (
                         <View className="px-2 py-0.5 rounded-full bg-white/10 border border-white/20">
                           <Text className="text-xs text-white">Active</Text>

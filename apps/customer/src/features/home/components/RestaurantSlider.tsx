@@ -14,6 +14,7 @@ import {
   MotiView,
   Store,
 } from "@repo/ui";
+import { PrefetchRestaurant } from "@/features/restaurant/components/PrefetchRestaurant";
 import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 import { useUIStore } from "@/store/uiStore";
 import { webTiming } from "@/shared/motion";
@@ -157,6 +158,7 @@ export default function RestaurantSlider({
 
   return (
     <View className="relative w-full" style={{ minHeight: 400 }}>
+      <PrefetchRestaurant slug={restaurant.slug} />
       <GestureDetector gesture={pan}>
         <Animated.View style={[{ minHeight: 400 }, dragStyle]}>
           <AnimatePresence initial={false}>

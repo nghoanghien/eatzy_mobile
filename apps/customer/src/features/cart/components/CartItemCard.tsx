@@ -1,8 +1,10 @@
 import React from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Easing, LinearTransition } from "react-native-reanimated";
 import type { Cart } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { Check, ChefHat, ImageWithFallback, MotiView, Store, Trash } from "@repo/ui";
+import { CLOSED_PHOTO } from "@/shared/closedPhoto";
+import { Check, ChefHat, ChevronRight, ImageWithFallback, MotiView, Store, Trash } from "@repo/ui";
 import { sileo } from "@/components/DynamicIslandToast";
 
 interface CartItemCardProps {
@@ -42,15 +44,19 @@ export default function CartItemCard({
 
   return (
     <MotiView
-      from={{ opacity: 0, translateX: 0 }}
-      animate={{ opacity: 1, translateX: 0 }}
+      layout={LinearTransition.springify().damping(26).stiffness(200)}
+      animate={{ opacity: 1, translateX: 0, scale: 1 }}
       exit={{ opacity: 0, translateX: 40, scale: 0.95 }}
-      transition={{ type: "timing", duration: 300 }}
+      exitTransition={{ type: "timing", duration: 400, easing: Easing.bezier(0.32, 0, 0.67, 0) }}
     >
       <Pressable onPress={handlePress} className="relative w-full active:scale-[0.98]" style={{ height: 140 }}>
         <View
           className={`absolute inset-0 flex-row overflow-hidden rounded-[40px] ${isSelected ? "bg-lime-50/50" : "bg-white"}`}
-          style={{ boxShadow: "0 5px 25px rgba(0,0,0,0.08)" }}
+          style={{
+            boxShadow: isSelected
+              ? "0 0 20px rgba(0,0,0,0.06), 0 0 15px rgba(132,204,22,0.08)"
+              : "0 4px 25px rgba(0,0,0,0.08)",
+          }}
         >
           <View className="relative w-36 h-full overflow-hidden">
             <ImageWithFallback
@@ -58,14 +64,14 @@ export default function CartItemCard({
               placeholderMode="horizontal"
               className="w-full h-full"
               contentFit="cover"
-              style={isClosed ? { opacity: 0.6 } : undefined}
+              style={isClosed ? CLOSED_PHOTO : undefined}
             />
             {!isClosed && (
               <View className="absolute top-3 left-3 flex-row items-center gap-1.5 bg-white/95 pl-1 pr-2.5 py-1 rounded-3xl border border-primary/10">
                 <View className="w-5 h-5 rounded-full bg-primary/10 items-center justify-center">
                   <ChefHat size={12} color="#78C841" strokeWidth={3} />
                 </View>
-                <Text className="text-[10px] font-black font-anton uppercase text-primary">{itemCount} ITEMS</Text>
+                <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-primary">{itemCount} ITEMS</Text>
               </View>
             )}
           </View>
@@ -90,7 +96,7 @@ export default function CartItemCard({
 
             <View className="border-t border-gray-50 pt-2.5">
               <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[2px] mb-1 opacity-50">Subtotal</Text>
-              <Text className="text-xl font-anton font-semibold text-gray-700" style={{ opacity: isClosed ? 0.6 : 1 }}>
+              <Text className="text-xl leading-6 font-anton font-semibold tracking-tight text-gray-700" style={{ opacity: isClosed ? 0.6 : 1 }}>
                 {formatVnd(subtotal)}
               </Text>
             </View>
@@ -111,6 +117,12 @@ export default function CartItemCard({
           >
             {isSelected ? <Check size={16} color="#fff" strokeWidth={4} /> : null}
           </Pressable>
+        )}
+
+        {!isEditMode && !isClosed && (
+          <View pointerEvents="none" className="absolute bottom-3 right-3 z-10 w-9 h-9 items-center justify-center">
+            <ChevronRight size={16} color="#1A1A1A" strokeWidth={3} />
+          </View>
         )}
 
         {!isEditMode && (

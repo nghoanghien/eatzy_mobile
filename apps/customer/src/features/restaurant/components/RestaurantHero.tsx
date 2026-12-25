@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View, StyleSheet } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ImageWithFallback, Star } from "@repo/ui";
 import { Scrim } from "@/components/ui/Scrim";
+import { CLOSED_PHOTO } from "@/shared/closedPhoto";
 
 interface RestaurantHeroProps {
   coverImageUrl?: string;
@@ -34,7 +35,7 @@ export function RestaurantHero({
         placeholderMode="horizontal"
         className="w-full h-full"
         contentFit="cover"
-        style={isClosed ? { opacity: 0.6 } : undefined}
+        style={isClosed ? CLOSED_PHOTO : undefined}
       />
       {isClosed && <View style={StyleSheet.absoluteFill} className="bg-primary/20" />}
 

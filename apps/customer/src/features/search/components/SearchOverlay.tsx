@@ -57,12 +57,6 @@ export default function SearchOverlay({
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<SearchFilterValues>(activeFilters || DEFAULT_FILTERS);
 
-  useEffect(() => {
-    if (activeFilters) setFilters(activeFilters);
-  }, [activeFilters]);
-
-  useEffect(() => setQuery(searchQuery), [searchQuery]);
-
   // Leaving search entirely resets the draft state
   useEffect(() => {
     if (!open && !isSearchMode) {
@@ -70,6 +64,13 @@ export default function SearchOverlay({
       setFilters(DEFAULT_FILTERS);
     }
   }, [open, isSearchMode]);
+
+  // Declared after the reset: coming back from a restaurant shows the running search again
+  useEffect(() => {
+    if (activeFilters) setFilters(activeFilters);
+  }, [activeFilters, isSearchMode]);
+
+  useEffect(() => setQuery(searchQuery), [searchQuery, isSearchMode]);
 
   const submit = () => {
     if ((query.trim() || filters.category) && onSearch) onSearch(query.trim(), filters);

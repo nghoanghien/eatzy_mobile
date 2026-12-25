@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { View } from "react-native";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import HomeHeader from "@/features/home/components/HomeHeader";
 import BottomNav from "@/features/navigation/components/BottomNav";
@@ -10,6 +10,7 @@ import CurrentOrdersDrawer from "@/features/orders/components/CurrentOrdersDrawe
 import SearchOverlay from "@/features/search/components/SearchOverlay";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useMobileExitGuard } from "@repo/hooks";
+import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { useUIStore } from "@/store/uiStore";
 import { sileo } from "@/components/DynamicIslandToast";
 
@@ -18,7 +19,7 @@ import { sileo } from "@/components/DynamicIslandToast";
  * Owns the floating header, bottom navigation and the global overlays (cart, orders, search, location).
  */
 export default function NormalLayout() {
-  const pathname = usePathname();
+  const pathname = useCurrentPathname();
   const router = useRouter();
 
   const isRecommendedMode = useUIStore((s) => s.isRecommendedMode);
@@ -46,7 +47,9 @@ export default function NormalLayout() {
   const isProfile = pathname.startsWith("/profile");
   const isMessages = pathname.startsWith("/messages");
 
-  const effectiveSearchMode = isSearchMode || isRecommendedMode;
+  // Both live on Home only (web: `/home?q=`). They are kept while a restaurant opened from the results is on
+  // top, so that going back shows the same list.
+  const effectiveSearchMode = isHome && (isSearchMode || isRecommendedMode);
   // Pages with a white background use the light header variant
   const useLightHeader = effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
   const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
@@ -59,11 +62,6 @@ export default function NormalLayout() {
   useMobileExitGuard(isMainTab && !effectiveSearchMode, () =>
     sileo.warning({ title: "Press back again to exit", duration: 2000 })
   );
-
-  // Reset recommended mode when leaving Home
-  useEffect(() => {
-    if (!isHome && isRecommendedMode) setRecommendedMode(false);
-  }, [isHome, isRecommendedMode, setRecommendedMode]);
 
   // Close every drawer/overlay and restore chrome when navigating to a new page
   useEffect(() => {

@@ -31,6 +31,19 @@ config.resolver.nodeModulesPaths = [
 // Resolve only the declared, platform-independent validation entry through Node.
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (
+    moduleName === "@repo/api/restaurant" ||
+    moduleName.startsWith("@repo/api/restaurant/") ||
+    moduleName === "@repo/mock/restaurant" ||
+    moduleName.startsWith("@repo/mock/restaurant/") ||
+    moduleName.startsWith("@repo/types/restaurant-contract/")
+  ) {
+    return context.resolveRequest(
+      context,
+      require.resolve(moduleName),
+      platform,
+    );
+  }
   if (moduleName === "@repo/lib/zod") {
     return { type: "sourceFile", filePath: require.resolve("@repo/lib/zod") };
   }

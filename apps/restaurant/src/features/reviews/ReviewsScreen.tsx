@@ -49,9 +49,7 @@ export function ReviewsScreen() {
               <Text>Tỷ lệ phản hồi: {summary.responseRate.toFixed(1)}%</Text>
               <Text>
                 Thời gian phản hồi:{" "}
-                {summary.averageResponseTime === null
-                  ? "Chưa có dữ liệu"
-                  : `${summary.averageResponseTime.toFixed(1)} phút`}
+                {`${summary.averageResponseTime.toFixed(1)} phút`}
               </Text>
             </View>
           )
@@ -64,6 +62,14 @@ export function ReviewsScreen() {
           · {reviews.reviews.filter((review) => !review.reply?.trim()).length}{" "}
           chưa phản hồi trong dữ liệu đã tải
         </Text>
+        {reviews.query.data &&
+          reviews.reviews.length <
+            (reviews.query.data.pages[0]?.meta.total ?? 0) && (
+            <Text>
+              Danh sách hiện chỉ hiển thị các đánh giá được trả về. Chưa hỗ trợ
+              tải thêm.
+            </Text>
+          )}
       </View>
       {reviews.error && (
         <Failure error={reviews.error} retry={() => void reviews.refresh()} />

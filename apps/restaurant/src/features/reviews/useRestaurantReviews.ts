@@ -43,17 +43,18 @@ export function useRestaurantReviews(detailId?: number, listMode = true) {
     enabled: enabled && listMode,
     queryFn: async ({ pageParam, signal }) => {
       guard();
-      const page = await restaurantApi.reviews.byRestaurant(
-        owner!,
-        pageParam,
-        20,
-        signal,
-      );
+      const result = await restaurantApi.reviews.mine(signal);
+      const page = {
+        ...result,
+        meta: {
+          ...result.meta,
+          pageSize: result.meta.pageSize ?? result.result.length,
+        },
+      };
       guard();
       return page;
     },
-    getNextPageParam: (page) =>
-      page.meta.page < page.meta.pages ? page.meta.page + 1 : undefined,
+    getNextPageParam: () => undefined,
   });
   const summary = useQuery({
     ...options,

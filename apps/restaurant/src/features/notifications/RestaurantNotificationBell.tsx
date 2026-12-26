@@ -10,7 +10,11 @@ export function RestaurantNotificationBell() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Thông báo, ${inbox.unread} chưa đọc trong dữ liệu đã tải`}
+      accessibilityLabel={
+        inbox.available
+          ? `Thông báo, ${inbox.unread} chưa đọc trong dữ liệu đã tải`
+          : "Thông báo chưa khả dụng"
+      }
       onPress={() => router.push("/notifications")}
       className="p-3 rounded-2xl bg-white mr-3"
     >

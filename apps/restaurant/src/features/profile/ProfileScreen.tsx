@@ -97,10 +97,7 @@ export function ProfileScreen() {
             {identity.restaurant?.name ||
               (identity.isLoading ? "Đang tải…" : "Chưa tải được")}
           </Text>
-          <Text>
-            Thông tin tài khoản đang ở chế độ chỉ đọc. Liên hệ quản trị để thay
-            đổi.
-          </Text>
+          <Text>Màn hình hiện hỗ trợ xem thông tin tài khoản.</Text>
         </View>
         {identity.error && (
           <Failure

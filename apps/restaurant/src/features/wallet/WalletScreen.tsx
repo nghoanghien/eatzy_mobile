@@ -62,7 +62,7 @@ export function WalletScreen() {
             <Text style={{ fontSize: 28, fontWeight: "800" }}>
               {money(wallet.wallet.data.balance)}
             </Text>
-            <Text>{`Ví #${wallet.wallet.data.id} · Tài khoản #${wallet.wallet.data.userId}`}</Text>
+            <Text>{`Ví #${wallet.wallet.data.id} · Tài khoản #${wallet.wallet.data.user.id}`}</Text>
           </>
         )}
         {wallet.wallet.error && (
@@ -148,8 +148,8 @@ export function WalletScreen() {
       {Boolean(error) && <Failure error={error} />}
       <Text style={{ fontSize: 20, fontWeight: "700" }}>Lịch sử giao dịch</Text>
       <Text>{`Đã tải ${wallet.entries.length}${wallet.total === undefined ? "" : `/${wallet.total}`} giao dịch · ${sortOptions.find((option) => option.value === (params.sort ?? "createdAt,desc"))?.label ?? "Theo lựa chọn"} · Giờ Việt Nam`}</Text>
-      {Boolean(params.search || params.transactionId || params.filter) && (
-        <Text>{`Bộ lọc đang áp dụng: ${applied.direction === "IN" ? "Ghi có" : applied.direction === "OUT" ? "Ghi nợ" : "Mọi loại"} · ${applied.status || "Mọi trạng thái"}${params.search ? ` · Nội dung: ${params.search}` : ""}${params.transactionId ? ` · ID ${params.transactionId}` : ""}`}</Text>
+      {Boolean(applied.search || applied.transactionId || params.filter) && (
+        <Text>{`Bộ lọc đang áp dụng: ${applied.direction === "IN" ? "Ghi có" : applied.direction === "OUT" ? "Ghi nợ" : "Mọi loại"} · ${applied.status || "Mọi trạng thái"}${applied.search ? ` · Nội dung: ${applied.search}` : ""}${applied.transactionId ? ` · ID ${applied.transactionId}` : ""}`}</Text>
       )}
       {wallet.ledger.isLoading && (
         <ActivityIndicator accessibilityLabel="Đang tải giao dịch" />

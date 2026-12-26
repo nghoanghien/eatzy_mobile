@@ -37,7 +37,7 @@ export default function RestaurantNotificationsRoute() {
   };
   useEffect(() => {
     mounted.current = true;
-    if (!entered.current) {
+    if (inbox.available && !entered.current) {
       entered.current = true;
       void run(inbox.markAllRead);
     }
@@ -45,6 +45,21 @@ export default function RestaurantNotificationsRoute() {
       mounted.current = false;
     };
   }, []);
+  if (!inbox.available)
+    return (
+      <SafeAreaView
+        style={{ flex: 1, padding: 20, gap: 16, backgroundColor: "#f3f4f6" }}
+      >
+        <Button variant="secondary" onPress={() => router.back()}>
+          Quay lại
+        </Button>
+        <Text style={{ fontSize: 24, fontWeight: "700" }}>Thông báo</Text>
+        <Text>
+          Lịch sử thông báo chưa khả dụng. Đơn mới vẫn được cập nhật trên màn
+          hình bếp khi ứng dụng đang hoạt động.
+        </Text>
+      </SafeAreaView>
+    );
   const open = (item: InboxItem) => {
     void run(async () => {
       await inbox.markRead(item.id);

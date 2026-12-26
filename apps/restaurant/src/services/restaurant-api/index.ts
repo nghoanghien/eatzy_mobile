@@ -1,9 +1,14 @@
-import { createMockTransport } from "../../mocks/transport";
-import { RestaurantMockServer, type MockFault } from "../../mocks/server";
-import { createRestaurantApi } from "./api";
-import { readRestaurantConfig } from "./config";
-import { RestaurantSession } from "./session";
-import { createFetchTransport } from "./transport";
+import {
+  createMockTransport,
+  RestaurantMockServer,
+} from "@repo/mock/restaurant";
+import type { MockFault } from "@repo/mock/restaurant/server";
+import {
+  createRestaurantApi,
+  readRestaurantConfig,
+  RestaurantSession,
+  createFetchTransport,
+} from "@repo/api/restaurant";
 import { RestaurantEvents } from "../restaurant-sync/events";
 
 // Expo replaces direct EXPO_PUBLIC_* reads in the app bundle. Do not switch a

@@ -5,6 +5,7 @@ import {
   restaurantSession,
 } from "../../services/restaurant-api";
 import { cancelled } from "../../services/restaurant-api/errors";
+import { RestaurantApiError } from "../../services/restaurant-api/errors";
 import { useRestaurantIdentity, useRestaurantSession } from "../auth";
 import { createMenuWriteGate } from "./writeGate";
 
@@ -32,10 +33,20 @@ export function useRestaurantMenu(dishId?: number) {
     meta: { skipGlobalError: true, persist: false },
     queryFn: async ({ signal }) => {
       assertCurrent();
-      const [categories, dishes] = await Promise.all([
-        restaurantApi.menu.categories(owner!, signal),
-        restaurantApi.menu.dishes(owner!, signal),
-      ]);
+      const tree = await restaurantApi.menu.mine(signal);
+      const categories = tree.dishes.map((category, index) => ({
+        id: category.id,
+        name: category.name,
+        restaurant: { id: tree.id },
+        displayOrder: index + 1,
+      }));
+      const dishes = tree.dishes.flatMap((category) =>
+        category.dishes.map((dish) => ({
+          ...dish,
+          restaurant: { id: tree.id },
+          category: { id: category.id, name: category.name },
+        })),
+      );
       assertCurrent();
       return { categories, dishes };
     },
@@ -47,7 +58,17 @@ export function useRestaurantMenu(dishId?: number) {
     meta: { skipGlobalError: true, persist: false },
     queryFn: async ({ signal }) => {
       assertCurrent();
-      const dish = await restaurantApi.menu.dish(dishId!, signal);
+      const tree = await restaurantApi.menu.mine(signal);
+      const dish = tree.dishes
+        .flatMap((category) =>
+          category.dishes.map((dish) => ({
+            ...dish,
+            restaurant: { id: tree.id },
+            category: { id: category.id, name: category.name },
+          })),
+        )
+        .find((dish) => dish.id === dishId);
+      if (!dish) throw new RestaurantApiError("Không tìm thấy món.", 404);
       assertCurrent();
       return dish;
     },

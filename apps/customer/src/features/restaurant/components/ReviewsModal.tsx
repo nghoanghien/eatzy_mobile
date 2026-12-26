@@ -1,5 +1,5 @@
 import React, { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Restaurant, ReviewDisplayItem } from "@repo/types";
@@ -54,6 +54,8 @@ const SORT_OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
 
 const RATINGS = [null, 5, 4, 3, 2, 1] as const;
 const STICKY_TITLE = [0];
+
+type Row = "filters" | "empty" | ReviewDisplayItem;
 const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.25)", transformOrigin: "top right" } as const;
 
 const ReviewCard = memo(function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
@@ -119,14 +121,29 @@ const ReviewCard = memo(function ReviewCard({ review, isLast }: { review: Review
 /** The height of a short review. */
 const SHAPE_HEIGHT = 168;
 
+interface ReviewShapesProps {
+  top: number;
+  /** The height of the filters, which scroll away with the reviews. */
+  below: number;
+  scroll: Animated.Value;
+}
+
 /**
  * Behind the reviews, which cover it: shows where they have not been drawn yet, however fast the list is scrolled.
  * Plain, for nothing should be left to do for it then.
  */
-const ReviewShapes = memo(function ReviewShapes({ top }: { top: number }) {
+const ReviewShapes = memo(function ReviewShapes({ top, below, scroll }: ReviewShapesProps) {
   const { height } = useWindowDimensions();
+  // They begin where the filters end, or they would show around those
+  const shift = useMemo(
+    () => scroll.interpolate({ inputRange: [0, below], outputRange: [below, 0], extrapolate: "clamp" }),
+    [scroll, below],
+  );
   return (
-    <View pointerEvents="none" className="overflow-hidden px-6" style={[StyleSheet.absoluteFill, { top }]}>
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, styles.shapes, { top, transform: [{ translateY: shift }] }]}
+    >
       {Array.from({ length: Math.ceil(height / SHAPE_HEIGHT) }, (_, i) => (
         <View key={i} className="gap-3" style={{ height: SHAPE_HEIGHT }}>
           <View className="flex-row items-center gap-3">
@@ -141,9 +158,11 @@ const ReviewShapes = memo(function ReviewShapes({ top }: { top: number }) {
           <View className="h-3.5 w-3/4 rounded bg-gray-200/70" />
         </View>
       ))}
-    </View>
+    </Animated.View>
   );
 });
+
+const styles = StyleSheet.create({ shapes: { overflow: "hidden", paddingHorizontal: 24 } });
 
 /**
  * Full-screen reviews browser: star filter, sort menu, text search and the list. Keeps to itself whether it is open:
@@ -184,6 +203,11 @@ const ReviewsSheet = memo(function ReviewsSheet({
   const [sortBy, setSortBy] = useState("relevant");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
   const list = useRef<FlatList>(null);
+  const [filtersHeight, setFiltersHeight] = useState(0);
+  const [scroll] = useState(() => new Animated.Value(0));
+  const [onScroll] = useState(() =>
+    Animated.event([{ nativeEvent: { contentOffset: { y: scroll } } }], { useNativeDriver: true }),
+  );
   const sortButton = useRef<View>(null);
   const page = useRef<View>(null);
   /** Where the sort menu opens, `null` while it is closed. */
@@ -389,15 +413,15 @@ const ReviewsSheet = memo(function ReviewsSheet({
               key={String(stars)}
               sound="tap"
               onPress={() => setSelectedRating(isActive ? null : stars)}
-              className={`items-center justify-center px-4 py-2.5 rounded-2xl border-2 ${
-                isActive ? "bg-primary border-primary" : "bg-white border-gray-100"
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={stars ? `${stars} stars, ${counts[stars]}` : `All, ${total}`}
+              className={`h-12 min-w-[64px] items-center justify-center rounded-2xl border-2 px-4 active:scale-95 ${
+                isActive ? "border-primary bg-primary" : "border-gray-100 bg-white"
               }`}
-              style={isActive ? { boxShadow: "0 4px 6px -1px rgba(120,200,65,0.1)" } : undefined}
             >
               <View className="flex-row items-center gap-1">
-                <Text
-                  className={`text-[10px] leading-[15px] font-anton tracking-wider uppercase ${stars ? "" : "font-semibold"} ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
-                >
+                <Text className={`text-xs font-bold leading-[16px] ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}>
                   {stars ?? "All"}
                 </Text>
                 {stars ? (
@@ -409,9 +433,9 @@ const ReviewsSheet = memo(function ReviewsSheet({
                 ) : null}
               </View>
               <Text
-                className={`text-[9px] leading-[11px] font-anton tracking-wider mt-0.5 opacity-40 ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                className={`text-[10px] font-semibold leading-[14px] ${isActive ? "text-[#1A1A1A]/70" : "text-gray-400"}`}
               >
-                {stars ? counts[stars] : total} Reviews
+                {(stars ? (counts[stars] ?? 0) : total).toLocaleString("en-US")}
               </Text>
             </Pressable>
           );
@@ -452,8 +476,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
   );
 
   const isListed = !isWaiting && !isError;
-  const rows: ("filters" | "empty" | ReviewDisplayItem)[] =
-    isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
+  const rows: Row[] = isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
     <SheetPanel damping={18} height="100%" radius={isTablet ? 48 : 0} isFlush isDrawer className="bg-[#F7F7F7]">
@@ -466,20 +489,28 @@ const ReviewsSheet = memo(function ReviewsSheet({
       <View className="flex-1 flex-row">
         {isTablet ? <View className="w-[36%] max-w-[380px] border-r border-gray-200/80">{overview}</View> : null}
         <View className="flex-1">
-          {isListed && reviews.length > 0 ? <ReviewShapes top={isTablet ? 104 : insets.top + 80} /> : null}
-          <FlatList
+          {isListed && reviews.length > 0 && filtersHeight > 0 ? (
+            <ReviewShapes top={isTablet ? 104 : insets.top + 80} below={filtersHeight} scroll={scroll} />
+          ) : null}
+          <Animated.FlatList
             className="flex-1"
             ref={list}
             data={rows}
-            keyExtractor={(row) => (typeof row === "string" ? row : row.id)}
-            renderItem={({ item, index }) => {
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            keyExtractor={(row: Row) => (typeof row === "string" ? row : row.id)}
+            renderItem={({ item, index }: { item: Row; index: number }) => {
               if (item === "filters")
-                return isTablet ? (
-                  <Text className="bg-[#F7F7F7] px-7 pb-5 text-sm font-bold text-gray-900">
-                    {found} {found === 1 ? "review" : "reviews"}
-                  </Text>
-                ) : (
-                  filters
+                return (
+                  <View onLayout={(e) => setFiltersHeight(e.nativeEvent.layout.height)}>
+                    {isTablet ? (
+                      <Text className="bg-[#F7F7F7] px-7 pb-5 text-sm font-bold text-gray-900">
+                        {found} {found === 1 ? "review" : "reviews"}
+                      </Text>
+                    ) : (
+                      filters
+                    )}
+                  </View>
                 );
               if (item === "empty") return empty;
               return <ReviewCard review={item} isLast={index === rows.length - 1} />;

@@ -30,7 +30,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
-      playUiSound("ordered");
+      playUiSound("success");
       sileo.success({
         title: options.restaurantName || "Đặt hàng thành công",
         description: `Mã đơn hàng: #ORD-${data?.id || "001"}`,

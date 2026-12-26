@@ -220,8 +220,11 @@ export default function CheckoutPage() {
     if (isCreating) return;
     confirm({
       title: "Confirm Order",
-      description: `Place an order with a total of ${formatVnd(totalPayable)}?`,
-      confirmText: "Place Order",
+      description: restaurant?.name
+        ? `Your order goes straight to ${restaurant.name}.`
+        : "Your order goes out right away.",
+      amount: formatVnd(totalPayable),
+      confirmText: "Slide to place order",
       type: "success",
       onConfirm: async () => {
         await handlePlaceOrder();
@@ -262,11 +265,8 @@ export default function CheckoutPage() {
             <ArrowLeft size={20} color="#374151" />
           </Pressable>
           <View className="flex-1">
-            <Text
-              className="text-[32px] font-bold text-[#1A1A1A] font-anton"
-              style={{ lineHeight: 36, letterSpacing: -0.3 }}
-            >
-              CHECKOUT
+            <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
+              Checkout
             </Text>
             <RestaurantLink name={restaurant?.name} slug={restaurant?.slug} id={restaurantId} />
           </View>

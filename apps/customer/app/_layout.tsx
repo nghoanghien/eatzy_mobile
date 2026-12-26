@@ -22,10 +22,9 @@ import {
 } from "@repo/ui";
 import { useAppSettingsStore } from "@repo/store";
 import { useEatzyFonts } from "@repo/fonts";
-import { configureChat } from "@repo/app-ui/chat";
+import { closeMessages, configureChat } from "@repo/app-ui/chat";
 import { configureApiRuntime } from "@/shared/config/runtime";
-import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
-import { useUIStore } from "@/store/uiStore";
+import { openOrders } from "@/features/orders/openOrders";
 import {
   Toaster,
   SplashScreen,
@@ -52,8 +51,8 @@ configureApiRuntime();
 configureChat({
   role: "CUSTOMER",
   openOrder: (orderId) => {
-    pendingOpenOrder.id = orderId;
-    useUIStore.getState().setOrdersDrawerOpen(true);
+    closeMessages();
+    openOrders(orderId);
   },
 });
 

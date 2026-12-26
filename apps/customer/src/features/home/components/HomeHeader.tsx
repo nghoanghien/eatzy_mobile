@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useHeaderShift } from "@/hooks/useHeaderShift";
 import { useTabShown } from "@repo/app-ui";
 import { useFlyTarget } from "@/components/fly/flyToCart";
@@ -25,6 +25,8 @@ interface HomeHeaderProps {
   isAway?: boolean;
 }
 
+/** Gone before it has slid away, or nobody would see it fade. */
+const FADE = { inputRange: [0, 0.75, 1], outputRange: [1, 0, 0] };
 const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
 
 /**
@@ -51,6 +53,11 @@ function HomeHeader({
   useEffect(() => {
     Animated.timing(present, { toValue: isAway ? 0 : 1, duration: 200, useNativeDriver: true }).start();
   }, [present, isAway]);
+  // One value: with a new one for each render the header would flash
+  const opacity = useMemo(
+    () => Animated.multiply(Animated.multiply(shown, present), hiddenBy.interpolate(FADE)),
+    [shown, present, hiddenBy],
+  );
   const canTouch = isActive && !isAway;
   const cartRef = useFlyTarget("header-cart-button");
 
@@ -62,7 +69,7 @@ function HomeHeader({
       style={[
         styles.header,
         {
-          opacity: Animated.multiply(shown, present),
+          opacity,
           transform: [{ translateY: hiddenBy.interpolate({ inputRange: [0, 1], outputRange: [0, -140] }) }],
         },
       ]}
@@ -149,16 +156,11 @@ export function HeaderFade({ tab, isHidden }: { tab: HomeHeaderProps["tab"]; isH
   const shown = useTabShown(tab, isHidden);
   const insets = useSafeAreaInsets();
   const hiddenBy = useHeaderShift(250);
+  const opacity = useMemo(() => Animated.multiply(shown, hiddenBy.interpolate(FADE)), [shown, hiddenBy]);
   return (
     <>
       <Animated.View pointerEvents="none" style={[styles.fade, styles.solid, { height: insets.top, opacity: shown }]} />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.fade,
-          { height: insets.top + 64, opacity: Animated.multiply(shown, Animated.subtract(1, hiddenBy)) },
-        ]}
-      >
+      <Animated.View pointerEvents="none" style={[styles.fade, { height: insets.top + 64, opacity }]}>
         <LinearGradient
           colors={["#F7F7F7", "#F7F7F7", "rgba(247,247,247,0)"]}
           locations={[0, 0.7, 1]}

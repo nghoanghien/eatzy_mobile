@@ -23,7 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { AnimatePresence, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
-import { PullToRefresh, LoopView, EASE_WEB, useIsTablet } from "@repo/app-ui";
+import { AfterSplash, PullToRefresh, LoopView, EASE_WEB, useIsTablet } from "@repo/app-ui";
 import {
   AllCategories,
   BackgroundTransition,
@@ -48,7 +48,7 @@ import { useCurrentPathname } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 import { TABLET_HEADER } from "@/shared/tablet";
 
-const OTHER_TABS = ["/favorites", "/order-history", "/profile"];
+const OTHER_TABS = ["/current-orders", "/favorites", "/order-history", "/profile"];
 /** Longest exit animation, its delay included */
 const HOME_EXIT_MS = 1000;
 /** The categories are most of the way by then: building the restaurants of the next one at once would stop them. */
@@ -60,7 +60,7 @@ const ADDRESS_HEIGHT = 48;
 /** On a tablet: the categories, and the restaurants with what is said about the one in the middle. */
 const WIDE_RULER = 240;
 const WIDE_SLIDER = 440;
-/** How far the finger goes up a tablet before the restaurants nearby come. */
+/** How far the finger goes up before the restaurants nearby come. */
 const SWIPE_UP = 28;
 /** On a tablet: where the address starts, after the menu and the logo. */
 const WIDE_ADDRESS_LEFT = 200;
@@ -228,12 +228,12 @@ function HomePage() {
     setShowRecommended(true);
   }, [isAway, isFeedOn]);
 
-  // The page of a tablet fits on the screen, so scrolling down in it asks for what comes next
+  // The page fits on the screen, so scrolling down in it asks for what comes next
   const [heights, setHeights] = useState({ page: 0, content: 0 });
   const swipeUp = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(isTablet && heights.content <= heights.page + 1)
+        .enabled(heights.content <= heights.page + 1)
         .activeOffsetY(-SWIPE_UP)
         .failOffsetY(12)
         .failOffsetX([-SWIPE_UP, SWIPE_UP])
@@ -242,7 +242,7 @@ function HomePage() {
           isFeedOn.value = true;
           runOnJS(openRecommended)();
         }),
-    [isTablet, heights, isAway, isFeedOn, openRecommended],
+    [heights, isAway, isFeedOn, openRecommended],
   );
 
   const { location: deliveryLocation, isLoading: isLocationLoading } = useDeliveryLocation();
@@ -430,7 +430,9 @@ function HomePage() {
                     className="items-center justify-center"
                   >
                     {isCategoriesLoading ? (
-                      <CategoryScrollerShimmer />
+                      <AfterSplash>
+                        <CategoryScrollerShimmer />
+                      </AfterSplash>
                     ) : (
                       <CategoryScroller
                         categories={categories}
@@ -514,6 +516,7 @@ function HomePage() {
             ? { top: insets.top + TABLET_HEADER, left: WIDE_ADDRESS_LEFT }
             : { top: addressTop + ADDRESS_HEIGHT, left: 12 }
         }
+        addressTop={isTablet ? undefined : addressTop}
         onClose={() => setShowDistanceWarning(false)}
         onChangeAddress={() => setLocationPickerOpen(true)}
       />

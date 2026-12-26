@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { afterSplash } from "@repo/app-ui";
 import { useRestaurantWithMenu } from "../hooks/useRestaurantDetail";
 
 /** Long enough that restaurants the user only swipes past are not requested. */
@@ -13,10 +14,7 @@ function Loader({ slug }: { slug: string }) {
 export function PrefetchRestaurant({ slug }: { slug?: string }) {
   const [settledSlug, setSettledSlug] = useState<string>();
 
-  useEffect(() => {
-    const timer = setTimeout(() => setSettledSlug(slug), SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [slug]);
+  useEffect(() => afterSplash(() => setSettledSlug(slug), SETTLE_MS), [slug]);
 
   return settledSlug ? <Loader slug={settledSlug} /> : null;
 }

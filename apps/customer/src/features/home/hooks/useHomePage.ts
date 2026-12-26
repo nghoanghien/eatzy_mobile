@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { restaurantApi } from '@repo/api';
+import { afterSplash } from '@repo/app-ui';
 import type { RestaurantMagazine } from '@repo/types';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
 import { DEFAULT_LOCATION_HCMC } from '@repo/hooks';
@@ -139,10 +140,10 @@ export function useHomePage() {
         }
       }
     };
-    const timer = setTimeout(loadAhead, AHEAD_MS);
+    const giveUp = afterSplash(() => void loadAhead(), AHEAD_MS);
     return () => {
       isOver = true;
-      clearTimeout(timer);
+      giveUp();
     };
   }, [activeCategoryIndex, categoriesData, hasRestaurants, latitude, longitude, queryClient]);
 

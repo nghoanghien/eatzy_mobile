@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "dev": "expo start --dev-client --port 8083 -c",
     "check-types": "tsc --noEmit",
-    "test": "tsx --test src/services/restaurant-api/__tests__/*.test.ts"
+    "test": "tsx --test src/services/restaurant-api/__tests__/*.test.ts",
+    "verify": "node scripts/verify.cjs"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "5.2.14",

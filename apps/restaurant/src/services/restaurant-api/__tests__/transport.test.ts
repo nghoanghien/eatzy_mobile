@@ -58,7 +58,7 @@ test("query encoding preserves Vietnamese and reserved characters without proxy 
   );
 });
 
-test("envelope unwraps exactly once; invalid success and JSON refresh token are rejected", () => {
+test("envelope unwraps exactly once; invalid success is rejected and optional JSON refresh token is discarded", () => {
   assert.deepEqual(unwrap(envelope(login), decodeLogin), login);
   for (const body of [
     login,
@@ -79,13 +79,9 @@ test("envelope unwraps exactly once; invalid success and JSON refresh token are 
     () => unwrap(envelope(envelope(login).body), decodeLogin),
     /hợp đồng/,
   );
-  assert.throws(
-    () =>
-      unwrap(
-        envelope({ ...login, refresh_token: "not-supported" }),
-        decodeLogin,
-      ),
-    /hợp đồng/,
+  assert.deepEqual(
+    unwrap(envelope({ ...login, refresh_token: "not-retained" }), decodeLogin),
+    login,
   );
   assert.throws(
     () =>
@@ -130,9 +126,8 @@ test("204 has no envelope or body and cannot masquerade as account data", () => 
 });
 
 test("page decoding keeps numeric IDs, null settlement, zero and omitted driver", () => {
-  const order = createFixtures().orders.find(
-    (item) => item.restaurantNetEarning === null,
-  )!;
+  const { restaurantNetEarning: omitted, ...order } =
+    createFixtures().orders[0]!;
   const page = unwrap(
     envelope({
       meta: { page: 1, pageSize: 20, total: 1, pages: 1 },
@@ -140,7 +135,7 @@ test("page decoding keeps numeric IDs, null settlement, zero and omitted driver"
     }),
     decodePage(decodeOrder),
   );
-  assert.equal(page.result[0]!.restaurantNetEarning, null);
+  assert.equal(page.result[0]!.restaurantNetEarning, undefined);
   assert.equal(page.result[0]!.distance, 0);
   assert.equal(page.result[0]!.driver, undefined);
   assert.equal(

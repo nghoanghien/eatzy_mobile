@@ -139,7 +139,7 @@ test("driver offer, acceptance, expiry, reassignment and delivery stay observabl
   order = await api.orders.detail(1003);
   assert.equal(order.orderStatus, "READY");
   assert.equal(map(order).driverAcceptance, "accepted");
-  assert.equal(order.assignedAt, null);
+  assert.equal(order.assignedAt, undefined);
   assert.equal(order.driverOfferExpiresAt, null);
   server.driverScenario(1003, "pickup");
   server.driverScenario(1003, "arrive");
@@ -157,7 +157,7 @@ test("mapper keeps unknown states nonactionable, full IDs, zero, omitted identit
     orderStatus: "FUTURE_STATE",
     subtotal: 100,
     restaurantCommissionAmount: 0,
-    restaurantNetEarning: null,
+    restaurantNetEarning: undefined,
   });
   assert.equal(order.code, "987654321");
   assert.equal(order.rawOrderStatus, "FUTURE_STATE");

@@ -203,6 +203,8 @@ function SearchOverlay({
   const isStartOpen = open && !isSearchMode;
   // Built while the page is idle, so that the first tap opens it at once
   const isPrepared = useIdleReady(1800);
+  // Once the results are there
+  const isFilterPrepared = useIdleReady(900, isSearchMode);
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
@@ -409,7 +411,7 @@ function SearchOverlay({
         onClose={() => setFilterOpen(false)}
         filters={filters}
         onApply={handleApplyFilter}
-        keepMounted={isTablet && isSearchMode && isPrepared}
+        keepMounted={isFilterPrepared}
         button={{
           box: [
             screenWidth - WIDE_BAR.right - buttonWidth,

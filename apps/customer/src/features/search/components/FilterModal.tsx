@@ -117,12 +117,8 @@ export default function FilterModal({ open, name, onClose, filters, onApply, but
     <>
       <View className={`flex-row items-center justify-between border-b border-gray-100 ${isTablet ? "p-6" : "p-4"}`}>
         <View className="flex-row items-center gap-2">
-          <SlidersHorizontal size={20} color="#1A1A1A" />
-          <Text
-            className={`font-bold font-anton uppercase tracking-wide text-[#1A1A1A] ${isTablet ? "text-2xl" : "text-xl"}`}
-          >
-            Filters
-          </Text>
+          <SlidersHorizontal size={22} color="#1A1A1A" strokeWidth={2.75} />
+          <Text className="font-bold font-anton uppercase text-2xl text-[#1A1A1A]">Filters</Text>
         </View>
         <Pressable
           onPress={onClose}

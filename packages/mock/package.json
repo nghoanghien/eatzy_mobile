@@ -9,7 +9,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*"
+    "./*": "./src/*",
+    "./restaurant": "./src/restaurant/index.ts",
+    "./restaurant/*": "./src/restaurant/*.ts"
   },
   "dependencies": {
     "@repo/types": "workspace:*",

@@ -1,5 +1,5 @@
 import { createMockTransport } from "../../mocks/transport";
-import { RestaurantMockServer } from "../../mocks/server";
+import { RestaurantMockServer, type MockFault } from "../../mocks/server";
 import { createRestaurantApi } from "./api";
 import { readRestaurantConfig } from "./config";
 import { RestaurantSession } from "./session";
@@ -33,6 +33,26 @@ if (typeof __DEV__ !== "undefined" && __DEV__ && mockServer) {
     clearTrace: () => {
       mockServer.calls.length = 0;
     },
+    // Explicit test faults only. Never expose response bodies or session tokens.
+    fault: ({
+      method,
+      path,
+      status,
+      latencyMs,
+      timeoutAfterCommit,
+    }: Pick<
+      MockFault,
+      "method" | "path" | "status" | "latencyMs" | "timeoutAfterCommit"
+    >) =>
+      mockServer.enqueueFault({
+        method,
+        path,
+        status,
+        latencyMs,
+        timeoutAfterCommit,
+      }),
+    expireAccess: (userId = 101) => mockServer.expireAccess(userId),
+    revoke: (userId = 101) => mockServer.revoke(userId),
     newReview: (restaurantId = 1, rating = 5) =>
       mockServer.newReview(restaurantId, rating),
     settleOrder: (id: number, net: number | null, commission: number | null) =>

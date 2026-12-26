@@ -121,6 +121,7 @@ export default function MessagesPage() {
             return (
               <Pressable
                 key={f.value}
+                sound="tap"
                 onPress={() => setActiveTab(f.value)}
                 className={`px-4 h-8 rounded-full flex-row items-center gap-2 active:scale-95 ${active ? "bg-[#1A1A1A]" : "bg-gray-100"}`}
                 style={active ? { boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" } : undefined}

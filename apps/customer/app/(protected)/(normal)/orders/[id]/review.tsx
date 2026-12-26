@@ -232,6 +232,7 @@ export default function OrderReviewPage() {
               return (
                 <Pressable
                   key={t.id}
+                  sound="tap"
                   onPress={() => setActiveTab(t.id)}
                   className="items-center justify-center h-[60px] min-w-[64px] active:scale-95"
                 >

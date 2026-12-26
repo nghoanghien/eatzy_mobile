@@ -50,6 +50,7 @@ const Panel = memo(function Panel({ categories, activeIndex, onPick, maxHeight }
         {categories.map((c, idx) => (
           <Pressable
             key={c.id}
+            sound="tap"
             onPress={() => onPick(idx)}
             className={`px-4 py-3 flex-row items-center justify-between active:bg-white/10 ${idx > 0 ? "border-t border-white/10" : ""}`}
           >

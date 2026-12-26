@@ -73,6 +73,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
             return (
               <Pressable
                 key={m.key}
+                sound="tap"
                 onPress={() => onChange(m.key)}
                 className={`flex-row items-center gap-3 pl-2 pr-4 py-2 rounded-[22px] border-2 min-w-[160px] active:scale-[0.98] ${
                   isSelected ? "bg-lime-50 border-lime-200" : "bg-white border-gray-200"
@@ -189,6 +190,7 @@ const Methods = memo(function Methods({
           return (
             <Pressable
               key={m.key}
+              sound="tap"
               onPress={() => setTemp(m.key)}
               className={`p-5 rounded-[28px] border-2 flex-row items-center justify-between ${
                 isSelected ? "bg-lime-50 border-lime-500" : "bg-white border-gray-200"

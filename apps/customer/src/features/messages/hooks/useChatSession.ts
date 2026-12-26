@@ -1,3 +1,4 @@
+import { playUiSound } from "@repo/ui";
 import { appEvents } from "@/shared/events/appEvents";
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { chatApi, orderApi } from '@repo/api';
@@ -126,6 +127,8 @@ export function useChatSession({ chatId, initialMessages, isDriverApp = false }:
       return [...prev, mappedMsg];
     });
 
+    if (!mappedMsg.isMe) playUiSound("received");
+
     // Mark as read in backend since user is currently looking at this chat room
     if (user?.id && orderId && !mappedMsg.isMe) {
       chatApi.markAsRead(orderId, user.id)
@@ -146,6 +149,7 @@ export function useChatSession({ chatId, initialMessages, isDriverApp = false }:
   // Send message action with optimistic update
   const handleSendMessage = useCallback((text: string) => {
     if (!text.trim()) return;
+    playUiSound("sent");
 
     const newMessage: ChatMessage = {
       id: `temp-${Date.now()}`,

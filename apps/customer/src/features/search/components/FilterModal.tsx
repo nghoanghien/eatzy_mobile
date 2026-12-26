@@ -153,6 +153,7 @@ export default function FilterModal({ open, name, onClose, filters, onApply }: F
                     return (
                       <Pressable
                         key={cat.id}
+                        sound="tap"
                         onPress={() => setCategory(isOn ? null : String(cat.id))}
                         className={`px-5 py-2.5 rounded-2xl border ${
                           isOn ? "bg-primary border-primary" : "bg-white border-gray-200 active:bg-gray-50"
@@ -207,6 +208,7 @@ function SortOption({
 }) {
   return (
     <Pressable
+      sound="tap"
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: isOn }}

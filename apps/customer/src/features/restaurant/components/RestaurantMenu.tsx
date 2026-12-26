@@ -16,7 +16,12 @@ export function RestaurantCategoryTabs({ categories, activeCategoryId, onSelect 
     <View className="bg-[#F7F7F7] border-b-2 border-gray-300">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24, paddingHorizontal: 16, paddingVertical: 16 }}>
         {categories.map((c, idx) => (
-          <Pressable key={c.id && c.id !== "NaN" ? c.id : `cat-tab-${idx}`} onPress={() => onSelect(c.id)} className="pb-1">
+          <Pressable
+            key={c.id && c.id !== "NaN" ? c.id : `cat-tab-${idx}`}
+            sound="tap"
+            onPress={() => onSelect(c.id)}
+            className="pb-1"
+          >
             <Text
               className={`text-[20px] font-bold uppercase font-anton ${activeCategoryId === c.id ? "text-[#1A1A1A]" : "text-gray-400"}`}
               style={{ letterSpacing: -0.2 }}

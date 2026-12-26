@@ -114,6 +114,7 @@ export default memo(function PromoVoucherCard({
 
       <View className={showReasonPanel ? "rounded-[28px] bg-gray-100" : ""}>
         <Pressable
+          sound={disabled ? undefined : "tap"}
           onPress={() => !disabled && onSelect(voucher.id)}
           className={`relative p-3.5 pr-12 rounded-[28px] border-[3px] flex-row items-stretch gap-4 z-10 ${
             disabled ? "bg-gray-50 border-gray-100" : "bg-white border-gray-100"

@@ -30,6 +30,7 @@ import {
   OverlayBackdrop,
   OverlayPanel,
   Pressable,
+  playCountSound,
 } from "@repo/ui";
 
 export interface DishCustomizePayload {
@@ -211,6 +212,12 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
     return true;
   }, [selectedAddonIds, nonVariantGroups]);
 
+  const changeQty = (next: number) => {
+    if (next < 1) return;
+    playCountSound(next);
+    setQty(next);
+  };
+
   const toggleAddon = (groupId: string, optionId: string) => {
     setSelectedAddonIds((prev) => {
       const set = new Set(prev[groupId] ?? new Set<string>());
@@ -297,10 +304,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
           className="flex-row items-center justify-center gap-8 bg-gray-200 rounded-[32px] px-4 py-3 mx-[52px] mt-5 mb-10"
           style={{ boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
         >
-          <Pressable
-            onPress={() => setQty(Math.max(1, qty - 1))}
-            className="w-8 h-8 items-center justify-center active:scale-90"
-          >
+          <Pressable onPress={() => changeQty(qty - 1)} className="w-8 h-8 items-center justify-center active:scale-90">
             <Text className="text-4xl font-semibold text-gray-600 leading-9">−</Text>
           </Pressable>
           <View className="items-center gap-1">
@@ -326,7 +330,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
               {qty} {qty === 1 ? "person" : "persons"}
             </Text>
           </View>
-          <Pressable onPress={() => setQty(qty + 1)} className="w-8 h-8 items-center justify-center active:scale-90">
+          <Pressable onPress={() => changeQty(qty + 1)} className="w-8 h-8 items-center justify-center active:scale-90">
             <Text className="text-3xl font-bold text-gray-600 leading-9">+</Text>
           </Pressable>
         </View>
@@ -339,6 +343,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
               return (
                 <Pressable
                   key={v.id}
+                  sound="tap"
                   onPress={() => setSelectedVariantId(v.id)}
                   className={`px-4 py-2.5 rounded-[18px] border-2 items-center min-w-[100px] flex-1 ${
                     active ? "bg-lime-500 border-lime-400" : "bg-white border-gray-100"
@@ -378,6 +383,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                 return (
                   <Pressable
                     key={g.id}
+                    sound="tap"
                     onPress={() => {
                       setActiveGroupId(g.id);
                       scrollRef.current?.scrollTo({
@@ -480,6 +486,7 @@ const DishOptions = memo(function DishOptions({ dish, session, onClose, onConfir
                         return (
                           <Pressable
                             key={opt.id}
+                            sound="tap"
                             onPress={() => toggleAddon(g.id, opt.id)}
                             disabled={disable}
                             className={`flex-row items-center gap-3 p-2 rounded-[24px] border-2 ${

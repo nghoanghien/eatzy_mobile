@@ -1,23 +1,28 @@
-import React, { useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { MessagesScreen, useSystemFeed } from "@repo/app-ui/chat";
+import { MessagesLayer, MessagesScreen, closeMessages, useMessagesStore, useSystemFeed } from "@repo/app-ui/chat";
 import { openTab } from "@/features/navigation/openTab";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";
 
 const leave = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
-/** The chat with the customer of the order, and what Eatzy has to say: `/messages?orderId=1` opens the chat at once. */
-export function MessagesPage() {
-  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
+interface MessagesProps {
+  orderId?: number;
+  isAway?: boolean;
+  onLeave: () => void;
+}
+
+/** The chat with the customer of the order, and what Eatzy has to say. */
+function Messages({ orderId, isAway, onLeave }: MessagesProps) {
   const { active, isLoading, isError, refresh } = useLiveOrders();
   const orders = useMemo(() => (active ? [active] : []), [active]);
   const activeId = active?.id;
   const openOrder = useCallback(
     (id: number) => {
-      leave();
+      onLeave();
       openTab(id === activeId ? "home" : "history");
     },
-    [activeId],
+    [activeId, onLeave],
   );
   const system = useSystemFeed(openOrder);
 
@@ -27,10 +32,32 @@ export function MessagesPage() {
       isLoading={isLoading}
       isError={isError}
       onRefresh={() => Promise.all([refresh(), system.refresh()])}
-      onBack={leave}
-      orderId={Number(orderId) || undefined}
-      onLeaveChat={leave}
+      onBack={onLeave}
+      orderId={orderId}
+      onLeaveChat={onLeave}
       system={system}
+      isAway={isAway}
     />
   );
 }
+
+/** On a tablet: `/messages?orderId=1` opens the chat at once. */
+export function MessagesPage() {
+  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
+  return <Messages orderId={Number(orderId) || undefined} onLeave={leave} />;
+}
+
+function PreparedMessages() {
+  const isOpen = useMessagesStore((s) => s.isOpen);
+  const orderId = useMessagesStore((s) => s.orderId);
+  return <Messages orderId={orderId} isAway={!isOpen} onLeave={closeMessages} />;
+}
+
+/** On a phone, see `MessagesLayer`. */
+export const PhoneMessages = memo(function PhoneMessages() {
+  return (
+    <MessagesLayer>
+      <PreparedMessages />
+    </MessagesLayer>
+  );
+});

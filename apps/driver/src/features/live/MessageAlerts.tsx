@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { router } from "expo-router";
 import { sileo } from "@repo/app-ui";
-import { useChatFeed } from "@repo/app-ui/chat";
+import { openMessages, useChatFeed } from "@repo/app-ui/chat";
 import { playUiSound } from "@repo/ui";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";
 
@@ -16,7 +15,7 @@ export function MessageAlerts() {
       title: message.senderName || order?.customer?.name || "Customer",
       description: message.message,
       duration: 6000,
-      onReply: () => router.push({ pathname: "/messages", params: { orderId: String(message.orderId) } }),
+      onReply: () => openMessages(message.orderId),
     });
   });
   return null;

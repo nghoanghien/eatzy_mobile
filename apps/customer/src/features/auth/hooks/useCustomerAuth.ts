@@ -2,7 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useAuthStore } from "@repo/store";
 import { authApi, setAccessToken } from "@repo/api";
-import { toast } from "@/components/toast";
+import { sileo } from "@/components/DynamicIslandToast";
 
 export function useCustomerAuth() {
   const { setLogin } = useAuthStore();
@@ -37,7 +37,8 @@ export function useCustomerAuth() {
       if (response && response.data) {
         setAccessToken(response.data.access_token);
         setLogin(response.data.access_token, response.data.user, response.data.refresh_token);
-        toast.success("Đăng nhập thành công!", {
+        sileo.success({
+          title: "Đăng nhập thành công!",
           description: "Đang chuyển hướng về trang chủ...",
         });
         if (onSuccess) {
@@ -56,7 +57,7 @@ export function useCustomerAuth() {
         apiErr?.message ||
         "Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin!";
       setError(msg);
-      toast.error(msg);
+      sileo.error({ title: "Đăng nhập không thành công", description: msg });
       return false;
     } finally {
       setIsLoading(false);

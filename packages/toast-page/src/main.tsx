@@ -1,0 +1,147 @@
+import { createRoot } from "react-dom/client";
+import { sileo, Toaster } from "sileo";
+import { renderCustomDescription, type ExtendedToastOptions } from "./ToastRenderer";
+import type { Area, FromPage, PageToast, ToastKind, ToPage } from "./messages";
+
+declare global {
+  interface Window {
+    ReactNativeWebView?: { postMessage: (message: string) => void };
+    receive: (message: ToPage) => void;
+  }
+}
+
+const post = (message: FromPage) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+
+/** The titles that the web app fixes (its `components/DynamicIslandToast.tsx`); the body keeps the caller's. */
+const FIXED_TITLES: Partial<Record<`${ToastKind}:${string}`, string>> = {
+  "success:order_cancel": "Đơn Hàng Đã Được Hủy",
+  "success:order_place": "Đặt hàng thành công",
+  "success:cart_add": "Đã thêm vào giỏ hàng",
+  "error:store_closed": "Nhà hàng tạm đóng cửa",
+};
+
+function show(id: number, kind: ToastKind, toast: PageToast) {
+  const options: ExtendedToastOptions = {
+    ...toast,
+    onViewOrder: () => post({ type: "press", id, action: "viewOrder" }),
+    onReply: () => post({ type: "press", id, action: "reply" }),
+  };
+  sileo[kind]({
+    ...toast,
+    title: FIXED_TITLES[`${kind}:${toast.actionType}`] ?? toast.title,
+    description: (kind === "info" ? null : renderCustomDescription(options)) || toast.description,
+  });
+}
+
+// ----- where the toast is -----
+
+const WATCH_MS = 60;
+let watch: number | undefined;
+let lastReport = "";
+
+function reportArea() {
+  const toasts = [...document.querySelectorAll<HTMLElement>("[data-sileo-toast]")];
+  const current = toasts.find((el) => el.dataset.exiting !== "true");
+  let area: Area | null = null;
+  if (current) {
+    const isOpen = current.dataset.expanded === "true";
+    // Closed, only the pill counts: the buttons of the app next to it stay free
+    const shown = (!isOpen && current.querySelector("[data-sileo-header]")) || current;
+    const { x, y, width, height } = shown.getBoundingClientRect();
+    area = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+  }
+  const report: FromPage = { type: "area", area, isEmpty: toasts.length === 0 };
+  const text = JSON.stringify(report);
+  if (text === lastReport) return;
+  lastReport = text;
+  post(report);
+  if (toasts.length === 0) {
+    clearInterval(watch);
+    watch = undefined;
+  }
+}
+
+function watchArea() {
+  lastReport = "";
+  watch ??= window.setInterval(reportArea, WATCH_MS);
+}
+
+// ----- touches -----
+
+const TAP_LIMIT = 6;
+/** On a touch screen nothing says that the finger is "no longer over" the toast. */
+const HOVER_MS = 4000;
+let touched: { target: Element; x: number; y: number; isTap: boolean } | null = null;
+let hoverTimer: number | undefined;
+
+// The library asks for it, and a browser refuses it for touches that it has not seen
+Element.prototype.setPointerCapture = () => {};
+
+const pointer = (target: Element, name: string, x: number, y: number) =>
+  target.dispatchEvent(
+    new PointerEvent(name, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: 1,
+      pointerType: "touch",
+      isPrimary: true,
+      button: 0,
+      buttons: name === "pointerup" ? 0 : 1,
+      clientX: x,
+      clientY: y,
+    }),
+  );
+
+function hover(toast: Element, isOver: boolean) {
+  toast.dispatchEvent(
+    new MouseEvent(isOver ? "mouseover" : "mouseout", { bubbles: true, relatedTarget: document.body }),
+  );
+}
+
+function touch(phase: "down" | "move" | "up" | "cancel", x: number, y: number) {
+  if (phase === "down") {
+    const target = document.elementFromPoint(x, y);
+    if (!target) return;
+    touched = { target, x, y, isTap: true };
+    pointer(target, "pointerdown", x, y);
+    return;
+  }
+  if (!touched) return;
+  if (Math.hypot(x - touched.x, y - touched.y) > TAP_LIMIT) touched.isTap = false;
+  if (phase === "move") {
+    pointer(touched.target, "pointermove", x, y);
+    return;
+  }
+  const { target, isTap } = touched;
+  touched = null;
+  pointer(target, "pointerup", x, y);
+  const toast = target.closest("[data-sileo-toast]");
+  if (phase === "cancel" || !isTap || !toast) return;
+  // What a browser makes of a tap: the mouse comes over it, then it clicks
+  clearTimeout(hoverTimer);
+  hover(toast, true);
+  hoverTimer = window.setTimeout(() => hover(toast, false), HOVER_MS);
+  (target as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+}
+
+window.receive = (message) => {
+  if (message.type === "show") {
+    show(message.id, message.kind, message.toast);
+    watchArea();
+  } else if (message.type === "clear") {
+    sileo.clear();
+  } else {
+    touch(message.phase, message.x, message.y);
+  }
+};
+
+createRoot(document.getElementById("root")!).render(
+  <>
+    <Toaster position="top-center" theme="light" />
+    {/* The buttons in `ToastRenderer` look for this one */}
+    <button data-sileo-clear hidden onClick={() => sileo.clear()} />
+  </>,
+);
+
+void document.fonts.ready.then(() => post({ type: "ready" }));

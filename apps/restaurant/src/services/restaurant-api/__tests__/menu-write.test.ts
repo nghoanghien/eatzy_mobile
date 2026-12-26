@@ -1,7 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createMenuWriteGate } from "../../../features/menu/writeGate";
+import {
+  createMenuWriteGate,
+  uncertainWrite,
+} from "../../../features/menu/writeGate";
 import { setupMenu } from "./menu.helpers";
+import { RestaurantApiError } from "../errors";
+test("a known offline rejection is not a potentially committed network write", async () => {
+  const gate = createMenuWriteGate(
+    () => true,
+    () => false,
+  );
+  let writes = 0,
+    reads = 0;
+  await assert.rejects(
+    gate(
+      async () => {
+        writes++;
+      },
+      async () => {
+        reads++;
+      },
+    ),
+    (error) => {
+      assert.ok(error instanceof RestaurantApiError);
+      assert.equal(error.code, "OFFLINE");
+      assert.equal(uncertainWrite(error), false);
+      return true;
+    },
+  );
+  assert.equal(writes, 0);
+  assert.equal(reads, 0);
+  assert.equal(
+    uncertainWrite(new RestaurantApiError("unknown", 0, "ERR_NETWORK")),
+    true,
+  );
+  assert.equal(
+    uncertainWrite(new RestaurantApiError("unknown", 0, "ETIMEDOUT")),
+    true,
+  );
+});
 test("menu gate rejects double taps until reconciliation finishes and never replays offline writes", async () => {
   let online = true;
   let writes = 0;

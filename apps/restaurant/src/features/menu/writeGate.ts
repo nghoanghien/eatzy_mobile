@@ -11,7 +11,7 @@ export function createMenuWriteGate(
       throw new RestaurantApiError(
         "Đang ngoại tuyến. Chưa gửi thao tác.",
         0,
-        "ERR_NETWORK",
+        "OFFLINE",
       );
   };
   return async <T>(

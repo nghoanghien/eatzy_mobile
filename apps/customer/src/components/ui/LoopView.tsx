@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { useOverlayClosing, useOverlayMoving } from "@repo/ui";
-import { useIsPageVisible } from "./pageVisibility";
+import { useIsLoopPaused } from "./pageVisibility";
 import { Animated, Easing, type EasingFunction, type StyleProp, type ViewStyle } from "react-native";
 
 interface LoopFrame {
@@ -41,11 +40,7 @@ export function LoopView({
   children,
 }: LoopViewProps) {
   const progress = useRef(new Animated.Value(0)).current;
-  // Inside a sheet or a page that is kept mounted but not shown there is nobody to see it
-  const isClosed = useOverlayClosing();
-  const isMoving = useOverlayMoving();
-  const isPageVisible = useIsPageVisible();
-  const isPaused = isClosed || isMoving || !isPageVisible;
+  const isPaused = useIsLoopPaused();
 
   useEffect(() => {
     if (isPaused) return;

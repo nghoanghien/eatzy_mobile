@@ -6,6 +6,7 @@ import {
   Flame,
   MapPin,
   Overlay,
+  OverlayBackdrop,
   OverlayPanel,
   SlidersHorizontal,
   Sparkles,
@@ -91,9 +92,9 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
   };
 
   return (
-    <Overlay visible={open} onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60">
-        <Pressable className="absolute inset-0" onPress={onClose} />
+    <Overlay visible={open} animationType="panel" onRequestClose={onClose}>
+      <View className="flex-1 justify-end">
+        <OverlayBackdrop className="bg-black/60" onPress={onClose} />
         <OverlayPanel
           damping={18}
           className="bg-white rounded-t-[32px] overflow-hidden"

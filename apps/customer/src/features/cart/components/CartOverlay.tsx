@@ -88,14 +88,7 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Overlay visible={open} keepMounted={isPrepared} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1">
         <OverlayBackdrop className="bg-[#0A0A0A]/40" onPress={onClose} />
-        <OverlayPanel
-          from="right"
-          distance={screenWidth}
-          damping={28}
-          stiffness={220}
-          fadeFrom={0.5}
-          className="flex-1 bg-[#F8F9FA]"
-        >
+        <OverlayPanel from="right" damping={28} stiffness={220} fadeFrom={0.5} className="flex-1 bg-[#F8F9FA]">
           {/* Header */}
           <View
             className="flex-row items-center justify-between px-5 pb-5 bg-[#F8F9FA]/95"

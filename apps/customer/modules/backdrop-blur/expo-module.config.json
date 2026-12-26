@@ -2,6 +2,6 @@
   "name": "backdrop-blur",
   "platforms": ["android"],
   "android": {
-    "modules": ["com.eatzy.backdropblur.BackdropSourceModule", "com.eatzy.backdropblur.BackdropBlurModule"]
+    "modules": ["com.eatzy.backdropblur.BackdropSourceModule", "com.eatzy.backdropblur.BackdropBlurModule", "com.eatzy.backdropblur.MorphModule", "com.eatzy.backdropblur.TransitionModule"]
   }
 }

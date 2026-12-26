@@ -16,6 +16,7 @@ import {
   GlassTarget,
   OfflineBanner,
   configureHaptics,
+  configureOverlayTransition,
   KeyboardProvider,
   BottomSheetModalProvider,
   OverlayHost,
@@ -28,10 +29,14 @@ import { Toaster } from "@/components/toast";
 import SplashScreen from "@/components/SplashScreen";
 import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
 import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
+import { OverlayTransition } from "../modules/backdrop-blur";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)
 installWebText();
+
+// Sheets and drawers move in a view of their own, which nothing in JavaScript can hold up
+configureOverlayTransition(OverlayTransition);
 
 // Mock vs real backend + app role for the shared mock adapter
 configureApiRuntime();

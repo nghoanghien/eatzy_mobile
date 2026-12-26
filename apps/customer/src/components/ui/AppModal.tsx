@@ -1,7 +1,7 @@
 import React from "react";
-import { Pressable, StyleSheet, View, type DimensionValue } from "react-native";
+import { View, type DimensionValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Overlay, OverlayPanel } from "@repo/ui";
+import { Overlay, OverlayBackdrop, OverlayPanel } from "@repo/ui";
 
 interface AppModalProps {
   visible: boolean;
@@ -20,6 +20,8 @@ interface AppModalProps {
   onRequestClose?: () => void;
   /** Close on backdrop press. Defaults to true. */
   dismissible?: boolean;
+  /** Build it before it is opened, for sheets that take long to render. */
+  keepMounted?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function AppModal({
   height = "85%",
   className = "",
   dismissible = true,
+  keepMounted = false,
   onRequestClose = onClose,
 }: AppModalProps) {
   const insets = useSafeAreaInsets();
@@ -41,7 +44,8 @@ export function AppModal({
   return (
     <Overlay
       visible={visible}
-      animationType={variant === "fullscreen" ? "slide" : "fade"}
+      keepMounted={keepMounted}
+      animationType={variant === "fullscreen" ? "slide" : "panel"}
       onRequestClose={onRequestClose}
     >
       {variant === "fullscreen" ? (
@@ -50,7 +54,7 @@ export function AppModal({
         </View>
       ) : (
         <View className="flex-1 justify-end">
-          <Pressable style={StyleSheet.absoluteFill} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
+          <OverlayBackdrop className="bg-black/40" onPress={dismissible ? onClose : undefined} />
           <OverlayPanel
             damping={18}
             className={`bg-[#F8F9FA] rounded-t-[40px] overflow-hidden ${className}`}

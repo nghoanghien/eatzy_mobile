@@ -2,17 +2,20 @@ import React, { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MotiView } from "@repo/ui";
+import { useIsLoopPaused } from "@/components/ui/pageVisibility";
 
 /** The web moves a gradient twice as wide as the box by four box widths in 2 seconds, which repeats every second. */
 const CYCLE_MS = 1000;
 
-// One clock for every placeholder on screen, on the native driver. It stops with the last of them.
+// One clock for every placeholder on screen, on the native driver. It stops with the last of them that can be seen.
 const clock = new Animated.Value(0);
 let running: Animated.CompositeAnimation | null = null;
 let users = 0;
 
 function useClock() {
+  const isPaused = useIsLoopPaused();
   useEffect(() => {
+    if (isPaused) return;
     users += 1;
     if (!running) {
       clock.setValue(0);
@@ -27,7 +30,7 @@ function useClock() {
       running?.stop();
       running = null;
     };
-  }, []);
+  }, [isPaused]);
 }
 
 /** [resting colour, colour of the light band] of the web placeholders. */
@@ -95,13 +98,15 @@ export function ShimmerBox({ tone = "gray200", className = "", style, children }
 /** Light band running once per 1.5 seconds from left to right (web: `x: -100% → 100%`). */
 export function SweepLight({ color = "rgba(255,255,255,0.4)", width }: { color?: string; width: number }) {
   const [x] = useState(() => new Animated.Value(0));
+  const isPaused = useIsLoopPaused();
   useEffect(() => {
+    if (isPaused) return;
     const loop = Animated.loop(
       Animated.timing(x, { toValue: 1, duration: 1500, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
-  }, [x]);
+  }, [isPaused, x]);
   const clear = color.replace(/[\d.]+\)$/, "0)");
   return (
     <Animated.View

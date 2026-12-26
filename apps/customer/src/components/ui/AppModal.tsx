@@ -7,6 +7,8 @@ interface AppModalProps {
   visible: boolean;
   /** From `useOverlayState`, so that the sheet moves at the tap. */
   name?: string;
+  /** Lets the backdrop answer the tap before the sheet does, see `useItemSheet`. */
+  backdropName?: string;
   onClose: () => void;
   children: React.ReactNode;
   /**
@@ -33,6 +35,7 @@ interface AppModalProps {
 export function AppModal({
   visible,
   name,
+  backdropName,
   onClose,
   children,
   variant = "sheet",
@@ -58,7 +61,7 @@ export function AppModal({
         </View>
       ) : (
         <View className="flex-1 justify-end">
-          <OverlayBackdrop className="bg-black/40" onPress={dismissible ? onClose : undefined} />
+          <OverlayBackdrop name={backdropName} className="bg-black/40" onPress={dismissible ? onClose : undefined} />
           <OverlayPanel
             damping={18}
             className={`bg-[#F8F9FA] rounded-t-[40px] overflow-hidden ${className}`}

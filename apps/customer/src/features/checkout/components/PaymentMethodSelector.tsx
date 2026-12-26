@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { PaymentMethod } from "@repo/types";
 import { formatVnd } from "@repo/lib";
@@ -16,6 +16,8 @@ import {
 } from "@repo/ui";
 import { TextShimmer } from "@/components/shimmer";
 import { AppModal } from "@/components/ui/AppModal";
+import { OnSheetAway } from "@/components/ui/SheetAway";
+import { useIdleReady } from "@/hooks/useIdleReady";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
 
@@ -40,7 +42,7 @@ interface PaymentMethodSelectorProps {
 /** Horizontal method chips + "View all" drawer. */
 export default function PaymentMethodSelector({ value, onChange }: PaymentMethodSelectorProps) {
   const { balance, isLoading: isWalletLoading } = useWallet();
-  const { name, isOpen: isDrawerOpen, setIsOpen: setIsDrawerOpen } = useOverlayState();
+  const drawer = useRef<PaymentMethodHandle>(null);
 
   return (
     <>
@@ -53,7 +55,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
             <CreditCard size={20} color="#9CA3AF" />
             <Text className="text-base font-bold text-[#1A1A1A]">Payment Method</Text>
           </View>
-          <Pressable onPress={() => setIsDrawerOpen(true)} className="flex-row items-center gap-0.5">
+          <Pressable onPress={() => drawer.current?.open()} className="flex-row items-center gap-0.5">
             <Text className="text-lime-600 font-bold text-[12px]">View all</Text>
             <ChevronRight size={16} color="#65A30D" />
           </Pressable>
@@ -118,37 +120,57 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
         </ScrollView>
       </View>
 
-      <PaymentMethodDrawer
-        isOpen={isDrawerOpen}
-        name={name}
-        onClose={() => setIsDrawerOpen(false)}
-        selectedValue={value}
-        onChange={onChange}
-        balance={balance}
-      />
+      <PaymentMethodDrawer ref={drawer} selectedValue={value} onChange={onChange} balance={balance} />
     </>
   );
 }
 
+interface PaymentMethodHandle {
+  open: () => void;
+}
+
 interface PaymentMethodDrawerProps {
-  isOpen: boolean;
-  name: string;
-  onClose: () => void;
   selectedValue: PaymentMethod;
   onChange: (m: PaymentMethod) => void;
   balance: number | null;
 }
 
-function PaymentMethodDrawer({ isOpen, name, onClose, selectedValue, onChange, balance }: PaymentMethodDrawerProps) {
-  useMobileBackHandler(isOpen, onClose);
-  const [temp, setTemp] = useState<PaymentMethod>(selectedValue);
+const PaymentMethodDrawer = forwardRef<PaymentMethodHandle, PaymentMethodDrawerProps>(
+  function PaymentMethodDrawer(props, ref) {
+    const { name, isOpen, setIsOpen } = useOverlayState();
+    const close = useCallback(() => setIsOpen(false), [setIsOpen]);
+    useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
+    useMobileBackHandler(isOpen, close);
+    const isPrepared = useIdleReady(1600);
+    return (
+      <AppModal
+        visible={isOpen}
+        name={name}
+        keepMounted={isPrepared}
+        onClose={close}
+        height="auto"
+        className="bg-white"
+      >
+        <Methods {...props} onClose={close} />
+      </AppModal>
+    );
+  },
+);
 
-  React.useEffect(() => {
-    if (isOpen) setTemp(selectedValue);
-  }, [isOpen, selectedValue]);
+/** Does not know whether the drawer is open, so that opening and closing leave it alone. */
+const Methods = memo(function Methods({
+  selectedValue,
+  onChange,
+  balance,
+  onClose,
+}: PaymentMethodDrawerProps & { onClose: () => void }) {
+  const [temp, setTemp] = useState<PaymentMethod>(selectedValue);
+  useEffect(() => setTemp(selectedValue), [selectedValue]);
 
   return (
-    <AppModal visible={isOpen} name={name} onClose={onClose} height="auto" className="bg-white">
+    <>
+      {/* Left without confirming: the choice does not wait there for the next time */}
+      <OnSheetAway onAway={() => setTemp(selectedValue)} />
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
           <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">PAYMENT GATEWAY</Text>
@@ -172,7 +194,11 @@ function PaymentMethodDrawer({ isOpen, name, onClose, selectedValue, onChange, b
                 isSelected ? "bg-lime-50 border-lime-500" : "bg-white border-gray-200"
               }`}
               style={
-                isSelected ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)" } : undefined
+                isSelected
+                  ? {
+                      boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)",
+                    }
+                  : undefined
               }
             >
               <View className="flex-row items-center gap-4">
@@ -201,7 +227,13 @@ function PaymentMethodDrawer({ isOpen, name, onClose, selectedValue, onChange, b
               </View>
               <View
                 className={`w-10 h-10 rounded-full items-center justify-center ${isSelected ? "bg-lime-500" : "bg-gray-100"}`}
-                style={isSelected ? { boxShadow: "0 10px 15px -3px #D9F99D, 0 4px 6px -4px #D9F99D" } : undefined}
+                style={
+                  isSelected
+                    ? {
+                        boxShadow: "0 10px 15px -3px #D9F99D, 0 4px 6px -4px #D9F99D",
+                      }
+                    : undefined
+                }
               >
                 {isSelected ? (
                   <CheckCircle2 size={24} color="#fff" />
@@ -226,6 +258,6 @@ function PaymentMethodDrawer({ isOpen, name, onClose, selectedValue, onChange, b
           <Text className="text-white font-bold text-xl font-anton uppercase tracking-wider">Confirm</Text>
         </Pressable>
       </View>
-    </AppModal>
+    </>
   );
-}
+});

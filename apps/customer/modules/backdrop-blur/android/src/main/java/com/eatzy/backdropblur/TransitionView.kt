@@ -33,6 +33,9 @@ class TransitionView(context: Context, appContext: AppContext) :
       field = value
       apply()
     }
+
+  /** `fade`: how far to the right it is when closed, in dp. */
+  var shift = 0f
   var stiffness = 100f
   var damping = 20f
 
@@ -159,7 +162,11 @@ class TransitionView(context: Context, appContext: AppContext) :
     val away = 1f - progress
     // What is outside of the screen is not drawn. One pixel of it has the whole sheet drawn before it starts to move
     val peek = if (calmFramesToWait > 0 && progress == 0f) 1f else 0f
-    translationX = if (kind == "right") (child?.width?.takeIf { it > 0 } ?: width) * away - peek else 0f
+    translationX = when (kind) {
+      "right" -> (child?.width?.takeIf { it > 0 } ?: width) * away - peek
+      "fade" -> shift * resources.displayMetrics.density * away
+      else -> 0f
+    }
     translationY = if (kind == "bottom") (child?.height?.takeIf { it > 0 } ?: height) * away - peek else 0f
     alpha = (closedOpacity + (1f - closedOpacity) * progress).coerceIn(0f, 1f)
   }

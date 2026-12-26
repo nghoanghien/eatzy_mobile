@@ -246,6 +246,27 @@ export function RestaurantDetailShimmer() {
   );
 }
 
+/** The cards of the checkout page, while it slides in. */
+export function CheckoutShimmer() {
+  return (
+    <View className="gap-3">
+      {[142, 196, 210].map((height) => (
+        <View
+          key={height}
+          className="bg-white rounded-[28px] border border-gray-100/50 px-6 py-5 gap-6"
+          style={{ height }}
+        >
+          <ShimmerBox tone="gray100" className="h-5 w-40 rounded-lg" />
+          <View className="flex-row items-center gap-3">
+            <ShimmerBox tone="gray100" className="w-10 h-10 rounded-2xl" />
+            <ShimmerBox tone="gray100" className="h-4 flex-1 rounded" />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Row of the wallet. */
 export function TransactionRowShimmer({ index }: { index: number }) {
   return (

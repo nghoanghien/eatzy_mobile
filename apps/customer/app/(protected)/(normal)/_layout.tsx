@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -19,12 +19,36 @@ import { BackdropSource } from "../../../modules/backdrop-blur";
 /** A page opened from a link has Home underneath. */
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
+const isMainTab = (pathname: string) =>
+  pathname === "/home" ||
+  pathname === "/" ||
+  pathname === "/profile" ||
+  pathname.startsWith("/order-history") ||
+  pathname.startsWith("/favorites");
+
+/**
+ * Tells the shell which of its pages is on top, and does what goes by the real address. Checkout lies over the shell as
+ * a whole: that stays as it was, for rendering it held up both the way there and the way back.
+ */
+function ShellRoute({ hasList, onChange }: { hasList: boolean; onChange: (pathname: string) => void }) {
+  const pathname = useCurrentPathname();
+  useLayoutEffect(() => {
+    if (pathname !== "/checkout") onChange(pathname);
+  }, [pathname, onChange]);
+
+  const isHomeList = hasList && (pathname === "/home" || pathname === "/");
+  useMobileExitGuard(isMainTab(pathname) && !isHomeList, () =>
+    sileo.warning({ title: "Press back again to exit", duration: 2000 }),
+  );
+  return null;
+}
+
 /**
  * Authenticated shell shared by every "normal" customer page (web: `(protected)/(normal)/layout.tsx`).
  * Owns the floating header, bottom navigation and the global overlays (cart, orders, search, location).
  */
 export default function NormalLayout() {
-  const pathname = useCurrentPathname();
+  const [pathname, setPathname] = useState("/home");
   const router = useRouter();
   const goHome = useGoHome();
 
@@ -37,18 +61,13 @@ export default function NormalLayout() {
   const setOrdersDrawerOpen = useUIStore((s) => s.setOrdersDrawerOpen);
   const cartOpen = useUIStore((s) => s.isCartOpen);
   const setCartOpen = useUIStore((s) => s.setCartOpen);
-  const searchOpen = useUIStore((s) => s.isSearchOpen);
   const setSearchOpen = useUIStore((s) => s.setSearchOpen);
   const setMenuOpen = useUIStore((s) => s.setMenuOpen);
-  const isLocationPickerOpen = useUIStore((s) => s.isLocationPickerOpen);
-  const isSavedAddressesOpen = useUIStore((s) => s.isSavedAddressesOpen);
 
   const { isSearchMode, clearSearch, performSearch, isSearching, searchQuery, filters } = useSearch();
 
   const isHome = pathname === "/home" || pathname === "/";
   const isRestaurantDetail = pathname.startsWith("/restaurants/");
-  const isOrderHistory = pathname.startsWith("/order-history");
-  const isFavorites = pathname.startsWith("/favorites");
   const isReviewPage = pathname.includes("/review");
   const isProfile = pathname.startsWith("/profile");
   const isMessages = pathname.startsWith("/messages");
@@ -60,13 +79,8 @@ export default function NormalLayout() {
   const isTabCovered = isRestaurantDetail || isReviewPage || isMessages;
 
   // Web `StatusBarHandler`: the bar is only dark over the Home photo
-  const isMainOverlayOpen = cartOpen || ordersOpen || isLocationPickerOpen || isSavedAddressesOpen;
+  const isMainOverlayOpen = cartOpen || ordersOpen;
   const isDarkStatusBar = isHome && !effectiveSearchMode && !isMainOverlayOpen;
-
-  const isMainTab = isHome || isOrderHistory || isFavorites || pathname === "/profile";
-  useMobileExitGuard(isMainTab && !effectiveSearchMode, () =>
-    sileo.warning({ title: "Press back again to exit", duration: 2000 }),
-  );
 
   // Close every drawer/overlay and restore chrome when navigating to a new page
   useEffect(() => {
@@ -139,6 +153,7 @@ export default function NormalLayout() {
 
       {/* Always mounted: building it again slowed down every way back to a tab */}
       <BottomNav
+        pathname={pathname}
         onCurrentOrdersPress={openOrders}
         isOrdersOpen={ordersOpen}
         hidden={isTabCovered || effectiveSearchMode}
@@ -147,7 +162,6 @@ export default function NormalLayout() {
       <CartOverlay open={cartOpen} onClose={closeCart} />
       <CurrentOrdersDrawer open={ordersOpen} onClose={closeOrders} />
       <SearchOverlay
-        open={searchOpen}
         onClose={closeSearch}
         onSearch={performSearch}
         isSearchMode={effectiveSearchMode}
@@ -160,6 +174,7 @@ export default function NormalLayout() {
         onOpenCart={openCart}
       />
       <DeliveryLocationButton variant="listener" />
+      <ShellRoute hasList={isSearchMode || isRecommendedMode} onChange={setPathname} />
     </View>
   );
 }

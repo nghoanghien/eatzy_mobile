@@ -172,6 +172,8 @@ export interface OverlayTransitionProps {
   kind: "bottom" | "right" | "fade";
   /** Độ mờ khi đóng. */
   closedOpacity: number;
+  /** `fade`: khi đóng thì nằm lệch sang phải bao nhiêu. */
+  shift?: number;
   stiffness?: number;
   damping?: number;
   /** Mili giây; không có thì chạy bằng spring. */
@@ -233,6 +235,7 @@ function AnimatedTransition({
   isOpen,
   kind,
   closedOpacity,
+  shift = 0,
   stiffness = 100,
   damping = 20,
   duration,
@@ -262,11 +265,11 @@ function AnimatedTransition({
     return {
       opacity: between(closedOpacity, 1),
       transform: [
-        { translateX: between(kind === "right" ? window.width : 0, 0) },
+        { translateX: between(kind === "right" ? window.width : shift, 0) },
         { translateY: between(kind === "bottom" ? window.height : 0, 0) },
       ],
     };
-  }, [closedOpacity, kind, progress, window.height, window.width]);
+  }, [closedOpacity, kind, progress, shift, window.height, window.width]);
 
   return (
     <Animated.View style={[styles.transition, style]} pointerEvents="box-none">
@@ -378,10 +381,18 @@ export const OverlayStill = ({ children }: { children: ReactNode }) => (
   </OverlayClosingContext.Provider>
 );
 
+interface OverlayBackdropProps {
+  /** Tên riêng cho `tellOverlay`, khi nền cần hiện trước panel. */
+  name?: string;
+  className?: string;
+  onPress?: () => void;
+}
+
 /** Nền tối của lớp phủ `panel`: mờ dần riêng, không phụ thuộc quãng trượt của panel. */
-export function OverlayBackdrop({ className, onPress }: { className?: string; onPress?: () => void }) {
+export function OverlayBackdrop({ name, className, onPress }: OverlayBackdropProps) {
+  const overlayName = useOverlayName();
   return (
-    <Transition name={useOverlayName()} isOpen={!useOverlayClosing()} kind="fade" closedOpacity={0} duration={FADE_MS}>
+    <Transition name={name ?? overlayName} isOpen={!useOverlayClosing()} kind="fade" closedOpacity={0} duration={FADE_MS}>
       <Pressable className={`absolute inset-0 ${className ?? ""}`} onPress={onPress} />
     </Transition>
   );

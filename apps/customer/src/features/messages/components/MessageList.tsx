@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Text, View } from "react-native";
 import { BadgeCheck, CheckCircle2, ImageWithFallback, MessageSquare, Pressable } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -6,22 +6,20 @@ import type { ChatSession } from "../data/mockMessages";
 
 interface MessageListProps {
   chats: ChatSession[];
-  activeChatId: string | null;
   onSelectChat: (id: string) => void;
 }
 
 /** Conversation rows: avatar, name, last message preview, time and unread badge. */
-export default function MessageList({ chats, activeChatId, onSelectChat }: MessageListProps) {
+const MessageList = memo(function MessageList({ chats, onSelectChat }: MessageListProps) {
   return (
     <View className="px-1.5 gap-1">
       {chats.map((chat, idx) => {
-        const isActive = chat.id === activeChatId;
         const isLast = idx === chats.length - 1;
         return (
           <View key={chat.id}>
             <Pressable
               onPress={() => onSelectChat(chat.id)}
-              className={`flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] ${isActive ? "bg-gray-200/80" : ""}`}
+              className="flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] active:bg-gray-200/80"
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
                 <ImageWithFallback
@@ -83,4 +81,6 @@ export default function MessageList({ chats, activeChatId, onSelectChat }: Messa
       )}
     </View>
   );
-}
+});
+
+export default MessageList;

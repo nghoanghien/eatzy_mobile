@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
 import { useCartStore } from "@repo/store";
-import { ChevronRight, ShoppingBag, Transition, tellOverlay, useOverlayState, useLoading, Pressable } from "@repo/ui";
+import { ChevronRight, ShoppingBag, Transition, tellOverlay, useOverlayState, Pressable } from "@repo/ui";
 import { GreenSheet } from "@/components/ui/GreenSheet";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useIdleReady } from "@/hooks/useIdleReady";
@@ -147,7 +147,6 @@ const CartSheetContent = memo(function CartSheetContent({
 export default function FloatingRestaurantCart({ restaurantId, restaurantName }: FloatingRestaurantCartProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { show } = useLoading();
   const numericId = typeof restaurantId === "string" ? Number(restaurantId) : restaurantId;
   const { cartItems, totalItems, totalPrice, isLoading } = useRestaurantCart(numericId);
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
@@ -163,10 +162,10 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
   useMobileBackHandler(isOpen, () => setIsOpen(false));
 
   const handleCheckout = () => {
-    show("Preparing your order...");
+    // At once, while the sheet goes down: checkout has its own placeholders
     setIsOpen(false);
     setActiveRestaurant(String(restaurantId));
-    setTimeout(() => router.push("/checkout"), 500);
+    router.push("/checkout");
   };
   const checkout = useRef(handleCheckout);
   checkout.current = handleCheckout;

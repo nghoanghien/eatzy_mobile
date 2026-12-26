@@ -4,12 +4,13 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon } from "@repo/ui";
 import { GlassBar } from "@/components/ui/GlassBar";
-import { useCurrentPathname } from "@/hooks/useCurrentPathname";
 import { tabTarget } from "../tabTarget";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
 
 interface BottomNavProps {
+  /** The page on top. */
+  pathname: string;
   onCurrentOrdersPress: () => void;
   isOrdersOpen?: boolean;
   /** The page has no bottom bar. */
@@ -46,8 +47,7 @@ const tabOfPath = (pathname: string) =>
 const indexOfTab = (tab: string) => TABS.findIndex(({ id }) => id === tab);
 
 /** Floating glass pill navigation (port of the web `BottomNav` mobile bar). */
-function BottomNav({ onCurrentOrdersPress, isOrdersOpen = false, hidden = false }: BottomNavProps) {
-  const pathname = useCurrentPathname();
+function BottomNav({ pathname, onCurrentOrdersPress, isOrdersOpen = false, hidden = false }: BottomNavProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activeOrdersCount } = useCurrentOrders();

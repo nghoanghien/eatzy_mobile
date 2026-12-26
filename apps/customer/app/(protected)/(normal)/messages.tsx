@@ -1,20 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  AnimatePresence,
-  ArrowLeft,
-  BellRing,
-  LayoutGrid,
-  MotiView,
-  Truck,
-  type LucideIcon,
-  Pressable,
-} from "@repo/ui";
+import { ArrowLeft, BellRing, LayoutGrid, MotiView, Truck, type LucideIcon, Pressable } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
+import ChatLayer, { type ChatLayerHandle } from "@/features/messages/components/ChatLayer";
 import { ChatListSheet } from "@/features/messages/components/ChatListSheet";
-import MessageDetail from "@/features/messages/components/MessageDetail";
 import MessageList from "@/features/messages/components/MessageList";
 import { MessageItemShimmer } from "@/features/messages/components/MessageShimmers";
 import RecentOrdersList from "@/features/messages/components/RecentOrdersList";
@@ -23,7 +14,6 @@ import { useOrderLastMessages } from "@/features/messages/hooks/useOrderLastMess
 import { useUnreadMessageCount } from "@/features/messages/hooks/useUnreadMessageCount";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
-import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 import { useGoBack } from "@/hooks/useGoBack";
 
@@ -36,14 +26,18 @@ const STATUS_FILTERS: { value: Tab; label: string; icon: LucideIcon }[] = [
 ];
 
 export default function MessagesPage() {
-  const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
-  const { orderId: orderIdParam, from: fromParam } = useLocalSearchParams<{ orderId?: string; from?: string }>();
+  const { orderId: orderIdParam, from: fromParam } = useLocalSearchParams<{
+    orderId?: string;
+    from?: string;
+  }>();
   const setReopenOrders = useUIStore((s) => s.setReopenOrders);
 
   const [activeTab, setActiveTab] = useState<Tab>("ALL");
-  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  // Keeps to itself which chat is open: the lists behind it do not change by it
+  const chat = useRef<ChatLayerHandle>(null);
+  const openChat = useCallback((id: string) => chat.current?.open(id), []);
 
   const { orders, isLoading, refresh } = useCurrentOrders();
   const { unreadCounts } = useUnreadMessageCount();
@@ -51,8 +45,8 @@ export default function MessagesPage() {
 
   // Deep link: /messages?orderId=123
   useEffect(() => {
-    if (orderIdParam) setActiveChatId(`order_${orderIdParam}`);
-  }, [orderIdParam]);
+    if (orderIdParam) openChat(`order_${orderIdParam}`);
+  }, [orderIdParam, openChat]);
 
   // One chat per active order that already has a driver
   const allChats = useMemo<ChatSession[]>(
@@ -72,7 +66,10 @@ export default function MessagesPage() {
             lastMessageTime: last
               ? last.time
               : o.createdAt
-                ? new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                ? new Date(o.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
                 : "Now",
             unreadCount: unreadCounts[key] || 0,
             messages: [],
@@ -81,21 +78,17 @@ export default function MessagesPage() {
     [orders, unreadCounts, lastMessages],
   );
 
-  const filteredChats = allChats.filter((c) => activeTab === "ALL" || c.type === activeTab);
-  const activeChat = allChats.find((c) => c.id === activeChatId) || null;
+  const filteredChats = useMemo(
+    () => allChats.filter((c) => activeTab === "ALL" || c.type === activeTab),
+    [allChats, activeTab],
+  );
 
-  const handleBack = () => {
-    if (orderIdParam) {
-      // Return to the page underneath, with the orders drawer the chat was opened from
-      if (fromParam === "detail") pendingOpenOrder.id = Number(orderIdParam);
-      if (fromParam === "detail" || fromParam === "card") setReopenOrders(true);
-      goBack();
-    } else {
-      setActiveChatId(null);
-    }
+  /** Return to the page underneath, with the orders drawer the chat was opened from. */
+  const leaveLinkedChat = () => {
+    if (fromParam === "detail") pendingOpenOrder.id = Number(orderIdParam);
+    if (fromParam === "detail" || fromParam === "card") setReopenOrders(true);
+    goBack();
   };
-
-  useMobileBackHandler(!!activeChatId, handleBack);
 
   return (
     <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
@@ -117,7 +110,7 @@ export default function MessagesPage() {
           <Text className="text-2xl font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">MESSAGES</Text>
         </View>
 
-        <RecentOrdersList onSelectChat={setActiveChatId} />
+        <RecentOrdersList onSelectChat={openChat} />
       </ScrollView>
 
       <ChatListSheet>
@@ -128,10 +121,7 @@ export default function MessagesPage() {
             return (
               <Pressable
                 key={f.value}
-                onPress={() => {
-                  setActiveTab(f.value);
-                  setActiveChatId(null);
-                }}
+                onPress={() => setActiveTab(f.value)}
                 className={`px-4 h-8 rounded-full flex-row items-center gap-2 active:scale-95 ${active ? "bg-[#1A1A1A]" : "bg-gray-100"}`}
                 style={active ? { boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)" } : undefined}
               >
@@ -151,25 +141,12 @@ export default function MessagesPage() {
             animate={{ opacity: 1 }}
             transition={{ type: "timing", duration: 250 }}
           >
-            <MessageList chats={filteredChats} activeChatId={activeChatId} onSelectChat={setActiveChatId} />
+            <MessageList chats={filteredChats} onSelectChat={openChat} />
           </MotiView>
         )}
       </ChatListSheet>
 
-      <AnimatePresence>
-        {activeChat && (
-          <MotiView
-            key={activeChat.id}
-            from={{ opacity: 0, translateX: 30 }}
-            animate={{ opacity: 1, translateX: 0 }}
-            exit={{ opacity: 0, translateX: 30 }}
-            transition={{ type: "timing", duration: 250 }}
-            style={StyleSheet.absoluteFill}
-          >
-            <MessageDetail chat={activeChat} onBack={handleBack} />
-          </MotiView>
-        )}
-      </AnimatePresence>
+      <ChatLayer ref={chat} chats={allChats} onLeave={orderIdParam ? leaveLinkedChat : undefined} />
     </View>
   );
 }

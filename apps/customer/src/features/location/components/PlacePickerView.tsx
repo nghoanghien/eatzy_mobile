@@ -13,8 +13,10 @@ import {
   Search,
   X,
   Pressable,
+  useOverlaySettled,
 } from "@repo/ui";
 import { FocusRing } from "@/components/ui/FocusRing";
+import { SheetEntrance, useSheetAway } from "@/components/ui/SheetAway";
 import MapViewForPicker from "./MapViewForPicker";
 import type { usePlaceSearch } from "../hooks/usePlaceSearch";
 
@@ -33,6 +35,34 @@ interface PlacePickerViewProps {
   onOpenSaved?: () => void;
   /** Optional small title above the address summary. */
   addressCaption?: string;
+}
+
+const FROM_ABOVE = { translateY: -50, opacity: 0 };
+const FROM_BELOW = { translateY: 50, opacity: 0 };
+
+/** The native map is heavy: it comes when the sheet has stopped, and goes once that is out of sight. */
+function PickerMap({ search, bottomInset }: { search: PlacePickerViewProps["search"]; bottomInset: number }) {
+  const isSettled = useOverlaySettled();
+  const isAway = useSheetAway();
+  const [isMapVisible, setIsMapVisible] = useState(false);
+  useEffect(() => {
+    if (isSettled) setIsMapVisible(true);
+    else if (isAway) setIsMapVisible(false);
+  }, [isSettled, isAway]);
+
+  return isMapVisible ? (
+    <MapViewForPicker
+      pickupPos={search.mapPosition}
+      onPickupChange={search.handleMapPositionChange}
+      flyVersion={search.flyVersion}
+      bottomInset={bottomInset}
+    />
+  ) : (
+    <View className="flex-1 items-center justify-center bg-gray-50 gap-2">
+      <LoadingSpinner size={20} color="rgba(156,163,175,0.4)" />
+      <Text className="text-[10px] font-medium text-gray-300">Loading Map...</Text>
+    </View>
+  );
 }
 
 /**
@@ -54,32 +84,13 @@ export default function PlacePickerView({
 }: PlacePickerViewProps) {
   const insets = useSafeAreaInsets();
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [isMapVisible, setIsMapVisible] = useState(false);
-
-  // Mount the (heavy) native map after the slide-in animation settles
-  useEffect(() => {
-    const timer = setTimeout(() => setIsMapVisible(true), 400);
-    return () => clearTimeout(timer);
-  }, []);
 
   const footerHeight = 190 + insets.bottom;
 
   return (
     <View className="flex-1 bg-white">
       <View className="absolute inset-0">
-        {isMapVisible ? (
-          <MapViewForPicker
-            pickupPos={search.mapPosition}
-            onPickupChange={search.handleMapPositionChange}
-            flyVersion={search.flyVersion}
-            bottomInset={footerHeight / 2}
-          />
-        ) : (
-          <View className="flex-1 items-center justify-center bg-gray-50 gap-2">
-            <LoadingSpinner size={20} color="rgba(156,163,175,0.4)" />
-            <Text className="text-[10px] font-medium text-gray-300">Loading Map...</Text>
-          </View>
-        )}
+        <PickerMap search={search} bottomInset={footerHeight / 2} />
       </View>
 
       {/* Locate-me button */}
@@ -95,11 +106,7 @@ export default function PlacePickerView({
       </View>
 
       {/* Top drawer */}
-      <MotiView
-        from={{ translateY: -50, opacity: 0 }}
-        animate={{ translateY: 0, opacity: 1 }}
-        className="absolute top-0 inset-x-0 z-20"
-      >
+      <SheetEntrance from={FROM_ABOVE} className="absolute top-0 inset-x-0 z-20">
         <View
           className="bg-[#F7F7F7]/90 rounded-b-[32px]"
           style={{ paddingTop: insets.top, boxShadow: "0 10px 40px rgba(0,0,0,0.1)" }}
@@ -187,14 +194,10 @@ export default function PlacePickerView({
             </AnimatePresence>
           </View>
         </View>
-      </MotiView>
+      </SheetEntrance>
 
       {/* Bottom drawer */}
-      <MotiView
-        from={{ translateY: 50, opacity: 0 }}
-        animate={{ translateY: 0, opacity: 1 }}
-        className="absolute bottom-0 left-0 right-0 z-20"
-      >
+      <SheetEntrance from={FROM_BELOW} className="absolute bottom-0 left-0 right-0 z-20">
         <View
           className="bg-white/90 rounded-t-[36px] p-3 gap-2"
           style={{ paddingBottom: insets.bottom + 8, boxShadow: "0 -10px 40px rgba(0,0,0,0.05)" }}
@@ -244,7 +247,7 @@ export default function PlacePickerView({
             <Text className="text-white font-bold text-sm">{confirmText}</Text>
           </Pressable>
         </View>
-      </MotiView>
+      </SheetEntrance>
     </View>
   );
 }

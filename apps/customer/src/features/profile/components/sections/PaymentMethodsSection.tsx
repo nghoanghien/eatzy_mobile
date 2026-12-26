@@ -1,13 +1,13 @@
-import React, { useState } from "react";
+import React, { memo, useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { WalletTransactionStatus, type WalletTransactionResponse } from "@repo/types";
-import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable, useOverlayState } from "@repo/ui";
+import { CheckCircle2, Eye, EyeOff, History, Plus, Receipt, Wallet, Pressable } from "@repo/ui";
 import { SweepLight, TransactionRowShimmer } from "@/components/shimmer";
 import { useCustomerWalletTransactions } from "../../hooks/useCustomerWalletTransactions";
 import { ProfileSubPage, type SubPageShell } from "../ProfileSubPage";
 import { formatTxDate, getTransactionIcon, isCredit } from "../transactions";
-import TransactionDetailDrawer from "../modals/TransactionDetailDrawer";
+import TransactionDetailDrawer, { type TransactionDetailHandle } from "../modals/TransactionDetailDrawer";
 
 const STATUS: Record<string, { label: string; color: string }> = {
   [WalletTransactionStatus.SUCCESS]: { label: "Success", color: "text-lime-500" },
@@ -27,8 +27,8 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
   const { wallet, transactions, isLoading, isFetchingTransactions, hasNextPage, fetchMoreTransactions } =
     useCustomerWalletTransactions();
   const [showBalance, setShowBalance] = useState(false);
-  const [selected, setSelected] = useState<WalletTransactionResponse | null>(null);
-  const { name: detailName, isOpen: isDetailOpen, setIsOpen: setIsDetailOpen } = useOverlayState();
+  const detail = useRef<TransactionDetailHandle>(null);
+  const openDetail = useCallback((tx: WalletTransactionResponse) => detail.current?.open(tx), []);
 
   return (
     <ProfileSubPage
@@ -106,10 +106,7 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
                   tx={tx}
                   showBalance={showBalance}
                   hasLine={i < transactions.length - 1}
-                  onPress={() => {
-                    setSelected(tx);
-                    setIsDetailOpen(true);
-                  }}
+                  onPress={openDetail}
                 />
               ))}
               {hasNextPage ? (
@@ -131,12 +128,7 @@ export default function PaymentMethodsSection({ shell, onOpenManage }: PaymentMe
         </View>
       </View>
 
-      <TransactionDetailDrawer
-        transaction={selected}
-        isOpen={isDetailOpen}
-        name={detailName}
-        onClose={() => setIsDetailOpen(false)}
-      />
+      <TransactionDetailDrawer ref={detail} first={transactions[0]} />
     </ProfileSubPage>
   );
 }
@@ -156,17 +148,17 @@ interface RowProps {
   tx: WalletTransactionResponse;
   showBalance: boolean;
   hasLine: boolean;
-  onPress: () => void;
+  onPress: (tx: WalletTransactionResponse) => void;
 }
 
-function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
+const Row = memo(function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
   const Icon = getTransactionIcon(tx.transactionType, tx.status);
   const credit = isCredit(tx.transactionType);
   const status = STATUS[tx.status] ?? PENDING;
   return (
     <>
       <Pressable
-        onPress={onPress}
+        onPress={() => onPress(tx)}
         className="flex-row items-center gap-3 py-4 px-1 rounded-[32px] active:scale-[0.98] active:bg-slate-100/70"
       >
         <View
@@ -206,7 +198,7 @@ function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
       {hasLine && <View className="h-px bg-slate-100 mx-10" />}
     </>
   );
-}
+});
 
 function RowShimmer({ index, hasLine }: { index: number; hasLine: boolean }) {
   return (

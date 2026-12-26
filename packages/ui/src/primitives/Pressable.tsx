@@ -97,11 +97,16 @@ function usePressMotion(scale: number, pressSpring: PressableProps["pressSpring"
     Animated.subtract(down, up).interpolate({ inputRange: [0, 1], outputRange: [1, scale] }),
   );
   const pressedAt = useRef<number | null>(null);
+  const wasPressed = useRef(false);
 
   const press = () => {
     pressedAt.current = Date.now();
-    down.setValue(0);
-    up.setValue(0);
+    // Not the first time: before the native driver has them, each of these writes the button to the screen again
+    if (wasPressed.current) {
+      down.setValue(0);
+      up.setValue(0);
+    }
+    wasPressed.current = true;
     (pressSpring
       ? Animated.spring(down, { toValue: 1, ...pressSpring, mass: 1, useNativeDriver: true })
       : Animated.timing(down, { toValue: 1, duration: TRANSITION_MS, easing: TRANSITION, useNativeDriver: true })

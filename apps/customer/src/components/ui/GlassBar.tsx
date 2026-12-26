@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { View } from "react-native";
+import { View, type Animated } from "react-native";
 import { BackdropBlur } from "../../../modules/backdrop-blur";
 
 interface GlassBarProps {
@@ -10,6 +10,8 @@ interface GlassBarProps {
   tint?: string;
   /** Average colour of the page behind, for phones that cannot blur. */
   fallbackColor?: string;
+  /** See `BackdropBlur`. */
+  page?: Animated.Value;
   children: ReactNode;
 }
 
@@ -19,6 +21,7 @@ export function GlassBar({
   round,
   tint,
   fallbackColor = "rgba(247,247,247,0.98)",
+  page,
   children,
 }: GlassBarProps) {
   const corners = round ? "rounded-full" : "rounded-[32px]";
@@ -29,7 +32,7 @@ export function GlassBar({
     >
       {/* Clipped on its own: the shadows of the buttons may reach over the edge */}
       <View pointerEvents="none" className={`absolute -inset-px overflow-hidden ${corners}`}>
-        <BackdropBlur radius={24} fallbackColor={fallbackColor} />
+        <BackdropBlur radius={24} fallbackColor={fallbackColor} page={page} />
         {tint && <View className="absolute inset-0" style={{ backgroundColor: tint }} />}
         {/* Over the blur, which would hide the border of the bar itself */}
         <View className={`absolute inset-0 border border-white/40 ${corners}`} />

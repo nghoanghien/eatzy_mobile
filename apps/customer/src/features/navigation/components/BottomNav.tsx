@@ -1,14 +1,6 @@
-import React, { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { History, Heart, Home, MotiView, Pressable, Truck, User, type LucideIcon } from "@repo/ui";
 import { GlassBar } from "@/components/ui/GlassBar";
@@ -40,13 +32,18 @@ const TABS: Tab[] = [
 ];
 
 /** Tailwind `transition-all duration-300` */
-const TRANSITION = { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1) };
+const TRANSITION = { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true };
+/** Just enough to be out of sight. With the 200px of the web half of the way back is spent below the screen. */
+const BAR_REACH = 120;
+const BAR_SPRING = { stiffness: 100, damping: 20, mass: 1, overshootClamping: true, useNativeDriver: true };
 const TAP_SPRING = { stiffness: 180, damping: 10 };
 const SHADOW_MD = "0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)";
 const SHADOW_LG = "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)";
 
 const tabOfPath = (pathname: string) =>
   pathname === "/" ? "home" : (TABS.find((t) => t.path && pathname.includes(t.path))?.id ?? "");
+
+const indexOfTab = (tab: string) => TABS.findIndex(({ id }) => id === tab);
 
 /** Floating glass pill navigation (port of the web `BottomNav` mobile bar). */
 function BottomNav({ onCurrentOrdersPress, isOrdersOpen = false, hidden = false }: BottomNavProps) {
@@ -58,20 +55,54 @@ function BottomNav({ onCurrentOrdersPress, isOrdersOpen = false, hidden = false 
   const isVisible = isShown && !hidden;
   const currentTab = tabOfPath(pathname);
 
-  // Set on the tap as well, before the drawer has been rendered
-  const isOrdersOn = useSharedValue(isOrdersOpen);
+  // Moves on the tap as well, before the drawer or the page has been rendered
+  const [actives] = useState(
+    () => new Map(TABS.map(({ id }) => [id, new Animated.Value(id === tabTarget.get() ? 1 : 0)])),
+  );
+  /** What the glass has behind it, see `BackdropBlur`. */
+  const [page] = useState(() => new Animated.Value(indexOfTab(tabTarget.get())));
+  const activate = useRef((id: string, isActive: boolean) => {
+    const value = actives.get(id);
+    if (value) Animated.timing(value, { ...TRANSITION, toValue: isActive ? 1 : 0 }).start();
+  }).current;
+  useEffect(() => activate("orders", isOrdersOpen), [activate, isOrdersOpen]);
   useEffect(() => {
-    isOrdersOn.value = isOrdersOpen;
-  }, [isOrdersOpen, isOrdersOn]);
+    let shown = tabTarget.get();
+    return tabTarget.subscribe((tab) => {
+      activate(shown, false);
+      activate(tab, true);
+      Animated.timing(page, { toValue: indexOfTab(tab), duration: 0, useNativeDriver: true }).start();
+      shown = tab;
+    });
+  }, [activate, page]);
+
+  // Follows the store by itself: waiting for this component to render again made the bar leave long after the page
+  const [hiddenBy] = useState(() => new Animated.Value(1));
+  const [shownBy] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const slide = (isUp: boolean) =>
+      Animated.parallel([
+        Animated.spring(hiddenBy, { ...BAR_SPRING, toValue: isUp ? 0 : 1 }),
+        Animated.timing(shownBy, { ...TRANSITION, toValue: isUp ? 1 : 0 }),
+      ]).start();
+    let isUp = !hidden && useUIStore.getState().isBottomNavVisible;
+    slide(isUp);
+    return useUIStore.subscribe((ui) => {
+      const next = !hidden && ui.isBottomNavVisible;
+      if (next === isUp) return;
+      isUp = next;
+      slide(next);
+    });
+  }, [hidden, hiddenBy, shownBy]);
 
   const handlePress = (tab: Tab) => {
     if (!tab.path) {
-      isOrdersOn.value = true;
+      activate("orders", true);
       requestAnimationFrame(onCurrentOrdersPress);
       return;
     }
     if (tab.id === currentTab) return;
-    tabTarget.value = tab.id;
+    tabTarget.set(tab.id);
     const { path } = tab;
     requestAnimationFrame(() => router.navigate(path));
   };
@@ -82,76 +113,88 @@ function BottomNav({ onCurrentOrdersPress, isOrdersOpen = false, hidden = false 
       style={{ bottom: Math.max(insets.bottom, 8) }}
       pointerEvents={isVisible ? "box-none" : "none"}
     >
-      <MotiView
-        from={{ translateY: 100, opacity: 0 }}
-        animate={{ translateY: isVisible ? 0 : 200, opacity: isVisible ? 1 : 0 }}
-        transition={{ type: "spring", damping: 20, opacity: { type: "timing", duration: 300 } }}
+      <Animated.View
+        style={{
+          opacity: shownBy,
+          transform: [{ translateY: hiddenBy.interpolate({ inputRange: [0, 1], outputRange: [0, BAR_REACH] }) }],
+        }}
       >
         <GlassBar
           className="flex-row items-center justify-between px-2 py-3"
+          page={page}
           fallbackColor={currentTab === "home" ? "rgba(28,26,24,0.8)" : undefined}
         >
           {TABS.map((tab) => (
             <NavButton
               key={tab.id}
               tab={tab}
-              isOrdersOn={isOrdersOn}
+              on={actives.get(tab.id)!}
               badge={tab.id === "orders" ? activeOrdersCount : 0}
               onPress={() => handlePress(tab)}
             />
           ))}
         </GlassBar>
-      </MotiView>
+      </Animated.View>
     </View>
   );
 }
 
 interface NavButtonProps {
   tab: Tab;
-  isOrdersOn: SharedValue<boolean>;
+  /** 0 → 1 while it is the active one. */
+  on: Animated.Value;
   badge: number;
   onPress: () => void;
 }
 
-function NavButton({ tab, isOrdersOn, badge, onPress }: NavButtonProps) {
+function NavButton({ tab, on, badge, onPress }: NavButtonProps) {
   const { id, name, icon: Icon } = tab;
   const isHome = id === "home";
-  const isPressed = useSharedValue(false);
-  const on = useDerivedValue(() =>
-    withTiming((id === "orders" ? isOrdersOn.value : tabTarget.value === id) ? 1 : 0, TRANSITION),
-  );
-  const press = useDerivedValue(() => withTiming(isPressed.value ? 1 : 0, TRANSITION));
+  // `active:scale-95` of the web comes on top of the tap spring, on the buttons that are not active
+  const [press] = useState(() => new Animated.Value(0));
+  const setPressed = (isPressed: boolean) =>
+    Animated.timing(press, { ...TRANSITION, toValue: isPressed ? 1 : 0 }).start();
 
-  // The label has 9px more room below an active icon; the row stays centred, so each moves by half of that
-  const circle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: isHome ? 0 : -4.5 * on.value },
-      { scale: isHome ? 1.1 : 1 + 0.1 * on.value - 0.05 * press.value * (1 - on.value) },
-    ],
-  }));
-  const label = useAnimatedStyle(() => ({ transform: [{ translateY: 4.5 * on.value }] }));
-  const active = useAnimatedStyle(() => ({ opacity: on.value }));
-  const inactive = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
-  const touched = useAnimatedStyle(() => ({ opacity: press.value * (1 - on.value) }));
+  const [motion] = useState(() => {
+    const off = on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+    const touched = Animated.multiply(press, off);
+    return {
+      active: { opacity: on },
+      inactive: { opacity: off },
+      touched: { opacity: touched },
+      // Where the web ends up at this width: there the circle gets squeezed into an oval by the label below it. Here it
+      // stays round, in the same place
+      circle: {
+        transform: [
+          { translateY: isHome ? 0 : on.interpolate({ inputRange: [0, 1], outputRange: [0, -4.5] }) },
+          { scale: isHome ? 1.1 : touched.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] }) },
+        ],
+      },
+      icon: isHome ? null : { transform: [{ scale: on.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] },
+      label: { transform: [{ translateY: on.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }) }] },
+    };
+  });
+  const { active, inactive, touched, circle, icon, label } = motion;
+  const round = isHome ? styles.homeRound : styles.round;
   const size = isHome ? 28 : 24;
 
   return (
     <Pressable
       onPress={onPress}
       onPressIn={() => {
-        isPressed.value = true;
+        setPressed(true);
       }}
       onPressOut={() => {
-        isPressed.value = false;
+        setPressed(false);
       }}
       pressSpring={TAP_SPRING}
       accessibilityLabel={name}
       className="flex-1 h-[60px] items-center justify-center active:scale-[0.94]"
     >
       <Animated.View style={[isHome ? styles.homeCircle : styles.circle, circle]}>
-        <Animated.View style={[styles.fill, isHome ? styles.homeIdle : styles.touched, isHome ? inactive : touched]} />
-        <Animated.View style={[styles.fill, isHome ? styles.homeActive : styles.active, active]} />
-        <View>
+        <Animated.View style={[round, isHome ? styles.homeIdle : styles.touched, isHome ? inactive : touched]} />
+        <Animated.View style={[round, isHome ? styles.homeActive : styles.active, active]} />
+        <Animated.View style={icon}>
           <Animated.View style={inactive}>
             <Icon size={size} strokeWidth={2.5} color="#9CA3AF" />
           </Animated.View>
@@ -170,7 +213,7 @@ function NavButton({ tab, isOrdersOn, badge, onPress }: NavButtonProps) {
               <Text className="text-[9px] leading-[11px] text-black font-black">{badge}</Text>
             </MotiView>
           )}
-        </View>
+        </Animated.View>
       </Animated.View>
       {!isHome && (
         <Animated.View style={[styles.label, label]}>
@@ -184,7 +227,9 @@ function NavButton({ tab, isOrdersOn, badge, onPress }: NavButtonProps) {
 const styles = StyleSheet.create({
   circle: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
   homeCircle: { width: 56, height: 56, marginHorizontal: 12, alignItems: "center", justifyContent: "center" },
-  fill: { ...StyleSheet.absoluteFillObject, borderRadius: 28 },
+  // Exactly half of the size: with more than that the corners are cut off at an angle, and it is not a circle
+  round: { ...StyleSheet.absoluteFillObject, borderRadius: 24 },
+  homeRound: { ...StyleSheet.absoluteFillObject, borderRadius: 28 },
   active: { backgroundColor: "#000000", boxShadow: SHADOW_MD },
   touched: { backgroundColor: "rgba(229,231,235,0.5)" },
   homeActive: { backgroundColor: "#000000", boxShadow: SHADOW_LG },

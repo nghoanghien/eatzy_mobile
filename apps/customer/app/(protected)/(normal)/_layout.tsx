@@ -56,10 +56,8 @@ export default function NormalLayout() {
   // Both live on Home only (web: `/home?q=`). They are kept while a restaurant opened from the results is on
   // top, so that going back shows the same list.
   const effectiveSearchMode = isHome && (isSearchMode || isRecommendedMode);
-  // Pages with a white background use the light header variant
-  const useLightHeader =
-    effectiveSearchMode || isOrderHistory || isFavorites || isReviewPage || isMessages || isProfile;
-  const hideHeaderEntirely = isRestaurantDetail || isOrderHistory || isFavorites || isReviewPage || isMessages;
+  /** A page that lies on top of the tabs. */
+  const isTabCovered = isRestaurantDetail || isReviewPage || isMessages;
 
   // Web `StatusBarHandler`: the bar is only dark over the Home photo
   const isMainOverlayOpen = cartOpen || ordersOpen || isLocationPickerOpen || isSavedAddressesOpen;
@@ -116,24 +114,34 @@ export default function NormalLayout() {
         />
       </BackdropSource>
 
-      {!hideHeaderEntirely && useLightHeader && <HeaderFade visible={isHeaderVisible} />}
-      {!hideHeaderEntirely && (
-        <HomeHeader
-          visible={isHeaderVisible}
-          hideSearchIcon={useLightHeader}
-          hideCart={isRestaurantDetail}
-          onSearchPress={openSearch}
-          onCartPress={openCart}
-          onMessagesPress={openMessages}
-          onLogoPress={handleLogoPress}
-        />
-      )}
+      <HeaderFade tab="home" isHidden={isTabCovered || !effectiveSearchMode} />
+      <HeaderFade tab="profile" isHidden={isTabCovered} />
+      <HomeHeader
+        tab="home"
+        isActive={isHome}
+        isCovered={isTabCovered}
+        hideSearchIcon={effectiveSearchMode}
+        onSearchPress={openSearch}
+        onCartPress={openCart}
+        onMessagesPress={openMessages}
+        onLogoPress={handleLogoPress}
+      />
+      {/* White page, so grey buttons and dark text */}
+      <HomeHeader
+        tab="profile"
+        isActive={isProfile}
+        isCovered={isTabCovered}
+        hideSearchIcon
+        onCartPress={openCart}
+        onMessagesPress={openMessages}
+        onLogoPress={handleLogoPress}
+      />
 
       {/* Always mounted: building it again slowed down every way back to a tab */}
       <BottomNav
         onCurrentOrdersPress={openOrders}
         isOrdersOpen={ordersOpen}
-        hidden={isRestaurantDetail || effectiveSearchMode || isReviewPage || isMessages}
+        hidden={isTabCovered || effectiveSearchMode}
       />
 
       <CartOverlay open={cartOpen} onClose={closeCart} />

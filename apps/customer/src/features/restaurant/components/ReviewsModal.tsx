@@ -6,18 +6,25 @@ import type { Restaurant, ReviewDisplayItem } from "@repo/types";
 import {
   AlertCircle,
   AnimatePresence,
+  ArrowDownWideNarrow,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ChefHat,
   ChevronDown,
+  Clock,
   ImageWithFallback,
+  type LucideIcon,
   MessageSquare,
   MotiView,
   Overlay,
   OverlayPanel,
   Search,
+  Sparkles,
   Star,
   Pressable,
+  TrendingDown,
+  TrendingUp,
   useOverlayState,
 } from "@repo/ui";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -33,16 +40,16 @@ export interface ReviewsHandle {
   open: () => void;
 }
 
-const SORT_OPTIONS = [
-  { value: "relevant", label: "Most Relevant" },
-  { value: "recent", label: "Most Recent" },
-  { value: "highest", label: "Highest Rated" },
-  { value: "lowest", label: "Lowest Rated" },
+const SORT_OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "relevant", label: "Most Relevant", icon: Sparkles },
+  { value: "recent", label: "Most Recent", icon: Clock },
+  { value: "highest", label: "Highest Rated", icon: TrendingUp },
+  { value: "lowest", label: "Lowest Rated", icon: TrendingDown },
 ];
 
 const RATINGS = [null, 5, 4, 3, 2, 1] as const;
 const STICKY_TITLE = [0];
-const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.15)" } as const;
+const MENU_SHADOW = { boxShadow: "0 20px 50px -12px rgba(0,0,0,0.25)", transformOrigin: "top right" } as const;
 
 function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boolean }) {
   return (
@@ -145,10 +152,11 @@ const ReviewsSheet = memo(function ReviewsSheet({
   /** Where the sort menu opens, `null` while it is closed. */
   const [sortMenuTop, setSortMenuTop] = useState<number | null>(null);
   const isSortOpen = sortMenuTop !== null;
+  const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label;
 
   // The menu is drawn over the list, so it has to be told where its button is
   const openSort = () => {
-    sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 12));
+    sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 8));
   };
 
   const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(restaurant.name || null, {
@@ -213,6 +221,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
           return (
             <Pressable
               key={String(stars)}
+              sound="tap"
               onPress={() => setSelectedRating(isActive ? null : stars)}
               className={`items-center justify-center px-4 py-2.5 rounded-2xl border-2 ${
                 isActive ? "bg-primary border-primary" : "bg-white border-gray-100"
@@ -248,17 +257,22 @@ const ReviewsSheet = memo(function ReviewsSheet({
         <Pressable
           ref={sortButton}
           collapsable={false}
+          sound="open"
           onPress={openSort}
-          className="min-w-[140px] flex-row items-center gap-2 px-4 py-2.5 bg-slate-50 border-2 border-white rounded-[20px]"
-          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
+          accessibilityLabel={`Sort by: ${sortLabel}`}
+          className={`h-11 flex-row items-center gap-2 pl-1.5 pr-3 rounded-2xl border-2 bg-white active:scale-95 ${
+            isSortOpen ? "border-primary" : "border-gray-100"
+          }`}
         >
-          <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
-            <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
-          </MotiView>
-          <View className="w-px h-3 bg-gray-200" />
-          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">
-            {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
+          <View className="w-7 h-7 rounded-[10px] bg-lime-100 items-center justify-center">
+            <ArrowDownWideNarrow size={15} color="#4D7C0F" strokeWidth={2.5} />
+          </View>
+          <Text className="text-[11px] leading-[17px] font-anton font-semibold uppercase tracking-wider text-[#1A1A1A]">
+            {sortLabel}
           </Text>
+          <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
+            <ChevronDown size={14} color="#9CA3AF" strokeWidth={3} />
+          </MotiView>
         </Pressable>
       </View>
 
@@ -350,33 +364,51 @@ const ReviewsSheet = memo(function ReviewsSheet({
         showsVerticalScrollIndicator={false}
       />
 
-      {isSortOpen && <Pressable className="absolute inset-0" onPress={() => setSortMenuTop(null)} />}
+      {isSortOpen && <Pressable className="absolute inset-0" sound="close" onPress={() => setSortMenuTop(null)} />}
       <AnimatePresence>
         {isSortOpen && (
           <MotiView
             key="sort-menu"
-            from={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            from={{ opacity: 0, translateY: -8, scale: 0.92 }}
             animate={{ opacity: 1, translateY: 0, scale: 1 }}
-            exit={{ opacity: 0, translateY: 10, scale: 0.95 }}
+            exit={{ opacity: 0, translateY: -8, scale: 0.92 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="absolute right-4 w-64 p-3 bg-white rounded-[28px]"
+            className="absolute right-4 w-60 p-2 gap-1.5 bg-white rounded-[28px] border border-gray-100"
             style={[MENU_SHADOW, { top: sortMenuTop }]}
           >
             {SORT_OPTIONS.map((option) => {
               const isActive = sortBy === option.value;
+              const Icon = option.icon;
               return (
+                // Same rows as "Sort by" in the search filters
                 <Pressable
                   key={option.value}
+                  sound="tap"
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isActive }}
                   onPress={() => {
                     setSortBy(option.value);
                     setSortMenuTop(null);
                   }}
-                  className={`flex-row items-center justify-between px-5 py-4 mb-1 rounded-2xl active:bg-slate-50 ${isActive ? "bg-primary/10" : ""}`}
+                  className={`p-2 rounded-[20px] border-2 flex-row items-center gap-2.5 ${
+                    isActive ? "bg-lime-50 border-lime-100" : "bg-white border-white active:bg-gray-50"
+                  }`}
                 >
-                  <Text className={`text-sm ${isActive ? "font-bold px-1 text-primary" : "font-medium text-gray-700"}`}>
+                  <View
+                    className={`w-8 h-8 rounded-[12px] items-center justify-center ${isActive ? "bg-lime-200" : "bg-gray-50"}`}
+                  >
+                    <Icon size={16} color={isActive ? "#4D7C0F" : "#9CA3AF"} strokeWidth={2.5} />
+                  </View>
+                  <Text
+                    className={`flex-1 text-[14px] leading-[17.5px] font-bold tracking-tight ${isActive ? "text-[#1A1A1A]" : "text-gray-500"}`}
+                  >
                     {option.label}
                   </Text>
-                  {isActive && <View className="w-2 h-2 rounded-full bg-primary" />}
+                  <View
+                    className={`w-5 h-5 rounded-full items-center justify-center ${isActive ? "bg-lime-500" : "bg-gray-100 scale-90"}`}
+                  >
+                    {isActive ? <Check size={12} color="#FFFFFF" strokeWidth={4} /> : null}
+                  </View>
                 </Pressable>
               );
             })}

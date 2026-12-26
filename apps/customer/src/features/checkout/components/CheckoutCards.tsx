@@ -267,23 +267,19 @@ export function CheckoutSummary({
 }
 
 /** Chip shown in the page header linking back to the restaurant. */
-export function RestaurantPill({ name, slug, id }: { name?: string; slug?: string | null; id?: number | null }) {
+export function RestaurantLink({ name, slug, id }: { name?: string; slug?: string | null; id?: number | null }) {
   const router = useRouter();
-  if (!name) return null;
+  if (!name) return <Text className="text-sm font-medium text-gray-500 mt-1">Final step</Text>;
   return (
     <Pressable
       onPress={() => router.push(`/restaurants/${slug || id}`)}
-      className="flex-row items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-primary self-start max-w-full overflow-hidden active:scale-95"
-      style={{ boxShadow: "0 4px 6px -1px rgba(132,204,22,0.2), 0 2px 4px -2px rgba(132,204,22,0.2)" }}
+      hitSlop={8}
+      className="flex-row items-center gap-1 mt-1 self-start max-w-full active:opacity-60"
     >
-      <Scrim to="tr" from="rgba(255,255,255,0.2)" />
-      <View className="w-6 h-6 rounded-lg bg-white/25 items-center justify-center">
-        <Store size={13} color="#fff" strokeWidth={2.5} />
-      </View>
-      <Text numberOfLines={1} className="text-[12px] font-semibold tracking-tight text-white flex-shrink">
+      <Text numberOfLines={1} className="text-sm font-medium text-gray-500 flex-shrink">
         {name}
       </Text>
-      <ChevronRight size={12} color="rgba(255,255,255,0.6)" strokeWidth={3} />
+      <ChevronRight size={14} color="#9CA3AF" strokeWidth={2.5} />
     </Pressable>
   );
 }

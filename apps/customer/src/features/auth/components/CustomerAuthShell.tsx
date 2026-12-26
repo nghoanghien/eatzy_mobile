@@ -143,7 +143,11 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               style={styles.scroll}
-              contentContainerStyle={{ padding: 40, paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom }}
+              contentContainerStyle={{
+                paddingHorizontal: 24,
+                paddingTop: 40,
+                paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom,
+              }}
             >
               <View ref={contentRef} collapsable={false}>
                 {children}

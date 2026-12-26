@@ -1,4 +1,4 @@
-import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Animated, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Easing } from "react-native-reanimated";
 import { useRouter } from "expo-router";
@@ -28,7 +28,6 @@ import {
   OrderItemsList,
   OrderNotes,
   PaymentSummary,
-  PullToRefresh,
   SafetyDisclaimer,
   ShimmerBox,
   useFade,
@@ -38,10 +37,13 @@ import {
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useReview } from "../hooks/useReview";
 import { OrderPlaces } from "./OrderPlaces";
+import { ReviewLayer, type ReviewHandle } from "./order-review/ReviewLayer";
 
 export interface OrderDetailHandle {
   open: (order: OrderResponse) => void;
 }
+
+const REVIEW_IN_MS = 280;
 
 /**
  * History order detail: restaurant/driver carousel, items, route, payment and a review prompt. Keeps to itself whether
@@ -61,10 +63,28 @@ const OrderDetailDrawer = memo(
     useMobileBackHandler(isOpen, close);
     // The sheet with its skeleton waits off the screen, so that a tap only has to slide it in
     const isPrepared = useIdleReady(1500);
+    const isTablet = useIsTablet();
+    const router = useRouter();
+    const review = useRef<ReviewHandle>(null);
+    const openReview = useCallback(
+      (reviewed: OrderResponse) => {
+        if (isTablet) {
+          router.push(`/orders/${reviewed.id}/review`);
+          return close();
+        }
+        review.current?.open(reviewed);
+        // It goes where nobody sees it: the page is on top of it by then
+        setTimeout(close, REVIEW_IN_MS);
+      },
+      [close, isTablet, router],
+    );
     return (
-      <AppModal visible={isOpen} name={name} keepMounted={isPrepared} onClose={close} height="93%" isDrawer>
-        <StagedOrderDetail order={order} onClose={close} />
-      </AppModal>
+      <>
+        <AppModal visible={isOpen} name={name} keepMounted={isPrepared} onClose={close} height="93%" isDrawer>
+          <StagedOrderDetail order={order} onClose={close} onReview={openReview} />
+        </AppModal>
+        {isTablet ? null : <ReviewLayer ref={review} />}
+      </>
     );
   }),
 );
@@ -104,6 +124,7 @@ function useStages() {
 interface OrderDetailProps {
   order: OrderResponse | null;
   onClose: () => void;
+  onReview: (order: OrderResponse) => void;
 }
 
 /** Follows the sheet, so that the order itself only renders when there is more of it to show. */
@@ -114,11 +135,11 @@ const StagedOrderDetail = memo(function StagedOrderDetail(props: OrderDetailProp
 const OrderDetail = memo(function OrderDetail({
   order,
   onClose,
+  onReview,
   isLoading,
   hasRest,
   showReviewPrompt,
 }: OrderDetailProps & ReturnType<typeof useStages>) {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
   const { width } = useWindowDimensions();
@@ -168,10 +189,7 @@ const OrderDetail = memo(function OrderDetail({
           ? "How was the driver?"
           : "";
 
-  const goReview = () => {
-    onClose();
-    if (order) router.push(`/orders/${order.id}/review`);
-  };
+  const goReview = () => order && onReview(order);
 
   if (isTablet)
     return (
@@ -281,15 +299,6 @@ const OrderDetail = memo(function OrderDetail({
         className="flex-1"
         contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 80, gap: 12 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <PullToRefresh
-            onRefresh={onClose}
-            pullText="Pull to close"
-            releaseText="Release to close"
-            refreshingText="Closing..."
-            inSheet
-          />
-        }
       >
         {!isLoading && order && (
           <View className="gap-3">

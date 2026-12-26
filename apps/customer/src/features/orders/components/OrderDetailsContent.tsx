@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { useRouter } from "expo-router";
 import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { MapPin, MessageSquare, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
 import { Scrim } from "@repo/app-ui";
-import { useOrderChatCount } from "@repo/app-ui/chat";
+import { openMessages, useOrderChatCount } from "@repo/app-ui/chat";
 import { DriverSearch } from "./DriverSearch";
 
 interface OrderDetailsContentProps {
@@ -45,11 +44,10 @@ export default function OrderDetailsContent({
   readOnly = false,
   isActive = true,
 }: OrderDetailsContentProps) {
-  const router = useRouter();
   const msgCount = useOrderChatCount(order.id);
   const canCancel = !readOnly && (order.orderStatus === "PENDING" || order.orderStatus === "PLACED");
   const isSearchShown = useDriverSearch(order, readOnly);
-  const openChat = () => router.push({ pathname: "/messages", params: { orderId: String(order.id), from: "detail" } });
+  const openChat = () => openMessages(order.id, "detail");
 
   return (
     <View className="gap-3 pb-4">

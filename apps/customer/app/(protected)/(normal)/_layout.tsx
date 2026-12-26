@@ -133,7 +133,7 @@ export default function NormalLayout() {
         tab="home"
         isActive={isHome}
         isCovered={isTabCovered}
-        hideSearchIcon={effectiveSearchMode}
+        isAway={isSearchMode || isRecommendedMode}
         onSearchPress={openSearch}
         onCartPress={openCart}
         onMessagesPress={openMessages}

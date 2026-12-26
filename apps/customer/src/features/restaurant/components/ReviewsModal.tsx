@@ -6,7 +6,6 @@ import type { Restaurant, ReviewDisplayItem } from "@repo/types";
 import {
   AlertCircle,
   AnimatePresence,
-  ArrowDownWideNarrow,
   ArrowLeft,
   Check,
   CheckCircle2,
@@ -149,14 +148,18 @@ const ReviewsSheet = memo(function ReviewsSheet({
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
   const list = useRef<FlatList>(null);
   const sortButton = useRef<View>(null);
+  const page = useRef<View>(null);
   /** Where the sort menu opens, `null` while it is closed. */
   const [sortMenuTop, setSortMenuTop] = useState<number | null>(null);
   const isSortOpen = sortMenuTop !== null;
   const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label;
 
-  // The menu is drawn over the list, so it has to be told where its button is
+  // The menu is drawn over the list, so it has to be told where its button is. Both are measured, for the window of
+  // Android starts below the status bar and the page above it
   const openSort = () => {
-    sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y + height + 8));
+    page.current?.measureInWindow((_pageX, pageY) =>
+      sortButton.current?.measureInWindow((_x, y, _width, height) => setSortMenuTop(y - pageY + height + 8)),
+    );
   };
 
   const { reviews, isFetching, isError, error, refresh } = useRestaurantReviews(restaurant.name || null, {
@@ -260,19 +263,14 @@ const ReviewsSheet = memo(function ReviewsSheet({
           sound="open"
           onPress={openSort}
           accessibilityLabel={`Sort by: ${sortLabel}`}
-          className={`h-11 flex-row items-center gap-2 pl-1.5 pr-3 rounded-2xl border-2 bg-white active:scale-95 ${
-            isSortOpen ? "border-primary" : "border-gray-100"
-          }`}
+          className="min-w-[140px] flex-row items-center gap-2 px-4 py-2.5 bg-slate-50 border-2 border-white rounded-[20px]"
+          style={{ boxShadow: "inset 0 0 20px rgba(0,0,0,0.05)" }}
         >
-          <View className="w-7 h-7 rounded-[10px] bg-lime-100 items-center justify-center">
-            <ArrowDownWideNarrow size={15} color="#4D7C0F" strokeWidth={2.5} />
-          </View>
-          <Text className="text-[11px] leading-[17px] font-anton font-semibold uppercase tracking-wider text-[#1A1A1A]">
-            {sortLabel}
-          </Text>
           <MotiView animate={{ rotate: isSortOpen ? "180deg" : "0deg" }} transition={{ type: "timing", duration: 300 }}>
-            <ChevronDown size={14} color="#9CA3AF" strokeWidth={3} />
+            <ChevronDown size={16} color={isSortOpen ? "#78C841" : "#9CA3AF"} />
           </MotiView>
+          <View className="w-px h-3 bg-gray-200" />
+          <Text className="text-xs font-bold tracking-tight text-[#1A1A1A]">{sortLabel}</Text>
         </Pressable>
       </View>
 
@@ -364,6 +362,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
         showsVerticalScrollIndicator={false}
       />
 
+      <View ref={page} collapsable={false} pointerEvents="none" className="absolute inset-0" />
       {isSortOpen && <Pressable className="absolute inset-0" sound="close" onPress={() => setSortMenuTop(null)} />}
       <AnimatePresence>
         {isSortOpen && (

@@ -1,5 +1,6 @@
 import React from "react";
 import { Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Banknote,
   ChevronRight,
@@ -192,10 +193,11 @@ function Stop({ color, ring, fill, children }: StopProps) {
 /** Restaurant page. */
 export function RestaurantDetailShimmer() {
   const { width } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
   return (
-    <View className="flex-1 bg-white overflow-hidden">
-      <ShimmerBox className="absolute top-0 left-0 right-0 h-[150px]" />
-      <View className="px-4 pt-[60px]">
+    <View className="flex-1 bg-[#F7F7F7] overflow-hidden">
+      <ShimmerBox className="absolute top-0 left-0 right-0" style={{ height: 150 + top }} />
+      <View className="px-4" style={{ paddingTop: 60 + top }}>
         <View className="flex-row gap-4 items-start">
           <ShimmerBox className="w-[120px] h-[120px] rounded-[32px]" />
           <View className="flex-1">

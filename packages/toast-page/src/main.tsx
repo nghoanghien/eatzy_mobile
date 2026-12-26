@@ -70,9 +70,13 @@ function watchArea() {
 
 const TAP_LIMIT = 6;
 /** On a touch screen nothing says that the finger is "no longer over" the toast. */
-const HOVER_MS = 4000;
+const HOVER_MS = 3000;
+/** From there until it leaves. The library would start the whole time of the toast again. */
+const LINGER_MS = 1200;
 let touched: { target: Element; x: number; y: number; isTap: boolean } | null = null;
+let hovered: Element | null = null;
 let hoverTimer: number | undefined;
+let isLasting = false;
 
 // The library asks for it, and a browser refuses it for touches that it has not seen
 Element.prototype.setPointerCapture = () => {};
@@ -93,14 +97,40 @@ const pointer = (target: Element, name: string, x: number, y: number) =>
     }),
   );
 
-function hover(toast: Element, isOver: boolean) {
-  toast.dispatchEvent(
-    new MouseEvent(isOver ? "mouseover" : "mouseout", { bubbles: true, relatedTarget: document.body }),
-  );
+const mouse = (toast: Element, name: "mouseover" | "mouseout") =>
+  toast.dispatchEvent(new MouseEvent(name, { bubbles: true, relatedTarget: document.body }));
+
+/**
+ * The library keeps every toast for as long as the mouse is over one, and only hears that it left from a toast that is
+ * still there. So this comes before anything that takes the toast away: otherwise no later one would ever leave.
+ */
+function leave() {
+  clearTimeout(hoverTimer);
+  if (hovered) mouse(hovered, "mouseout");
+  hovered = null;
+}
+
+function enter(toast: Element) {
+  leave();
+  hovered = toast;
+  mouse(toast, "mouseover");
+  hoverTimer = window.setTimeout(() => {
+    leave();
+    if (!isLasting) hoverTimer = window.setTimeout(dismiss, LINGER_MS);
+  }, HOVER_MS);
+}
+
+/** Every toast takes the place of the last, under the one name that the library gives. */
+const dismiss = () => sileo.dismiss("sileo-default");
+
+function clear() {
+  leave();
+  sileo.clear();
 }
 
 function touch(phase: "down" | "move" | "up" | "cancel", x: number, y: number) {
   if (phase === "down") {
+    clearTimeout(hoverTimer);
     const target = document.elementFromPoint(x, y);
     if (!target) return;
     touched = { target, x, y, isTap: true };
@@ -117,20 +147,20 @@ function touch(phase: "down" | "move" | "up" | "cancel", x: number, y: number) {
   touched = null;
   pointer(target, "pointerup", x, y);
   const toast = target.closest("[data-sileo-toast]");
-  if (phase === "cancel" || !isTap || !toast) return;
-  // What a browser makes of a tap: the mouse comes over it, then it clicks
-  clearTimeout(hoverTimer);
-  hover(toast, true);
-  hoverTimer = window.setTimeout(() => hover(toast, false), HOVER_MS);
+  if (phase === "cancel" || !isTap || !toast) return leave();
+  // What a browser makes of a tap: the mouse comes over it, which opens the toast, and it clicks
+  enter(toast);
   (target as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 }
 
 window.receive = (message) => {
   if (message.type === "show") {
+    leave();
+    isLasting = message.toast.duration === null;
     show(message.id, message.kind, message.toast);
     watchArea();
   } else if (message.type === "clear") {
-    sileo.clear();
+    clear();
   } else {
     touch(message.phase, message.x, message.y);
   }
@@ -140,7 +170,7 @@ createRoot(document.getElementById("root")!).render(
   <>
     <Toaster position="top-center" theme="light" />
     {/* The buttons in `ToastRenderer` look for this one */}
-    <button data-sileo-clear hidden onClick={() => sileo.clear()} />
+    <button data-sileo-clear hidden onClick={clear} />
   </>,
 );
 

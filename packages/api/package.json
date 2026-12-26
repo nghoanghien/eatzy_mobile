@@ -11,7 +11,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./http": "./src/http.ts",
-    "./directions": "./src/directions.ts"
+    "./directions": "./src/directions.ts",
+    "./restaurant": "./src/restaurant-client/index.ts",
+    "./restaurant/*": "./src/restaurant-client/*.ts"
   },
   "dependencies": {
     "@repo/config": "workspace:*",

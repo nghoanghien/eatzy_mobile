@@ -1,15 +1,8 @@
 import { http } from "../http";
 import type { IBackendRes } from "../../../types/src";
 
-// ======== Types ========
-
-export type MenuCategoryDTO = {
-  id: number;
-  name: string;
-  slug?: string;
-  restaurant?: { id: number };
-  displayOrder?: number;
-};
+import type { MenuCategoryDTO } from "@repo/types/restaurant-contract/web-wire";
+export type { MenuCategoryDTO } from "@repo/types/restaurant-contract/web-wire";
 
 import { mapCategoryDTOToMenuCategory, mapMenuCategoryToDTO } from "./mappers/menu-category.mapper";
 import type { MenuCategory } from "../../../types/src";

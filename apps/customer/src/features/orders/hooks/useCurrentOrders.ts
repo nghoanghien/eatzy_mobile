@@ -15,6 +15,9 @@ const ACTIVE_ORDER_STATUSES = [
   "ARRIVED",
 ];
 
+/** The same list every time, so that nothing renders for it. */
+const NO_ORDERS: OrderResponse[] = [];
+
 export interface UseCurrentOrdersOptions {
   /** When true, enables aggressive polling (5s) to simulate real-time updates */
   isDrawerOpen?: boolean;
@@ -76,7 +79,7 @@ export function useCurrentOrders(options: UseCurrentOrdersOptions = {}): UseCurr
     refetchInterval: pollingInterval,
   });
 
-  const orders = query.data || [];
+  const orders = query.data ?? NO_ORDERS;
 
   const refresh = useCallback(async () => {
     await queryClient.resetQueries({ queryKey: ["orders", "current", "my"] });

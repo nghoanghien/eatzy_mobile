@@ -4,6 +4,7 @@ export type OverlayAnimation = "fade" | "slide" | "panel" | "none";
 
 export interface OverlayEntry {
   id: string;
+  name: string;
   visible: boolean;
   animation: OverlayAnimation;
   children: ReactNode;
@@ -40,7 +41,9 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useOverlayEntries = () => useSyncExternalStore(subscribe, () => state.entries);
-export const useIsCovered = () => useSyncExternalStore(subscribe, () => state.coveredBy !== null);
+/** Tên của lớp phủ đang che kín màn hình, hoặc chuỗi rỗng. */
+export const useCoveredBy = () =>
+  useSyncExternalStore(subscribe, () => state.entries.find((e) => e.id === state.coveredBy)?.name ?? "");
 export const useIsOverlayMoving = () => useSyncExternalStore(subscribe, () => state.moving.length > 0);
 export const useHasOverlayHost = () => useSyncExternalStore(subscribe, () => state.hosts.length > 0);
 export const useIsActiveOverlayHost = (id: string) =>
@@ -57,8 +60,10 @@ export const overlayStore = {
   upsert(entry: OverlayEntry) {
     const i = state.entries.findIndex((e) => e.id === entry.id);
     if (i === -1) return setState({ entries: [...state.entries, entry] });
-    // Mở lại khi đang đóng dở: đưa lên trên cùng.
-    if (entry.visible && !state.entries[i].visible) {
+    // Mở khi có lớp phủ khác đang hiện ở trên: đưa lên trên cùng. Không có thì để yên, vì đổi thứ tự làm Android gỡ cả
+    // lớp phủ ra gắn lại, ngay giữa lúc nó đang trượt.
+    const isUnder = state.entries.slice(i + 1).some((e) => e.visible || state.moving.includes(e.id));
+    if (entry.visible && !state.entries[i].visible && isUnder) {
       return setState({ entries: [...state.entries.filter((e) => e.id !== entry.id), entry] });
     }
     const entries = state.entries.slice();

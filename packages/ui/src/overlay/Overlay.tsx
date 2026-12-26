@@ -28,7 +28,7 @@ import {
   overlayStore,
   useHasOverlayHost,
   useIsActiveOverlayHost,
-  useIsCovered,
+  useCoveredBy,
   useIsOverlayMoving,
   useOverlayEntries,
   type OverlayAnimation,
@@ -39,6 +39,11 @@ const OverlayClosingContext = createContext(false);
 
 /** `true` khi lớp phủ chứa component này đang chạy animation đóng. */
 export const useOverlayClosing = () => useContext(OverlayClosingContext);
+
+const OverlayNameContext = createContext("");
+
+/** Tên của lớp phủ chứa component này, dành cho nội dung tự chuyển động. */
+export const useOverlayName = () => useContext(OverlayNameContext);
 
 const OverlayMovingContext = createContext(false);
 
@@ -60,6 +65,8 @@ export const useOverlayRest = () => useContext(OverlayPanelContext);
 
 interface OverlayProps {
   visible: boolean;
+  /** Tên dùng cho `tellOverlay`, lấy từ `useOverlayState`. */
+  name?: string;
   onRequestClose?: () => void;
   animationType?: OverlayAnimation;
   /** Dựng sẵn nội dung ở nền khi chưa mở, dùng cho lớp phủ nặng hay được mở. */
@@ -80,6 +87,7 @@ interface OverlayProps {
  */
 export function Overlay({
   visible,
+  name,
   onRequestClose,
   animationType = "fade",
   keepMounted = false,
@@ -93,7 +101,7 @@ export function Overlay({
   useLayoutEffect(() => {
     if (!hasHost) return;
     if (visible || keepMounted) {
-      overlayStore.upsert({ id, visible, animation: animationType, children, onRequestClose, keepMounted, opaque });
+      overlayStore.upsert({ id, name: name ?? id, visible, animation: animationType, children, onRequestClose, keepMounted, opaque });
     } else overlayStore.close(id);
   });
 
@@ -135,12 +143,21 @@ export function OverlayHost({ root = false }: { root?: boolean }) {
  * vẽ một lần thành ảnh, để mỗi khung hình chỉ còn phải vẽ lớp phủ.
  */
 export function OverlayBackground({ children }: { children: ReactNode }) {
-  const isCovered = useIsCovered();
+  const coveredBy = useCoveredBy();
   const isOverlayMoving = useIsOverlayMoving();
+  const isTexture = isOverlayMoving && !coveredBy;
+  if (NativeCoverable) {
+    return (
+      <NativeCoverable style={styles.background} coveredBy={coveredBy} renderToHardwareTextureAndroid={isTexture}>
+        {children}
+      </NativeCoverable>
+    );
+  }
   return (
     <View
-      style={[styles.background, isCovered && styles.hidden]}
-      renderToHardwareTextureAndroid={isOverlayMoving && !isCovered}
+      collapsable={false}
+      style={[styles.background, !!coveredBy && styles.hidden]}
+      renderToHardwareTextureAndroid={isTexture}
     >
       {children}
     </View>
@@ -148,6 +165,8 @@ export function OverlayBackground({ children }: { children: ReactNode }) {
 }
 
 export interface OverlayTransitionProps {
+  /** Tên của lớp phủ mà nó thuộc về, xem `tellOverlay`. */
+  name?: string;
   isOpen: boolean;
   /** Trượt từ mép nào, đúng bằng kích thước của phần tử con, hoặc chỉ mờ dần. */
   kind: "bottom" | "right" | "fade";
@@ -157,17 +176,57 @@ export interface OverlayTransitionProps {
   damping?: number;
   /** Mili giây; không có thì chạy bằng spring. */
   duration?: number;
+  /** Chuyển động ngay, không đợi các khung hình đều trở lại: cho phần tử nhỏ, vẽ nhanh. */
+  isEager?: boolean;
   /** Đã mở hoặc đóng xong. */
   onRest?: (isOpen: boolean) => void;
   /** Đúng một phần tử con. */
   children: ReactNode;
 }
 
+export interface OverlayCoverableProps {
+  /** Tên của lớp phủ đang che kín; rỗng thì hiện. Lớp phủ đó bắt đầu đóng là phải hiện lại ngay. */
+  coveredBy: string;
+  renderToHardwareTextureAndroid?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}
+
 let NativeTransition: ComponentType<OverlayTransitionProps> | null = null;
+let NativeCoverable: ComponentType<OverlayCoverableProps> | null = null;
+let tellNative: ((name: string, isOpen: boolean) => void) | null = null;
 
 /** App có view native riêng cho chuyển động thì gọi một lần lúc khởi động; không có thì dùng `Animated`. */
-export function configureOverlayTransition(component: ComponentType<OverlayTransitionProps> | null) {
-  NativeTransition = component;
+export function configureOverlayTransition(native: {
+  Transition: ComponentType<OverlayTransitionProps> | null;
+  Coverable: ComponentType<OverlayCoverableProps> | null;
+  tell: ((name: string, isOpen: boolean) => void) | null;
+}) {
+  NativeTransition = native.Transition;
+  NativeCoverable = native.Coverable;
+  tellNative = native.tell;
+}
+
+/**
+ * Cho lớp phủ chạy ngay lúc chạm. React render xong mới báo cho view native, có khi mất hơn nửa giây; gọi hàm này ngay
+ * trước khi đổi state, và chỉ khi state chắc chắn sẽ đổi theo.
+ */
+export function tellOverlay(name: string, isOpen: boolean) {
+  tellNative?.(name, isOpen);
+}
+
+/** `useState` cho lớp phủ: đổi giá trị là lớp phủ mang tên `name` chạy ngay. */
+export function useOverlayState() {
+  const name = useId();
+  const [isOpen, setState] = useState(false);
+  const setIsOpen = useCallback(
+    (next: boolean) => {
+      tellOverlay(name, next);
+      setState(next);
+    },
+    [name],
+  );
+  return { name, isOpen, setIsOpen };
 }
 
 function AnimatedTransition({
@@ -216,7 +275,8 @@ function AnimatedTransition({
   );
 }
 
-function Transition(props: OverlayTransitionProps) {
+/** Slides or fades its child in and out, without React taking part in the way. */
+export function Transition(props: OverlayTransitionProps) {
   return NativeTransition ? <NativeTransition {...props} /> : <AnimatedTransition {...props} />;
 }
 
@@ -225,7 +285,7 @@ const FADE_MS = 250;
 const PANEL_EXIT_LIMIT_MS = 1500;
 
 const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }) {
-  const { id, visible, animation, opaque, children } = entry;
+  const { id, name, visible, animation, opaque, children } = entry;
   const wasOpened = useRef(false);
   const [settledVisible, setSettledVisible] = useState(false);
   const isMoving = animation !== "none" && visible !== settledVisible;
@@ -276,17 +336,22 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   }, [visible]);
 
   const content = (
+    // `collapsable`: không có thì React Native lúc gộp lúc tách view này theo `visible`, mỗi lần đều gỡ cả nội dung ra
+    // gắn lại
     <View
+      collapsable={false}
       style={StyleSheet.absoluteFill}
       pointerEvents={visible ? "auto" : "none"}
       accessibilityElementsHidden={!visible}
       importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
     >
-      <OverlayClosingContext.Provider value={!visible}>
-        <OverlayPanelContext.Provider value={animation === "panel" ? settle : null}>
-          <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
-        </OverlayPanelContext.Provider>
-      </OverlayClosingContext.Provider>
+      <OverlayNameContext.Provider value={name}>
+        <OverlayClosingContext.Provider value={!visible}>
+          <OverlayPanelContext.Provider value={animation === "panel" ? settle : null}>
+            <OverlayMovingContext.Provider value={isMoving}>{children}</OverlayMovingContext.Provider>
+          </OverlayPanelContext.Provider>
+        </OverlayClosingContext.Provider>
+      </OverlayNameContext.Provider>
     </View>
   );
   // `panel`: nền và panel bên trong tự chuyển động
@@ -294,6 +359,7 @@ const OverlayItem = memo(function OverlayItem({ entry }: { entry: OverlayEntry }
   const isSlide = animation === "slide";
   return (
     <Transition
+      name={name}
       isOpen={visible}
       kind={isSlide ? "bottom" : "fade"}
       closedOpacity={isSlide ? 1 : 0}
@@ -315,7 +381,7 @@ export const OverlayStill = ({ children }: { children: ReactNode }) => (
 /** Nền tối của lớp phủ `panel`: mờ dần riêng, không phụ thuộc quãng trượt của panel. */
 export function OverlayBackdrop({ className, onPress }: { className?: string; onPress?: () => void }) {
   return (
-    <Transition isOpen={!useOverlayClosing()} kind="fade" closedOpacity={0} duration={FADE_MS}>
+    <Transition name={useOverlayName()} isOpen={!useOverlayClosing()} kind="fade" closedOpacity={0} duration={FADE_MS}>
       <Pressable className={`absolute inset-0 ${className ?? ""}`} onPress={onPress} />
     </Transition>
   );
@@ -346,10 +412,12 @@ export function OverlayPanel({
   style,
   children,
 }: OverlayPanelProps) {
+  const name = useOverlayName();
   const isClosing = useOverlayClosing();
   const onRest = useContext(OverlayPanelContext);
   return (
     <Transition
+      name={name}
       isOpen={!isClosing}
       kind={from}
       closedOpacity={fadeFrom}

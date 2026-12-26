@@ -10,6 +10,8 @@ import {
   Pressable,
   useOverlayClosing,
   useOverlayRest,
+  useOverlayName,
+  useOverlayState,
 } from "@repo/ui";
 import { BackdropBlur, HAS_MORPH, Morph, type MorphBox } from "../../../../modules/backdrop-blur";
 import { useIdleReady } from "@/hooks/useIdleReady";
@@ -94,6 +96,7 @@ function MorphingPanel({ chip, chipTop, panelTop, onClosed, ...panel }: Morphing
 
   return (
     <Morph
+      name={useOverlayName()}
       isOpen={!isClosing}
       closedBox={chipBox}
       openBox={panelBox}
@@ -154,7 +157,7 @@ export const AllCategories = memo(function AllCategories({
 }: AllCategoriesProps) {
   const { height: screenHeight } = useWindowDimensions();
   const [chip, setChip] = useState({ width: 0, height: 0 });
-  const [isOpen, setIsOpen] = useState(false);
+  const { name: name, isOpen: isOpen, setIsOpen: setIsOpen } = useOverlayState();
   /** The chip is away for as long as the panel is anything but the chip. */
   const [isAway, setIsAway] = useState(false);
   const isPrepared = useIdleReady(1500, categories.length > 0);
@@ -200,7 +203,7 @@ export const AllCategories = memo(function AllCategories({
         </View>
       </MotiView>
 
-      <Overlay visible={isOpen} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
+      <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
         <OverlayBackdrop className="bg-black/60" onPress={close} />
         {HAS_MORPH ? (
           <View className="absolute inset-0" pointerEvents="box-none" style={{ opacity: isAway ? 1 : 0 }}>

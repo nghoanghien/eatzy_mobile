@@ -31,11 +31,13 @@ const formatTime = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { 
 interface TransactionDetailDrawerProps {
   transaction: WalletTransactionResponse | null;
   isOpen: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
 }
 
 /** A wallet transaction, with its order one step further inside the same sheet. */
-export default function TransactionDetailDrawer({ transaction, isOpen, onClose }: TransactionDetailDrawerProps) {
+export default function TransactionDetailDrawer({ transaction, isOpen, name, onClose }: TransactionDetailDrawerProps) {
   const [view, setView] = useState<"info" | "order">("info");
   const { order, isLoading, fetchOrder, clearOrder } = useOrderDetail();
 
@@ -54,7 +56,14 @@ export default function TransactionDetailDrawer({ transaction, isOpen, onClose }
   const handleRequestClose = () => (view === "order" ? setView("info") : onClose());
 
   return (
-    <AppModal visible={isOpen} onClose={onClose} onRequestClose={handleRequestClose} height="92%" className="bg-white">
+    <AppModal
+      visible={isOpen}
+      name={name}
+      onClose={onClose}
+      onRequestClose={handleRequestClose}
+      height="92%"
+      className="bg-white"
+    >
       {view === "info" ? (
         <MotiView
           key="info"

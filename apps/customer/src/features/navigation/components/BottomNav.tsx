@@ -109,6 +109,7 @@ function BottomNav({ onCurrentOrdersPress, isOrdersOpen = false, hidden = false 
 
   return (
     <View
+      collapsable={false}
       className="absolute left-2 right-2 z-40"
       style={{ bottom: Math.max(insets.bottom, 8) }}
       pointerEvents={isVisible ? "box-none" : "none"}

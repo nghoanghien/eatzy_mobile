@@ -29,6 +29,8 @@ export interface SearchFilterValues {
 
 interface FilterModalProps {
   open: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   filters: SearchFilterValues;
   onApply: (filters: SearchFilterValues) => void;
@@ -49,7 +51,7 @@ const SORT_OPTIONS: { id: string; label: string; icon: LucideIcon }[] = [
 const rangeOf = (f: SearchFilterValues): [number, number] => [f.minPrice || MIN_PRICE, f.maxPrice || MAX_PRICE];
 
 /** Search filters sheet: price range, sort order and category. */
-export default function FilterModal({ open, onClose, filters, onApply }: FilterModalProps) {
+export default function FilterModal({ open, name, onClose, filters, onApply }: FilterModalProps) {
   const insets = useSafeAreaInsets();
   const [priceRange, setPriceRange] = useState(() => rangeOf(filters));
   const [sort, setSort] = useState(filters.sort || "recommended");
@@ -92,7 +94,7 @@ export default function FilterModal({ open, onClose, filters, onApply }: FilterM
   };
 
   return (
-    <Overlay visible={open} animationType="panel" onRequestClose={onClose}>
+    <Overlay visible={open} name={name} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/60" onPress={onClose} />
         <OverlayPanel

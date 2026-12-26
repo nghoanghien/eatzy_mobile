@@ -5,6 +5,8 @@ import { Overlay, OverlayBackdrop, OverlayPanel } from "@repo/ui";
 
 interface AppModalProps {
   visible: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   children: React.ReactNode;
   /**
@@ -30,6 +32,7 @@ interface AppModalProps {
  */
 export function AppModal({
   visible,
+  name,
   onClose,
   children,
   variant = "sheet",
@@ -44,6 +47,7 @@ export function AppModal({
   return (
     <Overlay
       visible={visible}
+      name={name}
       keepMounted={keepMounted}
       animationType={variant === "fullscreen" ? "slide" : "panel"}
       onRequestClose={onRequestClose}

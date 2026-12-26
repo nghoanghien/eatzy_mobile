@@ -28,6 +28,8 @@ import { useRestaurantReviews } from "../hooks/useRestaurantReviews";
 interface ReviewsModalProps {
   restaurant: Restaurant;
   isOpen: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
 }
 
@@ -105,7 +107,7 @@ function ReviewCard({ review, isLast }: { review: ReviewDisplayItem; isLast: boo
 
 /** Full-screen reviews browser: star filter, sort menu, text search and the list. */
 export const ReviewsModal = (props: ReviewsModalProps) => (
-  <Overlay visible={props.isOpen} animationType="panel" onRequestClose={props.onClose}>
+  <Overlay visible={props.isOpen} name={props.name} animationType="panel" onRequestClose={props.onClose}>
     <ReviewsSheet {...props} />
   </Overlay>
 );

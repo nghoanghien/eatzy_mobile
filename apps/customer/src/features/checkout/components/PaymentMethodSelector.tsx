@@ -12,6 +12,7 @@ import {
   X,
   type LucideIcon,
   Pressable,
+  useOverlayState,
 } from "@repo/ui";
 import { TextShimmer } from "@/components/shimmer";
 import { AppModal } from "@/components/ui/AppModal";
@@ -39,7 +40,7 @@ interface PaymentMethodSelectorProps {
 /** Horizontal method chips + "View all" drawer. */
 export default function PaymentMethodSelector({ value, onChange }: PaymentMethodSelectorProps) {
   const { balance, isLoading: isWalletLoading } = useWallet();
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const { name, isOpen: isDrawerOpen, setIsOpen: setIsDrawerOpen } = useOverlayState();
 
   return (
     <>
@@ -119,6 +120,7 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
 
       <PaymentMethodDrawer
         isOpen={isDrawerOpen}
+        name={name}
         onClose={() => setIsDrawerOpen(false)}
         selectedValue={value}
         onChange={onChange}
@@ -130,13 +132,14 @@ export default function PaymentMethodSelector({ value, onChange }: PaymentMethod
 
 interface PaymentMethodDrawerProps {
   isOpen: boolean;
+  name: string;
   onClose: () => void;
   selectedValue: PaymentMethod;
   onChange: (m: PaymentMethod) => void;
   balance: number | null;
 }
 
-function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance }: PaymentMethodDrawerProps) {
+function PaymentMethodDrawer({ isOpen, name, onClose, selectedValue, onChange, balance }: PaymentMethodDrawerProps) {
   useMobileBackHandler(isOpen, onClose);
   const [temp, setTemp] = useState<PaymentMethod>(selectedValue);
 
@@ -145,7 +148,7 @@ function PaymentMethodDrawer({ isOpen, onClose, selectedValue, onChange, balance
   }, [isOpen, selectedValue]);
 
   return (
-    <AppModal visible={isOpen} onClose={onClose} height="auto" className="bg-white">
+    <AppModal visible={isOpen} name={name} onClose={onClose} height="auto" className="bg-white">
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
           <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">PAYMENT GATEWAY</Text>

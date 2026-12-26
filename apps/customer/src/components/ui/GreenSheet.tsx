@@ -5,6 +5,8 @@ import { Overlay, OverlayBackdrop, OverlayPanel, X, Pressable } from "@repo/ui";
 
 interface GreenSheetProps {
   visible: boolean;
+  /** From `useOverlayState`, so that the sheet moves at the tap. */
+  name?: string;
   onClose: () => void;
   /** Big uppercase title in the pale-green header. */
   title: string;
@@ -14,17 +16,29 @@ interface GreenSheetProps {
   children: React.ReactNode;
   /** Sheet max height (default 85%). */
   maxHeight?: DimensionValue;
+  /** Build it before it is opened. */
+  keepMounted?: boolean;
 }
 
 /**
  * The recurring "pale green header + white body" bottom sheet used by the cart,
  * delivery-limit warning and similar confirmation dialogs in the web customer app.
  */
-export function GreenSheet({ visible, onClose, title, badge, subtitle, children, maxHeight = "85%" }: GreenSheetProps) {
+export function GreenSheet({
+  visible,
+  name,
+  onClose,
+  title,
+  badge,
+  subtitle,
+  children,
+  maxHeight = "85%",
+  keepMounted,
+}: GreenSheetProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <Overlay visible={visible} animationType="panel" onRequestClose={onClose}>
+    <Overlay visible={visible} name={name} keepMounted={keepMounted} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/40" onPress={onClose} />
         <OverlayPanel

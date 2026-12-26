@@ -1,7 +1,7 @@
-import React, { forwardRef, useCallback, useImperativeHandle, useState } from "react";
+import React, { forwardRef, memo, useCallback, useImperativeHandle } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { Voucher } from "@repo/types";
-import { CheckCircle2, Tag, Truck, X, Pressable } from "@repo/ui";
+import { CheckCircle2, Tag, Truck, X, Pressable, useOverlayState } from "@repo/ui";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { PromoVoucherCardShimmer } from "@/components/shimmer";
 import { AppModal } from "@/components/ui/AppModal";
@@ -95,33 +95,40 @@ export interface PromoSelectionHandle {
 }
 
 /** Voucher picker sheet: shipping + discount vouchers, one of each can be applied. */
-function PromoSelectionModal(
-  {
-    shippingVouchers,
-    discountVouchers,
-    isVoucherEligible,
-    selectedShippingVoucherId,
-    setSelectedShippingVoucherId,
-    selectedDiscountVoucherId,
-    setSelectedDiscountVoucherId,
-    bestVoucherIds,
-    isLoadingVouchers,
-    currentOrderValue,
-    restaurant,
-    onRefresh,
-  }: PromoSelectionModalProps,
-  ref: React.Ref<PromoSelectionHandle>,
-) {
+function PromoSelectionModal(props: PromoSelectionModalProps, ref: React.Ref<PromoSelectionHandle>) {
   // Its own business: the checkout page takes long to render, and does not change by opening the sheet
-  const [isOpen, setIsOpen] = useState(false);
-  const close = useCallback(() => setIsOpen(false), []);
+  const { name, isOpen, setIsOpen } = useOverlayState();
+  const close = useCallback(() => setIsOpen(false), [setIsOpen]);
   useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
   useMobileBackHandler(isOpen, close);
   // Ready before it is asked for: building all the cards took longer than the slide itself
-  const isPrepared = useIdleReady(1200, !isLoadingVouchers);
+  const isPrepared = useIdleReady(1200, !props.isLoadingVouchers);
 
   return (
-    <AppModal visible={isOpen} onClose={close} keepMounted={isPrepared} height="90%" className="bg-white">
+    <AppModal visible={isOpen} name={name} onClose={close} keepMounted={isPrepared} height="90%" className="bg-white">
+      <Vouchers {...props} onClose={close} />
+    </AppModal>
+  );
+}
+
+/** Does not know whether it is open, so that opening and closing leave the cards alone. */
+const Vouchers = memo(function Vouchers({
+  shippingVouchers,
+  discountVouchers,
+  isVoucherEligible,
+  selectedShippingVoucherId,
+  setSelectedShippingVoucherId,
+  selectedDiscountVoucherId,
+  setSelectedDiscountVoucherId,
+  bestVoucherIds,
+  isLoadingVouchers,
+  currentOrderValue,
+  restaurant,
+  onRefresh,
+  onClose: close,
+}: PromoSelectionModalProps & { onClose: () => void }) {
+  return (
+    <>
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100 bg-white">
         <View>
           <Text className="text-2xl leading-6 font-bold font-anton text-[#1A1A1A] uppercase">VOUCHER SYSTEM</Text>
@@ -201,8 +208,8 @@ function PromoSelectionModal(
           <Text className="text-white font-bold text-lg">Done</Text>
         </Pressable>
       </View>
-    </AppModal>
+    </>
   );
-}
+});
 
 export default forwardRef(PromoSelectionModal);

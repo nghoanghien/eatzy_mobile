@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -31,6 +31,7 @@ import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { sileo } from "@/components/DynamicIslandToast";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { ORDERS_OVERLAY } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
 import { CANCELLATION_REASONS, statusLabel } from "../constants";
 import CurrentOrderCard from "./CurrentOrderCard";
@@ -226,9 +227,33 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     setTimeout(() => goHome({ recommend: "true" }), 300);
   };
 
+  // Kept while the drawer opens and closes: drawing the cards again held up the answer to the tap
+  const explore = useRef(handleExplore);
+  explore.current = handleExplore;
+  const cards = useMemo(
+    () =>
+      isLoading ? (
+        <CurrentOrderCardShimmer />
+      ) : orders.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title="No orders yet"
+          description="Explore the restaurants around you!"
+          buttonText="Order now"
+          buttonIcon={Compass}
+          onButtonPress={() => explore.current()}
+          className="py-12"
+        />
+      ) : (
+        orders.map((o) => <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />)
+      ),
+    [isLoading, orders, openOrder],
+  );
+
   return (
     <Overlay
       visible={open}
+      name={ORDERS_OVERLAY}
       keepMounted={isPrepared}
       opaque
       animationType="slide"
@@ -282,23 +307,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
                   </View>
                 </StickyBar>
 
-                <View className="pt-2 px-3">
-                  {isLoading ? (
-                    <CurrentOrderCardShimmer />
-                  ) : orders.length === 0 ? (
-                    <EmptyState
-                      icon={FileText}
-                      title="No orders yet"
-                      description="Explore the restaurants around you!"
-                      buttonText="Order now"
-                      buttonIcon={Compass}
-                      onButtonPress={handleExplore}
-                      className="py-12"
-                    />
-                  ) : (
-                    orders.map((o) => <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />)
-                  )}
-                </View>
+                <View className="pt-2 px-3">{cards}</View>
               </ScrollView>
             </MotiView>
           ) : (

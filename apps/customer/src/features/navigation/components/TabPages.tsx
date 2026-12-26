@@ -72,7 +72,9 @@ function TabPage({ name, isFocused, children }: { name: string; isFocused: boole
   return (
     // Nothing but the opacity on this view: any other change would also send the opacity it had before
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="box-none">
+      {/* Not collapsable: with the props below React Native would take the whole page out and put it back in */}
       <View
+        collapsable={false}
         style={styles.page}
         pointerEvents={isFocused ? "auto" : "none"}
         accessibilityElementsHidden={!isFocused}

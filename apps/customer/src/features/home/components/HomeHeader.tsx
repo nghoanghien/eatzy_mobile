@@ -61,6 +61,7 @@ function HomeHeader({
       pointerEvents="box-none"
     >
       <View
+        collapsable={false}
         className="flex-row items-center justify-between"
         style={{ paddingTop: insets.top + 12 }}
         pointerEvents={isActive ? "box-none" : "none"}

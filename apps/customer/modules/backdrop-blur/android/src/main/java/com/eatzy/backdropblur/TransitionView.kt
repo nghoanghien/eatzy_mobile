@@ -38,6 +38,10 @@ class TransitionView(context: Context, appContext: AppContext) :
 
   /** In milliseconds, instead of the spring. */
   var duration = 0f
+
+  /** Does not wait for calm frames, see [waitForCalm]. */
+  var isEager = false
+  val state = OpenState(this) { setIsOpen(it) }
   private var isOpen = false
 
   /** 0: closed, 1: open. */
@@ -52,10 +56,15 @@ class TransitionView(context: Context, appContext: AppContext) :
   private var hasReported = false
   private val onFrame = Choreographer.FrameCallback { now -> step(now) }
 
+  init {
+    // The shadow of the child reaches out of it
+    clipChildren = false
+  }
+
   /** Touches next to the child belong to what is behind it. */
   override fun getPointerEvents() = PointerEvents.BOX_NONE
 
-  fun setIsOpen(value: Boolean) {
+  private fun setIsOpen(value: Boolean) {
     if (isOpen == value) return
     isOpen = value
     from = progress
@@ -70,7 +79,7 @@ class TransitionView(context: Context, appContext: AppContext) :
     if (isRunning || !isAttachedToWindow || progress == target()) return
     isRunning = true
     lastFrame = 0L
-    calmFramesToWait = if (isOpen) CALM_FRAMES else 0
+    calmFramesToWait = if (isOpen && !isEager) CALM_FRAMES else 0
     waitingSince = 0L
     // Shadows and round corners are drawn once, then only the picture of them moves
     setLayerType(LAYER_TYPE_HARDWARE, null)
@@ -176,11 +185,13 @@ class TransitionView(context: Context, appContext: AppContext) :
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    state.onAttached()
     apply()
     run()
   }
 
   override fun onDetachedFromWindow() {
+    state.onDetached()
     Choreographer.getInstance().removeFrameCallback(onFrame)
     isRunning = false
     super.onDetachedFromWindow()
@@ -189,8 +200,8 @@ class TransitionView(context: Context, appContext: AppContext) :
   private companion object {
     const val MAX_STEP = 0.034f
     const val NEARLY_OPEN = 0.988f
-    const val CALM_FRAMES = 3
+    const val CALM_FRAMES = 2
     const val LATE_FRAME_NS = 25_000_000L
-    const val MAX_WAIT_NS = 300_000_000L
+    const val MAX_WAIT_NS = 120_000_000L
   }
 }

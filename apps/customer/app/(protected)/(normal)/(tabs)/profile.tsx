@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useConfirmLogout } from "@/features/auth/hooks/useConfirmLogout";
 import { WidePage, WideProfile, type ProfileSection } from "@/features/profile/components/WideProfile";
+import { HelpSection, NotificationSection, SecuritySection } from "@/features/profile/components/sections/AppSections";
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
@@ -31,13 +32,32 @@ import { useUIStore } from "@/store/uiStore";
 
 type WalletView = "main" | "topup" | "withdraw";
 
-const SUB_PAGES = ["personal", "addresses", "payment", "topup", "withdraw"] as const;
+const SUB_PAGES = [
+  "personal",
+  "addresses",
+  "payment",
+  "topup",
+  "withdraw",
+  "notifications",
+  "security",
+  "help",
+] as const;
 
 const SECTION_META: Record<ProfileSection, { title: string; subtitle: string }> = {
   personal: { title: "PERSONAL INFO", subtitle: "Manage your biography and profile" },
   addresses: { title: "SAVED ADDRESSES", subtitle: "Your delivery locations" },
   payment: { title: "WALLET & PAYMENT", subtitle: "Manage your balance and transactions" },
+  notifications: { title: "NOTIFICATIONS", subtitle: "How Eatzy gets your attention" },
+  security: { title: "SECURITY & PRIVACY", subtitle: "Your account and your data" },
+  help: { title: "HELP CENTER", subtitle: "We are here for you" },
 };
+
+/** About the app itself: they have nothing to load. */
+const APP_PAGES = [
+  { id: "notifications", Section: NotificationSection },
+  { id: "security", Section: SecuritySection },
+  { id: "help", Section: HelpSection },
+] as const;
 
 function ProfilePage() {
   const insets = useSafeAreaInsets();
@@ -123,7 +143,7 @@ function ProfilePage() {
   const shellOf = (id: ProfileSection) => ({
     ...SECTION_META[id],
     onBack: () => openSection(null),
-    refreshControl,
+    refreshControl: APP_PAGES.some((page) => page.id === id) ? undefined : refreshControl,
     isPanel: isTablet,
   });
   const card = (
@@ -165,6 +185,11 @@ function ProfilePage() {
             isPanel
           />
         </WidePage>
+        {APP_PAGES.map(({ id, Section }) => (
+          <WidePage key={id} isOpen={shown === id} isPrepared={isPrepared}>
+            <Section shell={shellOf(id)} />
+          </WidePage>
+        ))}
       </WideProfile>
     );
 
@@ -212,9 +237,24 @@ function ProfilePage() {
         <FadeUp delay={200}>
           <ProfileHeading>App</ProfileHeading>
           <View className="gap-1">
-            <ProfileMenuItem icon={<Bell size={20} color="#4B5563" />} label="Notification Settings" />
-            <ProfileMenuItem icon={<ShieldCheck size={20} color="#4B5563" />} label="Security & Privacy" />
-            <ProfileMenuItem icon={<HelpCircle size={20} color="#4B5563" />} label="Help Center" />
+            <ProfileMenuItem
+              icon={<Bell size={20} color="#4B5563" />}
+              label="Notification Settings"
+              subLabel="Sound, Vibration"
+              onPress={() => openSection("notifications")}
+            />
+            <ProfileMenuItem
+              icon={<ShieldCheck size={20} color="#4B5563" />}
+              label="Security & Privacy"
+              subLabel="Location, Password"
+              onPress={() => openSection("security")}
+            />
+            <ProfileMenuItem
+              icon={<HelpCircle size={20} color="#4B5563" />}
+              label="Help Center"
+              subLabel="Hotline, Questions"
+              onPress={() => openSection("help")}
+            />
           </View>
         </FadeUp>
 
@@ -242,6 +282,11 @@ function ProfilePage() {
           onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
         />
       </SlidePage>
+      {APP_PAGES.map(({ id, Section }) => (
+        <SlidePage key={id} away={awayOf(id)} isOpen={section === id} isPrepared={isPrepared}>
+          <Section shell={shellOf(id)} />
+        </SlidePage>
+      ))}
       {(["topup", "withdraw"] as const).map((view) => (
         <SlidePage
           key={view}

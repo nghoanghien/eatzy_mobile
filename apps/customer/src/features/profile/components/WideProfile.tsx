@@ -6,7 +6,7 @@ import type { LucideIcon } from "@repo/ui";
 import { RailContext, webTiming } from "@repo/app-ui";
 import { TABLET_HEADER } from "@/shared/tablet";
 
-export type ProfileSection = "personal" | "addresses" | "payment";
+export type ProfileSection = "personal" | "addresses" | "payment" | "notifications" | "security" | "help";
 
 interface WideProfileProps {
   /** With the name and the photo. */
@@ -25,6 +25,11 @@ const SECTIONS: { id: ProfileSection; label: string; icon: LucideIcon }[] = [
   { id: "addresses", label: "Saved Addresses", icon: MapPin },
   { id: "payment", label: "Wallet & Payment", icon: CreditCard },
 ];
+const APP_SECTIONS: typeof SECTIONS = [
+  { id: "notifications", label: "Notification Settings", icon: Bell },
+  { id: "security", label: "Security & Privacy", icon: ShieldCheck },
+  { id: "help", label: "Help Center", icon: HelpCircle },
+];
 const SOFT_SHADOW = { boxShadow: "0 4px 20px rgba(0,0,0,0.03)" };
 
 /** The Profile tab of a tablet: what there is at the left, the chosen page at the right (web `ProfilePage`). */
@@ -32,6 +37,9 @@ export function WideProfile({ card, section, onSection, onLogout, children }: Wi
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const menuWidth = width >= 1000 ? 340 : 272;
+  const rowOf = ({ id, label, icon }: (typeof SECTIONS)[number]) => (
+    <MenuRow key={id} icon={icon} label={label} isOn={section === id} onPress={() => onSection(id)} />
+  );
 
   return (
     <View
@@ -51,14 +59,10 @@ export function WideProfile({ card, section, onSection, onLogout, children }: Wi
             contentContainerStyle={{ flexGrow: 1, padding: 12, paddingTop: 16 }}
           >
             <Caption>Account Settings</Caption>
-            {SECTIONS.map(({ id, label, icon }) => (
-              <MenuRow key={id} icon={icon} label={label} isOn={section === id} onPress={() => onSection(id)} />
-            ))}
+            {SECTIONS.map(rowOf)}
             <View className="mx-3 my-3 h-px bg-gray-100" />
             <Caption>App &amp; Support</Caption>
-            <MenuRow icon={Bell} label="Notification Settings" />
-            <MenuRow icon={ShieldCheck} label="Security & Privacy" />
-            <MenuRow icon={HelpCircle} label="Help Center" />
+            {APP_SECTIONS.map(rowOf)}
             <View className="mt-auto">
               <View className="mx-3 my-2 h-px bg-gray-100" />
               <MenuRow icon={LogOut} label="Log Out" isRed onPress={onLogout} />

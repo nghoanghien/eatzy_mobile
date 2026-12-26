@@ -5,9 +5,13 @@ import type { IAddress } from "@repo/types";
 import { MapPin, MotiView, Plus, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { SavedAddressesShimmer } from "@/components/shimmer";
 import { Columns, EmptyState, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
+import { EndOfList } from "@/components/ui/EndOfList";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "../modals/AddressFormModal";
 import SavedAddressCard from "../SavedAddressCard";
+
+/** From here on it says where it ends. */
+export const LONG_LIST = 4;
 
 /** Profile → Saved Addresses: manage the customer's delivery locations. */
 export default function SavedAddressesSection({ shell }: { shell: SubPageShell }) {
@@ -88,6 +92,7 @@ export default function SavedAddressesSection({ shell }: { shell: SubPageShell }
             ))}
           </Columns>
         )}
+        {!isLoading && addresses.length >= LONG_LIST ? <EndOfList className="py-6" /> : null}
       </MotiView>
 
       <AddressFormModal

@@ -11,7 +11,6 @@ import {
   OrderItemsList,
   OrderNotes,
   PaymentSummary,
-  PullToRefresh,
   SafetyDisclaimer,
   TransactionInfo,
   transactionDate,
@@ -106,7 +105,7 @@ function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: R
             <CloseButton onPress={onClose} />
           </View>
 
-          <DetailScroll onClose={onClose}>
+          <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             {isLoading ? (
               <View className="p-3 bg-[#F8F9FA]">
                 <OrderDetailShimmer />
@@ -131,7 +130,7 @@ function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: R
                 <Text className="text-base font-bold uppercase tracking-widest text-gray-400">Order not found</Text>
               </View>
             )}
-          </DetailScroll>
+          </ScrollView>
         </MotiView>
       )}
     </AppModal>
@@ -149,27 +148,6 @@ function CloseButton({ onPress }: { onPress: () => void }) {
     >
       <X size={20} color="#374151" />
     </Pressable>
-  );
-}
-
-/** Pulling the content down closes the sheet, as on the web. */
-function DetailScroll({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
-  return (
-    <ScrollView
-      className="flex-1"
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <PullToRefresh
-          onRefresh={onClose}
-          pullText="Pull to close"
-          releaseText="Release to close"
-          refreshingText="Closing..."
-          inSheet
-        />
-      }
-    >
-      {children}
-    </ScrollView>
   );
 }
 
@@ -193,11 +171,11 @@ const TransactionView = memo(function TransactionView({ transaction, onClose, on
         <CloseButton onPress={onClose} />
       </View>
 
-      <DetailScroll onClose={onClose}>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-4 pt-6" style={{ paddingBottom: 24 + insets.bottom }}>
           <TransactionInfo transaction={transaction} onViewOrder={onViewOrder} />
         </View>
-      </DetailScroll>
+      </ScrollView>
     </>
   );
 });

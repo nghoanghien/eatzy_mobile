@@ -4,6 +4,8 @@ import type { IAddress } from "@repo/types";
 import { MapPin, MotiView, Plus, X, useSwipeConfirmation, Pressable } from "@repo/ui";
 import { AppModal, EmptyState } from "@repo/app-ui";
 import { SavedAddressesShimmer } from "@/components/shimmer";
+import { EndOfList } from "@/components/ui/EndOfList";
+import { LONG_LIST } from "../sections/SavedAddressesSection";
 import { useCustomerAddresses } from "../../hooks/useCustomerAddresses";
 import AddressFormModal from "./AddressFormModal";
 import SavedAddressCard from "../SavedAddressCard";
@@ -103,6 +105,7 @@ export default function SavedAddressesModal({
               </MotiView>
             ))
           )}
+          {!isLoading && addresses.length >= LONG_LIST ? <EndOfList className="py-6" /> : null}
         </ScrollView>
 
         {/* Sticky add button */}

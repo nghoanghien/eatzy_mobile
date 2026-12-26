@@ -34,6 +34,7 @@ import {
   type OverlayAnimation,
   type OverlayEntry,
 } from "./overlayStore";
+import { playUiSound } from "../utils/uiSound";
 
 const OverlayClosingContext = createContext(false);
 
@@ -96,6 +97,13 @@ export function Overlay({
 }: OverlayProps) {
   const id = useId();
   const hasHost = useHasOverlayHost();
+
+  const heardAs = name ?? id;
+  useEffect(() => {
+    heard.set(heardAs, false);
+    return () => void heard.delete(heardAs);
+  }, [heardAs]);
+  useEffect(() => hear(heardAs, visible), [heardAs, visible]);
 
   // Đẩy nội dung mới nhất sang host sau mỗi lần render.
   useLayoutEffect(() => {
@@ -198,6 +206,15 @@ let NativeTransition: ComponentType<OverlayTransitionProps> | null = null;
 let NativeCoverable: ComponentType<OverlayCoverableProps> | null = null;
 let tellNative: ((name: string, isOpen: boolean) => void) | null = null;
 
+/** Các lớp phủ đang có và trạng thái đã phát tiếng: mỗi lần mở hay đóng chỉ kêu một lần, ngay lúc chạm. */
+const heard = new Map<string, boolean>();
+
+function hear(name: string, isOpen: boolean) {
+  if (!heard.has(name) || heard.get(name) === isOpen) return;
+  heard.set(name, isOpen);
+  playUiSound(isOpen ? "open" : "close");
+}
+
 /** App có view native riêng cho chuyển động thì gọi một lần lúc khởi động; không có thì dùng `Animated`. */
 export function configureOverlayTransition(native: {
   Transition: ComponentType<OverlayTransitionProps> | null;
@@ -214,6 +231,7 @@ export function configureOverlayTransition(native: {
  * trước khi đổi state, và chỉ khi state chắc chắn sẽ đổi theo.
  */
 export function tellOverlay(name: string, isOpen: boolean) {
+  hear(name, isOpen);
   tellNative?.(name, isOpen);
 }
 

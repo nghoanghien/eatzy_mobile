@@ -16,6 +16,7 @@ import {
   GlassTarget,
   OfflineBanner,
   configureHaptics,
+  configureUiSound,
   configureOverlayTransition,
   KeyboardProvider,
   BottomSheetModalProvider,
@@ -30,6 +31,7 @@ import SplashScreen from "@/components/SplashScreen";
 import { PullToRefreshHost } from "@/components/ui/PullToRefresh";
 import { SwipeConfirmSheet } from "@/components/ui/SwipeConfirmSheet";
 import { OverlayCoverable, OverlayTransition, tellTransition } from "../modules/backdrop-blur";
+import { playNativeSound } from "../modules/ui-sound";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents (same text as the web app)
@@ -44,6 +46,12 @@ configureApiRuntime();
 // Connect user settings with UI haptics via Dependency Injection
 configureHaptics({
   isEnabled: () => useAppSettingsStore.getState().hapticsEnabled,
+});
+
+// The small sounds that answer a tap
+configureUiSound((name) => {
+  const { soundEnabled, soundVolume } = useAppSettingsStore.getState();
+  if (soundEnabled) playNativeSound(name, soundVolume);
 });
 
 // Connect user settings with AlertSound via Dependency Injection

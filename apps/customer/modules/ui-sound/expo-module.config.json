@@ -1,0 +1,7 @@
+{
+  "name": "ui-sound",
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.eatzy.uisound.UiSoundModule"]
+  }
+}

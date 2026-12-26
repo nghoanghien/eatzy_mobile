@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const RATE = 44100;
+const DRIVE = 1.6;
 const OUT = path.join(import.meta.dirname, "android/src/main/res/raw");
 /** Each step sounds right after the last, whatever the number of dishes. */
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
@@ -90,10 +91,10 @@ const swish = ({ from, to, dur, vol, at = 0 }) => ({
 
 const chord = (notes, step, dur, vol) => notes.map((n, i) => tone({ freq: SCALE[n], dur, vol, at: i * step }));
 
-/** Loudness (peak) and layers of each sound. What is heard often is quiet. */
+/** Loudness (peak) and layers of each sound. What is heard often is quieter. */
 const SOUNDS = {
   tap: [
-    0.45,
+    0.7,
     [
       tone({ freq: 250, to: 105, dur: 0.06, vol: 0.27, type: "triangle", attack: 0.003 }),
       hit({ freq: 2900, q: 1.1, vol: 0.3, dur: 0.045 }),
@@ -101,11 +102,11 @@ const SOUNDS = {
     ],
   ],
   open: [
-    0.36,
+    0.75,
     [hit({ freq: 1500, vol: 0.045, dur: 0.07 }), tone({ freq: 392, to: 784, dur: 0.24, type: "triangle", vol: 0.075 })],
   ],
   close: [
-    0.3,
+    0.65,
     [
       tone({ freq: 700, to: 320, dur: 0.2, type: "triangle", vol: 0.065 }),
       hit({ freq: 700, vol: 0.035, dur: 0.09, at: 0.1 }),
@@ -114,11 +115,11 @@ const SOUNDS = {
   ...Object.fromEntries(
     SCALE.map((freq, i) => [
       `count${i + 1}`,
-      [0.42, [hit({ freq: 2000, vol: 0.05, dur: 0.06 }), tone({ freq, dur: 0.16, type: "triangle", vol: 0.11 })]],
+      [0.85, [hit({ freq: 2000, vol: 0.05, dur: 0.06 }), tone({ freq, dur: 0.16, type: "triangle", vol: 0.11 })]],
     ]),
   ),
   added: [
-    0.5,
+    0.95,
     [
       hit({ freq: 2000, vol: 0.05, dur: 0.06 }),
       tone({ freq: SCALE[0], dur: 0.16, type: "triangle", vol: 0.11 }),
@@ -127,21 +128,22 @@ const SOUNDS = {
     ],
   ],
   removed: [
-    0.36,
+    0.8,
     [
       tone({ freq: 520, to: 260, dur: 0.16, type: "triangle", vol: 0.09 }),
       hit({ freq: 700, vol: 0.05, dur: 0.09, at: 0.05 }),
     ],
   ],
   like: [
-    0.48,
+    0.9,
     [tone({ freq: SCALE[2], dur: 0.11, vol: 0.13 }), tone({ freq: SCALE[5], dur: 0.18, vol: 0.1, at: 0.055 })],
   ],
-  unlike: [0.36, [tone({ freq: 420, to: 262, dur: 0.14, vol: 0.08 })]],
-  tick: [0.25, [hit({ freq: 2600, q: 2.4, vol: 0.028, dur: 0.035 })]],
-  slide_back: [0.34, [tone({ freq: 330, to: 208, dur: 0.16, type: "triangle", vol: 0.07 })]],
+  unlike: [0.75, [tone({ freq: 420, to: 262, dur: 0.14, vol: 0.08 })]],
+  grab: [0.7, [hit({ freq: 900, vol: 0.04, dur: 0.05 })]],
+  tick: [0.6, [hit({ freq: 2600, q: 2.4, vol: 0.028, dur: 0.035 })]],
+  slide_back: [0.75, [tone({ freq: 330, to: 208, dur: 0.16, type: "triangle", vol: 0.07 })]],
   confirmed: [
-    0.48,
+    0.95,
     [
       hit({ freq: 2000, vol: 0.05, dur: 0.06 }),
       tone({ freq: SCALE[2], dur: 0.16, type: "triangle", vol: 0.11 }),
@@ -149,7 +151,7 @@ const SOUNDS = {
     ],
   ],
   ordered: [
-    0.6,
+    0.98,
     [
       ...chord([0, 2, 3], 0.075, 0.3, 0.11),
       tone({ freq: SCALE[5], dur: 0.6, vol: 0.09, at: 0.225 }),
@@ -157,7 +159,7 @@ const SOUNDS = {
     ],
   ],
   sent: [
-    0.42,
+    0.8,
     [
       swish({ from: 900, to: 3200, dur: 0.22, vol: 0.05 }),
       tone({ freq: 420, to: 760, dur: 0.16, glide: 0.096, vol: 0.32, attack: 0.006 }),
@@ -165,7 +167,7 @@ const SOUNDS = {
     ],
   ],
   received: [
-    0.55,
+    0.95,
     [
       tone({ freq: 587.33, dur: 0.32, vol: 0.22, type: "triangle", attack: 0.006 }),
       tone({ freq: 1174.66, dur: 0.22, vol: 0.04, attack: 0.006 }),
@@ -174,18 +176,18 @@ const SOUNDS = {
     ],
   ],
   success: [
-    0.45,
-    [tone({ freq: SCALE[3], dur: 0.5, vol: 0.085 }), tone({ freq: SCALE[5], dur: 0.65, vol: 0.06, at: 0.06 })],
+    0.95,
+    [tone({ freq: SCALE[3], dur: 0.7, vol: 0.085 }), tone({ freq: SCALE[5], dur: 0.9, vol: 0.06, at: 0.06 })],
   ],
   warning: [
-    0.45,
+    0.9,
     [
       tone({ freq: 880, dur: 0.2, vol: 0.2, type: "triangle", attack: 0.006 }),
       tone({ freq: 659.25, dur: 0.34, vol: 0.2, type: "triangle", at: 0.11, attack: 0.006 }),
     ],
   ],
   error: [
-    0.48,
+    0.95,
     [
       tone({ freq: 330, to: 262, dur: 0.14, type: "triangle", vol: 0.1 }),
       tone({ freq: 262, to: 175, dur: 0.26, type: "triangle", vol: 0.1, at: 0.12 }),
@@ -204,7 +206,9 @@ for (const [name, [peak, layers]] of Object.entries(SOUNDS)) {
       5200,
     ),
   );
-  const scale = (peak * 32767) / Math.max(...samples.map(Math.abs));
+  // Rounding the tops off makes a sound louder at the same peak, which a phone speaker needs
+  const top = Math.max(...samples.map(Math.abs));
+  const level = (s) => ((peak * 32767) / Math.tanh(DRIVE)) * Math.tanh((DRIVE * s) / top);
 
   const wav = Buffer.alloc(44 + length * 2);
   wav.write("RIFF", 0);
@@ -219,6 +223,6 @@ for (const [name, [peak, layers]] of Object.entries(SOUNDS)) {
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(length * 2, 40);
-  samples.forEach((s, i) => wav.writeInt16LE(Math.round(s * scale), 44 + i * 2));
+  samples.forEach((s, i) => wav.writeInt16LE(Math.round(level(s)), 44 + i * 2));
   writeFileSync(path.join(OUT, `ui_${name}.wav`), wav);
 }

@@ -1,14 +1,17 @@
 package com.eatzy.uisound
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Short sounds that answer a tap. They lie decoded in memory, so they start at once, and they count as sounds of the
- * interface: silent and vibrate mode mute them and music goes on playing.
+ * Short sounds that answer a tap. They lie decoded in memory, so they start at once, and music goes on playing. They are
+ * as loud as media, for that is what the volume keys change: the sounds of the system stay quiet whatever one presses.
+ * Media also plays in silent and vibrate mode, so that is checked here.
  */
 class UiSoundModule : Module() {
   private val files = mapOf(
@@ -25,6 +28,7 @@ class UiSoundModule : Module() {
     "removed" to R.raw.ui_removed,
     "like" to R.raw.ui_like,
     "unlike" to R.raw.ui_unlike,
+    "grab" to R.raw.ui_grab,
     "tick" to R.raw.ui_tick,
     "slideBack" to R.raw.ui_slide_back,
     "confirmed" to R.raw.ui_confirmed,
@@ -36,6 +40,7 @@ class UiSoundModule : Module() {
     "error" to R.raw.ui_error,
   )
 
+  private var audio: AudioManager? = null
   private var pool: SoundPool? = null
   private var ids = emptyMap<String, Int>()
 
@@ -44,8 +49,9 @@ class UiSoundModule : Module() {
 
     OnCreate {
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
       val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+        .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
       val sounds = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(attributes).build()
@@ -60,8 +66,8 @@ class UiSoundModule : Module() {
     }
 
     Function("play") { name: String, volume: Float ->
-      val id = ids[name] ?: 0
-      pool?.play(id, volume, volume, 1, 0, 1f) ?: 0
+      val isAllowed = audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL
+      if (isAllowed) pool?.play(ids[name] ?: 0, volume, volume, 1, 0, 1f) ?: 0 else 0
     }
   }
 }

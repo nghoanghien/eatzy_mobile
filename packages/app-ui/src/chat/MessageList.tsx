@@ -8,7 +8,7 @@ import type { ChatSession } from "./types";
 interface MessageListProps {
   chats: ChatSession[];
   onSelectChat: (id: string) => void;
-  /** The chat that is open next to the list. */
+  /** The chat that is open next to the list, on a tablet. */
   openId?: string | null;
 }
 
@@ -23,7 +23,7 @@ export const MessageList = memo(function MessageList({ chats, onSelectChat, open
           <View key={chat.id}>
             <Pressable
               onPress={() => onSelectChat(chat.id)}
-              className={`flex-row items-center gap-3 px-3 py-1 rounded-[34px] active:scale-[0.98] active:bg-gray-200/80 ${chat.id === openId ? "bg-gray-200/80" : ""}`}
+              className={`flex-row items-center gap-3 px-3 py-1 ${openId === undefined ? "rounded-[34px]" : "rounded-[24px]"} active:scale-[0.98] active:bg-gray-200/80 ${chat.id === openId ? "bg-gray-200/80" : ""}`}
             >
               <View className="w-12 h-12 rounded-full overflow-hidden bg-gray-100 border border-gray-100 my-3">
                 <ChatAvatar chat={chat} className="rounded-full" />

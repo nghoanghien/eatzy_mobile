@@ -92,7 +92,7 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
       ) : null}
 
       {isLoading || distance > 0 ? (
-        <View className="flex-row items-center py-2">
+        <View className="my-3 flex-row items-center py-2">
           <Fact icon={<Navigation size={22} color="#1A1A1A" />} isOff={isOverDistance}>
             {isLoading ? (
               <TextShimmer width={60} height={22} />

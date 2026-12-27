@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Redirect, router } from "expo-router";
-import { EmptyState } from "@repo/app-ui";
+import { EmptyState, useSplashHold } from "@repo/app-ui";
 import { CloudOff, Pressable, Text } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth";
 import { restoreSession } from "@/features/auth/restore";
@@ -10,6 +10,7 @@ import { restoreSession } from "@/features/auth/restore";
 export default function Index() {
   const { status } = useRestaurantSession();
   const [state, setState] = useState<"checking" | "signed-out" | "offline">("checking");
+  useSplashHold(state === "checking" && status !== "authenticated");
 
   const check = useCallback(() => {
     setState("checking");

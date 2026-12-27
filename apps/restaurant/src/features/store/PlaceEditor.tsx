@@ -88,7 +88,7 @@ function Picker({ store, isSaving, onSave, windowWidth, onClose }: PickerProps) 
       windowWidth={windowWidth}
       search={search}
       title="Where is your store?"
-      subtitle="Move the map under the pin or search for the address"
+      subtitle="Move the map or search for the address"
       confirmText="Save location"
       onClose={onClose}
       onConfirm={() => void save()}

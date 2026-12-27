@@ -296,7 +296,8 @@ const Lane = memo(function Lane(props: LaneProps) {
   );
 });
 
-const GAP = 10;
+/** As between the orders of the history. */
+const GAP = 8;
 const Gap = () => <View style={{ height: GAP }} />;
 
 /** Whether customers can order now. */

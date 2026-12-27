@@ -105,7 +105,7 @@ export function CategorySheet({ sheet, categories, dishes, menu }: CategorySheet
       }
     >
       <Sortable
-        gap={6}
+        gap={2}
         items={rows}
         keyOf={(row) => row.key}
         onMove={(from, to) => setRows((all) => moved(all, from, to))}

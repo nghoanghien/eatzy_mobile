@@ -62,7 +62,7 @@ export function SystemConfigScreen() {
             onButtonPress={() => void refetch()}
           />
         ) : (
-          <Columns gap={16}>
+          <Columns gap={8}>
             {groupsOf(data ?? []).map(({ id, title, icon: Icon, configs }, i) => (
               <MotiView
                 key={id}

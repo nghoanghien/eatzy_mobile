@@ -1,7 +1,14 @@
 import React, { useEffect, useState, type ReactNode } from "react";
 import { BackHandler, Linking, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+  type SharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderApi } from "@repo/api";
 import { BackdropBlur, SwipeSlider, sileo, useIsTablet, webTiming } from "@repo/app-ui";
@@ -29,6 +36,9 @@ const SPARE = 60;
 /** Dragged so far, or thrown so fast that it would get there, the panel opens or closes. */
 const DRAG_TO_TURN = 70;
 const THROW_SECONDS = 0.15;
+/** The part of the way up in which what floats above the panel fades out. */
+const GONE_FROM = 0.05;
+const GONE_AT = 0.6;
 
 const NEXT_STEP: Partial<Record<Stage, (id: number) => Promise<unknown>>> = {
   READY: orderApi.markOrderAsPickedUp,
@@ -111,16 +121,25 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
     });
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: top.value }] }));
 
+  // What floats above it goes with the finger, not only once that has let go
+  const way = (heights.main ?? 0) - (heights.brief ?? 0);
+  const start = screen - HANDLE - (heights.brief ?? 0);
+  const openness = useDerivedValue(() => {
+    if (way <= 0) return isOpen ? 1 : 0;
+    const part = (start - top.value) / way;
+    return Math.min(1, Math.max(0, (part - GONE_FROM) / (GONE_AT - GONE_FROM)));
+  }, [isOpen, start, way]);
+
   const bottom = insets.bottom + 20;
   return (
     <Animated.View
       pointerEvents="box-none"
       style={[styles.place, isTablet && styles.aside, { height: screen + SPARE }, place]}
     >
-      <Shown isOn={!isOpen} y={10} scale={0.95} style={styles.buttons}>
+      <Shown isOn={!isOpen} openness={openness} y={10} scale={0.95} style={styles.buttons}>
         {buttons}
       </Shown>
-      <Shown isOn={!isOpen} y={90} style={styles.customer}>
+      <Shown isOn={!isOpen} openness={openness} y={90} style={styles.customer}>
         <CustomerCard order={order} onCall={() => call(order.customer?.phoneNumber)} />
       </Shown>
 
@@ -193,21 +212,24 @@ interface ShownProps {
 
 function Shown({
   isOn,
+  openness,
   y = 0,
   scale = 1,
   style,
   children,
-}: ShownProps & { scale?: number; style: object; children: ReactNode }) {
+}: ShownProps & { openness: SharedValue<number>; scale?: number; style: object; children: ReactNode }) {
+  const look = useAnimatedStyle(() => ({
+    opacity: 1 - openness.value,
+    transform: [{ translateY: y * openness.value }, { scale: 1 - (1 - scale) * openness.value }],
+  }));
   return (
-    <MotiView
-      animate={{ opacity: isOn ? 1 : 0, translateY: isOn ? 0 : y, scale: isOn ? 1 : scale }}
-      transition={{ type: "spring", damping: 22, stiffness: 140 }}
+    <Animated.View
       pointerEvents={isOn ? "box-none" : "none"}
       importantForAccessibility={isOn ? "auto" : "no-hide-descendants"}
-      style={style}
+      style={[style, look]}
     >
       {children}
-    </MotiView>
+    </Animated.View>
   );
 }
 

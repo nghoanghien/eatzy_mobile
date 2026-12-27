@@ -1,8 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 import { BackdropBlur } from "@repo/app-ui";
-import { useOrderChatCount } from "@repo/app-ui/chat";
+import { openMessages, useOrderChatCount } from "@repo/app-ui/chat";
 import { Avatar } from "@repo/app-ui/kit";
 import type { OrderResponse } from "@repo/types";
 import { MessageCircle, Phone, Pressable } from "@repo/ui";
@@ -27,7 +26,7 @@ export function CustomerCard({ order, onCall }: { order: OrderResponse; onCall: 
         <Text className="text-xs font-medium text-black/50">{order.customer?.phoneNumber ?? "No phone number"}</Text>
       </View>
       <Pressable
-        onPress={() => router.push({ pathname: "/messages", params: { orderId: String(order.id) } })}
+        onPress={() => openMessages(order.id)}
         accessibilityRole="button"
         accessibilityLabel={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
         className="mt-0.5 h-10 w-10 items-center justify-center rounded-full bg-white/60 active:scale-95"

@@ -1,7 +1,7 @@
 import React from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackdropBlur, LoopView, RAIL_SPACE, useIsTablet, useTabShown } from "@repo/app-ui";
+import { BackdropBlur, LoopView, OnTab, RAIL_SPACE, useIsTablet } from "@repo/app-ui";
 import { useCurrentTab } from "@repo/app-ui/kit";
 import { LocateFixed, MotiView, Pressable, Search } from "@repo/ui";
 import { ConnectToggle } from "@/features/online/ConnectToggle";
@@ -20,7 +20,6 @@ const CARD_WIDTH = 420;
 export function HomeOverlay() {
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
-  const shown = useTabShown("home");
   const isHome = useCurrentTab() === "home";
   const { isOnline, isChecking, isSwitching, toggle } = useDriverStatus();
   const { active } = useLiveOrders();
@@ -33,11 +32,7 @@ export function HomeOverlay() {
   );
 
   return (
-    <Animated.View
-      style={[StyleSheet.absoluteFill, styles.overlay, { opacity: shown }]}
-      pointerEvents={isHome ? "box-none" : "none"}
-      importantForAccessibility={isHome ? "auto" : "no-hide-descendants"}
-    >
+    <OnTab tab="home" isCurrent={isHome} zIndex={45}>
       {active ? (
         <OrderPanel key={active.id} order={active} buttons={buttons} />
       ) : (
@@ -58,7 +53,7 @@ export function HomeOverlay() {
           ) : null}
         </View>
       )}
-    </Animated.View>
+    </OnTab>
   );
 }
 
@@ -116,7 +111,6 @@ function SearchingCard() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { zIndex: 45 },
   round: { borderRadius: 28, boxShadow: "0 8px 32px rgba(0,0,0,0.12)" },
   roundFace: { borderRadius: 28, overflow: "hidden" },
   card: { borderRadius: 28, boxShadow: "0 8px 32px rgba(0,0,0,0.12)" },

@@ -13,16 +13,19 @@ export function RestaurantHeader({ restaurant, children }: { restaurant: Restaur
         {restaurant.name.toUpperCase()}
       </Text>
       {restaurant.description ? (
-        <Text numberOfLines={2} className="text-[14px] leading-[21px] text-[#525252]">
+        <Text numberOfLines={2} className="text-[13px] font-medium leading-[19px] tracking-tight text-gray-600">
           {restaurant.description}
         </Text>
       ) : null}
       {restaurant.address ? (
-        <View className="flex-row items-start gap-2">
-          <View className="w-[22px] h-[22px] rounded-full bg-[#1A1A1A]/[0.06] items-center justify-center">
-            <MapPin size={12} color="#1A1A1A" strokeWidth={2.25} />
+        <View className="flex-row items-center gap-2.5">
+          <View className="h-7 w-7 items-center justify-center rounded-[10px] bg-gray-200/60">
+            <MapPin size={14} color="#6B7280" strokeWidth={2.2} />
           </View>
-          <Text numberOfLines={2} className="flex-1 pt-[2px] text-[13px] leading-[18px] font-medium text-[#1A1A1A]">
+          <Text
+            numberOfLines={2}
+            className="flex-1 text-[13px] font-semibold leading-[18px] tracking-tight text-[#1A1A1A]"
+          >
             {restaurant.address}
           </Text>
         </View>
@@ -45,7 +48,7 @@ export function RestaurantRating({ rating, onPress }: { rating?: string | number
         <Star size={12} color="#FACC15" fill="#FACC15" />
       </View>
       <View className="flex-row items-center gap-1">
-        <Text className="text-[15px] font-anton font-bold text-[#1A1A1A]">{formatted}</Text>
+        <Text className="text-sm font-bold tracking-tight text-[#1A1A1A]">{formatted}</Text>
         <ChevronRight size={12} color="#D1D5DB" />
       </View>
     </Pressable>
@@ -79,16 +82,16 @@ export function RestaurantShipping({
         {isLoading ? (
           <TextShimmer width={70} height={16} />
         ) : isOverDistance ? (
-          <Text className="text-[13px] font-anton font-bold text-gray-400 uppercase tracking-tight">Out of range</Text>
+          <Text className="text-[13px] font-semibold tracking-tight text-gray-400">Out of range</Text>
         ) : hasFreeship && finalFee < baseFee ? (
           <>
-            <Text className="text-[14px] font-anton font-semibold text-[#1A1A1A]">{formatVnd(finalFee)}</Text>
-            <Text className="text-[10px] text-gray-400 line-through font-bold">{formatVnd(baseFee)}</Text>
+            <Text className="text-sm font-bold tracking-tight text-[#1A1A1A]">{formatVnd(finalFee)}</Text>
+            <Text className="text-[11px] font-semibold text-gray-400 line-through">{formatVnd(baseFee)}</Text>
           </>
         ) : (
           <>
-            <Text className="text-[14px] font-anton font-semibold text-[#1A1A1A]">{formatVnd(baseFee)}</Text>
-            <Text className="text-[10px] font-bold text-gray-400">({distance.toFixed(1)} km)</Text>
+            <Text className="text-sm font-bold tracking-tight text-[#1A1A1A]">{formatVnd(baseFee)}</Text>
+            <Text className="text-[11px] font-semibold text-gray-400">({distance.toFixed(1)} km)</Text>
           </>
         )}
       </View>

@@ -78,12 +78,16 @@ export function WideInfo({ restaurant, avatarUrl, shipping, onReviews }: WideInf
         {restaurant.name}
       </Text>
       {restaurant.description ? (
-        <Text className="text-[14px] leading-[23px] text-[#555]">{restaurant.description}</Text>
+        <Text className="text-sm font-medium leading-[22px] tracking-tight text-gray-500">
+          {restaurant.description}
+        </Text>
       ) : null}
       {restaurant.address ? (
         <View className="flex-row items-start gap-2">
-          <MapPin size={16} color="#555" style={{ marginTop: 2 }} />
-          <Text className="flex-1 text-[13px] leading-[20px] text-[#555]">{restaurant.address}</Text>
+          <MapPin size={16} color="#6B7280" strokeWidth={2.2} style={{ marginTop: 2 }} />
+          <Text className="flex-1 text-sm font-semibold leading-5 tracking-tight text-[#1A1A1A]">
+            {restaurant.address}
+          </Text>
         </View>
       ) : null}
 
@@ -172,10 +176,10 @@ function Fact({ icon, isOff, was, children }: FactProps) {
     <View className="min-w-0 flex-1 items-center gap-1 px-1">
       {icon}
       <View className="flex-row flex-wrap items-center justify-center gap-x-1.5">
-        {was ? <Text className="text-[13px] font-bold text-gray-400 line-through">{was}</Text> : null}
+        {was ? <Text className="text-xs font-semibold text-gray-400 line-through">{was}</Text> : null}
         {typeof children === "string" ? (
           <Text
-            className={`text-center font-anton text-[18px] leading-[26px] ${isOff ? "text-gray-400" : "text-[#1A1A1A]"}`}
+            className={`text-center text-base font-bold tracking-tight ${isOff ? "text-gray-400" : "text-[#1A1A1A]"}`}
           >
             {children}
           </Text>

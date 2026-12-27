@@ -63,7 +63,7 @@ export function SelectField({ label, value, options, placeholder, onChange, isRe
               placeholderTextColor="#9CA3AF"
               autoCorrect={false}
               accessibilityLabel={`Search ${label}`}
-              className="h-full flex-1 text-sm font-bold text-gray-900"
+              className="h-full flex-1 text-[15px] font-semibold tracking-tight text-[#1A1A1A]"
             />
           </View>
         ) : null}

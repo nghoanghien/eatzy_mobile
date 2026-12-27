@@ -10,7 +10,7 @@ import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { HomeOverlay } from "@/features/home/HomeOverlay";
 import { MessageAlerts } from "@/features/live/MessageAlerts";
-import { PhoneMessages } from "@/features/live/MessagesPage";
+import { LiveMessages } from "@/features/live/MessagesPage";
 import { openTab } from "@/features/navigation/openTab";
 import { FIRST_TAB, TABS, type TabId } from "@/features/navigation/tabs";
 import { DriverHeader } from "@/features/navigation/DriverHeader";
@@ -46,7 +46,7 @@ export default function ProtectedLayout() {
         <SessionGuard title="Your session has expired" description="Please log in again." />
         <ExitGuard isOnTabs={isOnTabs} />
         <MessageAlerts />
-        {isTablet ? null : <PhoneMessages />}
+        <LiveMessages />
         <OnDuty />
         <OverlayBackground>
           <BackdropSource refreshMs={GLASS_MS}>

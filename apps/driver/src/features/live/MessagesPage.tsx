@@ -41,7 +41,7 @@ function Messages({ orderId, isAway, onLeave }: MessagesProps) {
   );
 }
 
-/** On a tablet: `/messages?orderId=1` opens the chat at once. */
+/** Only for links: `/messages?orderId=1` opens the chat at once. */
 export function MessagesPage() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   return <Messages orderId={Number(orderId) || undefined} onLeave={leave} />;
@@ -53,8 +53,8 @@ function PreparedMessages() {
   return <Messages orderId={orderId} isAway={!isOpen} onLeave={closeMessages} />;
 }
 
-/** On a phone, see `MessagesLayer`. */
-export const PhoneMessages = memo(function PhoneMessages() {
+/** The app itself has them ready, see `MessagesLayer`. */
+export const LiveMessages = memo(function LiveMessages() {
   return (
     <MessagesLayer>
       <PreparedMessages />

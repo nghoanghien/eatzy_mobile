@@ -12,9 +12,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
+import com.eatzy.backdropblur.BackdropSourceView.Companion.isInSight
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
@@ -150,15 +150,7 @@ class BackdropBlurView(context: Context, appContext: AppContext) :
     return true
   }
 
-  private fun isSeen(): Boolean {
-    if (!isShown) return false
-    var view: View? = this
-    while (view != null) {
-      if (view.alpha <= 0f || (view is MorphView && view.isAway())) return false
-      view = view.parent as? View
-    }
-    return true
-  }
+  private fun isSeen() = isShown && isInSight()
 
   @RequiresApi(Build.VERSION_CODES.Q)
   private fun takeSnapshot(source: BackdropSourceView) {

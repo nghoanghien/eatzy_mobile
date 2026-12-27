@@ -67,15 +67,33 @@ class BackdropSourceView(context: Context, appContext: AppContext) : ExpoView(co
     /** All that are in the window. One page may stay there under the next. */
     private val sources = ArrayList<WeakReference<BackdropSourceView>>()
 
-    /** The page behind [glass]: the one closest to it, and of those the one that came last. */
+    /**
+     * The page behind [glass]: the one closest to it, and of those the one that came last. One that was built ahead and
+     * waits out of sight is not behind anything yet.
+     */
     internal fun behind(glass: View): BackdropSourceView? {
       if (sources.size < 2) return sources.firstOrNull()?.get()
+      val all = sources.mapNotNull { it.get() }
+      return closest(glass, all.filter { it.isInSight() }) ?: closest(glass, all)
+    }
+
+    private fun closest(glass: View, pages: List<BackdropSourceView>): BackdropSourceView? {
       var around = glass.parent
       while (around != null) {
-        sources.lastOrNull { it.get()?.isWithin(around) == true }?.let { return it.get() }
+        pages.lastOrNull { it.isWithin(around) }?.let { return it }
         around = around.parent
       }
       return null
+    }
+
+    /** Neither it nor anything around it is transparent. */
+    internal fun View.isInSight(): Boolean {
+      var view: View? = this
+      while (view != null) {
+        if (view.alpha <= 0f || (view is MorphView && view.isAway())) return false
+        view = view.parent as? View
+      }
+      return true
     }
 
     private fun View.isWithin(group: ViewParent?): Boolean {

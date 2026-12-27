@@ -23,15 +23,9 @@ let isMounted = false;
 /** Opens the chat of an order in the prepared page, without waiting for React. */
 export const linkedChat: { open: ((orderId: number) => void) | null } = { open: null };
 
-/**
- * Shows the messages, or the chat of an order. Where they are not prepared (on a tablet) they are a page of their own,
- * which gets to know where it was opened `from`.
- */
-export function openMessages(orderId?: number, from?: string) {
-  if (!isMounted) {
-    const params = orderId ? { orderId: String(orderId), ...(from ? { from } : {}) } : {};
-    return router.push({ pathname: "/messages", params });
-  }
+/** Shows the messages, or the chat of an order. */
+export function openMessages(orderId?: number) {
+  if (!isMounted) return router.push({ pathname: "/messages", params: orderId ? { orderId: String(orderId) } : {} });
   tellOverlay(NAME, true);
   if (orderId) linkedChat.open?.(orderId);
   useMessagesStore.setState({ isOpen: true, orderId });
@@ -45,7 +39,7 @@ export function closeMessages() {
 }
 
 /**
- * The messages of a phone, over everything else and built ahead: as a page of the navigator they were built after the tap,
+ * The messages, over everything else and built ahead: as a page of the navigator they were built after the tap,
  * and the page below had to be drawn again on the way back. `children` is the `MessagesScreen` of the app.
  */
 export function MessagesLayer({ children }: { children: ReactNode }) {

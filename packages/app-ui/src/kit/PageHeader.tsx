@@ -133,7 +133,7 @@ export function PageHeader(props: PageHeaderProps) {
                 returnKeyType="search"
                 autoCorrect={false}
                 accessibilityLabel={search.placeholder}
-                className="h-full flex-1 px-2.5 text-sm font-bold text-gray-900"
+                className="h-full flex-1 px-2.5 text-[15px] font-semibold tracking-tight text-[#1A1A1A]"
               />
               {text ? (
                 <Pressable

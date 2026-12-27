@@ -10,12 +10,13 @@ export const pendingOpenOrder: { id: number | null; order?: OrderResponse | null
 
 /** Shows the current orders, or one of them: a page of its own on a phone, a drawer on a tablet. */
 export function openOrders(orderId?: number, order?: OrderResponse | null) {
-  const { setOrdersDrawerOpen, askOrders } = useUIStore.getState();
+  const { isOrdersDrawerOpen, setOrdersDrawerOpen, askOrders } = useUIStore.getState();
   if (orderId) {
     pendingOpenOrder.id = orderId;
     pendingOpenOrder.order = order;
   }
-  if (isTabletNow()) setOrdersDrawerOpen(true);
+  // The drawer may be open already, below the messages, with another order
+  if (isTabletNow() && !isOrdersDrawerOpen) setOrdersDrawerOpen(true);
   else askOrders();
 }
 

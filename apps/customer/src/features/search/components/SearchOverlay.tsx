@@ -146,7 +146,7 @@ const SearchStart = memo(function SearchStart({
                 returnKeyType="search"
                 placeholder="Search dishes, places..."
                 placeholderTextColor="rgba(255,255,255,0.6)"
-                className={`flex-1 text-white font-semibold font-anton min-w-0 ${isTablet ? "text-2xl" : "text-xl"}`}
+                className={`flex-1 min-w-0 font-semibold tracking-tight text-white ${isTablet ? "text-xl" : "text-[17px]"}`}
               />
               <Pressable
                 onPress={onClose}
@@ -282,8 +282,8 @@ function SearchOverlay({
           placeholder="Search dishes, places..."
           onFocus={() => setIsBarFocused(true)}
           onBlur={() => setIsBarFocused(false)}
-          placeholderTextColor="#D1D5DB"
-          className={`pl-14 pr-12 font-bold font-anton text-gray-900 ${isTablet ? "h-12 py-0 text-base" : "py-4 text-lg"}`}
+          placeholderTextColor="#9CA3AF"
+          className={`py-0 pl-14 pr-12 text-[15px] font-semibold tracking-tight text-[#1A1A1A] ${isTablet ? "h-12" : "h-[60px]"}`}
         />
         {query ? (
           <Pressable

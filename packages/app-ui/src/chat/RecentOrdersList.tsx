@@ -45,10 +45,10 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
         </View>
 
         <View className="absolute bottom-3 left-3 right-3 gap-1">
-          <Text numberOfLines={2} className="text-[14px] font-semibold text-white leading-[17px] tracking-tight">
+          <Text numberOfLines={2} className="text-sm font-bold leading-[18px] tracking-tight text-white">
             {order.restaurant?.name}
           </Text>
-          <Text numberOfLines={1} className="text-[10px] text-white/70 font-medium italic">
+          <Text numberOfLines={1} className="text-[11px] font-medium text-white/70">
             {dishNames}
           </Text>
           <Text className="text-[15px] font-anton text-white pl-1 pt-1.5 pb-1">{formatVnd(order.totalAmount)}</Text>
@@ -59,7 +59,7 @@ function RecentOrderCard({ order, onPress }: { order: OrderResponse; onPress: ()
         <View className="w-4 h-4 rounded-full bg-slate-100 items-center justify-center">
           <User size={10} color="#9CA3AF" />
         </View>
-        <Text numberOfLines={1} className="flex-1 text-[9px] font-bold text-gray-500 uppercase tracking-tighter">
+        <Text numberOfLines={1} className="flex-1 text-[11px] font-semibold tracking-tight text-gray-500">
           {partnerName}
         </Text>
       </View>
@@ -107,9 +107,7 @@ export const RecentOrdersList = memo(function RecentOrdersList({
         <Text className="text-base font-bold text-[#1A1A1A] tracking-tight pl-1">Recent Orders</Text>
         {orders.length > 0 && (
           <View className="px-2 py-0.5 bg-lime-100 rounded-full">
-            <Text className="text-[9px] font-bold text-lime-600 uppercase tracking-tighter">
-              {orders.length} Active
-            </Text>
+            <Text className="text-[11px] font-semibold text-lime-600">{orders.length} active</Text>
           </View>
         )}
       </View>

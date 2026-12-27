@@ -32,23 +32,28 @@ export const MessageList = memo(function MessageList({ chats, onSelectChat, open
               <View className="flex-1 min-w-0 py-4">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1 flex-1 min-w-0">
-                    <Text numberOfLines={1} className="text-base font-bold text-[#1A1A1A] tracking-tight flex-shrink">
+                    <Text
+                      numberOfLines={1}
+                      className="flex-shrink text-[15px] font-bold leading-[21px] tracking-tight text-[#1A1A1A]"
+                    >
                       {chat.partnerName}
                     </Text>
-                    {chat.isVerified && <BadgeCheck size={20} color="#fff" fill="#3B82F6" />}
+                    {chat.isVerified && <BadgeCheck size={18} color="#fff" fill="#3B82F6" />}
                   </View>
-                  <Text className="text-xs text-gray-400 ml-2">{chat.lastMessageTime}</Text>
+                  <Text className="ml-2 text-[11px] font-semibold text-gray-400">{chat.lastMessageTime}</Text>
                 </View>
-                <View className="flex-row items-center justify-between gap-2">
+                <View className="mt-0.5 flex-row items-center justify-between gap-2">
                   <Text
                     numberOfLines={1}
-                    className={`flex-1 text-sm ${chat.unreadCount > 0 ? "text-black font-semibold" : "text-gray-500"}`}
+                    className={`flex-1 text-[13px] leading-[19px] tracking-tight ${
+                      chat.unreadCount > 0 ? "font-semibold text-[#1A1A1A]" : "font-medium text-gray-400"
+                    }`}
                   >
                     {chat.lastMessage}
                   </Text>
                   {chat.unreadCount > 0 && (
                     <View className="min-w-[18px] h-[18px] px-1 rounded-full bg-primary/60 items-center justify-center">
-                      <Text className="text-white text-[10px] font-black">{chat.unreadCount}</Text>
+                      <Text className="text-[10px] font-bold text-white">{chat.unreadCount}</Text>
                     </View>
                   )}
                 </View>

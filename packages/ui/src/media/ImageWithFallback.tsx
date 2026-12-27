@@ -35,6 +35,8 @@ const isDrawing = (source?: ImageSource | number) =>
 
 /** Width over height from which on the wide pattern is used: only there "my.Eatzy" is in the middle of a square. */
 const WIDE_FROM = 0.8;
+/** A card that asks for the tall one has a name at its foot. "my.Eatzy" is above it there, so only a square goes without. */
+const TALL_UNTIL = 0.95;
 
 export type PlaceholderMode = "food" | "horizontal" | "vertical" | "avatar" | "icon";
 
@@ -161,7 +163,8 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
         className={cn("overflow-hidden relative bg-zinc-900", containerClassName)}
         onLayout={({ nativeEvent: { layout } }) => {
           if (!layout.width || !layout.height) return;
-          const next = layout.width / layout.height >= WIDE_FROM ? "horizontal" : "vertical";
+          const wideFrom = placeholderMode === "vertical" ? TALL_UNTIL : WIDE_FROM;
+          const next = layout.width / layout.height >= wideFrom ? "horizontal" : "vertical";
           if (next !== shape) setMeasured(next);
         }}
       >

@@ -89,9 +89,7 @@ function FavoritesPage() {
     [],
   );
 
-  const title = (
-    <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={isTablet ? goBack : undefined} />
-  );
+  const title = <PageTitle title="Favorites Restaurant" subtitle="Your saved restaurants" onBack={goBack} />;
 
   const toolbar = (
     <StickyBar

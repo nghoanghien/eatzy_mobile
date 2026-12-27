@@ -97,7 +97,7 @@ function OrderHistoryPage() {
     <PageTitle
       title="Orders History"
       subtitle="Manage and track your past orders"
-      onBack={isTablet ? goBack : undefined}
+      onBack={goBack}
       onLayout={(e) => {
         titleHeight.current = e.nativeEvent.layout.height;
       }}

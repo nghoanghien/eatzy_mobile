@@ -11,6 +11,7 @@ import Animated, { interpolate, useAnimatedStyle, useSharedValue } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OrderResponse } from "@repo/types";
 import { ArrowLeft, Compass, FileText, LoadingSpinner, Overlay, OverlayBackdrop, Pressable } from "@repo/ui";
+import { useGoBack } from "@/hooks/useGoBack";
 import { useGoHome } from "@/hooks/useGoHome";
 import {
   PullToRefresh,
@@ -66,6 +67,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
   const insets = useSafeAreaInsets();
   // The list is in its header there and the map next to the order, so nothing pushes anything away
   const isTablet = useIsTablet();
+  const goBack = useGoBack();
   const goHome = useGoHome();
   const { width, height } = useWindowDimensions();
   const current = useCurrentOrders({ isDrawerOpen: open });
@@ -413,7 +415,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
                 />
               }
             >
-              <PageTitle title="Current Orders" subtitle={`${orders.length} orders processing`} />
+              <PageTitle title="Current Orders" subtitle={`${orders.length} orders processing`} onBack={goBack} />
               <View className="px-3 pt-5">{cards}</View>
             </ScrollView>
           </View>

@@ -43,6 +43,7 @@ import SearchResults from "@/features/search/components/SearchResults";
 import { useSearch } from "@/features/search/hooks/useSearch";
 import { useSearchRestaurants } from "@/features/search/hooks/useSearchRestaurants";
 import { mapMagazineToRestaurantWithMenu } from "@/features/search/utils/mappers";
+import { homeAddress } from "@/features/navigation/components/TabletHeader";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCurrentPathname } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
@@ -62,8 +63,6 @@ const WIDE_RULER = 240;
 const WIDE_SLIDER = 440;
 /** How far the finger goes up before the restaurants nearby come. */
 const SWIPE_UP = 28;
-/** On a tablet: where the address starts, after the menu and the logo. */
-const WIDE_ADDRESS_LEFT = 200;
 
 /** What Home does with the address. Apart from the page, which would render again on every change of tab. */
 function HomeRoute({ onRecommend, onBack }: { onRecommend: () => void; onBack: (() => void) | null }) {
@@ -513,10 +512,14 @@ function HomePage() {
         distance={distance}
         place={
           isTablet
-            ? { top: insets.top + TABLET_HEADER, left: WIDE_ADDRESS_LEFT }
+            ? { top: insets.top + TABLET_HEADER, left: homeAddress.left }
             : { top: addressTop + ADDRESS_HEIGHT, left: 12 }
         }
-        addressTop={isTablet ? undefined : addressTop}
+        address={
+          isTablet
+            ? { ...homeAddress, top: insets.top, height: TABLET_HEADER }
+            : { top: addressTop, left: 12, right: 12 }
+        }
         onClose={() => setShowDistanceWarning(false)}
         onChangeAddress={() => setLocationPickerOpen(true)}
       />

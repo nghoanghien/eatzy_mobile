@@ -31,6 +31,9 @@ const SIDE = 24;
 /** On the screen, without the status bar. */
 export const MENU_BUTTON = { left: SIDE, top: (TABLET_HEADER - 44) / 2, size: 44 };
 
+/** Where the address is in the bar of Home, on the screen. For what shows it once more, over a blurred page. */
+export const homeAddress = { left: 200, width: 320 };
+
 /** 1 while the bar of the tabs looks like one of `looks`, on the native driver: the pages change just like that. */
 function useLookShown(looks: readonly TabLook[]) {
   const [shown] = useState(() => new Animated.Value(looks.includes(headerLook.get()) ? 1 : 0));
@@ -176,7 +179,13 @@ const Bar = React.memo(function Bar({ look }: { look: HeaderLook }) {
             </Text>
           </Pressable>
           {isDark ? (
-            <View className="ml-2 min-w-0 flex-shrink">
+            <View
+              className="ml-2 min-w-0 flex-shrink"
+              onLayout={({ nativeEvent: { layout } }) => {
+                homeAddress.left = SIDE + layout.x;
+                homeAddress.width = layout.width;
+              }}
+            >
               <DeliveryLocationButton variant="compact" />
             </View>
           ) : null}

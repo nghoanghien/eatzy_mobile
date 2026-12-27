@@ -9,8 +9,8 @@ interface DistanceWarningHomeProps {
   distance: number | null;
   /** Of the pop-up, right below the address. */
   place: { top: number; left: number };
-  /** Where the address is on the page of a phone. */
-  addressTop?: number;
+  /** Where the address is on the page. */
+  address: { top: number; left: number; right?: number; width?: number; height?: number };
   onClose: () => void;
   onChangeAddress: () => void;
 }
@@ -20,7 +20,7 @@ export default function DistanceWarningHome({
   isOpen,
   distance,
   place,
-  addressTop,
+  address,
   onClose,
   onChangeAddress,
 }: DistanceWarningHomeProps) {
@@ -35,20 +35,19 @@ export default function DistanceWarningHome({
       <View className="flex-1">
         <BlurredBackdrop shade="bg-black/50" onPress={onClose} />
         {/* The address that this is about stays in sight, in the place where it is on the page */}
-        {addressTop === undefined ? null : (
+        <View pointerEvents="box-none" className="absolute justify-center" style={address}>
           <Pressable
             onPress={() => {
               onChangeAddress();
               onClose();
             }}
-            className="absolute right-3 self-start"
-            style={{ top: addressTop, left: place.left }}
+            className="max-w-full self-start"
           >
             <View pointerEvents="none">
               <DeliveryLocationButton variant="compact" />
             </View>
           </Pressable>
-        )}
+        </View>
         <View className="items-start" style={{ marginTop: place.top, marginLeft: place.left, width: 320 }}>
           <MotiView
             from={{ opacity: 0, scale: 0.98, translateY: 10 }}

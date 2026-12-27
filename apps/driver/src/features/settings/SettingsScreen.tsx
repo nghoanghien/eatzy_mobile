@@ -30,7 +30,7 @@ export function SettingsScreen() {
           paddingHorizontal: side,
           paddingTop: insets.top + HEADER_HEIGHT + 12,
           paddingBottom: NAV_SPACE + insets.bottom,
-          gap: 16,
+          gap: 8,
         }}
       >
         <FadeUp delay={0}>
@@ -46,7 +46,7 @@ export function SettingsScreen() {
           <CashLimit />
         </FadeUp>
         <FadeUp delay={160}>
-          <View className="gap-3">
+          <View className="gap-2">
             <Row
               icon={Sun}
               title="Keep the screen on"

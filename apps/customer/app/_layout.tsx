@@ -35,6 +35,7 @@ import {
   tellTransition,
   playNativeSound,
   NativeKeyboardRoom,
+  buildAheadTouches,
 } from "@repo/app-ui";
 import { FlyToCartLayer } from "@/components/fly/flyToCart";
 
@@ -90,7 +91,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} {...buildAheadTouches}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <QueryProvider>

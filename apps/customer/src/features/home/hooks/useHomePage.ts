@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { restaurantApi } from '@repo/api';
-import { afterSplash } from '@repo/app-ui';
+import { queueBuild, type QueuedBuild } from '@repo/app-ui';
 import type { RestaurantMagazine } from '@repo/types';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
 import { DEFAULT_LOCATION_HCMC } from '@repo/hooks';
@@ -27,6 +27,8 @@ const PAGE_SIZE = 10;
 /** So many categories at both sides of the one that is shown are loaded ahead, once it has been there for a while. */
 const AHEAD = 4;
 const AHEAD_MS = 600;
+/** The pages of the tabs and what opens at a tap get their turn in between. */
+const AHEAD_STEP_MS = 700;
 /** Their photos that are in sight first. */
 const PHOTOS = 3;
 
@@ -123,28 +125,34 @@ export function useHomePage() {
   const backgroundImage = getCategoryBackgroundImage(activeCategory?.slug || '');
 
   const { latitude, longitude } = locationCoords;
+  const loadedAhead = useRef(new Set<string>());
   useEffect(() => {
     const amount = categoriesData?.length ?? 0;
     if (!hasRestaurants || amount < 2) return;
-    let isOver = false;
+    const optionsOf = (index: number) => restaurantsOf(categoriesData![index]!.id, latitude, longitude);
+    const load = async (index: number) => {
+      const options = optionsOf(index);
+      await queryClient.prefetchInfiniteQuery(options);
+      const first = queryClient.getQueryData(options.queryKey)?.pages[0]?.result.slice(0, PHOTOS) ?? [];
+      const photos = first.flatMap(({ coverImageUrl, avatarUrl }) => coverImageUrl || avatarUrl || []);
+      if (photos.length > 0) void Image.prefetch(photos, "memory-disk");
+      if (first.length > 0) loadedAhead.current.add(JSON.stringify(options.queryKey));
+    };
     // The nearest first, and one after the other: the page that is shown comes before them
-    const loadAhead = async () => {
-      for (let step = 1; step <= Math.min(AHEAD, amount / 2); step++) {
-        for (const index of new Set([activeCategoryIndex + step, activeCategoryIndex - step + amount])) {
-          if (isOver) return;
-          const options = restaurantsOf(categoriesData![index % amount]!.id, latitude, longitude);
-          await queryClient.prefetchInfiniteQuery(options);
-          const first = queryClient.getQueryData(options.queryKey)?.pages[0]?.result.slice(0, PHOTOS) ?? [];
-          const photos = first.flatMap(({ coverImageUrl, avatarUrl }) => coverImageUrl || avatarUrl || []);
-          if (photos.length > 0) void Image.prefetch(photos, "memory-disk");
-        }
-      }
-    };
-    const giveUp = afterSplash(() => void loadAhead(), AHEAD_MS);
-    return () => {
-      isOver = true;
-      giveUp();
-    };
+    const steps = Array.from({ length: Math.min(AHEAD, Math.floor(amount / 2)) }, (_, i) => i + 1);
+    const nearest = steps.flatMap((step) => [activeCategoryIndex + step, activeCategoryIndex - step + amount]);
+    const missing = [...new Set(nearest.map((index) => index % amount))].filter(
+      (index) => !loadedAhead.current.has(JSON.stringify(optionsOf(index).queryKey)),
+    );
+    const loads = missing.map((index, at) => {
+      const build: QueuedBuild = queueBuild({
+        delay: AHEAD_MS + at * AHEAD_STEP_MS,
+        isNear: () => true,
+        start: () => void load(index).finally(() => build.done()),
+      });
+      return build;
+    });
+    return () => loads.forEach((build) => build.giveUp());
   }, [activeCategoryIndex, categoriesData, hasRestaurants, latitude, longitude, queryClient]);
 
   /** At the tap, before the page turns to it. `true` when its restaurants are there already. */

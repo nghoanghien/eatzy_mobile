@@ -214,7 +214,8 @@ export function ListPage<T extends { id: number | string }>({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        initialNumToRender={7}
+        // Rows, whatever the number of columns: as many as fill the page, for all of them are built in one go
+        initialNumToRender={columns > 1 ? 5 : 7}
         maxToRenderPerBatch={6}
         windowSize={9}
         onEndReached={list.loadMore}

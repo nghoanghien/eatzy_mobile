@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +15,7 @@ import {
   Truck,
   type LucideIcon,
 } from "@repo/ui";
-import { DrawnWhenSeen, useIsTablet } from "@repo/app-ui";
+import { DrawnWhenSeen, useIdleReady, useIsTablet } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { useCart } from "@/features/cart/hooks/useCart";
@@ -52,6 +52,7 @@ const LIGHT = TAB_LOOKS.filter((look) => look !== "home");
 export const TabsHeader = React.memo(function TabsHeader() {
   const insets = useSafeAreaInsets();
   const hiddenBy = useHeaderShift(300);
+  const isPrepared = useIdleReady(700);
   const height = insets.top + TABLET_HEADER;
 
   return (
@@ -67,9 +68,9 @@ export const TabsHeader = React.memo(function TabsHeader() {
           },
         ]}
       >
-        {/* All of them are there, so that changing one for another takes no more than a frame */}
+        {/* All of them are there soon, so that changing one for another takes no more than a frame */}
         {TAB_LOOKS.map((look) => (
-          <TabBar key={look} look={look} />
+          <TabBar key={look} look={look} isPrepared={isPrepared} />
         ))}
       </Animated.View>
     </>
@@ -87,11 +88,13 @@ function LightStrip() {
   );
 }
 
-const TabBar = React.memo(function TabBar({ look }: { look: TabLook }) {
+const TabBar = React.memo(function TabBar({ look, isPrepared }: { look: TabLook; isPrepared: boolean }) {
   const [looks] = useState([look]);
   const shown = useLookShown(looks);
   const [isCurrent, setIsCurrent] = useState(() => headerLook.get() === look);
   useEffect(() => headerLook.subscribe((next) => setIsCurrent(next === look)), [look]);
+  const wasCurrent = useRef(false);
+  if (isCurrent) wasCurrent.current = true;
   return (
     // Nothing but the opacity on this view: any other change would also send the opacity it had before, and show the bar
     // of the page that was left once more
@@ -104,7 +107,7 @@ const TabBar = React.memo(function TabBar({ look }: { look: TabLook }) {
           accessibilityElementsHidden={!isCurrent}
           style={StyleSheet.absoluteFill}
         >
-          <Bar look={look} />
+          {isPrepared || wasCurrent.current ? <Bar look={look} /> : null}
         </View>
       </DrawnWhenSeen>
     </Animated.View>

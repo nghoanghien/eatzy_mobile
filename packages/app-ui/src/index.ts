@@ -47,6 +47,7 @@ export * from "./profile/ProfileBits";
 export * from "./profile/ProfileSubPage";
 export * from "./splash/SplashScreen";
 export { afterSplash, useSplashHold } from "./splash/splashHold";
+export { buildAheadTouches, queueBuild, type QueuedBuild } from "./splash/buildAhead";
 export * from "./navigation/useReadyTabs";
 export * from "./toast/channel";
 export * from "./toast/sileo";

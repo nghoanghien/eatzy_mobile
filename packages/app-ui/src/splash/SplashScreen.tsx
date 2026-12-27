@@ -9,6 +9,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useQueryClient, type Query } from "@tanstack/react-query";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { nativeSplash } from "../../modules/backdrop-blur";
 import { EASE_IN_OUT } from "../motion";
@@ -28,16 +29,23 @@ interface SplashScreenProps {
 
 /** On Android the opening screen is there before React is, see `SplashView.kt`: this only says when the app is ready. */
 function NativeSplash() {
+  const queryClient = useQueryClient();
   useEffect(
     () =>
-      whenCalm(() => {
-        nativeSplash?.hide();
-        splashLeaves();
-      }),
-    [],
+      whenCalm(
+        () => {
+          nativeSplash?.hide();
+          splashLeaves();
+        },
+        () => queryClient.isFetching({ predicate: isFirstAnswer }) > 0,
+      ),
+    [queryClient],
   );
   return null;
 }
+
+/** Something on the page has nothing to show yet. What was kept from the last time is good enough to start with. */
+const isFirstAnswer = (query: Query) => query.state.data === undefined && query.getObserversCount() > 0;
 
 export const SplashScreen = nativeSplash ? NativeSplash : AnimatedSplash;
 

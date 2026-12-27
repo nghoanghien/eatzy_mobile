@@ -31,5 +31,6 @@ export * from "./avatar";
 export * from "./auth/registerSchema";
 export * from "./time";
 export * from "./audio";
+export * from "./build-queue";
 export * from "./errors";
 export { z } from "zod";

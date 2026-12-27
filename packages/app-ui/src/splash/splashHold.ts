@@ -2,7 +2,6 @@ import { useLayoutEffect } from "react";
 
 /** What the splash waits for. */
 const holds = new Set<symbol>();
-let freeSince = 0;
 
 /** Keeps the splash as long as `isHeld`. */
 export function useSplashHold(isHeld: boolean) {
@@ -10,10 +9,7 @@ export function useSplashHold(isHeld: boolean) {
     if (!isHeld) return;
     const hold = Symbol("splash");
     holds.add(hold);
-    return () => {
-      holds.delete(hold);
-      freeSince = Date.now();
-    };
+    return () => void holds.delete(hold);
   }, [isHeld]);
 }
 
@@ -53,19 +49,27 @@ const TICK_MS = 50;
 const LATE_MS = 60;
 /** So many ticks in time, one after the other. */
 const CALM_TICKS = 4;
-/** The answers of the server and their pictures keep coming in after the first page: they may do so in sight. */
-const PATIENCE_MS = 1000;
+/** A server that takes longer than this has its answers come in in sight. */
+const PATIENCE_MS = 3000;
 
-/** Calls back once nothing holds the splash and the first page has been built. Returns how to give up. */
-export function whenCalm(onCalm: () => void) {
+/**
+ * Calls back once nothing holds the splash and the first page has been built, together with what it `isLoading`:
+ * filled in in sight, it stood still for seconds. Returns how to give up.
+ */
+export function whenCalm(onCalm: () => void, isLoading: () => boolean) {
   let calm = 0;
   let last = Date.now();
+  let freeSince = 0;
   let timer = setTimeout(function tick() {
     const time = Date.now();
     const isInTime = time - last < TICK_MS + LATE_MS;
     last = time;
-    calm = holds.size === 0 && isInTime ? calm + 1 : 0;
-    if (calm >= CALM_TICKS || (holds.size === 0 && time - freeSince > PATIENCE_MS)) onCalm();
+    const isFree = holds.size === 0;
+    if (!isFree) freeSince = 0;
+    else if (freeSince === 0) freeSince = time;
+    calm = isFree && isInTime && !isLoading() ? calm + 1 : 0;
+    // Never right after a late tick: what was built then is not on the screen yet
+    if (calm >= CALM_TICKS || (isFree && isInTime && time - freeSince > PATIENCE_MS)) onCalm();
     else timer = setTimeout(tick, TICK_MS);
   }, TICK_MS);
   return () => clearTimeout(timer);

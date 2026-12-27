@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Text,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -7,7 +8,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { Pressable } from "@repo/ui";
-import { useIsTablet } from "@repo/app-ui";
+import { useIdleReady, useIsTablet } from "@repo/app-ui";
 import Svg, { Path } from "react-native-svg";
 import Animated, {
   interpolateColor,
@@ -60,25 +61,53 @@ interface Focus {
 }
 
 const FAR = { opacity: 0.7, transform: [{ translateX: 0 }, { scale: 1 }] };
+const FAR_INK = "#8a8a8a";
+/** So many labels at both sides of the active one move from the start. The others are out of sight. */
+const FIRST_LIVE = 4;
 
 interface CategoryItemProps {
   name: string;
   index: number;
   size: ScrollerSize;
   focus: SharedValue<Focus>;
+  /** Follows the scrolling. Until then it looks like one that is far from the centre. */
+  isLive: boolean;
   onPress: (index: number) => void;
   onLayout: (index: number, e: LayoutChangeEvent) => void;
 }
 
-/** Single category label: grows and turns white as it reaches the screen centre. */
-const CategoryItem = React.memo(function CategoryItem({
-  name,
-  index,
-  size,
-  focus,
-  onPress,
-  onLayout,
-}: CategoryItemProps) {
+const labelStyle = (fontSize: number) => ({
+  fontSize,
+  lineHeight: fontSize,
+  letterSpacing: -0.01 * fontSize,
+  textShadowColor: "rgba(0,0,0,0.7)",
+  textShadowRadius: 14,
+  textShadowOffset: { width: 0, height: 2 },
+});
+
+const CategoryItem = React.memo(function CategoryItem({ isLive, onPress, onLayout, ...label }: CategoryItemProps) {
+  const { index, name, size } = label;
+  return (
+    <Pressable onPress={() => onPress(index)} onLayout={(e) => onLayout(index, e)} style={{ flexShrink: 0 }}>
+      {isLive ? (
+        <LiveLabel {...label} />
+      ) : (
+        <View style={{ opacity: FAR.opacity }}>
+          <Text
+            numberOfLines={1}
+            className="font-anton font-bold uppercase"
+            style={[labelStyle(size.fontSize), { color: FAR_INK }]}
+          >
+            {name}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
+/** Grows and turns white as it reaches the screen centre. */
+function LiveLabel({ name, index, size, focus }: Pick<CategoryItemProps, "name" | "index" | "size" | "focus">) {
   const { growth, fontSize } = size;
   const style = useAnimatedStyle(() => {
     const { left, t, leftWidth, rightWidth } = focus.value;
@@ -102,33 +131,21 @@ const CategoryItem = React.memo(function CategoryItem({
   const textStyle = useAnimatedStyle(() => {
     const { left, t } = focus.value;
     const weight = index === left ? 1 - t : index === left + 1 ? t : 0;
-    return { color: interpolateColor(weight, [0.3, 0.8], ["#8a8a8a", "#FFFFFF"]) };
+    return { color: interpolateColor(weight, [0.3, 0.8], [FAR_INK, "#FFFFFF"]) };
   });
 
   return (
-    <Pressable onPress={() => onPress(index)} onLayout={(e) => onLayout(index, e)} style={{ flexShrink: 0 }}>
-      <Animated.View style={[{ transformOrigin: "bottom" }, style]}>
-        <Animated.Text
-          numberOfLines={1}
-          className="font-anton font-bold uppercase"
-          style={[
-            {
-              fontSize,
-              lineHeight: fontSize,
-              letterSpacing: -0.01 * fontSize,
-              textShadowColor: "rgba(0,0,0,0.7)",
-              textShadowRadius: 14,
-              textShadowOffset: { width: 0, height: 2 },
-            },
-            textStyle,
-          ]}
-        >
-          {name}
-        </Animated.Text>
-      </Animated.View>
-    </Pressable>
+    <Animated.View style={[{ transformOrigin: "bottom" }, style]}>
+      <Animated.Text
+        numberOfLines={1}
+        className="font-anton font-bold uppercase"
+        style={[labelStyle(fontSize), textStyle]}
+      >
+        {name}
+      </Animated.Text>
+    </Animated.View>
   );
-});
+}
 
 /** Ruler ticks that slide with the scroll position (1.5x parallax like the web). */
 const Ruler = React.memo(function Ruler({ scrollX, width }: { scrollX: SharedValue<number>; width: number }) {
@@ -194,6 +211,12 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
     []
   );
 
+  // Making a label move takes much longer than drawing it: those out of sight can wait, but not for a finger
+  const isPrepared = useIdleReady(500);
+  const [isUsed, setIsUsed] = useState(false);
+  const isAllLive = isPrepared || isUsed;
+  const [firstIndex] = useState(count + activeIndex);
+
   /** The one that is on its way to the centre or there already, before the page knows of it. */
   const heading = useRef(activeIndex);
 
@@ -201,6 +224,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   useEffect(() => {
     if (heading.current === activeIndex) return;
     heading.current = activeIndex;
+    setIsUsed(true);
     if (isUserScrolling.current || !hasAligned.current) return;
     scrollToDisplayIndex(count + activeIndex);
   }, [activeIndex, count, scrollToDisplayIndex]);
@@ -247,6 +271,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   };
 
   const press = (displayIndex: number) => {
+    setIsUsed(true);
     const actual = displayIndex % count;
     const copy = Math.floor(displayIndex / count);
     // Of another copy: everything moves over by whole copies first, which looks the same, and it is as near as it seemed
@@ -298,6 +323,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
         scrollEventThrottle={16}
         onScrollBeginDrag={() => {
           isUserScrolling.current = true;
+          setIsUsed(true);
         }}
         onMomentumScrollEnd={onMomentumEnd}
         onScrollEndDrag={(e) => {
@@ -321,6 +347,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
             index={displayIndex}
             size={size}
             focus={focus}
+            isLive={isAllLive || Math.abs(displayIndex - firstIndex) <= FIRST_LIVE}
             onLayout={onItemLayout}
             onPress={onItemPress}
           />

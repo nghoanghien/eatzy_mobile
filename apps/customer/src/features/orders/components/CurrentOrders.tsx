@@ -21,6 +21,7 @@ import {
   EmptyState,
   sileo,
   useCurrentPathname,
+  useIdleReady,
   useIsTablet,
   useTabPager,
 } from "@repo/app-ui";
@@ -106,7 +107,8 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     [setOrderShown, slideTo],
   );
   const [isMapVisible, setIsMapVisible] = useState(false);
-  const [isPrepared, setIsPrepared] = useState(false);
+  // Drawing the cards takes over half a second on a slow phone
+  const isPrepared = useIdleReady(2200);
   const cancelSheet = useRef<CancelOrderHandle>(null);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
@@ -124,12 +126,6 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     if (isTablet) onClose();
     else show("LIST");
   });
-
-  // Drawing the cards takes over half a second on a slow phone, so do it once the page has settled
-  useEffect(() => {
-    const timer = setTimeout(() => setIsPrepared(true), 4000);
-    return () => clearTimeout(timer);
-  }, []);
 
   const openOrder = useCallback(
     (id: number) => {

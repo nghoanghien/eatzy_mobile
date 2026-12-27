@@ -7,7 +7,7 @@ import {
   REVEAL_NEEDS_LIST,
   Reveal,
   RevealScrollContext,
-  useIdleReady,
+  useLater,
   useIsTablet,
   usePageSide,
 } from "@repo/app-ui";
@@ -67,7 +67,7 @@ export default function MagazineFeed({
   const insets = useSafeAreaInsets();
   const isTablet = useIsTablet();
   const side = usePageSide(FEED_WIDTH, isTablet ? FEED_SIDE : undefined);
-  const hasEntered = useIdleReady(ENTER_MS, isShown);
+  const hasEntered = useLater(ENTER_MS, isShown);
   const isWaiting = isLoading || !hasEntered;
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);

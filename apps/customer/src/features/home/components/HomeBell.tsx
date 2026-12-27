@@ -1,13 +1,11 @@
 import React from "react";
 import { Text } from "react-native";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Pressable } from "@repo/ui";
-import { useUnreadMessageCount } from "@repo/app-ui/chat";
+import { openMessages, useUnreadMessageCount } from "@repo/app-ui/chat";
 
 /** The messages, at the bottom left of Home on a tablet. */
 export function HomeBell() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const unreadCount = useUnreadMessageCount();
   return (
@@ -18,7 +16,7 @@ export function HomeBell() {
       className="absolute left-7 z-40"
       style={{ bottom: insets.bottom + 28 }}
     >
-      <Pressable onPress={() => router.push("/messages")} accessibilityLabel="Messages" className="active:scale-95">
+      <Pressable onPress={() => openMessages()} accessibilityLabel="Messages" className="active:scale-95">
         <Glass className="h-16 w-16 items-center justify-center rounded-[24px] border border-white/20 bg-white/10 backdrop-blur-md">
           <BellRing size={28} strokeWidth={2.2} color="#fff" />
         </Glass>

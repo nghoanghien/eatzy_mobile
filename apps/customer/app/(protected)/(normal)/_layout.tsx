@@ -7,7 +7,6 @@ import BottomNav from "@/features/navigation/components/BottomNav";
 import TabletMenu from "@/features/navigation/components/TabletMenu";
 import { BarActionsContext, type BarActions } from "@/features/navigation/barActions";
 import { coverOf, headerLook } from "@/features/navigation/headerLook";
-import { backOfPage } from "@/features/navigation/backOfPage";
 import { DeliveryLocationButton } from "@/features/location";
 import CartOverlay from "@/features/cart/components/CartOverlay";
 import CurrentOrders from "@/features/orders/components/CurrentOrders";
@@ -127,7 +126,6 @@ export default function NormalLayout() {
   const openMenu = useCallback(() => setMenuOpen(true), [setMenuOpen]);
   const showMessages = useCallback(() => openMessages(), []);
   const goBack = useCallback(() => (router.canGoBack() ? router.back() : goHome()), [router, goHome]);
-  const leavePage = useCallback(() => (backOfPage.current ?? goBack)(), [goBack]);
   const leaveResults = useCallback(() => {
     clearSearch();
     setRecommendedMode(false);
@@ -149,7 +147,7 @@ export default function NormalLayout() {
   const barActions = useMemo<BarActions>(
     () => ({
       onMenuPress: openMenu,
-      onBackPress: leavePage,
+      onBackPress: goBack,
       onLeaveList: () => leaveList.current(),
       onLogoPress: () => pressLogo.current(),
       onOrdersPress: openOrders,
@@ -157,7 +155,7 @@ export default function NormalLayout() {
       onSearchPress: openSearch,
       onCartPress: openCart,
     }),
-    [openMenu, leavePage, openOrders, showMessages, openSearch, openCart],
+    [openMenu, goBack, openOrders, showMessages, openSearch, openCart],
   );
 
   const phoneBars = (
@@ -187,7 +185,6 @@ export default function NormalLayout() {
 
       {/* Always mounted: building it again slowed down every way back to a tab */}
       <BottomNav pathname={pathname} hidden={isTabCovered || effectiveSearchMode} />
-      <Messages />
       <OrdersAsked />
     </>
   );
@@ -205,6 +202,7 @@ export default function NormalLayout() {
 
       {/* Everything the bottom bar leads to is in the menu of a tablet, which leaves all of the height to the pages */}
       {isTablet ? <TabletMenu onHome={handleLogoPress} /> : phoneBars}
+      <Messages bar={barActions} />
 
       <CartOverlay open={cartOpen} onClose={closeCart} />
       {isTablet ? <CurrentOrders open={ordersOpen} onClose={closeOrders} /> : null}

@@ -4,7 +4,8 @@ import type { OrderItemResponse, OrderResponse } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { MapPin, MessageSquare, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
 import { Scrim } from "@repo/app-ui";
-import { openMessages, useOrderChatCount } from "@repo/app-ui/chat";
+import { useOrderChatCount } from "@repo/app-ui/chat";
+import { openOrderChat } from "@/features/messages/Messages";
 import { DriverSearch } from "./DriverSearch";
 
 interface OrderDetailsContentProps {
@@ -47,7 +48,7 @@ export default function OrderDetailsContent({
   const msgCount = useOrderChatCount(order.id);
   const canCancel = !readOnly && (order.orderStatus === "PENDING" || order.orderStatus === "PLACED");
   const isSearchShown = useDriverSearch(order, readOnly);
-  const openChat = () => openMessages(order.id, "detail");
+  const openChat = () => openOrderChat(order.id);
 
   return (
     <View className="gap-3 pb-4">

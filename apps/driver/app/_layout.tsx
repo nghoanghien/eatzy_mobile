@@ -18,7 +18,7 @@ import {
   tellTransition,
   NativeKeyboardRoom,
 } from "@repo/app-ui";
-import { configureChat } from "@repo/app-ui/chat";
+import { closeMessages, configureChat, useMessagesStore } from "@repo/app-ui/chat";
 import { useEatzyFonts } from "@repo/fonts";
 import { QueryProvider, configureAlertSound, registerAudioAppStateListener } from "@repo/lib";
 import { useAppSettingsStore } from "@repo/store";
@@ -65,7 +65,9 @@ configureChat({
   role: "DRIVER",
   // The order that a driver talks about is the one on the map
   openOrder: () => {
-    if (router.canGoBack()) router.back();
+    if (useMessagesStore.getState().isOpen) closeMessages();
+    // They are a page of their own when a link opened them
+    else if (router.canGoBack()) router.back();
     openTab("home");
   },
 });

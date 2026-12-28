@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Easing, LinearTransition } from "react-native-reanimated";
 import type { Cart } from "@repo/types";
@@ -7,27 +7,27 @@ import { ClosedRibbon } from "@/components/ui/ClosedRibbon";
 import { CLOSED_PHOTO, COLOR_BLEND } from "@/shared/closedPhoto";
 import { Check, ChefHat, ChevronRight, ImageWithFallback, MotiView, Store, Trash, Pressable } from "@repo/ui";
 import { sileo } from "@repo/app-ui";
+import { useIsSelected, type Selection } from "@/shared/selection";
 
 interface CartItemCardProps {
   cart: Cart;
   isEditMode: boolean;
-  isSelected: boolean;
-  onToggleSelection: (cartId: number) => void;
+  selection: Selection<number>;
   onCardPress: (restaurantId: number, cartId: number) => void;
   onDeleteSingle: (cartId: number) => void;
   isDeleting: boolean;
 }
 
 /** One basket (restaurant) in the global cart: preview photo, item count, subtotal. */
-export default function CartItemCard({
+const CartItemCard = memo(function CartItemCard({
   cart,
   isEditMode,
-  isSelected,
-  onToggleSelection,
+  selection,
   onCardPress,
   onDeleteSingle,
   isDeleting,
 }: CartItemCardProps) {
+  const isSelected = useIsSelected(selection, cart.id);
   const itemCount = cart.cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
   const itemNames = cart.cartItems.map((item) => item.dish.name).join(", ");
@@ -35,7 +35,7 @@ export default function CartItemCard({
   const isClosed = !!cart.restaurant.status && cart.restaurant.status !== "OPEN";
 
   const handlePress = () => {
-    if (isEditMode) return onToggleSelection(cart.id);
+    if (isEditMode) return selection.toggle(cart.id);
     if (isClosed) {
       sileo.error({ actionType: "store_closed", description: cart.restaurant.name });
       return;
@@ -119,7 +119,7 @@ export default function CartItemCard({
 
         {isEditMode && (
           <Pressable
-            onPress={() => onToggleSelection(cart.id)}
+            onPress={() => selection.toggle(cart.id)}
             className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full items-center justify-center ${isSelected ? "bg-lime-500" : "bg-gray-100"}`}
           >
             {isSelected ? <Check size={16} color="#fff" strokeWidth={4} /> : null}
@@ -144,4 +144,6 @@ export default function CartItemCard({
       </Pressable>
     </MotiView>
   );
-}
+});
+
+export default CartItemCard;

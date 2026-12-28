@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +24,7 @@ import { useGoHome } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useCart } from "../hooks/useCart";
 import { CART_OVERLAY } from "@/store/uiStore";
+import { createSelection, useSelectedCount, type Selection } from "@/shared/selection";
 import CartItemCard from "./CartItemCard";
 
 /** Full-height cart panel listing one basket per restaurant, with edit / bulk-delete mode. */
@@ -41,10 +42,10 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
           damping={28}
           stiffness={220}
           fadeFrom={0.5}
-          className={`flex-1 self-end bg-[#F8F9FA] ${isTablet ? "rounded-l-[46px]" : ""}`}
+          className={`flex-1 self-end bg-[#F8F9FA] ${isTablet ? "overflow-hidden rounded-l-[46px]" : ""}`}
           style={{ width: isTablet ? 480 : "100%" }}
         >
-          <FirstOpen>
+          <FirstOpen surface="#F8F9FA">
             <CartContent onClose={onClose} />
           </FirstOpen>
         </OverlayPanel>
@@ -62,7 +63,7 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
 
   const [isEditMode, setIsEditMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selection] = useState(() => createSelection<number>());
 
   // Open baskets first, closed restaurants sink to the bottom
   const sortedCarts = useMemo(
@@ -76,30 +77,28 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
     [carts],
   );
 
-  const toggleSelection = (cartId: number) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(cartId)) next.delete(cartId);
-      else next.add(cartId);
-      return next;
-    });
-  };
-
   const handleBulkDelete = () => {
-    void deleteCarts(Array.from(selectedIds));
-    setSelectedIds(new Set());
+    void deleteCarts(Array.from(selection.get()));
+    selection.clear();
     setIsEditMode(false);
   };
 
-  const handleCardPress = (restaurantId: number) => {
-    onClose();
-    setActiveRestaurant(String(restaurantId));
-    router.push("/checkout");
-  };
+  // Same functions every time: the cards only render for what changes on them
+  const remove = useRef(deleteCart);
+  remove.current = deleteCart;
+  const handleDelete = useCallback((cartId: number) => void remove.current(cartId), []);
+  const handleCardPress = useCallback(
+    (restaurantId: number) => {
+      onClose();
+      setActiveRestaurant(String(restaurantId));
+      router.push("/checkout");
+    },
+    [onClose, router, setActiveRestaurant],
+  );
 
   const toggleEdit = () => {
     setIsEditMode((v) => !v);
-    setSelectedIds(new Set());
+    selection.clear();
   };
 
   return (
@@ -185,11 +184,10 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
                 key={cart.id}
                 cart={cart}
                 isEditMode={isEditMode}
-                isSelected={selectedIds.has(cart.id)}
-                onToggleSelection={toggleSelection}
+                selection={selection}
                 onCardPress={handleCardPress}
-                onDeleteSingle={(id) => void deleteCart(id)}
-                isDeleting={deletingCartIds.includes(cart.id) || (isDeleting && selectedIds.has(cart.id))}
+                onDeleteSingle={handleDelete}
+                isDeleting={deletingCartIds.includes(cart.id)}
               />
             ))}
             {sortedCarts.length >= 4 && (
@@ -208,36 +206,51 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
         )}
       </ScrollView>
 
-      {/* Bulk delete */}
-      <AnimatePresence>
-        {isEditMode && selectedIds.size > 0 && (
-          <MotiView
-            key="bulk-delete"
-            from={{ translateY: 120, opacity: 0 }}
-            animate={{ translateY: 0, opacity: 1 }}
-            exit={{ translateY: 120, opacity: 0 }}
-            className="absolute left-3 right-3"
-            style={{ bottom: insets.bottom + 12 }}
-          >
-            <Pressable
-              onPress={handleBulkDelete}
-              disabled={isDeleting}
-              className="h-[72px] bg-red-500 rounded-[32px] flex-row items-center gap-4 px-8 active:scale-[0.97]"
-              style={{ opacity: isDeleting ? 0.7 : 1 }}
-            >
-              <View className="w-10 h-10 rounded-2xl bg-white/20 items-center justify-center">
-                {isDeleting ? <ActivityIndicator color="#fff" /> : <Trash size={20} color="#fff" strokeWidth={2.5} />}
-              </View>
-              <Text className="text-base font-bold tracking-tight text-white">
-                {isDeleting ? "Processing..." : `Delete (${selectedIds.size}) selected baskets`}
-              </Text>
-            </Pressable>
-          </MotiView>
-        )}
-      </AnimatePresence>
+      <BulkDelete isShown={isEditMode} selection={selection} isDeleting={isDeleting} onPress={handleBulkDelete} />
     </>
   );
 });
+
+interface BulkDeleteProps {
+  isShown: boolean;
+  selection: Selection<number>;
+  isDeleting: boolean;
+  onPress: () => void;
+}
+
+/** Comes up with the first basket that is picked. */
+function BulkDelete({ isShown, selection, isDeleting, onPress }: BulkDeleteProps) {
+  const insets = useSafeAreaInsets();
+  const count = useSelectedCount(selection);
+  return (
+    <AnimatePresence>
+      {isShown && count > 0 && (
+        <MotiView
+          key="bulk-delete"
+          from={{ translateY: 120, opacity: 0 }}
+          animate={{ translateY: 0, opacity: 1 }}
+          exit={{ translateY: 120, opacity: 0 }}
+          className="absolute left-3 right-3"
+          style={{ bottom: insets.bottom + 12 }}
+        >
+          <Pressable
+            onPress={onPress}
+            disabled={isDeleting}
+            className="h-[72px] bg-red-500 rounded-[32px] flex-row items-center gap-4 px-8 active:scale-[0.97]"
+            style={{ opacity: isDeleting ? 0.7 : 1 }}
+          >
+            <View className="w-10 h-10 rounded-2xl bg-white/20 items-center justify-center">
+              {isDeleting ? <ActivityIndicator color="#fff" /> : <Trash size={20} color="#fff" strokeWidth={2.5} />}
+            </View>
+            <Text className="text-base font-bold tracking-tight text-white">
+              {isDeleting ? "Processing..." : `Delete (${count}) selected baskets`}
+            </Text>
+          </Pressable>
+        </MotiView>
+      )}
+    </AnimatePresence>
+  );
+}
 
 /** The shell renders on every page change; without `memo` this would be built again each time. */
 export default React.memo(CartOverlay);

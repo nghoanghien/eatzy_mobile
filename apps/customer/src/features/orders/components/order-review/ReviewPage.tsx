@@ -1,11 +1,10 @@
-import React, { useEffect, useState, type ReactNode } from "react";
+import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Animated as NativeAnimated, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +13,7 @@ import { KeyboardRoom, MotiView, Store, Truck, Pressable } from "@repo/ui";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { useHeaderSpace } from "@/shared/tablet";
 import { BackdropSource, GlassBar, PullToRefresh, useFade, useIsTablet, usePageSide } from "@repo/app-ui";
+import { createChoice, useChoice, type Choice } from "@/shared/selection";
 import { useReview } from "../../hooks/useReview";
 import { ReviewCard } from "./ReviewCard";
 import { ReviewShimmer } from "./ReviewShimmer";
@@ -27,25 +27,77 @@ const CARD_GAP = 40;
 const SPACE_BELOW_CARD = 155;
 const HEADER_TIMING = { duration: 300, easing: Easing.inOut(Easing.ease) };
 
+const CARD_SPRING = { stiffness: 280, damping: 32, mass: 1, useNativeDriver: true };
+const placeOf = (tab: Tab) => (tab === "driver" ? 1 : 0);
+
 /**
  * The two cards side by side, sliding to the selected one. Its own component so that the position
- * starts from the tab chosen while the reviews were loading.
+ * starts from the tab chosen while the reviews were loading. It moves on the tap itself, on the native driver: neither
+ * the cards nor this have to render for it.
  */
-function CardSlider({ index, cardWidth, children }: { index: number; cardWidth: number; children: ReactNode }) {
-  const slide = useSharedValue(index);
-  useEffect(() => {
-    slide.value = withSpring(index, { stiffness: 280, damping: 32 });
-  }, [index, slide]);
-  const slideStyle = useAnimatedStyle(
-    () => ({ transform: [{ translateX: -slide.value * (cardWidth + CARD_GAP) }] }),
-    [cardWidth],
+function CardSlider({ tab, cardWidth, children }: { tab: Choice<Tab>; cardWidth: number; children: ReactNode }) {
+  const [place] = useState(() => new NativeAnimated.Value(placeOf(tab.get())));
+  useEffect(
+    () => tab.subscribe(() => NativeAnimated.spring(place, { ...CARD_SPRING, toValue: placeOf(tab.get()) }).start()),
+    [place, tab],
+  );
+  const slide = useMemo(
+    () => ({
+      transform: [{ translateX: place.interpolate({ inputRange: [0, 1], outputRange: [0, -(cardWidth + CARD_GAP)] }) }],
+    }),
+    [cardWidth, place],
   );
   return (
-    <Animated.View className="flex-row items-center" style={[{ gap: CARD_GAP }, slideStyle]}>
-      {children}
-    </Animated.View>
+    // Nothing but the slide on the view that moves: any other change would also send the place it had before
+    <NativeAnimated.View style={slide}>
+      <View className="flex-row items-center" style={{ gap: CARD_GAP }}>
+        {children}
+      </View>
+    </NativeAnimated.View>
   );
 }
+
+const TABS: { id: Tab; label: string; icon: typeof Store }[] = [
+  { id: "restaurant", label: "Cửa hàng", icon: Store },
+  { id: "driver", label: "Tài xế", icon: Truck },
+];
+
+/** Looks like the bar at the bottom of the app. */
+function Switcher({ tab }: { tab: Choice<Tab> }) {
+  const activeTab = useChoice(tab);
+  return (
+    <GlassBar
+      className="flex-row items-center justify-center gap-1.5 px-3 py-3"
+      tint="rgba(255,255,255,0.4)"
+      fallbackColor="rgba(247,247,247,0.6)"
+    >
+      {TABS.map((t) => {
+        const active = activeTab === t.id;
+        const Icon = t.icon;
+        return (
+          <Pressable
+            key={t.id}
+            sound="tap"
+            onPress={() => tab.set(t.id)}
+            className="items-center justify-center h-[60px] min-w-[64px] active:scale-95"
+          >
+            <MotiView
+              animate={{ scale: active ? 1.1 : 1 }}
+              className={`w-12 h-12 rounded-full items-center justify-center ${active ? "bg-black" : ""}`}
+            >
+              <Icon size={24} strokeWidth={2.5} color={active ? "#fff" : "#9CA3AF"} />
+            </MotiView>
+            <Text className="text-[10px] font-bold text-gray-400" style={{ marginTop: active ? 4 : -5 }}>
+              {t.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </GlassBar>
+  );
+}
+
+const ShimmerOfTab = ({ tab }: { tab: Choice<Tab> }) => <ReviewShimmer variant={useChoice(tab)} />;
 
 const LEAVE_MS = 200;
 
@@ -82,7 +134,7 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
   const { width, height } = useWindowDimensions();
   const orderId = order?.id ?? 0;
 
-  const [activeTab, setActiveTab] = useState<Tab>("restaurant");
+  const [tab] = useState(() => createChoice<Tab>("restaurant"));
 
   const restaurant = order?.restaurant;
   const driver = order?.driver;
@@ -105,12 +157,12 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
 
   // The page is there before it gets its order, and for the next one as well
   useEffect(() => {
-    setActiveTab("restaurant");
+    tab.set("restaurant");
     setRestaurantRating(0);
     setRestaurantComment("");
     setDriverRating(0);
     setDriverComment("");
-  }, [orderId]);
+  }, [orderId, tab]);
 
   // Show previously submitted reviews
   useEffect(() => {
@@ -127,9 +179,9 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
   // Jump to whichever side is still missing a review
   useEffect(() => {
     if (isReviewsLoading) return;
-    if (isRestaurantReviewed && !isDriverReviewed) setActiveTab("driver");
-    else if (!isRestaurantReviewed && isDriverReviewed) setActiveTab("restaurant");
-  }, [orderId, isRestaurantReviewed, isDriverReviewed, isReviewsLoading]);
+    if (isRestaurantReviewed && !isDriverReviewed) tab.set("driver");
+    else if (!isRestaurantReviewed && isDriverReviewed) tab.set("restaurant");
+  }, [orderId, isRestaurantReviewed, isDriverReviewed, isReviewsLoading, tab]);
 
   const isLoading = !isBuilt || isReviewsLoading || !order;
 
@@ -186,11 +238,6 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
     transform: [{ translateY: -20 * headerHidden.value }, { scale: 1 - 0.05 * headerHidden.value }],
   }));
 
-  const tabs: { id: Tab; label: string; icon: typeof Store }[] = [
-    { id: "restaurant", label: "Cửa hàng", icon: Store },
-    { id: "driver", label: "Tài xế", icon: Truck },
-  ];
-
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       {/* Of its own: over the history, the glass of the switcher would show that */}
@@ -224,7 +271,7 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
                 // Room for both of them at once
                 <View className="flex-row items-start gap-6">{cards}</View>
               ) : (
-                <CardSlider index={activeTab === "driver" ? 1 : 0} cardWidth={cardWidth}>
+                <CardSlider tab={tab} cardWidth={cardWidth}>
                   {cards}
                 </CardSlider>
               )}
@@ -238,7 +285,7 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
                     ))}
                   </View>
                 ) : (
-                  <ReviewShimmer variant={activeTab} />
+                  <ShimmerOfTab tab={tab} />
                 )}
               </Shapes>
             </View>
@@ -254,34 +301,7 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
           pointerEvents="box-none"
         >
           <MotiView from={{ translateY: 50, opacity: 0 }} animate={{ translateY: 0, opacity: 1 }}>
-            <GlassBar
-              className="flex-row items-center justify-center gap-1.5 px-3 py-3"
-              tint="rgba(255,255,255,0.4)"
-              fallbackColor="rgba(247,247,247,0.6)"
-            >
-              {tabs.map((t) => {
-                const active = activeTab === t.id;
-                const Icon = t.icon;
-                return (
-                  <Pressable
-                    key={t.id}
-                    sound="tap"
-                    onPress={() => setActiveTab(t.id)}
-                    className="items-center justify-center h-[60px] min-w-[64px] active:scale-95"
-                  >
-                    <MotiView
-                      animate={{ scale: active ? 1.1 : 1 }}
-                      className={`w-12 h-12 rounded-full items-center justify-center ${active ? "bg-black" : ""}`}
-                    >
-                      <Icon size={24} strokeWidth={2.5} color={active ? "#fff" : "#9CA3AF"} />
-                    </MotiView>
-                    <Text className="text-[10px] font-bold text-gray-400" style={{ marginTop: active ? 4 : -5 }}>
-                      {t.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </GlassBar>
+            <Switcher tab={tab} />
           </MotiView>
         </View>
       )}

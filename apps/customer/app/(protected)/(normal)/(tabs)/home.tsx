@@ -191,7 +191,8 @@ function HomePage() {
     refresh: onRefresh,
   } = useHomePage();
   const isCategoriesLoading = useShapes(areCategoriesAsked);
-  const isHomeRestaurantsLoading = useShapes(areRestaurantsAsked);
+  // After the categories: what was kept from the last time is there for both of them at once
+  const isHomeRestaurantsLoading = useShapes(areRestaurantsAsked || isCategoriesLoading);
 
   // A tap on a category moves the labels and lets go of the restaurants, the next ones are built right after that
   const leftCategory = useSharedValue("");

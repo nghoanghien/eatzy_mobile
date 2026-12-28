@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { queueBuild, type QueuedBuild } from "../splash/buildAhead";
-import { afterSplash } from "../splash/splashHold";
+import { afterSplash, isUnderSplash } from "../splash/splashHold";
 import { useIsPageVisible } from "../ui/pageVisibility";
 
 /** `true` this long after mounting, or after the splash has gone. Follows `isWanted`, as late as `delay` each time. */
@@ -43,10 +43,15 @@ export function useIdleReady(delay: number, isWanted = true) {
 /**
  * Whether the shapes of something loading are to stay: until its answer has come, and then until the page has been built
  * with it. That happens in between everything else, for in one go nothing answered to the finger for a second.
+ * The first page of the app has them until the splash has gone, also when its content was kept from the last time:
+ * built at once, that content held up the splash as well.
  */
 export function useShapes(isLoading: boolean) {
   const wasLoading = useDeferredValue(isLoading);
-  return isLoading || wasLoading;
+  const [isOpening, setIsOpening] = useState(isUnderSplash);
+  const [, startTransition] = useTransition();
+  useEffect(() => afterSplash(() => startTransition(() => setIsOpening(false)), 0), [startTransition]);
+  return isLoading || wasLoading || isOpening;
 }
 
 /** Between two parts of a page: enough for the last one to be drawn, and for a finger to be answered. */

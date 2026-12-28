@@ -34,10 +34,12 @@ interface ScrollerSize {
   fontSize: number;
   /** How much wider/taller the centred label is than the others. */
   growth: number;
+  /** So many labels at both sides of the active one move from the start. The others are out of sight. */
+  firstLive: number;
 }
 
-const PHONE: ScrollerSize = { gap: 40, height: 160, labelBottom: 56, fontSize: 28, growth: 40 / 28 - 1 };
-const TABLET: ScrollerSize = { gap: 60, height: 240, labelBottom: 88, fontSize: 54, growth: 80 / 54 - 1 };
+const PHONE: ScrollerSize = { gap: 40, height: 160, labelBottom: 56, fontSize: 28, growth: 40 / 28 - 1, firstLive: 2 };
+const TABLET: ScrollerSize = { gap: 60, height: 240, labelBottom: 88, fontSize: 54, growth: 80 / 54 - 1, firstLive: 4 };
 export const useScrollerSize = () => (useIsTablet() ? TABLET : PHONE);
 
 const RULER_SEGMENT = 500;
@@ -62,8 +64,6 @@ interface Focus {
 
 const FAR = { opacity: 0.7, transform: [{ translateX: 0 }, { scale: 1 }] };
 const FAR_INK = "#8a8a8a";
-/** So many labels at both sides of the active one move from the start. The others are out of sight. */
-const FIRST_LIVE = 4;
 
 interface CategoryItemProps {
   name: string;
@@ -215,9 +215,9 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   const isPrepared = useIdleReady(500);
   const [isUsed, setIsUsed] = useState(false);
   const [firstIndex] = useState(count + activeIndex);
-  // One more at both sides each time: eighteen in one go held everything up for a third of a second
+  // One more at both sides each time: all of them in one go held everything up for a third of a second
   const furthest = Math.max(firstIndex, infinite.length - 1 - firstIndex);
-  const reach = FIRST_LIVE + useParts(isPrepared ? furthest - FIRST_LIVE : 0, 0);
+  const reach = size.firstLive + useParts(isPrepared ? furthest - size.firstLive : 0, 0);
 
   /** The one that is on its way to the centre or there already, before the page knows of it. */
   const heading = useRef(activeIndex);

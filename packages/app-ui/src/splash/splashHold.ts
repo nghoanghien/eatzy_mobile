@@ -18,6 +18,9 @@ const LEAVE_MS = 600;
 let isGone = false;
 const waiting = new Set<() => void>();
 
+/** Whether what is built now is still behind the splash. */
+export const isUnderSplash = () => !isGone;
+
 /** To be called as the splash starts to leave. */
 export function splashLeaves() {
   if (isGone) return;

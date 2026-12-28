@@ -3,6 +3,6 @@ export { default as DeliveryLocationButton } from "./components/DeliveryLocation
 export { default as LocationPickerModal } from "./components/LocationPickerModal";
 
 // Hooks
-export { useDeliveryLocation } from "./hooks/useDeliveryLocation";
+export { PLACEHOLDER_ADDRESS, useDeliveryLocation } from "./hooks/useDeliveryLocation";
 export type { DeliveryLocationResult } from "./hooks/useDeliveryLocation";
 export { usePlaceSearch } from "@repo/app-ui/place";

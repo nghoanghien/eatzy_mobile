@@ -7,7 +7,8 @@ import { sileo } from '@repo/app-ui';
 
 import { MAPBOX_TOKEN } from '@/shared/config/mapbox';
 
-const PLACEHOLDER_ADDRESS = "Vị trí hiện tại";
+/** Stands there until the name of the place is known. */
+export const PLACEHOLDER_ADDRESS = "Vị trí hiện tại";
 
 /**
  * Toạ độ đã thử geocode. Để ở cấp module vì nhiều màn hình cùng dùng hook này: mỗi vị trí chỉ gọi
@@ -15,6 +16,9 @@ const PLACEHOLDER_ADDRESS = "Vị trí hiện tại";
  * và effect sẽ gọi lại vô hạn.
  */
 let lastGeocodedKey: string | null = null;
+
+const isDefaultPlace = ({ latitude, longitude }: UserLocation) =>
+  latitude === DEFAULT_LOCATION_HCMC.latitude && longitude === DEFAULT_LOCATION_HCMC.longitude;
 
 // ======== Types ========
 
@@ -58,7 +62,9 @@ export function useDeliveryLocation(): DeliveryLocationResult {
   const { selectedLocation, isManuallySelected, setAutoLocation, updateAddress } = useDeliveryLocationStore();
 
   // Get user's GPS location as fallback
-  const { location: userLocation, isLoading: isUserLocationLoading } = useUserLocation();
+  const { location: userLocation, isLoading: isAsked, status, isFallback } = useUserLocation();
+  // The phone is still asking the user whether the app may know: until the answer, that location is only the default one
+  const isUserLocationLoading = isAsked || status === "requesting";
 
   // Auto-set initial location and fetch real address if not set
   useEffect(() => {
@@ -70,6 +76,9 @@ export function useDeliveryLocation(): DeliveryLocationResult {
         const json = await res.json();
 
         const feature = json.features?.[0];
+        // Another place may have been chosen in the meantime
+        const now = useDeliveryLocationStore.getState().selectedLocation;
+        if (now?.latitude !== lat || now.longitude !== lng) return;
         if (feature?.place_name) updateAddress(feature.place_name, feature.text || undefined);
       } catch (error) {
         console.warn("Geocoding failed:", error);
@@ -81,8 +90,11 @@ export function useDeliveryLocation(): DeliveryLocationResult {
     // Use GPS location or fall back to HCMC
     const coords = userLocation || DEFAULT_LOCATION_HCMC;
 
+    // Chosen by the app before the phone knew where it was: restaurants and distances were those of the city centre
+    const isOutdated = !isManuallySelected && !isFallback && !!selectedLocation && isDefaultPlace(selectedLocation);
+
     // Case 1: No location at all - Init with placeholder
-    if (!selectedLocation) {
+    if (!selectedLocation || isOutdated) {
       setAutoLocation({
         latitude: coords.latitude,
         longitude: coords.longitude,
@@ -94,12 +106,14 @@ export function useDeliveryLocation(): DeliveryLocationResult {
     // Case 2: Handled by geocoding - If the current address is just the placeholder, fetch the real address
     // We do this regardless of isManuallySelected because "Vị trí hiện tại" is a dummy value.
     if (selectedLocation.address === PLACEHOLDER_ADDRESS) {
-      const key = `${coords.latitude.toFixed(4)},${coords.longitude.toFixed(4)}`;
+      // The name of the place that is chosen, which need not be where the phone is by now
+      const { latitude, longitude } = selectedLocation;
+      const key = `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
       if (key === lastGeocodedKey) return;
       lastGeocodedKey = key;
-      fetchAddress(coords.latitude, coords.longitude);
+      fetchAddress(latitude, longitude);
     }
-  }, [userLocation, isUserLocationLoading, selectedLocation, isManuallySelected, setAutoLocation, updateAddress]);
+  }, [userLocation, isUserLocationLoading, isFallback, selectedLocation, isManuallySelected, setAutoLocation, updateAddress]);
 
   // Determine effective location
   const effectiveLocation: UserLocation = selectedLocation

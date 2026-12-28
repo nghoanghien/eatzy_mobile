@@ -2,7 +2,7 @@ import React, { memo, useCallback, useRef, type ReactNode } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import { Bell, CheckCheck, Pressable, ShoppingBag, Star, Wallet, type LucideIcon } from "@repo/ui";
-import { AppModal, EmptyState, ShimmerBox } from "..";
+import { AppModal, EmptyState, FirstOpen, ShimmerBox } from "..";
 import { Pill, RoundButton, SheetHeader, ago } from "../kit";
 import { titleOf } from "./titles";
 
@@ -74,35 +74,37 @@ export function InboxSheet(props: InboxSheetProps) {
         }
         onClose={onClose}
       />
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={renderItem}
-        initialNumToRender={7}
-        maxToRenderPerBatch={5}
-        windowSize={7}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
-        onEndReached={onLoadMore}
-        ListHeaderComponent={props.header ? <>{props.header}</> : null}
-        ListEmptyComponent={
-          isLoading ? (
-            <View className="gap-2">
-              {Array.from({ length: 6 }, (_, i) => (
-                <InboxRowShimmer key={i} />
-              ))}
-            </View>
-          ) : (
-            <EmptyState
-              className="py-20"
-              icon={Bell}
-              title={isError ? "Could not load the notifications" : "No notifications yet"}
-              description={isError ? "Check your connection and open them again." : props.emptyText}
-            />
-          )
-        }
-        ListFooterComponent={isLoadingMore ? <InboxRowShimmer /> : null}
-      />
+      <FirstOpen>
+        <FlatList
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={renderItem}
+          initialNumToRender={7}
+          maxToRenderPerBatch={5}
+          windowSize={7}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.list}
+          onEndReached={onLoadMore}
+          ListHeaderComponent={props.header ? <>{props.header}</> : null}
+          ListEmptyComponent={
+            isLoading ? (
+              <View className="gap-2">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <InboxRowShimmer key={i} />
+                ))}
+              </View>
+            ) : (
+              <EmptyState
+                className="py-20"
+                icon={Bell}
+                title={isError ? "Could not load the notifications" : "No notifications yet"}
+                description={isError ? "Check your connection and open them again." : props.emptyText}
+              />
+            )
+          }
+          ListFooterComponent={isLoadingMore ? <InboxRowShimmer /> : null}
+        />
+      </FirstOpen>
     </AppModal>
   );
 }

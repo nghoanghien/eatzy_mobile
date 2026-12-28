@@ -12,11 +12,12 @@ import { tabTarget } from "./tabTarget";
  * would otherwise come at the tap and leave the old page on screen for that long.
  */
 const WARM_UP_MS = 1000;
-const BARELY = 0.01;
+/** Not one shade of a colour: all of them have the same name at the same place, and that adds up. */
+const BARELY = 0.002;
 
 interface TabNavigatorProps {
   initialRouteName?: string;
-  /** Pages that are built although they have not been opened yet. */
+  /** Pages that are there, with a loader only, although they have not been opened yet. See `builtWhenOpened`. */
   readyPages: readonly string[];
   /** The menu is a `NavBar`, which stands at the left of the pages on a tablet. */
   hasRail?: boolean;

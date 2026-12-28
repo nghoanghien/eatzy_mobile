@@ -1,9 +1,10 @@
 import React, { useEffect, type ReactNode } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { create } from "zustand";
 import { Overlay, tellOverlay } from "@repo/ui";
 import { useIdleReady } from "../hooks/useIdleReady";
+import { FirstOpen } from "../ui/FirstOpen";
 
 const NAME = "messages";
 /** After the pages of the tabs, see `useReadyTabs`. */
@@ -39,8 +40,8 @@ export function closeMessages() {
 }
 
 /**
- * The messages, over everything else and built ahead: as a page of the navigator they were built after the tap,
- * and the page below had to be drawn again on the way back. `children` is the `MessagesScreen` of the app.
+ * The messages, over everything else: as a page of the navigator nothing answered the tap until they were built, and
+ * the page below had to be drawn again on the way back. The empty page waits for the tap, see `FirstOpen`. `children` is the `MessagesScreen` of the app.
  */
 export function MessagesLayer({ children }: { children: ReactNode }) {
   const isOpen = useMessagesStore((s) => s.isOpen);
@@ -66,7 +67,11 @@ export function MessagesLayer({ children }: { children: ReactNode }) {
       animationType="page"
       onRequestClose={closeMessages}
     >
-      {children}
+      <View style={styles.page}>
+        <FirstOpen>{children}</FirstOpen>
+      </View>
     </Overlay>
   );
 }
+
+const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: "#F7F7F7" } });

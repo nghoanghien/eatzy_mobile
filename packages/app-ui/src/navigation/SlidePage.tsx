@@ -40,15 +40,13 @@ interface SlidePageProps {
   /** From `useSlidePages`. */
   away: Animated.Value;
   isOpen: boolean;
-  /** Build it now, off the screen, for a later tap. */
+  /** Have it ready, off the screen and empty, for a later tap. See `FirstOpen`. */
   isPrepared: boolean;
-  /** Only the empty page is built ahead, see `FirstOpen`. */
-  isShell?: boolean;
   children: ReactNode;
 }
 
 /** Full screen page of the Profile tab that slides in from the right and stays mounted next to it. */
-export function SlidePage({ away, isOpen, isPrepared, isShell = false, children }: SlidePageProps) {
+export function SlidePage({ away, isOpen, isPrepared, children }: SlidePageProps) {
   const { width } = useWindowDimensions();
   const isPageVisible = useIsPageVisible();
   const slide = { transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }] };
@@ -69,13 +67,14 @@ export function SlidePage({ away, isOpen, isPrepared, isShell = false, children 
   }, [isOpen, startTransition]);
 
   if (!isOpen && !isPrepared) return null;
-  const page = <React.Fragment key={visit}>{children}</React.Fragment>;
   return (
     // Nothing but the slide on the view that moves: any other change would also send the place it had before
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, slide]}>
       <View collapsable={false} pointerEvents={isOpen ? "auto" : "none"} style={styles.page}>
         <PageVisibleContext.Provider value={isPageVisible && isOpen}>
-          {isShell ? <FirstOpen slideMs={ENTER_MS}>{page}</FirstOpen> : page}
+          <FirstOpen slideMs={ENTER_MS}>
+            <React.Fragment key={visit}>{children}</React.Fragment>
+          </FirstOpen>
         </PageVisibleContext.Provider>
       </View>
     </Animated.View>

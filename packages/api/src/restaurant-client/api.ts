@@ -92,6 +92,8 @@ import {
 
 const ADVISOR = "/api/v1/ai/advisor";
 const OPS = "/api/v1/restaurants/my";
+/** A photo over a slow connection. */
+const UPLOAD_MS = 90_000;
 /** The first briefing of a day is written while the app waits. */
 const BRIEFING_MS = 60_000;
 /** Several experts can be asked one after the other. */
@@ -118,6 +120,7 @@ export function createRestaurantApi(session: RestaurantSession) {
           path: "/api/v1/files",
           body: { file, folder },
           isForm: true,
+          timeoutMs: UPLOAD_MS,
           decode: (value) => {
             if (
               !value ||

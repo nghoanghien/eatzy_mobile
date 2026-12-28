@@ -13,6 +13,7 @@ import {
   Toaster,
   playNativeSound,
   sileo,
+  configureLoader,
   tabTarget,
   tellTransition,
   NativeKeyboardRoom,
@@ -47,6 +48,7 @@ import {
 } from "@repo/ui";
 import { RestaurantSessionBoundary } from "@/features/auth";
 import { installRestaurantDeviceDiagnostics } from "@/features/device/diagnostics";
+import { LOADER_LOOK } from "@/features/navigation/loaderLook";
 import { FIRST_TAB } from "@/features/navigation/tabs";
 import { installRestaurantAudio } from "@/features/sync/nativeAudio";
 import { restaurantConfig } from "@/services/restaurant-api";
@@ -72,6 +74,7 @@ configureAlertSound({
 installRestaurantAudio();
 installRestaurantDeviceDiagnostics();
 registerAudioAppStateListener();
+configureLoader(LOADER_LOOK);
 tabTarget.set(FIRST_TAB);
 
 const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;

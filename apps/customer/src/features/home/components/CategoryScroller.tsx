@@ -8,7 +8,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { Pressable } from "@repo/ui";
-import { useIdleReady, useIsTablet } from "@repo/app-ui";
+import { useIdleReady, useIsTablet, useParts } from "@repo/app-ui";
 import Svg, { Path } from "react-native-svg";
 import Animated, {
   interpolateColor,
@@ -214,8 +214,10 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   // Making a label move takes much longer than drawing it: those out of sight can wait, but not for a finger
   const isPrepared = useIdleReady(500);
   const [isUsed, setIsUsed] = useState(false);
-  const isAllLive = isPrepared || isUsed;
   const [firstIndex] = useState(count + activeIndex);
+  // One more at both sides each time: eighteen in one go held everything up for a third of a second
+  const furthest = Math.max(firstIndex, infinite.length - 1 - firstIndex);
+  const reach = FIRST_LIVE + useParts(isPrepared ? furthest - FIRST_LIVE : 0, 0);
 
   /** The one that is on its way to the centre or there already, before the page knows of it. */
   const heading = useRef(activeIndex);
@@ -347,7 +349,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
             index={displayIndex}
             size={size}
             focus={focus}
-            isLive={isAllLive || Math.abs(displayIndex - firstIndex) <= FIRST_LIVE}
+            isLive={isUsed || Math.abs(displayIndex - firstIndex) <= reach}
             onLayout={onItemLayout}
             onPress={onItemPress}
           />

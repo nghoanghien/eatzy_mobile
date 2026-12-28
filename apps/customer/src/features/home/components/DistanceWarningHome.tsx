@@ -1,37 +1,36 @@
-import React, { useMemo } from "react";
+import React, { useRef } from "react";
 import { Text, View } from "react-native";
-import { BlurredBackdrop } from "@repo/app-ui";
+import { BlurredBackdrop, useCurrentPathname } from "@repo/app-ui";
 import { DeliveryLocationButton } from "@/features/location";
 import { MotiView, MapPin, ChevronRight, Glass, Overlay, Pressable } from "@repo/ui";
+import { useUIStore } from "@/store/uiStore";
+import { useDistanceWarning } from "../hooks/useDistanceWarning";
 
 interface DistanceWarningHomeProps {
-  isOpen: boolean;
-  distance: number | null;
+  /** The plain page is there, with everything it loads. */
+  isReady: boolean;
   /** Of the pop-up, right below the address. */
   place: { top: number; left: number };
   /** Where the address is on the page. */
   address: { top: number; left: number; right?: number; width?: number; height?: number };
-  onClose: () => void;
-  onChangeAddress: () => void;
 }
 
+const inWords = (distance: number) =>
+  distance < 2000 ? `(cách ${Math.round(distance)}m)` : `(cách ${(distance / 1000).toFixed(1)}km)`;
+
 /** Ultra-compact glass distance warning (same copy as web). */
-export default function DistanceWarningHome({
-  isOpen,
-  distance,
-  place,
-  address,
-  onClose,
-  onChangeAddress,
-}: DistanceWarningHomeProps) {
-  const formattedDistance = useMemo(() => {
-    if (distance === null) return "";
-    if (distance < 2000) return `(cách ${Math.round(distance)}m)`;
-    return `(cách ${(distance / 1000).toFixed(1)}km)`;
-  }, [distance]);
+export default function DistanceWarningHome({ isReady, place, address }: DistanceWarningHomeProps) {
+  const isOnHome = useCurrentPathname() === "/home";
+  const isPickerOpen = useUIStore((s) => s.isLocationPickerOpen);
+  const setPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
+  const { distance, dismiss: onClose } = useDistanceWarning(isReady && isOnHome && !isPickerOpen);
+  const onChangeAddress = () => setPickerOpen(true);
+  // Still said while the pop-up fades away
+  const said = useRef("");
+  if (distance !== null) said.current = inWords(distance);
 
   return (
-    <Overlay visible={isOpen} onRequestClose={onClose}>
+    <Overlay visible={distance !== null} onRequestClose={onClose}>
       <View className="flex-1">
         <BlurredBackdrop shade="bg-black/50" onPress={onClose} />
         {/* The address that this is about stays in sight, in the place where it is on the page */}
@@ -57,7 +56,7 @@ export default function DistanceWarningHome({
             <View>
               <Glass className="bg-white/10 backdrop-blur-3xl border border-white/20 rounded-[32px] p-4 gap-4 overflow-hidden">
                 <Text className="text-white text-sm font-bold text-center px-2 leading-5">
-                  Có vẻ địa chỉ này cách khá xa vị trí hiện tại của bạn {formattedDistance}.
+                  Có vẻ địa chỉ này cách khá xa vị trí hiện tại của bạn {said.current}.
                 </Text>
                 <Pressable
                   onPress={() => {

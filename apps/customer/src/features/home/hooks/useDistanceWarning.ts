@@ -1,74 +1,47 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useUserLocation } from '@repo/hooks';
-import { getRouteDistance } from '@/features/location/utils';
+import { useEffect, useState } from "react";
+import { useLater } from "@repo/app-ui";
+import { useUserLocation } from "@repo/hooks";
+import { PLACEHOLDER_ADDRESS } from "@/features/location";
+import { getRouteDistance } from "@/features/location/utils";
+import { MAPBOX_TOKEN } from "@/shared/config/mapbox";
+import { useDeliveryLocationStore } from "@/store/deliveryLocationStore";
 
-import { MAPBOX_TOKEN } from '@/shared/config/mapbox';
+/** In metres, by road. */
+const FAR = 400;
+/** The page is looked at first. */
+const DELAY_MS = 1000;
 
-interface UseDistanceWarningProps {
-  isSearchMode: boolean;
-  showRecommended: boolean;
-  deliveryLocation: { latitude: number; longitude: number } | null;
-}
+/**
+ * How far the chosen address is from where the user is, once for each address, or `null` as long as there is nothing to
+ * warn about. `isReady`: the page has loaded and is the one on the screen.
+ */
+export function useDistanceWarning(isReady: boolean) {
+  const { location, isLoading, isFallback } = useUserLocation();
+  const { latitude, longitude } = location;
+  // Until the phone knows where it is, that location is the middle of the city: every address was far from there
+  const isLocated = !isLoading && !isFallback;
+  const chosen = useDeliveryLocationStore((s) => s.selectedLocation);
+  const isNamed = chosen !== null && chosen.address !== PLACEHOLDER_ADDRESS;
+  const to = chosen ? `${chosen.latitude},${chosen.longitude}` : "";
+  const [checked, setChecked] = useState<{ to: string; distance: number | null } | null>(null);
 
-export function useDistanceWarning({
-  isSearchMode,
-  showRecommended,
-  deliveryLocation
-}: UseDistanceWarningProps) {
-  const [showDistanceWarning, setShowDistanceWarning] = useState(false);
-  const [lastCheckedLocation, setLastCheckedLocation] = useState<string | null>(null);
-  const [distance, setDistance] = useState<number | null>(null);
-
-  // Get current GPS location
-  const { location: gpsLocation } = useUserLocation({ useFallback: false });
-
+  const isDue = isReady && isLocated && isNamed && checked?.to !== to;
   useEffect(() => {
-    if (!gpsLocation || !deliveryLocation || isSearchMode || showRecommended) {
-      if (showDistanceWarning && (isSearchMode || showRecommended)) {
-        setShowDistanceWarning(false);
-      }
-      return;
-    }
-
-    // Create a key for the current delivery location to avoid repeated warnings for the same address
-    const locationKey = `${deliveryLocation.latitude},${deliveryLocation.longitude}`;
-    if (locationKey === lastCheckedLocation) return;
-
-    const checkDistance = async () => {
-      try {
-        const routeDistance = await getRouteDistance(
-          { lat: gpsLocation.latitude, lng: gpsLocation.longitude },
-          { lat: deliveryLocation.latitude, lng: deliveryLocation.longitude },
-          MAPBOX_TOKEN
-        );
-
-        if (routeDistance && routeDistance > 400) {
-          setDistance(routeDistance);
-          // Delay it slightly for a smoother feeling
-          setTimeout(() => {
-            setShowDistanceWarning(true);
-          }, 1000);
-        }
-
-        setLastCheckedLocation(locationKey);
-      } catch (error) {
-        console.error("Error checking distance:", error);
-      }
+    if (!isDue) return;
+    let isStale = false;
+    const [lat = 0, lng = 0] = to.split(",").map(Number);
+    void getRouteDistance({ lat: latitude, lng: longitude }, { lat, lng }, MAPBOX_TOKEN).then((distance) => {
+      if (!isStale) setChecked({ to, distance });
+    });
+    return () => {
+      isStale = true;
     };
+  }, [isDue, to, latitude, longitude]);
 
-    checkDistance();
-  }, [gpsLocation, deliveryLocation, lastCheckedLocation, isSearchMode, showRecommended, showDistanceWarning]);
-
-  // Handle explicit closing or mode changes
-  useEffect(() => {
-    if (isSearchMode || showRecommended) {
-      setShowDistanceWarning(false);
-    }
-  }, [isSearchMode, showRecommended]);
-
+  const isFar = isReady && checked?.to === to && (checked.distance ?? 0) > FAR;
+  const isTime = useLater(DELAY_MS, isFar);
   return {
-    showDistanceWarning,
-    setShowDistanceWarning,
-    distance
+    distance: isFar && isTime ? checked.distance : null,
+    dismiss: () => setChecked({ to, distance: null }),
   };
 }

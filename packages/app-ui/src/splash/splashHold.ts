@@ -45,31 +45,14 @@ export function afterSplash(onTime: () => void, delay: number) {
 }
 
 const TICK_MS = 50;
-/** A tick this late means that something is being built. */
-const LATE_MS = 60;
-/** So many ticks in time, one after the other. */
-const CALM_TICKS = 4;
-/** A server that takes longer than this has its answers come in in sight. */
-const PATIENCE_MS = 3000;
 
 /**
- * Calls back once nothing holds the splash and the first page has been built, together with what it `isLoading`:
- * filled in in sight, it stood still for seconds. Returns how to give up.
+ * Calls back once nothing holds the splash: the first page is there. Not what it still loads, or builds with the answers
+ * that come in: waiting for that kept the splash for two seconds more. Returns how to give up.
  */
-export function whenCalm(onCalm: () => void, isLoading: () => boolean) {
-  let calm = 0;
-  let last = Date.now();
-  let freeSince = 0;
+export function whenBuilt(onBuilt: () => void) {
   let timer = setTimeout(function tick() {
-    const time = Date.now();
-    const isInTime = time - last < TICK_MS + LATE_MS;
-    last = time;
-    const isFree = holds.size === 0;
-    if (!isFree) freeSince = 0;
-    else if (freeSince === 0) freeSince = time;
-    calm = isFree && isInTime && !isLoading() ? calm + 1 : 0;
-    // Never right after a late tick: what was built then is not on the screen yet
-    if (calm >= CALM_TICKS || (isFree && isInTime && time - freeSince > PATIENCE_MS)) onCalm();
+    if (holds.size === 0) onBuilt();
     else timer = setTimeout(tick, TICK_MS);
   }, TICK_MS);
   return () => clearTimeout(timer);

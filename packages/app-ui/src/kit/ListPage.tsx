@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState, type ReactElement, typ
 import { FlatList, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { EmptyState, PullToRefresh, useColumns, useIsTablet, usePageSide, usePageWidth, useSide } from "..";
+import { EmptyState, PullToRefresh, useColumns, useIsTablet, usePageSide, usePageWidth, useShapes, useSide } from "..";
 import { CircleCheck, MotiView, RefreshCw, SearchX, type LucideIcon } from "@repo/ui";
 import type { Filters } from "./useFilters";
 import { useNavOnScroll } from "./useNavOnScroll";
@@ -162,7 +162,7 @@ export function ListPage<T extends { id: number | string }>({
   const [resetCount, setResetCount] = useState(0);
   const { isReloading, reload } = useReload(list.refresh);
   // The shapes of the rows stand in for them whenever other ones are on their way
-  const isWaiting = list.isLoading || !!list.isStale || isReloading;
+  const isWaiting = useShapes(list.isLoading || !!list.isStale || isReloading);
 
   const sizes = useFilledPage(list, isWaiting, width);
   const isFresh = useFreshRows(isWaiting);

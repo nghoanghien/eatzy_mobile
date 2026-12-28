@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { queueBuild, type QueuedBuild } from "../splash/buildAhead";
 import { afterSplash } from "../splash/splashHold";
 import { useIsPageVisible } from "../ui/pageVisibility";
@@ -40,7 +40,26 @@ export function useIdleReady(delay: number, isWanted = true) {
   return isReady;
 }
 
-/** For what stands in for something still loading: under the splash nobody sees it, and it holds up the page itself. */
-export function AfterSplash({ children }: { children: ReactNode }) {
-  return useLater(0) ? children : null;
+/**
+ * Whether the shapes of something loading are to stay: until its answer has come, and then until the page has been built
+ * with it. That happens in between everything else, for in one go nothing answered to the finger for a second.
+ */
+export function useShapes(isLoading: boolean) {
+  const wasLoading = useDeferredValue(isLoading);
+  return isLoading || wasLoading;
+}
+
+/** Between two parts of a page: enough for the last one to be drawn, and for a finger to be answered. */
+const PART_MS = 80;
+
+/** How many of the `count` parts of a page are to be there. Those that come after the `first` follow one by one. */
+export function useParts(count: number, first: number) {
+  const [built, setBuilt] = useState(first);
+  const [, startTransition] = useTransition();
+  useEffect(() => {
+    if (built >= count) return;
+    const timer = setTimeout(() => startTransition(() => setBuilt((n) => n + 1)), PART_MS);
+    return () => clearTimeout(timer);
+  }, [built, count, startTransition]);
+  return built;
 }

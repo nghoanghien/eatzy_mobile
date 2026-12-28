@@ -23,7 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { AnimatePresence, LoadingSpinner, MotiView, RefreshCcw, Store, useLoading, Pressable } from "@repo/ui";
-import { AfterSplash, PullToRefresh, LoopView, EASE_WEB, useIsTablet } from "@repo/app-ui";
+import { PullToRefresh, LoopView, EASE_WEB, useIsTablet, useShapes } from "@repo/app-ui";
 import {
   AllCategories,
   BackgroundTransition,
@@ -37,7 +37,6 @@ import {
 import { FeedLayer } from "@/features/home/components/FeedLayer";
 import { HomeBell } from "@/features/home/components/HomeBell";
 import { useHomePage } from "@/features/home/hooks/useHomePage";
-import { useDistanceWarning } from "@/features/home/hooks/useDistanceWarning";
 import { DeliveryLocationButton, useDeliveryLocation } from "@/features/location";
 import SearchResults from "@/features/search/components/SearchResults";
 import { useSearch } from "@/features/search/hooks/useSearch";
@@ -181,16 +180,18 @@ function HomePage() {
     prepareCategory,
     handleCategoryChange,
     handleRestaurantChange,
-    isCategoriesLoading,
+    isCategoriesLoading: areCategoriesAsked,
     isCategoriesError,
     refetchCategories,
-    isRestaurantsLoading: isHomeRestaurantsLoading,
+    isRestaurantsLoading: areRestaurantsAsked,
     goToNextRestaurant,
     goToPreviousRestaurant,
     isFetchingNextPage,
     hasNextPage,
     refresh: onRefresh,
   } = useHomePage();
+  const isCategoriesLoading = useShapes(areCategoriesAsked);
+  const isHomeRestaurantsLoading = useShapes(areRestaurantsAsked);
 
   // A tap on a category moves the labels and lets go of the restaurants, the next ones are built right after that
   const leftCategory = useSharedValue("");
@@ -213,7 +214,6 @@ function HomePage() {
   const setRecommendedMode = useUIStore((s) => s.setRecommendedMode);
   const setHomePhoto = useUIStore((s) => s.setHomePhoto);
   useEffect(() => setHomePhoto(backgroundImage), [backgroundImage, setHomePhoto]);
-  const setLocationPickerOpen = useUIStore((s) => s.setLocationPickerOpen);
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
 
@@ -290,12 +290,6 @@ function HomePage() {
 
   const closeRecommended = useCallback(() => setShowRecommended(false), []);
 
-  const { showDistanceWarning, setShowDistanceWarning, distance } = useDistanceWarning({
-    isSearchMode,
-    showRecommended,
-    deliveryLocation,
-  });
-
   // Keep the shell (header / bottom nav) in sync with the recommended mode
   useEffect(() => {
     setHeaderVisible(true);
@@ -365,10 +359,7 @@ function HomePage() {
       </Animated.View>
 
       {/* Main content */}
-      <Animated.View
-        pointerEvents={showHome ? "auto" : "none"}
-        style={[{ flex: 1, zIndex: showDistanceWarning ? 100 : 10 }, contentSlide]}
-      >
+      <Animated.View pointerEvents={showHome ? "auto" : "none"} style={[{ flex: 1, zIndex: 10 }, contentSlide]}>
         <GestureDetector gesture={swipeUp}>
           <View collapsable={false} className="flex-1">
             <ScrollView
@@ -429,9 +420,7 @@ function HomePage() {
                     className="items-center justify-center"
                   >
                     {isCategoriesLoading ? (
-                      <AfterSplash>
-                        <CategoryScrollerShimmer />
-                      </AfterSplash>
+                      <CategoryScrollerShimmer />
                     ) : (
                       <CategoryScroller
                         categories={categories}
@@ -488,7 +477,7 @@ function HomePage() {
             animate={{ opacity: 1, translateY: 0 }}
             transition={{ type: "timing", duration: 600 }}
             className="absolute left-3 right-3"
-            style={{ top: addressTop, zIndex: showDistanceWarning ? 110 : 50 }}
+            style={{ top: addressTop, zIndex: 50 }}
             pointerEvents="box-none"
           >
             <DeliveryLocationButton variant="compact" />
@@ -508,8 +497,7 @@ function HomePage() {
       </Animated.View>
 
       <DistanceWarningHome
-        isOpen={showDistanceWarning}
-        distance={distance}
+        isReady={showHome && !isCategoriesLoading && !isHomeRestaurantsLoading}
         place={
           isTablet
             ? { top: insets.top + TABLET_HEADER, left: homeAddress.left }
@@ -520,8 +508,6 @@ function HomePage() {
             ? { ...homeAddress, top: insets.top, height: TABLET_HEADER }
             : { top: addressTop, left: 12, right: 12 }
         }
-        onClose={() => setShowDistanceWarning(false)}
-        onChangeAddress={() => setLocationPickerOpen(true)}
       />
 
       {/* Recommended feed (slides up over Home) */}

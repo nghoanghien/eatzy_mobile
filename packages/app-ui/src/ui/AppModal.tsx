@@ -54,7 +54,7 @@ export function AppModal({
   className = "",
   dismissible = true,
   isBlurred = false,
-  keepMounted = false,
+  keepMounted,
   onRequestClose = onClose,
 }: AppModalProps) {
   const insets = useSafeAreaInsets();

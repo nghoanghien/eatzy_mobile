@@ -73,7 +73,10 @@ interface OverlayProps {
   name?: string;
   onRequestClose?: () => void;
   animationType?: OverlayAnimation;
-  /** Dựng sẵn nội dung ở nền khi chưa mở, dùng cho lớp phủ nặng hay được mở. */
+  /**
+   * Dựng sẵn nội dung ở nền khi chưa mở, dùng cho lớp phủ nặng hay được mở. `false` là chưa tới lượt: nếu được mở trước
+   * lúc đó thì từ đấy vẫn được giữ lại, không phải dựng lại từ đầu ở lần mở sau.
+   */
   keepMounted?: boolean;
   /** Nội dung che kín cả màn hình: trang bên dưới (trong `OverlayBackground`) ngừng vẽ khi đã mở xong. */
   opaque?: boolean;
@@ -94,7 +97,7 @@ export function Overlay({
   name,
   onRequestClose,
   animationType = "fade",
-  keepMounted = false,
+  keepMounted,
   opaque = false,
   children,
 }: OverlayProps) {
@@ -108,11 +111,15 @@ export function Overlay({
   }, [heardAs]);
   useEffect(() => hear(heardAs, visible), [heardAs, visible]);
 
+  const wasOpened = useRef(false);
+  if (visible && keepMounted !== undefined) wasOpened.current = true;
+  const isKept = keepMounted || wasOpened.current;
+
   // Đẩy nội dung mới nhất sang host sau mỗi lần render.
   useLayoutEffect(() => {
     if (!hasHost) return;
-    if (visible || keepMounted) {
-      overlayStore.upsert({ id, name: name ?? id, visible, animation: animationType, children, onRequestClose, keepMounted, opaque });
+    if (visible || isKept) {
+      overlayStore.upsert({ id, name: name ?? id, visible, animation: animationType, children, onRequestClose, keepMounted: isKept, opaque });
     } else overlayStore.close(id);
   });
 

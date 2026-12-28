@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { useOverlayClosing, useOverlayMoving } from "@repo/ui";
 import { EatzyLoader } from "./EatzyLoader";
@@ -10,7 +10,16 @@ const FADE_MS = 220;
 /** The fading may start late. */
 const GONE_MS = 600;
 
+/** The `id`s that have been opened since the app was started. */
+const known = new Set<string>();
+
 interface FirstOpenProps {
+  /** Of the page, the drawer or the sheet it is in: the loader lies on it, and hides what is being built below. */
+  surface?: string;
+  /** For something that is taken away and comes back, as with a page of the navigator. From then on it is built ahead. */
+  id?: string;
+  /** It may be built before it is opened: there is time for it, see `useIdleReady`. */
+  isAhead?: boolean;
   /** Of something that is neither an `Overlay` nor a page of the bottom bar: those are known. */
   isOpen?: boolean;
   /** How long that takes to slide in. */
@@ -23,7 +32,14 @@ interface FirstOpenProps {
  * be built ahead with all they contain, a dozen of them after the splash, and nothing else moved well meanwhile. Now a
  * tap finds the empty surface ready, that slides in at once, and the rest is built when it stands still. Then it stays.
  */
-export function FirstOpen({ isOpen = true, slideMs = 0, children }: FirstOpenProps) {
+export function FirstOpen({
+  surface = "#F7F7F7",
+  id,
+  isAhead = false,
+  isOpen = true,
+  slideMs = 0,
+  children,
+}: FirstOpenProps) {
   const isPageVisible = useIsPageVisible();
   const isClosing = useOverlayClosing();
   const isMoving = useOverlayMoving();
@@ -31,34 +47,33 @@ export function FirstOpen({ isOpen = true, slideMs = 0, children }: FirstOpenPro
   const [isBuilt, setIsBuilt] = useState(false);
   const [, startTransition] = useTransition();
   useEffect(() => {
-    if (isBuilt || !isSeen) return;
+    if (isSeen && id) known.add(id);
+    const mayBeEarly = isAhead || (!!id && known.has(id));
+    if (isBuilt || !(isSeen || (mayBeEarly && !isMoving))) return;
     const timer = setTimeout(() => startTransition(() => setIsBuilt(true)), slideMs + DRAWN_MS);
     return () => clearTimeout(timer);
-  }, [isBuilt, isSeen, slideMs, startTransition]);
+  }, [id, isAhead, isBuilt, isMoving, isSeen, slideMs, startTransition]);
 
-  // One fades into the other: the first drawing of the content takes a moment, and left nothing on the page
-  const [progress] = useState(() => new Animated.Value(0));
+  // Only the loader fades, over the finished content: half transparent, a whole page is drawn twice in every frame
+  const [opacity] = useState(() => new Animated.Value(1));
   const [isLoaderGone, setIsLoaderGone] = useState(false);
+  const wasSeen = useRef(isSeen);
+  wasSeen.current = isSeen;
   useEffect(() => {
     if (!isBuilt) return;
-    Animated.timing(progress, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+    if (!wasSeen.current) return setIsLoaderGone(true);
+    Animated.timing(opacity, { toValue: 0, duration: FADE_MS, useNativeDriver: true }).start();
     const timer = setTimeout(() => setIsLoaderGone(true), FADE_MS + GONE_MS);
     return () => clearTimeout(timer);
-  }, [isBuilt, progress]);
-  const look = useMemo(
-    () => ({
-      content: [styles.content, { opacity: progress }],
-      loader: [styles.loader, { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }],
-    }),
-    [progress],
-  );
+  }, [isBuilt, opacity]);
+  const loader = useMemo(() => [styles.loader, { backgroundColor: surface, opacity }], [opacity, surface]);
 
   return (
     <View style={styles.content}>
-      {/* Nothing but the opacity on these views: any other change would also send the opacity they had before */}
-      {isBuilt ? <Animated.View style={look.content}>{children}</Animated.View> : null}
+      {isBuilt ? children : null}
       {isLoaderGone ? null : (
-        <Animated.View style={look.loader} pointerEvents="none">
+        // Nothing but the opacity on this view: any other change would also send the opacity it had before
+        <Animated.View style={loader} pointerEvents="none">
           <EatzyLoader />
         </Animated.View>
       )}

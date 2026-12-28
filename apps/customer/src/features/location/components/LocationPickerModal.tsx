@@ -39,7 +39,8 @@ export default function LocationPickerModal({ isOpen, name, keepMounted, ...pick
       onRequestClose={picker.onClose}
     >
       <View className="flex-1 bg-white">
-        <FirstOpen>
+        {/* Checkout has one of its own, which goes with each visit */}
+        <FirstOpen id="location-picker" surface="#FFFFFF">
           <Picker {...picker} />
         </FirstOpen>
       </View>

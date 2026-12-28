@@ -17,6 +17,7 @@ import {
   tabTarget,
   tellTransition,
   NativeKeyboardRoom,
+  buildAheadTouches,
 } from "@repo/app-ui";
 import { closeMessages, configureChat, useMessagesStore } from "@repo/app-ui/chat";
 import { useEatzyFonts } from "@repo/fonts";
@@ -80,7 +81,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} {...buildAheadTouches}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <QueryProvider>

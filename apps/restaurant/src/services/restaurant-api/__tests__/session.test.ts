@@ -564,6 +564,20 @@ test("the refresh cookie signs in again after a restart, until the server refuse
   assert.equal(later.getSnapshot().status, "anonymous");
 });
 
+test("the user the phone remembers is in at once, and what is asked for waits for the server", async () => {
+  const { server, transport, session } = setup();
+  const user = await session.login(A);
+  const resumed = new RestaurantSession(transport);
+  resumed.resume(user);
+  assert.equal(resumed.getSnapshot().status, "authenticated");
+  assert.equal((await resumed.account()).user.id, 101);
+  server.revoke(101);
+  const refused = new RestaurantSession(transport);
+  refused.resume(user);
+  await assert.rejects(refused.account());
+  assert.equal(refused.getSnapshot().status, "anonymous");
+});
+
 test("a server out of reach ends no session", async () => {
   const { transport: base } = setup();
   let isOffline = false;

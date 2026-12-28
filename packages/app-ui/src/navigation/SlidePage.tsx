@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Animated, StyleSheet, View, useWindowDimensions } from "react-native";
+import { FirstOpen } from "../ui/FirstOpen";
 import { PageVisibleContext, useIsPageVisible } from "../ui/pageVisibility";
 
 const PAGE_SPRING = {
@@ -12,6 +13,8 @@ const PAGE_SPRING = {
   useNativeDriver: true,
 };
 const EXIT_MS = 600;
+/** By then a page that comes in stands still. */
+const ENTER_MS = 420;
 
 /**
  * Where the pages are, 1 being off the screen. `open` lists the pages that should be on it. It moves them on the tap
@@ -39,11 +42,13 @@ interface SlidePageProps {
   isOpen: boolean;
   /** Build it now, off the screen, for a later tap. */
   isPrepared: boolean;
+  /** Only the empty page is built ahead, see `FirstOpen`. */
+  isShell?: boolean;
   children: ReactNode;
 }
 
 /** Full screen page of the Profile tab that slides in from the right and stays mounted next to it. */
-export function SlidePage({ away, isOpen, isPrepared, children }: SlidePageProps) {
+export function SlidePage({ away, isOpen, isPrepared, isShell = false, children }: SlidePageProps) {
   const { width } = useWindowDimensions();
   const isPageVisible = useIsPageVisible();
   const slide = { transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, width] }) }] };
@@ -64,12 +69,13 @@ export function SlidePage({ away, isOpen, isPrepared, children }: SlidePageProps
   }, [isOpen, startTransition]);
 
   if (!isOpen && !isPrepared) return null;
+  const page = <React.Fragment key={visit}>{children}</React.Fragment>;
   return (
     // Nothing but the slide on the view that moves: any other change would also send the place it had before
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, slide]}>
       <View collapsable={false} pointerEvents={isOpen ? "auto" : "none"} style={styles.page}>
         <PageVisibleContext.Provider value={isPageVisible && isOpen}>
-          <React.Fragment key={visit}>{children}</React.Fragment>
+          {isShell ? <FirstOpen slideMs={ENTER_MS}>{page}</FirstOpen> : page}
         </PageVisibleContext.Provider>
       </View>
     </Animated.View>

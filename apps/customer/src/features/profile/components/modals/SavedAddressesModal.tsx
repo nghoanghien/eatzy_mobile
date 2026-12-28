@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { IAddress } from "@repo/types";
 import { MapPin, MotiView, Plus, X, useSwipeConfirmation, Pressable } from "@repo/ui";
-import { AppModal, EmptyState } from "@repo/app-ui";
+import { AppModal, EmptyState, FirstOpen } from "@repo/app-ui";
 import { SavedAddressesShimmer } from "@/components/shimmer";
 import { EndOfList } from "@/components/ui/EndOfList";
 import { LONG_LIST } from "../sections/SavedAddressesSection";
@@ -77,36 +77,38 @@ export default function SavedAddressesModal({
         </View>
 
         {/* List */}
-        <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
-          {isLoading ? (
-            <SavedAddressesShimmer count={4} />
-          ) : addresses.length === 0 ? (
-            <EmptyState
-              icon={MapPin}
-              title="No addresses yet"
-              description="Add your delivery address to order faster!"
-              className="py-12"
-            />
-          ) : (
-            addresses.map((addr, index) => (
-              <MotiView
-                key={addr.id ?? index}
-                from={{ opacity: 0, translateY: 10 }}
-                animate={{ opacity: 1, translateY: 0 }}
-                transition={{ delay: index * 40 }}
-              >
-                <SavedAddressCard
-                  address={addr}
-                  onPress={() => onSelect?.(addr)}
-                  onEdit={() => openEdit(addr)}
-                  onDelete={() => handleDelete(addr)}
-                  isDeleting={isDeleting}
-                />
-              </MotiView>
-            ))
-          )}
-          {!isLoading && addresses.length >= LONG_LIST ? <EndOfList className="py-6" /> : null}
-        </ScrollView>
+        <FirstOpen>
+          <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
+            {isLoading ? (
+              <SavedAddressesShimmer count={4} />
+            ) : addresses.length === 0 ? (
+              <EmptyState
+                icon={MapPin}
+                title="No addresses yet"
+                description="Add your delivery address to order faster!"
+                className="py-12"
+              />
+            ) : (
+              addresses.map((addr, index) => (
+                <MotiView
+                  key={addr.id ?? index}
+                  from={{ opacity: 0, translateY: 10 }}
+                  animate={{ opacity: 1, translateY: 0 }}
+                  transition={{ delay: index * 40 }}
+                >
+                  <SavedAddressCard
+                    address={addr}
+                    onPress={() => onSelect?.(addr)}
+                    onEdit={() => openEdit(addr)}
+                    onDelete={() => handleDelete(addr)}
+                    isDeleting={isDeleting}
+                  />
+                </MotiView>
+              ))
+            )}
+            {!isLoading && addresses.length >= LONG_LIST ? <EndOfList className="py-6" /> : null}
+          </ScrollView>
+        </FirstOpen>
 
         {/* Sticky add button */}
         <View className="bg-white p-4 border-t border-gray-100">

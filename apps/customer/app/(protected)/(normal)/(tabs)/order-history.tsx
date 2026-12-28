@@ -13,6 +13,7 @@ import {
   PullToRefresh,
   SearchField,
   StickyBar,
+  builtWhenOpened,
   useIsTablet,
   useReload,
   useSettled,
@@ -226,4 +227,4 @@ function OrderHistoryPage() {
   );
 }
 
-export default React.memo(OrderHistoryPage);
+export default React.memo(builtWhenOpened(OrderHistoryPage));

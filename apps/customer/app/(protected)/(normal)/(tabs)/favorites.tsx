@@ -8,7 +8,7 @@ import { Compass, Heart, Store, useLoading } from "@repo/ui";
 import { EndOfList } from "@/components/ui/EndOfList";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { RestaurantCardShimmer } from "@/components/shimmer";
-import { PullToRefresh, SearchField, StickyBar, EmptyState, useIsTablet } from "@repo/app-ui";
+import { PullToRefresh, SearchField, StickyBar, EmptyState, builtWhenOpened, useIsTablet } from "@repo/app-ui";
 import FavoriteRestaurantCard from "@/features/favorites/components/FavoriteRestaurantCard";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useUIStore } from "@/store/uiStore";
@@ -195,4 +195,4 @@ function FavoritesPage() {
   );
 }
 
-export default React.memo(FavoritesPage);
+export default React.memo(builtWhenOpened(FavoritesPage));

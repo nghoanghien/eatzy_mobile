@@ -5,8 +5,8 @@ import { TabsHeader } from "@/features/navigation/components/TabletHeader";
 const TABS = ["home", "current-orders", "favorites", "order-history", "profile"] as const;
 
 /**
- * The pages of the bottom bar. They stay mounted, and the ones not opened yet are built while the user looks at
- * Home: building a page on the tap itself took over a second, with nothing on screen to answer the tap.
+ * The pages of the bottom bar. They stay mounted, and those not opened yet are there with a loader only, see
+ * `builtWhenOpened`: a tap is answered at once, and Home has the phone for itself until then.
  */
 export default function TabsLayout() {
   const readyCount = useReadyTabs(TABS.length);

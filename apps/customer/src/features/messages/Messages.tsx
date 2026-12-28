@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from "react";
+import { View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { useIsTablet } from "@repo/app-ui";
+import { FirstOpen, useIsTablet } from "@repo/app-ui";
 import {
   MessagesLayer,
   MessagesScreen,
@@ -70,7 +71,11 @@ export const Messages = memo(function Messages({ bar }: { bar: BarActions }) {
       {isOpen && <StatusBar style="dark" animated />}
       <MessagesLayer>
         <BarActionsContext.Provider value={actions}>
-          <Screen />
+          <View className="flex-1 bg-[#F7F7F7]">
+            <FirstOpen>
+              <Screen />
+            </FirstOpen>
+          </View>
         </BarActionsContext.Provider>
       </MessagesLayer>
     </>

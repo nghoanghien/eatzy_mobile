@@ -1,5 +1,5 @@
 import React from "react";
-import { useIsPageVisible, useIsTablet } from "@repo/app-ui";
+import { builtWhenOpened, useIsPageVisible, useIsTablet } from "@repo/app-ui";
 import CurrentOrders from "@/features/orders/components/CurrentOrders";
 
 /** On a phone. A tablet has them in a drawer over any page. */
@@ -9,4 +9,4 @@ function CurrentOrdersPage() {
   return isTablet ? null : <CurrentOrders open={isVisible} />;
 }
 
-export default React.memo(CurrentOrdersPage);
+export default React.memo(builtWhenOpened(CurrentOrdersPage));

@@ -14,6 +14,7 @@ import { ArrowLeft, Compass, FileText, LoadingSpinner, Overlay, OverlayBackdrop,
 import { useGoBack } from "@/hooks/useGoBack";
 import { useGoHome } from "@/hooks/useGoHome";
 import {
+  FirstOpen,
   PullToRefresh,
   SheetPanel,
   ShimmerBox,
@@ -470,7 +471,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
         >
           <OverlayBackdrop className="bg-black/50" onPress={onClose} />
           <SheetPanel isDrawer isFlush radius={48} damping={18} className="bg-[#F8F9FA]">
-            {widePage}
+            <FirstOpen>{widePage}</FirstOpen>
           </SheetPanel>
         </Overlay>
         {cancel}

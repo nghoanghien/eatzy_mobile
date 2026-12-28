@@ -1,6 +1,7 @@
 import React, { memo } from "react";
+import { View } from "react-native";
 import { Overlay } from "@repo/ui";
-import { OnSheetAway } from "@repo/app-ui";
+import { FirstOpen, OnSheetAway } from "@repo/app-ui";
 import { PlacePickerView, usePlaceSearch } from "@repo/app-ui/place";
 
 export interface PickedLocation {
@@ -24,7 +25,7 @@ interface LocationPickerModalProps extends PickerProps {
   isOpen: boolean;
   /** For `tellOverlay`, so that the sheet moves at the tap. */
   name?: string;
-  /** Build it, all but the map, before it is opened. */
+  /** Build the empty page before it is opened. */
   keepMounted?: boolean;
 }
 
@@ -37,7 +38,11 @@ export default function LocationPickerModal({ isOpen, name, keepMounted, ...pick
       animationType="slide"
       onRequestClose={picker.onClose}
     >
-      <Picker {...picker} />
+      <View className="flex-1 bg-white">
+        <FirstOpen>
+          <Picker {...picker} />
+        </FirstOpen>
+      </View>
     </Overlay>
   );
 }

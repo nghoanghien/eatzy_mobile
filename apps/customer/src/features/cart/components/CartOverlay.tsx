@@ -18,7 +18,7 @@ import {
   OverlayPanel,
   Pressable,
 } from "@repo/ui";
-import { PullToRefresh, EmptyState, useIdleReady, useIsTablet } from "@repo/app-ui";
+import { PullToRefresh, EmptyState, FirstOpen, useIdleReady, useIsTablet } from "@repo/app-ui";
 import { CartOverlayShimmer } from "@/components/shimmer";
 import { useGoHome } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -29,7 +29,7 @@ import CartItemCard from "./CartItemCard";
 /** Full-height cart panel listing one basket per restaurant, with edit / bulk-delete mode. */
 function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   useMobileBackHandler(open, onClose);
-  // Built while the page is idle, so that the first tap opens it at once
+  // The empty panel is built while the page is idle, so that the first tap opens it at once
   const isPrepared = useIdleReady(2500);
   const isTablet = useIsTablet();
   return (
@@ -44,7 +44,9 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
           className={`flex-1 self-end bg-[#F8F9FA] ${isTablet ? "rounded-l-[46px]" : ""}`}
           style={{ width: isTablet ? 480 : "100%" }}
         >
-          <CartContent onClose={onClose} />
+          <FirstOpen>
+            <CartContent onClose={onClose} />
+          </FirstOpen>
         </OverlayPanel>
       </View>
     </Overlay>

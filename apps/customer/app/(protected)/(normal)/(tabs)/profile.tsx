@@ -13,6 +13,7 @@ import {
   useIsTablet,
   usePageSide,
   useSlidePages,
+  builtWhenOpened,
   useIdleReady,
 } from "@repo/app-ui";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -270,26 +271,27 @@ function ProfilePage() {
       </ScrollView>
 
       {/* Sub page */}
-      <SlidePage away={awayOf("personal")} isOpen={section === "personal"} isPrepared={isPrepared}>
+      <SlidePage isShell away={awayOf("personal")} isOpen={section === "personal"} isPrepared={isPrepared}>
         <PersonalInfoSection profile={displayProfile} shell={shellOf("personal")} />
       </SlidePage>
-      <SlidePage away={awayOf("addresses")} isOpen={section === "addresses"} isPrepared={isPrepared}>
+      <SlidePage isShell away={awayOf("addresses")} isOpen={section === "addresses"} isPrepared={isPrepared}>
         <SavedAddressesSection shell={shellOf("addresses")} />
       </SlidePage>
-      <SlidePage away={awayOf("payment")} isOpen={section === "payment"} isPrepared={isPrepared}>
+      <SlidePage isShell away={awayOf("payment")} isOpen={section === "payment"} isPrepared={isPrepared}>
         <PaymentMethodsSection
           shell={shellOf("payment")}
           onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
         />
       </SlidePage>
       {APP_PAGES.map(({ id, Section }) => (
-        <SlidePage key={id} away={awayOf(id)} isOpen={section === id} isPrepared={isPrepared}>
+        <SlidePage key={id} isShell away={awayOf(id)} isOpen={section === id} isPrepared={isPrepared}>
           <Section shell={shellOf(id)} />
         </SlidePage>
       ))}
       {(["topup", "withdraw"] as const).map((view) => (
         <SlidePage
           key={view}
+          isShell
           away={awayOf(view)}
           isOpen={walletView === view}
           isPrepared={isPrepared && section === "payment"}
@@ -301,4 +303,4 @@ function ProfilePage() {
   );
 }
 
-export default React.memo(ProfilePage);
+export default React.memo(builtWhenOpened(ProfilePage));

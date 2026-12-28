@@ -14,6 +14,7 @@ import {
   useItemSheet,
   usePageSide,
   useReload,
+  useShapes,
   useSlidePages,
   type FilterChip,
 } from "@repo/app-ui";
@@ -81,7 +82,7 @@ export function WalletScreen() {
     meta: { skipGlobalError: true },
   });
   const { isReloading, reload } = useReload(() => Promise.all([list.refresh(), balance.refetch()]));
-  const isWaiting = list.isLoading || list.isStale || isReloading;
+  const isWaiting = useShapes(list.isLoading || !!list.isStale || isReloading);
   const lines = useMemo<Line[]>(
     () => ["toolbar", ...(isWaiting ? ["waiting" as const] : list.rows.length > 0 ? list.rows : ["empty" as const])],
     [isWaiting, list.rows],

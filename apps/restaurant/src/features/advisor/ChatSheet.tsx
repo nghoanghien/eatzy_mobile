@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppModal, LoopView } from "@repo/app-ui";
+import { AppModal, FirstOpen, LoopView } from "@repo/app-ui";
 import { Segmented, SheetHeader, copy, type SheetState } from "@repo/app-ui/kit";
 import { ArrowUp, KeyboardLift, KeyboardRoom, MotiView, Pressable, ShieldCheck, Sparkles } from "@repo/ui";
 import { LONGEST_QUESTION, type ChatAnswer, type ChatMode } from "@/services/restaurant-api/advisor";
@@ -76,31 +76,33 @@ export function ChatSheet({ sheet, chat, hasModel }: ChatSheetProps) {
       isBlurred
     >
       <SheetHeader title="Ask the advisor" onClose={sheet.close} />
-      <KeyboardRoom below={insets.bottom}>
-        {hasModel ? (
-          <View className="gap-2 px-3 pb-2">
-            <Segmented segments={MODES} value={mode} onChange={setPicked} />
-            <Text className="px-2 text-xs font-medium text-gray-500">{HINTS[mode]}</Text>
-          </View>
-        ) : null}
-        <ScrollView
-          ref={list}
-          style={styles.fill}
-          contentContainerStyle={styles.turns}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => turns.length > 0 && list.current?.scrollToEnd({ animated: true })}
-        >
-          {turns.length === 0 ? (
-            <Welcome onPick={(question) => ask(question, mode)} />
-          ) : (
-            turns.map((turn) => <TurnView key={turn.id} turn={turn} onAgain={() => again(turn, mode)} />)
-          )}
-        </ScrollView>
-        <KeyboardLift>
-          <Composer isBusy={isWaiting} onSend={(question) => ask(question, mode)} />
-        </KeyboardLift>
-      </KeyboardRoom>
+      <FirstOpen>
+        <KeyboardRoom below={insets.bottom}>
+          {hasModel ? (
+            <View className="gap-2 px-3 pb-2">
+              <Segmented segments={MODES} value={mode} onChange={setPicked} />
+              <Text className="px-2 text-xs font-medium text-gray-500">{HINTS[mode]}</Text>
+            </View>
+          ) : null}
+          <ScrollView
+            ref={list}
+            style={styles.fill}
+            contentContainerStyle={styles.turns}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => turns.length > 0 && list.current?.scrollToEnd({ animated: true })}
+          >
+            {turns.length === 0 ? (
+              <Welcome onPick={(question) => ask(question, mode)} />
+            ) : (
+              turns.map((turn) => <TurnView key={turn.id} turn={turn} onAgain={() => again(turn, mode)} />)
+            )}
+          </ScrollView>
+          <KeyboardLift>
+            <Composer isBusy={isWaiting} onSend={(question) => ask(question, mode)} />
+          </KeyboardLift>
+        </KeyboardRoom>
+      </FirstOpen>
     </AppModal>
   );
 }

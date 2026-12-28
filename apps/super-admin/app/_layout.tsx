@@ -15,6 +15,7 @@ import {
   tabTarget,
   tellTransition,
   NativeKeyboardRoom,
+  buildAheadTouches,
 } from "@repo/app-ui";
 import { useEatzyFonts } from "@repo/fonts";
 import { QueryProvider } from "@repo/lib";
@@ -60,7 +61,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1 }} {...buildAheadTouches}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
           <QueryProvider>

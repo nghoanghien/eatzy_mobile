@@ -66,7 +66,11 @@ export function SlidePage({ away, isOpen, isPrepared, children }: SlidePageProps
     return () => clearTimeout(timer);
   }, [isOpen, startTransition]);
 
-  if (!isOpen && !isPrepared) return null;
+  // Once opened it stays. Closed before the pages were prepared it used to be taken away on its way out: that stops the
+  // movement, and when it came back it stood where it had been then, blank, over a part of all other pages
+  const isKept = useRef(false);
+  if (isOpen) isKept.current = true;
+  if (!isPrepared && !isKept.current) return null;
   return (
     // Nothing but the slide on the view that moves: any other change would also send the place it had before
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, slide]}>

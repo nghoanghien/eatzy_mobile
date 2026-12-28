@@ -19,6 +19,7 @@ import {
   useItemSheetHandle,
   usePageWidth,
   useReload,
+  useShapes,
   useSide,
 } from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, PageHeader, count, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
@@ -205,13 +206,14 @@ export function MenuPage() {
       tellFailure("Could not refresh the menu", error);
     }
   });
+  const isWaiting = useShapes(!dishes || isReloading);
   const isBroken = !!menu.error && !dishes;
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
       <FlatList
         ref={listRef}
-        data={isReloading ? NO_LINES : lines}
+        data={isWaiting ? NO_LINES : lines}
         renderItem={renderItem}
         keyExtractor={(line) => line.key}
         getItemLayout={(_, index) => ({
@@ -237,7 +239,7 @@ export function MenuPage() {
               buttonText="Try again"
               onButtonPress={() => void refresh()}
             />
-          ) : !dishes || isReloading ? (
+          ) : isWaiting ? (
             <View className="flex-row flex-wrap" style={styles.waiting}>
               {Array.from({ length: 6 * columns }, (_, i) => (
                 <View key={i} style={{ width }}>
@@ -259,7 +261,7 @@ export function MenuPage() {
           )
         }
         ListFooterComponent={
-          lines.length > 0 && !isReloading ? (
+          lines.length > 0 && !isWaiting ? (
             <View className="min-h-[88px] items-center justify-center">
               <EndOfList text={count(dishes?.length ?? 0, "dish", "dishes")} />
             </View>

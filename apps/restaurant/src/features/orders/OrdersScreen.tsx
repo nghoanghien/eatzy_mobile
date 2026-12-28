@@ -12,6 +12,7 @@ import {
   useItemSheetHandle,
   usePageWidth,
   useReload,
+  useShapes,
   useSide,
   useTabPager,
 } from "@repo/app-ui";
@@ -228,7 +229,8 @@ interface LaneProps {
 
 /** The orders of one step. */
 const Lane = memo(function Lane(props: LaneProps) {
-  const { id, orders, isWaiting, isError, isLoadingMore, onRefresh, onMore, onRetry, onOpen } = props;
+  const { id, orders, isError, isLoadingMore, onRefresh, onMore, onRetry, onOpen } = props;
+  const isWaiting = useShapes(props.isWaiting);
   const insets = useSafeAreaInsets();
   const onScroll = useNavOnScroll();
   const pageWidth = usePageWidth();

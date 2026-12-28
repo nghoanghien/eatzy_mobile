@@ -1,7 +1,17 @@
 import React, { useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ItemSheet, PullToRefresh, ShimmerBox, sileo, useIsTablet, useReload, useSide } from "@repo/app-ui";
+import {
+  EmptyState,
+  ItemSheet,
+  PullToRefresh,
+  ShimmerBox,
+  sileo,
+  useIsTablet,
+  useReload,
+  useShapes,
+  useSide,
+} from "@repo/app-ui";
 import {
   NAV_SPACE,
   PageHeader,
@@ -88,6 +98,7 @@ export function ReportsPage() {
     <ReviewsReport data={reviews.data} />
   ) : null;
   const { isReloading, reload } = useReload(reports.refresh);
+  const isShaped = useShapes(!content || isReloading);
   const isTablet = useIsTablet();
   const side = useSide();
   // These two end where the screen does, and scroll inside
@@ -129,7 +140,7 @@ export function ReportsPage() {
         refreshControl={<PullToRefresh onRefresh={reload} />}
       >
         {isTablet ? null : <View className="mb-4 flex-row gap-2">{pickers}</View>}
-        {content && !isReloading ? (
+        {content && !isShaped ? (
           <MotiView
             key={`${tab}-${days.from}`}
             from={{ opacity: 0, translateY: 20 }}

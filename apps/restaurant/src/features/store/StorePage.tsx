@@ -13,6 +13,7 @@ import {
   useIsTablet,
   useItemSheetHandle,
   useReload,
+  useShapes,
   useSide,
 } from "@repo/app-ui";
 import { NAV_SPACE, count, pickImage, useCurrentTab, useNavOnScroll } from "@repo/app-ui/kit";
@@ -52,6 +53,7 @@ export function StorePage() {
   const hours = useItemSheetHandle<{ id: number }>();
   const place = useOverlayState();
   const { isReloading, reload } = useReload(refetch);
+  const isWaiting = useShapes(!store || isReloading);
   const isTablet = useIsTablet();
   const side = useSide();
   const Head = isTablet ? StoreCard : Cover;
@@ -77,7 +79,7 @@ export function StorePage() {
           />
         }
       >
-        {store && !isReloading ? (
+        {store && !isWaiting ? (
           <>
             <Head store={store} isSaving={pending} onSave={save} />
             <Columns gap={16} stackGap={12}>

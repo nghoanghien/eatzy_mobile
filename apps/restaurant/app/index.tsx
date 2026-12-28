@@ -10,7 +10,8 @@ import { restoreSession } from "@/features/auth/restore";
 export default function Index() {
   const { status } = useRestaurantSession();
   const [state, setState] = useState<"checking" | "signed-out" | "offline">("checking");
-  useSplashHold(state === "checking" && status !== "authenticated");
+  // Until the page it leads to has taken its place
+  useSplashHold(state !== "offline" || status === "authenticated");
 
   const check = useCallback(() => {
     setState("checking");

@@ -14,6 +14,7 @@ import {
   SwipeConfirmSheet,
   Toaster,
   playNativeSound,
+  configureLoader,
   tabTarget,
   tellTransition,
   NativeKeyboardRoom,
@@ -41,6 +42,7 @@ import {
   installWebText,
 } from "@repo/ui";
 import { openTab } from "@/features/navigation/openTab";
+import { LOADER_LOOK } from "@/features/navigation/loaderLook";
 import { FIRST_TAB } from "@/features/navigation/tabs";
 import { configureApiRuntime } from "@/shared/runtime";
 
@@ -72,6 +74,7 @@ configureChat({
     openTab("home");
   },
 });
+configureLoader(LOADER_LOOK);
 tabTarget.set(FIRST_TAB);
 
 const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;

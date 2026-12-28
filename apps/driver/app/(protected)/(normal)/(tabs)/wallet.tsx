@@ -1,1 +1,4 @@
-export { WalletScreen as default } from "@/features/wallet/WalletScreen";
+import { builtWhenOpened } from "@repo/app-ui";
+import { WalletScreen } from "@/features/wallet/WalletScreen";
+
+export default builtWhenOpened(WalletScreen);

@@ -6,7 +6,7 @@ import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
 const UNDER_RAIL = [FIRST_TAB];
 const OTHERS = TABS.map(({ id }) => id).filter((id) => id !== FIRST_TAB);
 
-/** The pages stay mounted, and those not opened yet are built one by one while the driver looks at the first. */
+/** The pages stay mounted, and those not opened yet wait with a loader only, see `builtWhenOpened`. */
 export default function TabsLayout() {
   const readyCount = useReadyTabs(TABS.length);
 

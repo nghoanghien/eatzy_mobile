@@ -3,8 +3,9 @@ import { router } from "expo-router";
 import { authApi, setAccessToken } from "@repo/api";
 import { sileo, tabTarget } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
-import { useAuthStore } from "@repo/store";
+import { useAuthStore, useDriverStore } from "@repo/store";
 import { FIRST_TAB } from "@/features/navigation/tabs";
+import { leaveDuty } from "@/features/online/leaveDuty";
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -34,6 +35,7 @@ export function useLogout() {
   const queryClient = useQueryClient();
   const clearAuth = useAuthStore((s) => s.clearAuth);
   return async () => {
+    await leaveDuty(useDriverStore.getState().isOnline);
     try {
       await authApi.logout();
     } catch {

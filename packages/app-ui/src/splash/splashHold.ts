@@ -13,22 +13,18 @@ export function useSplashHold(isHeld: boolean) {
   }, [isHeld]);
 }
 
-/** The time in which it fades away. */
-const LEAVE_MS = 600;
 let isGone = false;
 const waiting = new Set<() => void>();
 
 /** Whether what is built now is still behind the splash. */
 export const isUnderSplash = () => !isGone;
 
-/** To be called as the splash starts to leave. */
-export function splashLeaves() {
+/** To be called once nothing of the splash is left. */
+export function splashGone() {
   if (isGone) return;
-  setTimeout(() => {
-    isGone = true;
-    waiting.forEach((start) => start());
-    waiting.clear();
-  }, LEAVE_MS);
+  isGone = true;
+  waiting.forEach((start) => start());
+  waiting.clear();
 }
 
 /**
@@ -51,7 +47,9 @@ const TICK_MS = 50;
 
 /**
  * Calls back once nothing holds the splash: the first page is there. Not what it still loads, or builds with the answers
- * that come in: waiting for that kept the splash for two seconds more. Returns how to give up.
+ * that come in: waiting for that kept the splash for two seconds more. By a timer, for React Native hands a page over to
+ * the screen only when the task that rendered it has ended: asked any sooner, the splash left with nothing behind it.
+ * Returns how to give up.
  */
 export function whenBuilt(onBuilt: () => void) {
   let timer = setTimeout(function tick() {

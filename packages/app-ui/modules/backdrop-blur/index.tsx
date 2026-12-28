@@ -183,8 +183,8 @@ export const tellTransition: ((name: string, isOpen: boolean) => void) | null =
   Platform.OS === "android" ? requireNativeModule("EatzyTransition").tell : null;
 
 interface NativeSplash {
-  /** Goes once it has been seen long enough. */
-  hide: () => void;
+  /** Goes once it has been seen long enough. Resolves when nothing of it is left. */
+  hide: () => Promise<void>;
   awaitFonts: () => void;
 }
 

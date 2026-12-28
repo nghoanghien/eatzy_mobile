@@ -7,6 +7,7 @@ import android.os.Bundle
 import expo.modules.core.interfaces.ApplicationLifecycleListener
 import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -32,8 +33,8 @@ class SplashPackage : Package {
 class SplashModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("EatzySplash")
-    /** The app is ready: it goes as soon as it has been seen long enough. */
-    Function("hide") { SplashView.hide() }
+    /** The app is ready: it goes as soon as it has been seen long enough. Resolves once it has gone. */
+    AsyncFunction("hide") { promise: Promise -> SplashView.hide { promise.resolve(null) } }
     /** Until the fonts are there. They have been loading since the app started. */
     Function("awaitFonts") { AppFonts.await() }
   }

@@ -12,9 +12,10 @@ import Animated, {
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { nativeSplash } from "../../modules/backdrop-blur";
 import { EASE_IN_OUT } from "../motion";
-import { splashLeaves, whenBuilt } from "./splashHold";
+import { splashGone, whenBuilt } from "./splashHold";
 
 const VISIBLE_MS = 2500;
+const LEAVE_MS = 600;
 const BAR_WIDTH = 60;
 
 interface SplashScreenProps {
@@ -31,8 +32,8 @@ function NativeSplash() {
   useEffect(
     () =>
       whenBuilt(() => {
-        nativeSplash?.hide();
-        splashLeaves();
+        // What is built from then on would hold up the fading, for they share the threads
+        nativeSplash?.hide().then(splashGone, splashGone);
       }),
     [],
   );
@@ -54,11 +55,15 @@ function AnimatedSplash({ tagline = "Discover Amazing Food", color = "#78C841", 
     title.value = withDelay(300, withTiming(1, { duration: 400, easing: Easing.out(Easing.cubic) }));
     bar.value = withDelay(500, withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) }));
     slide.value = withRepeat(withTiming(1, { duration: 1500, easing: EASE_IN_OUT }), -1, false);
+    let gone: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
       setIsVisible(false);
-      splashLeaves();
+      gone = setTimeout(splashGone, LEAVE_MS);
     }, VISIBLE_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(gone);
+    };
   }, [bar, logo, slide, title]);
 
   const logoStyle = useAnimatedStyle(() => ({ opacity: logo.value, transform: [{ scale: 0.8 + 0.2 * logo.value }] }));
@@ -73,7 +78,7 @@ function AnimatedSplash({ tagline = "Discover Amazing Food", color = "#78C841", 
 
   return (
     <Animated.View
-      exiting={FadeOut.duration(600)}
+      exiting={FadeOut.duration(LEAVE_MS)}
       style={[StyleSheet.absoluteFill, { zIndex: 99999, elevation: 99999, backgroundColor: color }]}
       className="items-center justify-center overflow-hidden"
     >

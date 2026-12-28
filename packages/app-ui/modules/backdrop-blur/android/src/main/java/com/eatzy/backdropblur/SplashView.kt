@@ -44,7 +44,7 @@ private fun lookOf(packageName: String): SplashLook {
 }
 
 /**
- * The opening screen, same timeline as `SplashScreen` on the web. It is there from the moment the app starts and draws
+ * The opening screen, it comes in as `SplashScreen` on the web does. It is there from the moment the app starts and draws
  * on a surface and a thread of its own: while the pages are built below it neither the UI thread nor React has any time
  * left, and a splash that needs them stands still.
  *
@@ -128,42 +128,60 @@ class SplashView private constructor(activity: Activity) : SurfaceView(activity)
         isDrawn = true
       }
     }
-    if (left <= 0f) post { remove() } else Choreographer.getInstance().postFrameCallback { draw() }
+    if (left > 0f) return Choreographer.getInstance().postFrameCallback { draw() }
+    // The UI thread may be busy for a while
+    tellGone()
+    post { remove() }
   }
 
   /**
    * React is done with the first page then, but it is not on the screen yet: it is a few frames later, however long the
-   * UI thread takes for those. It gets a moment more to come to rest.
+   * UI thread takes for those.
    */
   private fun leaveOnceDrawn() {
-    val restUntil = SystemClock.uptimeMillis() + REST_MS
-    var last = SystemClock.uptimeMillis()
     var frames = 0
-    var inTime = 0
     lateinit var onFrame: Choreographer.FrameCallback
     onFrame = Choreographer.FrameCallback {
-      val now = SystemClock.uptimeMillis()
-      inTime = if (now - last <= FRAME_LATE_MS) inTime + 1 else 0
-      last = now
-      frames++
-      if (frames >= DRAWN_FRAMES && (inTime >= DRAWN_FRAMES || now >= restUntil)) isWanted = false
+      if (++frames >= DRAWN_FRAMES) isWanted = false
       else Choreographer.getInstance().postFrameCallback(onFrame)
     }
     Choreographer.getInstance().postFrameCallback(onFrame)
   }
 
+  private var isGone = false
+  private var onGone: (() -> Unit)? = null
+
+  /** Calls back once nothing of it can be seen, at once if that is so already. */
+  private fun whenGone(call: () -> Unit) {
+    synchronized(this) {
+      if (!isGone) {
+        onGone = call
+        return
+      }
+    }
+    call()
+  }
+
+  private fun tellGone() {
+    val call = synchronized(this) {
+      isGone = true
+      onGone.also { onGone = null }
+    }
+    call?.invoke()
+  }
+
   private fun remove() {
+    tellGone()
     if (current === this) current = null
     (parent as? ViewGroup)?.removeView(this)
     worker.quitSafely()
   }
 
   companion object {
-    private const val VISIBLE_MS = 2500L
+    /** The logo, the name and the bar have come in by then. */
+    private const val VISIBLE_MS = 1300L
     private const val LEAVE_MS = 600L
-    private const val FRAME_LATE_MS = 60L
     private const val DRAWN_FRAMES = 3
-    private const val REST_MS = 900L
 
     /** Goes by itself then, in case the app never says that it is ready. */
     private const val LIMIT_MS = 9000L
@@ -181,8 +199,9 @@ class SplashView private constructor(activity: Activity) : SurfaceView(activity)
       )
     }
 
-    fun hide() {
-      val splash = current ?: return
+    fun hide(onGone: () -> Unit) {
+      val splash = current ?: return onGone()
+      splash.whenGone(onGone)
       splash.post { splash.leaveOnceDrawn() }
     }
 

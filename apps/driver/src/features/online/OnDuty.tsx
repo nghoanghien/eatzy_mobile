@@ -31,6 +31,8 @@ export function OnDuty() {
   useEffect(() => {
     if (!isChecking) setIsOnline(isOnline);
   }, [isChecking, isOnline, setIsOnline]);
+  // Signed out: the task would take the driver for online until the app is closed
+  useEffect(() => () => setIsOnline(false), [setIsOnline]);
 
   const onNews = useCallback(() => {
     void refresh();

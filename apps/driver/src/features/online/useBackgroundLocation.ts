@@ -46,6 +46,12 @@ export function useBackgroundLocation(isOnline: boolean, hasOrder: boolean) {
     };
   }, [isReal, isOnline, mode]);
 
+  // Signed out while online: nobody follows the driver any more, and the notification has to go
+  useEffect(() => {
+    if (!isReal) return;
+    return () => void DriverLocationService.stop();
+  }, [isReal]);
+
   // Once each time that the driver goes online
   useEffect(() => {
     if (!isReal || !isOnline) return;

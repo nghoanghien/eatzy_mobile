@@ -8,6 +8,15 @@ let currentServiceMode: DriverLocationMode = "online_idle";
  * Independent of React UI components; can be invoked from hooks, app lifecycle, or auth guards.
  */
 export class DriverLocationService {
+  private static last: Promise<unknown> = Promise.resolve();
+
+  /** One after the other: a stop in the middle of a start would find nothing to stop yet. */
+  private static inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const turn = this.last.then(work);
+    this.last = turn.catch(() => {});
+    return turn;
+  }
+
   /**
    * Check if native background location task is currently running.
    */
@@ -30,7 +39,11 @@ export class DriverLocationService {
    * Start native background location updates with the requested mode.
    * Respects Android Foreground Service requirements and iOS Automotive Navigation settings.
    */
-  static async start(mode: DriverLocationMode = "online_idle"): Promise<boolean> {
+  static start(mode: DriverLocationMode = "online_idle"): Promise<boolean> {
+    return this.inTurn(() => this.startNow(mode));
+  }
+
+  private static async startNow(mode: DriverLocationMode): Promise<boolean> {
     try {
       currentServiceMode = mode;
       const modeConfig = DRIVER_LOCATION_CONFIG.MODES[mode];
@@ -86,18 +99,21 @@ export class DriverLocationService {
   /**
    * Switch mode dynamically without restarting from scratch if not necessary.
    */
-  static async setMode(mode: DriverLocationMode): Promise<boolean> {
-    if (currentServiceMode === mode) {
-      const running = await this.isRunning();
-      if (running) return true;
-    }
-    return this.start(mode);
+  static setMode(mode: DriverLocationMode): Promise<boolean> {
+    return this.inTurn(async () => {
+      if (currentServiceMode === mode && (await this.isRunning())) return true;
+      return this.startNow(mode);
+    });
   }
 
   /**
    * Stop background location updates.
    */
-  static async stop(): Promise<void> {
+  static stop(): Promise<void> {
+    return this.inTurn(() => this.stopNow());
+  }
+
+  private static async stopNow(): Promise<void> {
     try {
       const running = await this.isRunning();
       if (running) {

@@ -12,6 +12,7 @@ import {
   SwipeConfirmSheet,
   Toaster,
   playNativeSound,
+  configureLoader,
   tabTarget,
   tellTransition,
   NativeKeyboardRoom,
@@ -37,6 +38,7 @@ import {
   configureUiSound,
   installWebText,
 } from "@repo/ui";
+import { LOADER_LOOK } from "@/features/navigation/loaderLook";
 import { FIRST_TAB } from "@/features/navigation/tabs";
 import { configureApiRuntime } from "@/shared/runtime";
 
@@ -52,6 +54,7 @@ configureUiSound((name) => {
   const { soundEnabled, soundVolume } = useAppSettingsStore.getState();
   if (soundEnabled) playNativeSound(name, soundVolume);
 });
+configureLoader(LOADER_LOOK);
 tabTarget.set(FIRST_TAB);
 
 const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" isBlurred />;

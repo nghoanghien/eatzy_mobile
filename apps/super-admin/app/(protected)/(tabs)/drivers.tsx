@@ -1,1 +1,4 @@
-export { DriversScreen as default } from "@/features/drivers/DriversScreen";
+import { builtWhenOpened } from "@repo/app-ui";
+import { DriversScreen } from "@/features/drivers/DriversScreen";
+
+export default builtWhenOpened(DriversScreen);

@@ -8,11 +8,13 @@ const tokenFor = (iat: number, exp: number) =>
   `e30.${Buffer.from(JSON.stringify({ sub: "a?>~b@eatzy.test", iat, exp })).toString("base64url")}.x`;
 
 let renewals = 0;
+let turnedAway = 0;
 let status = 200;
 const server = createServer((request, response) => {
   const isRenewal = request.url === "/api/v1/auth/refresh";
   if (isRenewal) renewals++;
   const isLetIn = isRenewal ? status === 200 : request.headers.authorization === `Bearer ${tokenFor(1000, 1900)}`;
+  if (!isRenewal && !isLetIn) turnedAway++;
   setTimeout(() => {
     response.writeHead(isLetIn ? 200 : isRenewal ? status : 401, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ data: isRenewal ? { access_token: tokenFor(1000, 1900) } : "rows" }));
@@ -47,6 +49,15 @@ test("everybody who is turned away waits for the same renewal", async () => {
   assert.deepEqual(answers, [{ data: "rows" }, { data: "rows" }, { data: "rows" }]);
   assert.equal(renewals, 1);
   assert.equal(api.getAccessToken(), tokenFor(1000, 1900));
+});
+
+test("what is asked while the session is renewed waits for the token", async () => {
+  api.setAccessToken(null);
+  turnedAway = 0;
+  const renewal = api.refreshAuthSession();
+  assert.deepEqual(await api.http.get("/api/v1/rows/1"), { data: "rows" });
+  assert.equal(turnedAway, 0);
+  await renewal;
 });
 
 test("only a refusal ends the session, not a server in trouble", async () => {

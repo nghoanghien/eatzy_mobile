@@ -78,6 +78,9 @@ const answerFromSample = async (config: InternalAxiosRequestConfig): Promise<Axi
   return { data, status: 200, statusText: "OK", headers: {}, config };
 };
 
+/** The renewal that is on its way, see `refreshAuthSession`. */
+let refreshInFlight: Promise<string | null> | null = null;
+
 // ======= Requests =======
 const REQUEST_TIMEOUT_MS = 20_000;
 /**
@@ -113,20 +116,26 @@ export const http = axios.create({
   headers: { "Content-Type": "application/json", Accept: "application/json" },
 });
 
-http.interceptors.request.use((config: SessionRequest) => {
+http.interceptors.request.use(async (config: SessionRequest) => {
   if (config._generation !== undefined && config._generation !== generation) throw new SessionChangedError();
   config._generation = generation;
   // Each app has a refresh cookie of its own
   const role = getCurrentAppRole();
   config.headers.set("X-Eatzy-App", role === "superAdmin" ? "super-admin" : role);
   if (usesOwnCredentials(config.url)) config.headers.delete("Authorization");
-  else if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
+  else {
+    // Right after the start: without the token it would only be turned away, and be sent a second time
+    if (!accessToken && refreshInFlight) {
+      await refreshInFlight.catch(() => null);
+      if (config._generation !== generation) throw new SessionChangedError();
+    }
+    if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
+  }
   if (mockModeEnabled) config.adapter = answerFromSample;
   return config;
 });
 
 // ======= Renewing the session =======
-let refreshInFlight: Promise<string | null> | null = null;
 
 const isRefusal = (error: unknown) => {
   const status = (error as { statusCode?: unknown } | null)?.statusCode;

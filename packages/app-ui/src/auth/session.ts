@@ -5,12 +5,10 @@ import { authApi, isMockModeEnabled, onSessionEnd, refreshAuthSession } from "@r
 import { useAuthStore } from "@repo/store";
 import { sileo } from "../toast/sileo";
 
-/** How long the splash waits for the server. */
-const RESTORE_PATIENCE_MS = 8_000;
-
 /**
  * Signs the last user back in when the app starts. Only the profile is saved on the device; the access token is asked
- * for again with the refresh cookie. The sample data has no server, so the saved profile is enough there.
+ * for again with the refresh cookie. Nobody waits for that: the requests of the first page do, and `SessionGuard` leads
+ * to the login if the server no longer knows the session. The sample data has no server.
  */
 export async function restoreSession(): Promise<boolean> {
   const { user, isAuthenticated, setLogin } = useAuthStore.getState();
@@ -20,18 +18,9 @@ export async function restoreSession(): Promise<boolean> {
     setLogin("sample_session", user);
     return true;
   }
-  try {
-    const token = await Promise.race([
-      refreshAuthSession(),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("The server is slow")), RESTORE_PATIENCE_MS)),
-    ]);
-    if (!token) return false;
-    setLogin(token, user);
-  } catch {
-    // The server is slow or out of reach, which ends nothing: the requests of the screens wait for the same answer, or
-    // ask again
-    setLogin("", user);
-  }
+  setLogin("", user);
+  // A server out of reach ends nothing: the requests ask again
+  void refreshAuthSession().catch(() => {});
   return true;
 }
 

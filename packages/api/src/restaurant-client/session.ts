@@ -200,11 +200,21 @@ export class RestaurantSession {
     }
   }
 
+  /**
+   * The same at once, as the user the phone remembers. The requests wait for the server, and when it refuses, the
+   * session is over.
+   */
+  resume(user: SessionUser): void {
+    if (this.snapshot.status !== "anonymous") return;
+    this.publish("authenticated", user);
+    // A server out of reach ends nothing: the next request asks again
+    void this.refresh().catch(() => {});
+  }
+
   async refresh(): Promise<void> {
     if (this.refreshPromise) return this.refreshPromise;
     const { epoch, user } = this.snapshot;
-    if (!user || !this.accessToken)
-      throw new RestaurantApiError("Please log in again.", 401);
+    if (!user) throw new RestaurantApiError("Please log in again.", 401);
     const pending = (async () => {
       try {
         const result = unwrap(
@@ -233,7 +243,7 @@ export class RestaurantSession {
 
   async request<T>(request: ResourceRequest<T>): Promise<T> {
     const { epoch, user, status } = this.snapshot;
-    if (status !== "authenticated" || !user || !this.accessToken) {
+    if (status !== "authenticated" || !user) {
       throw new RestaurantApiError("Please log in to go on.", 401);
     }
     if (
@@ -253,7 +263,12 @@ export class RestaurantSession {
         },
         epoch,
       );
+    // Resumed, and the server has not answered yet
+    if (!this.accessToken) await this.refresh();
+    this.assertCurrent(epoch);
+    if (request.signal?.aborted) throw cancelled();
     const sentToken = this.accessToken;
+    if (!sentToken) throw new RestaurantApiError("Please log in to go on.", 401);
     let response = await dispatch(sentToken);
     if (request.signal?.aborted) throw cancelled();
     if (response.status === 401) {

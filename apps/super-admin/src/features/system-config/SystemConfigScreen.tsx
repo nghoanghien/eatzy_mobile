@@ -12,6 +12,7 @@ import {
   useItemSheetHandle,
   usePageSide,
   useReload,
+  useShapes,
   webTiming,
 } from "@repo/app-ui";
 import type { SystemParameter } from "@repo/types";
@@ -31,6 +32,7 @@ export function SystemConfigScreen() {
     queryFn: async () => (await systemConfigApi.getAllConfigs({ size: 100 })).data?.result ?? [],
   });
   const { isReloading, reload } = useReload(refetch);
+  const isWaiting = useShapes(isPending || isReloading);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -48,7 +50,7 @@ export function SystemConfigScreen() {
           />
         }
       >
-        {isPending || isReloading ? (
+        {isWaiting ? (
           <ListSkeleton count={3}>
             <GroupShimmer />
           </ListSkeleton>

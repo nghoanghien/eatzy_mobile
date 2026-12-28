@@ -6,7 +6,8 @@ import { restoreSession, useSplashHold } from "@repo/app-ui";
 /** Entry point: the splash stays on screen while the last session is restored. */
 export default function Index() {
   const [isSignedIn, setIsSignedIn] = useState<boolean | null>(null);
-  useSplashHold(isSignedIn === null);
+  // Until the page it leads to has taken its place
+  useSplashHold(true);
   useEffect(() => {
     void restoreSession().then(setIsSignedIn);
   }, []);

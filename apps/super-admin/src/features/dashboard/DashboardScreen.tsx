@@ -7,7 +7,9 @@ import {
   PullToRefresh,
   ShimmerBox,
   useColumns,
+  useParts,
   useReload,
+  useShapes,
   useSide,
   webTiming,
 } from "@repo/app-ui";
@@ -34,6 +36,7 @@ export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { data, isPending, refetch } = useDashboard();
   const { isReloading, reload } = useReload(refetch);
+  const isWaiting = useShapes(isPending || isReloading);
   const onScroll = useNavOnScroll();
   const paddingTop = useHeaderHeight();
 
@@ -53,10 +56,10 @@ export function DashboardScreen() {
           />
         }
       >
-        {data && !isReloading ? (
-          <Content data={data} />
-        ) : isPending || isReloading ? (
+        {isWaiting ? (
           <Skeleton />
+        ) : data ? (
+          <Content data={data} />
         ) : (
           <EmptyState
             className="px-4 py-24"
@@ -73,23 +76,29 @@ export function DashboardScreen() {
   );
 }
 
+/** In sight when the page opens. The charts and the lists below come after them. */
+const FIRST_CARDS = 3;
+const CARDS = 7;
+
 function Content({ data }: { data: AdminDashboard }) {
   const { stats, revenueChartData, orderTrendData, topRestaurants, recentActivities } = data;
   const revenue = revenueChartData.reduce((sum, { value }) => sum + (value || 0), 0);
   const orders = orderTrendData.reduce((sum, { value }) => sum + (value || 0), 0);
   const isWide = useColumns(360) > 1;
   const side = useSide();
-  const show = (card: React.ReactElement, i: number, isTall = false) => (
-    <MotiView
-      key={card.key}
-      from={{ opacity: 0, translateY: 24 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={webTiming(450, i * 70)}
-      className={isTall ? "grow" : ""}
-    >
-      {card}
-    </MotiView>
-  );
+  const built = useParts(CARDS, FIRST_CARDS);
+  const show = (card: React.ReactElement, i: number, isTall = false) =>
+    i >= built ? null : (
+      <MotiView
+        key={card.key}
+        from={{ opacity: 0, translateY: 24 }}
+        animate={{ opacity: 1, translateY: 0 }}
+        transition={webTiming(450, i < FIRST_CARDS ? i * 70 : 0)}
+        className={isTall ? "grow" : ""}
+      >
+        {card}
+      </MotiView>
+    );
   const completion = <CompletionCard key="completion" {...stats} />;
   const orderChart = (
     <ChartCard

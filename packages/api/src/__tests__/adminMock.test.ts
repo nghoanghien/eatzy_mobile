@@ -56,6 +56,12 @@ describe("filter language", () => {
 });
 
 describe("admin mock", () => {
+  it("sorts by time", () => {
+    const times = ["2026-12-02T09:00:00.000Z", "2026-12-24T01:00:00.000Z", "2026-12-02T10:00:00.000Z"];
+    const rows = times.map((at) => ({ at }));
+    assert.deepEqual([...rows].sort(compareBy("at,desc")), [rows[1], rows[2], rows[0]]);
+    assert.deepEqual([...rows].sort(compareBy("at,asc")), [rows[0], rows[2], rows[1]]);
+  });
   it("pages through a filtered list", () => {
     const { db, call } = start();
     const filter = "status in ['OPEN']";

@@ -41,9 +41,11 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
   const settled = db.orders.filter((order) => order.orderStatus === "DELIVERED");
   const today = dayOf(now);
   const yesterday = dayOf(now - DAY);
-  const on = (day: string) => db.orders.filter((order) => dayOf(order.createdAt) === day);
+  // Once for each order: asked again for every day of the charts, it took a second of every five on a phone
+  const dayOfOrder = new Map(db.orders.map((order) => [order, dayOf(order.createdAt)]));
+  const on = (day: string) => db.orders.filter((order) => dayOfOrder.get(order) === day);
   const revenueOf = (orders: typeof db.orders) => orders.reduce((sum, order) => sum + order.totalAmount, 0);
-  const settledOn = (day: string) => revenueOf(settled.filter((order) => dayOf(order.createdAt) === day));
+  const settledOn = (day: string) => revenueOf(settled.filter((order) => dayOfOrder.get(order) === day));
   const days = (count: number, value: (day: string) => number) =>
     Array.from({ length: count }, (_, i) => {
       const date = dayOf(now - (count - 1 - i) * DAY);

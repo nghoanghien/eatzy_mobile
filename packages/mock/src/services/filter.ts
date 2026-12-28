@@ -129,6 +129,8 @@ export function compileFilter(source?: string | null): Predicate {
   return predicate;
 }
 
+const TIME = /^\d{4}-\d\d-\d\d[\dT:.Z]*$/;
+
 /** `field,asc` or `field,desc`. */
 export function compareBy(sort?: string | null): (a: unknown, b: unknown) => number {
   // Like the server: "active,id,desc" sorts by both of them
@@ -143,7 +145,10 @@ export function compareBy(sort?: string | null): (a: unknown, b: unknown) => num
       if (x === undefined || x === null) return 1;
       if (y === undefined || y === null) return -1;
       if (typeof x === "number" && typeof y === "number") return (x - y) * sign;
-      return String(x).localeCompare(String(y), "vi") * sign;
+      const [left, right] = [String(x), String(y)];
+      // Times need no alphabet: with it a phone took a quarter of a second for one page of orders
+      if (TIME.test(left) && TIME.test(right)) return (left < right ? -1 : 1) * sign;
+      return left.localeCompare(right, "vi") * sign;
     }
     return 0;
   };

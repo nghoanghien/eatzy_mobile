@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CreditCard,
+  QrCode,
   Wallet,
   X,
   type LucideIcon,
@@ -28,7 +29,8 @@ interface MethodDef {
 
 const METHODS: MethodDef[] = [
   { key: "EATZYPAY", label: "EatzyPay", icon: Wallet, sub: "E-Wallet" },
-  { key: "VNPAY", label: "VnPay", icon: CreditCard, sub: "QR Code" },
+  { key: "SEPAY", label: "Bank transfer", icon: QrCode, sub: "Scan QR" },
+  { key: "VNPAY", label: "VnPay", icon: CreditCard, sub: "Card & Banking" },
   { key: "CASH", label: "By Cash", icon: Banknote, sub: "COD" },
 ];
 

@@ -21,6 +21,16 @@ test("a new order is on the card but is no news to who placed it", () => {
   assert.deepEqual(news, []);
 });
 
+test("a transfer that arrived is news, one that is awaited is on the card", () => {
+  const unpaid = order(7, "PENDING", { paymentMethod: "SEPAY", workflowStatus: "WAITING_PAYMENT" });
+  assert.equal(describeCustomer([], [unpaid]).card?.status, "Đang chờ bạn chuyển khoản");
+  const { news } = describeCustomer([unpaid], [{ ...unpaid, workflowStatus: "ACTIVE" }]);
+  assert.deepEqual(
+    news.map(({ title }) => title),
+    ["Đã nhận thanh toán"],
+  );
+});
+
 test("every step after that is told once", () => {
   const steps = ["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY", "PICKED_UP", "ARRIVED", "DELIVERED"];
   const titles = steps

@@ -1,7 +1,14 @@
 import { mockDb } from "@repo/mock";
-import type { CreateOrderRequest, OrderDriver, OrderResponse } from "@repo/types";
+import type {
+  BankTransferPayment,
+  CreateOrderRequest,
+  OrderDriver,
+  OrderResponse,
+  WalletTransactionResponse,
+} from "@repo/types";
 import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import { answer, refuse, type Data, type Params } from "./mockTools";
+import { PAY_WITHIN_MS, TRANSFER_MS, createTopUpMock, sampleTransfer } from "./topUpMock";
 
 /** When an order gets that far, in seconds. */
 const STEPS: [status: string, from: number][] = [
@@ -26,6 +33,9 @@ const NEWS: Record<string, string> = {
   DELIVERED: "was delivered. Enjoy your meal!",
 };
 const HOUR = 3_600_000;
+/** When the store hears of it: of a bank transfer only once the money is there. */
+const beginOf = ({ createdAt, paymentMethod }: OrderResponse) =>
+  Date.parse(createdAt) + (paymentMethod === "SEPAY" ? TRANSFER_MS : 0);
 /** Nobody has taken these yet: they can be cancelled. */
 const WAITING = ["PENDING", "PLACED"];
 const DRIVER: OrderDriver = {
@@ -48,7 +58,9 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
 
   const now = (order: OrderResponse): OrderResponse => {
     if (order.orderStatus === "CANCELLED") return order;
-    const passed = (clock() - Date.parse(order.createdAt)) / 1000;
+    const passed = (clock() - beginOf(order)) / 1000;
+    if (passed < 0) return order;
+    if (order.paymentMethod === "SEPAY") order = { ...order, paymentStatus: "PAID", workflowStatus: "ACTIVE" };
     const orderStatus = STEPS.filter(([, from]) => passed >= from).at(-1)?.[0] ?? "PENDING";
     if (passed < fromOf("DRIVER_ASSIGNED")) return { ...order, orderStatus };
     // To the store first, then to the door
@@ -61,9 +73,7 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
       ...order,
       orderStatus,
       paymentStatus: isDone ? "PAID" : order.paymentStatus,
-      deliveredAt: isDone
-        ? new Date(Date.parse(order.createdAt) + fromOf("DELIVERED") * 1000).toISOString()
-        : undefined,
+      deliveredAt: isDone ? new Date(beginOf(order) + fromOf("DELIVERED") * 1000).toISOString() : undefined,
       driver: {
         ...DRIVER,
         latitude: latitude + (1 - coming) * 0.006 + (order.deliveryLatitude - latitude) * bringing,
@@ -93,7 +103,8 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
     });
     const subtotal = orderItems.reduce((sum, item) => sum + item.priceAtPurchase * item.quantity, 0);
     const discountAmount = request.vouchers?.length ? Math.min(20_000, subtotal) : 0;
-    const isPaid = request.paymentMethod !== "COD";
+    const isTransfer = request.paymentMethod === "SEPAY";
+    const isPaid = request.paymentMethod !== "COD" && !isTransfer;
     const order: OrderResponse = {
       id: Math.max(76_000, ...placed.map(({ id }) => id)) + 1,
       customer: { id: request.customer.id, name: "Nguyễn Văn Nam", phoneNumber: "0901234567" },
@@ -108,7 +119,7 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
         averageRating: store.averageRating,
       },
       orderStatus: "PENDING",
-      workflowStatus: "ACTIVE",
+      workflowStatus: isTransfer ? "WAITING_PAYMENT" : "ACTIVE",
       deliveryAddress: request.deliveryAddress,
       deliveryLatitude: request.deliveryLatitude,
       deliveryLongitude: request.deliveryLongitude,
@@ -147,6 +158,43 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
     return find(id);
   };
 
+  const transferOf = (id: number): BankTransferPayment => {
+    const order = placed.find((one) => one.id === id && one.paymentMethod === "SEPAY");
+    if (!order) return refuse(404, "Không tìm thấy thanh toán.");
+    const isWaiting = order.orderStatus !== "CANCELLED" && clock() < beginOf(order);
+    return {
+      orderId: id,
+      status: isWaiting ? "WAITING_PAYMENT" : order.orderStatus === "CANCELLED" ? "CANCELLED" : "PAID",
+      amount: order.totalAmount,
+      expiresAt: new Date(Date.parse(order.createdAt) + PAY_WITHIN_MS).toISOString(),
+      needsReview: false,
+      transfer: isWaiting ? sampleTransfer(order.totalAmount, `EATZYDEMO${id}`) : null,
+    };
+  };
+
+  /** What came into the wallet by top-ups, newest first. */
+  let toppedUp: WalletTransactionResponse[] = [];
+  const balance = () => {
+    const { balance } = mockDb.getWalletResponse("customer");
+    return toppedUp.reduce((sum, { amount }) => sum + amount, balance);
+  };
+  const topUps = createTopUpMock(clock, (amount, at) => {
+    const time = new Date(at).toISOString();
+    const row: WalletTransactionResponse = {
+      id: 980_001 + toppedUp.length,
+      wallet: { id: mockDb.getWalletResponse("customer").id, user: { id: 1, name: "Nguyễn Văn Nam" } },
+      order: null,
+      amount,
+      transactionType: "DEPOSIT",
+      description: "Bank transfer top-up",
+      status: "SUCCESS",
+      balanceAfter: balance() + amount,
+      createdAt: time,
+      transactionDate: time,
+    };
+    toppedUp = [row, ...toppedUp];
+  });
+
   const start = clock();
   let readUntil = start - 24 * HOUR;
   /** Newest first. */
@@ -157,7 +205,7 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
       { at: start - 3 * HOUR, title: "Rain this evening", message: "Drivers may need a little longer than usual." },
     ];
     for (const order of placed) {
-      const from = Date.parse(order.createdAt);
+      const from = order.orderStatus === "CANCELLED" ? Date.parse(order.createdAt) : beginOf(order);
       if (order.orderStatus === "CANCELLED")
         news.push({
           at: from,
@@ -206,6 +254,23 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
       readUntil = clock();
       return answer(null);
     }
+    const topUp = topUps.serve(route, method, data);
+    if (topUp !== undefined) return topUp;
+    if (route === "/wallets/my-wallet") {
+      topUps.settle();
+      return answer({ ...mockDb.getWalletResponse("customer"), balance: balance() });
+    }
+    if (route === "/wallet-transactions/my-transactions") {
+      topUps.settle();
+      const { meta, result } = mockDb.getWalletTransactionsResponse("customer", params);
+      const isFirst = (Number(params.page) || 1) === 1;
+      return answer({
+        meta: { ...meta, total: meta.total + toppedUp.length },
+        result: isFirst ? [...toppedUp, ...result] : result,
+      });
+    }
+    const [, paid] = /^\/payment\/sepay\/orders\/(\d+)$/.exec(route) ?? [];
+    if (paid) return answer(transferOf(Number(paid)));
     if (route === "/orders/my-customer") {
       const filter = params.filter ?? "";
       const own = placed.map(now).filter((order) => !filter || filter.includes(`'${order.orderStatus}'`));

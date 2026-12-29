@@ -1,4 +1,4 @@
-import { BadgeCheck, Bike, ChefHat, ClipboardList, Clock, X, type LucideIcon } from "@repo/ui";
+import { BadgeCheck, Bike, ChefHat, ClipboardList, Clock, QrCode, X, type LucideIcon } from "@repo/ui";
 
 export interface OrderStatusStyle {
   label: string;
@@ -21,6 +21,8 @@ const GRAY = { color: "text-gray-700", bg: "bg-gray-200/30", iconBg: "bg-gray-20
 
 /** Visual config per backend order status (mirrors web `statusConfig`). */
 export const ORDER_STATUS_STYLES: Record<string, OrderStatusStyle> = {
+  /** Not of the backend: see `stageOf`. */
+  UNPAID: { label: "Unpaid", icon: QrCode, ...AMBER },
   PENDING: { label: "Pending", icon: Clock, ...GRAY },
   PLACED: { label: "Placed", icon: ClipboardList, ...AMBER },
   PREPARING: { label: "Preparing", icon: ChefHat, ...AMBER },
@@ -40,6 +42,7 @@ export function getOrderStatusStyle(status: string): OrderStatusStyle {
 /** Long sentence shown next to the status chip. */
 export function getStatusDescription(status: string): string {
   switch (status) {
+    case "UNPAID": return "Đang chờ thanh toán";
     case "PENDING": return "Đang chờ xác nhận";
     case "PLACED": return "Đã đặt hàng thành công";
     case "PREPARING": return "Nhà hàng đang chuẩn bị";
@@ -57,6 +60,7 @@ export function getStatusDescription(status: string): string {
 /** Short Vietnamese label for headers. */
 export function statusLabel(status: string): string {
   switch (status) {
+    case "UNPAID": return "Chờ thanh toán";
     case "PENDING": return "Chờ xác nhận";
     case "PLACED": return "Đã đặt";
     case "PREPARING": return "Đang chuẩn bị";

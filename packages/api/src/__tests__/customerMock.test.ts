@@ -14,7 +14,7 @@ function start() {
   const ask = (url: string, method = "GET", data?: any, params?: any) =>
     (call(`/api/v1${url}`, method, data, params) as any).data;
   // Each order takes a cart away
-  const place = (cart = mockDb.getMyCarts()[0]!) =>
+  const place = (cart = mockDb.getMyCarts()[0]!, paymentMethod = "COD") =>
     ask("/orders", "POST", {
       customer: { id: 1 },
       restaurant: { id: cart.restaurant.id },
@@ -22,7 +22,7 @@ function start() {
       deliveryLatitude: 10.7725,
       deliveryLongitude: 106.698,
       deliveryFee: 16000,
-      paymentMethod: "COD",
+      paymentMethod,
       orderItems: cart.cartItems.map(({ dish, quantity }) => ({ dish: { id: dish.id }, quantity })),
     });
   const current = () => ask("/orders/my-customer", "GET", undefined, { filter: CURRENT }).result;
@@ -52,6 +52,25 @@ test("an order that was placed takes the cart, gets a driver and arrives", () =>
   wait(10);
   assert.ok(!current().some((order: any) => order.id === id));
   assert.equal(ask(`/orders/${id}`).paymentStatus, "PAID");
+});
+
+test("an order paid by bank transfer waits for the money first", () => {
+  const { ask, place, current, wait } = start();
+  const { id, totalAmount } = place(undefined, "SEPAY");
+  const payment = () => ask(`/payment/sepay/orders/${id}`);
+  assert.equal(current()[0].workflowStatus, "WAITING_PAYMENT");
+  assert.equal(payment().amount, totalAmount);
+  assert.match(payment().transfer.qrUrl, new RegExp(`des=${payment().transfer.content}`));
+  wait(20);
+  assert.equal(current()[0].orderStatus, "PENDING");
+  wait(10);
+  assert.equal(payment().status, "PAID");
+  assert.equal(payment().transfer, null);
+  assert.equal(current()[0].workflowStatus, "ACTIVE");
+  assert.equal(current()[0].paymentStatus, "PAID");
+  wait(30);
+  assert.ok(current()[0].driver);
+  assert.throws(() => ask("/payment/sepay/orders/1"), isRefused(404));
 });
 
 test("only an order that nobody took yet can be cancelled", () => {
@@ -107,4 +126,24 @@ test("what Eatzy says follows the order, and is new until it was read", () => {
   assert.equal(list().filter((item: any) => !item.readAt).length, 4);
   ask("/notifications/read-all", "PUT");
   assert.ok(list().every((item: any) => item.readAt));
+});
+
+test("a top-up is in the wallet once its money is there", () => {
+  const { ask, wait } = start();
+  const before = ask("/wallets/my-wallet").balance;
+  const topUp = ask("/payment/sepay/top-ups", "POST", { amount: 200_000 });
+  assert.equal(ask("/payment/sepay/top-ups", "POST", { amount: 200_000 }).id, topUp.id);
+  assert.match(topUp.transfer.qrUrl, /amount=200000/);
+  wait(20);
+  assert.equal(ask(`/payment/sepay/top-ups/${topUp.id}`).status, "WAITING_PAYMENT");
+  assert.equal(ask("/wallets/my-wallet").balance, before);
+  wait(10);
+  assert.equal(ask("/wallets/my-wallet").balance, before + 200_000);
+  const { status, transfer } = ask(`/payment/sepay/top-ups/${topUp.id}`);
+  assert.deepEqual([status, transfer], ["PAID", null]);
+  const [row] = ask("/wallet-transactions/my-transactions").result;
+  assert.deepEqual([row.transactionType, row.amount, row.balanceAfter], ["DEPOSIT", 200_000, before + 200_000]);
+  assert.equal(ask("/wallets/my-wallet").balance, before + 200_000);
+  assert.throws(() => ask("/payment/sepay/top-ups", "POST", { amount: 9_000 }), isRefused(400));
+  assert.throws(() => ask("/payment/sepay/top-ups/1"), isRefused(404));
 });

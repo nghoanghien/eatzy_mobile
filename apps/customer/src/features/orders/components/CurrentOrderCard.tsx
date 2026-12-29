@@ -5,6 +5,7 @@ import { formatVnd } from "@repo/lib";
 import { ChevronRight, Clock, ImageWithFallback, MessageCircle, Store, Pressable } from "@repo/ui";
 import { useOrderChatCount } from "@repo/app-ui/chat";
 import { openOrderChat } from "@/features/messages/Messages";
+import { stageOf } from "@/features/bank-transfer/awaitsTransfer";
 import { getOrderStatusStyle, getStatusDescription } from "../constants";
 import { LoopView } from "@repo/app-ui";
 
@@ -25,7 +26,8 @@ function AnimatedDots() {
 
 /** Order summary card with a coloured status "shell" peeking out underneath. */
 function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (orderId: number) => void }) {
-  const config = getOrderStatusStyle(order.orderStatus);
+  const stage = stageOf(order);
+  const config = getOrderStatusStyle(stage);
   const StatusIcon = config.icon;
   const msgCount = useOrderChatCount(order.id);
 
@@ -119,7 +121,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
               numberOfLines={1}
               className="flex-shrink text-[11px] font-bold tracking-tight text-gray-500 italic opacity-80"
             >
-              {getStatusDescription(order.orderStatus)}
+              {getStatusDescription(stage)}
             </Text>
             {isActive && <AnimatedDots />}
           </View>

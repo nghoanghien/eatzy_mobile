@@ -1,17 +1,20 @@
 import { useCallback, useMemo } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { orderApi } from "@repo/api";
+import { notificationApi, orderApi } from "@repo/api";
 import { closeMessages, isChatOpen, openMessages } from "@repo/app-ui/chat";
 import { INBOX_KEY } from "@repo/app-ui/inbox";
-import { useOpenedOrder, useSocketOrderLive, type LiveRole } from "@repo/app-ui/order-live";
+import { useOpenedOrder, usePush, useSocketOrderLive, type LiveRole } from "@repo/app-ui/order-live";
 import { useOrderNotifications } from "@repo/socket";
 import type { OrderResponse } from "@repo/types";
+import { useMMKVBoolean } from "react-native-mmkv";
+import { MESSAGES_KEY } from "@/features/socket/messagesKey";
+import { stageOf } from "@/features/bank-transfer/awaitsTransfer";
 import { CURRENT_KEY, fetchCurrentOrders, useCurrentOrders } from "../hooks/useCurrentOrders";
 import { useShowOrder } from "../hooks/useShowOrder";
 import { openOrders } from "../openOrders";
 import { describeCustomer, isDone } from "./describeCustomer";
 
-const stateOf = (orders?: OrderResponse[]) => orders?.map(({ id, orderStatus }) => `${id}${orderStatus}`).join();
+const stateOf = (orders?: OrderResponse[]) => orders?.map((order) => `${order.id}${stageOf(order)}`).join();
 
 const makeRole = (client: QueryClient): LiveRole<OrderResponse[]> => ({
   app: "customer",
@@ -35,6 +38,8 @@ export function CustomerLive() {
   const role = useMemo(() => makeRole(client), [client]);
   const { orders } = useCurrentOrders();
   useSocketOrderLive(role, { trigger: orders, isToldInFront: true });
+  const [areMessagesWanted = true] = useMMKVBoolean(MESSAGES_KEY);
+  usePush({ register: (token) => notificationApi.registerDevice("customer", token), areMessagesWanted });
   // The server keeps each notification before it sends it
   useOrderNotifications(useCallback(() => void client.invalidateQueries({ queryKey: INBOX_KEY }), [client]));
   useOpenedOrder((what, orderId) => {

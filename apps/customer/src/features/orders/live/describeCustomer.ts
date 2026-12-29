@@ -1,10 +1,12 @@
 import type { LiveCard, News } from "@repo/app-ui/order-live";
 import type { OrderResponse } from "@repo/types";
+import { stageOf as stageNameOf } from "../../bank-transfer/awaitsTransfer";
 
-type Order = Pick<OrderResponse, "id" | "orderStatus" | "totalAmount" | "orderItems" | "cancellationReason"> & {
-  restaurant: Pick<OrderResponse["restaurant"], "name">;
-  driver?: Pick<NonNullable<OrderResponse["driver"]>, "name" | "vehicleLicensePlate">;
-};
+type Order = Pick<OrderResponse, "id" | "orderStatus" | "totalAmount" | "orderItems" | "cancellationReason"> &
+  Partial<Pick<OrderResponse, "workflowStatus" | "paymentMethod" | "createdAt">> & {
+    restaurant: Pick<OrderResponse["restaurant"], "name">;
+    driver?: Pick<NonNullable<OrderResponse["driver"]>, "name" | "vehicleLicensePlate">;
+  };
 
 interface Stage {
   status: string;
@@ -22,7 +24,15 @@ const driverOf = ({ driver }: Order) => driver?.name ?? "Tài xế";
 const DONE = ["DELIVERED", "CANCELLED", "REJECTED"];
 
 const STAGES: Record<string, Stage> = {
-  PENDING: { status: "Đang chờ quán xác nhận", short: "Đang chờ", icon: "clock.fill", step: 1 },
+  UNPAID: { status: "Đang chờ bạn chuyển khoản", short: "Chờ tiền", icon: "qrcode", step: 1 },
+  PENDING: {
+    status: "Đang chờ quán xác nhận",
+    short: "Đang chờ",
+    icon: "clock.fill",
+    step: 1,
+    // Only one that was unpaid gets here from another stage
+    news: ({ restaurant }) => ["Đã nhận thanh toán", `Đơn đã được gửi tới ${restaurant.name}.`],
+  },
   PLACED: { status: "Đang chờ quán xác nhận", short: "Đang chờ", icon: "clock.fill", step: 1 },
   PREPARING: {
     status: "Quán đang chuẩn bị món",
@@ -81,7 +91,8 @@ const STAGES: Record<string, Stage> = {
 };
 STAGES.REJECTED = STAGES.CANCELLED!;
 
-const stageOf = ({ orderStatus }: Order) => STAGES[orderStatus] ?? STAGES.PENDING!;
+const nameOf = (order: Order) => stageNameOf({ ...order, paymentMethod: order.paymentMethod ?? "" });
+const stageOf = (order: Order) => STAGES[nameOf(order)] ?? STAGES.PENDING!;
 const urlOf = (id: number) => `eatzy-customer://home?order=${id}`;
 const money = (value: number) => `${Math.round(value).toLocaleString("vi-VN")}đ`;
 
@@ -110,7 +121,7 @@ function cardOf(order: Order, others: number): LiveCard {
 export function describeCustomer(before: Order[] | null, now: Order[]): { card: LiveCard | null; news: News[] } {
   const news = (before ? now : []).flatMap((order) => {
     const last = before!.find(({ id }) => id === order.id);
-    const text = last && last.orderStatus !== order.orderStatus ? stageOf(order).news?.(order) : undefined;
+    const text = last && nameOf(last) !== nameOf(order) ? stageOf(order).news?.(order) : undefined;
     return text ? [{ id: `order-${order.id}`, title: text[0], body: text[1], url: urlOf(order.id) }] : [];
   });
   // The one that arrives first; of two at the same step, the newer

@@ -30,6 +30,8 @@ import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
+import { awaitsTransfer, stageOf } from "@/features/bank-transfer/awaitsTransfer";
+import TransferSheet, { type TransferSheetHandle } from "@/features/bank-transfer/TransferSheet";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
 import { pendingOpenOrder } from "../openOrders";
@@ -111,6 +113,8 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
   // Drawing the cards takes over half a second on a slow phone
   const isPrepared = useIdleReady(2200);
   const cancelSheet = useRef<CancelOrderHandle>(null);
+  const transferSheet = useRef<TransferSheetHandle>(null);
+  const pay = useCallback((order: OrderResponse) => transferSheet.current?.open(order), []);
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
 
@@ -164,6 +168,8 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
       if (pending) {
         isAsked.current = true;
         if (order) setPlaced(order);
+        // Placed a moment ago: what is left to do comes up by itself, over the order that has slid in by then
+        if (order && awaitsTransfer(order)) setTimeout(() => pay(order), SLIDE_MS * 2);
         jumpTo("DETAIL");
         setActiveOrderId(pending);
         setView("DETAIL");
@@ -227,7 +233,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
               Order #{activeOrder?.id}
             </Text>
             <Text className="text-xs font-medium text-gray-500 mt-0.5">
-              {statusLabel(activeOrder?.orderStatus || "")}
+              {activeOrder ? statusLabel(stageOf(activeOrder)) : ""}
             </Text>
           </View>
         </View>
@@ -235,7 +241,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
       {activeOrder && (
         <View className="px-1">
           <View className="bg-gray-300 rounded-[40px] p-3 border-4 border-white/50 overflow-hidden">
-            <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
+            <OrderStatusSteps status={stageOf(activeOrder)} createdAt={activeOrder.createdAt} />
           </View>
         </View>
       )}
@@ -264,6 +270,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
       order={activeOrder}
       isActive={isOrderShown}
       onCancel={() => cancelSheet.current?.open(activeOrder)}
+      onPay={pay}
     />
   ) : (
     <View className="gap-3">
@@ -346,7 +353,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     >
       {activeOrder ? (
         <View className="overflow-hidden rounded-[40px] border-4 border-white/50 bg-gray-300 p-3">
-          <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
+          <OrderStatusSteps status={stageOf(activeOrder)} createdAt={activeOrder.createdAt} />
         </View>
       ) : null}
       {orderDetails}
@@ -463,8 +470,11 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     </TabPager>
   );
 
-  const cancel = (
-    <CancelOrderSheet ref={cancelSheet} isPrepared={isPrepared && isOrderShown} onCancelled={handleCancelled} />
+  const sheets = (
+    <>
+      <CancelOrderSheet ref={cancelSheet} isPrepared={isPrepared && isOrderShown} onCancelled={handleCancelled} />
+      <TransferSheet ref={transferSheet} isPrepared={isPrepared && isOrderShown} />
+    </>
   );
 
   if (isTablet)
@@ -482,13 +492,13 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
             <FirstOpen surface="#F8F9FA">{widePage}</FirstOpen>
           </SheetPanel>
         </Overlay>
-        {cancel}
+        {sheets}
       </>
     );
   return (
     <>
       <View className="flex-1 bg-[#F8F9FA] overflow-hidden">{phonePages}</View>
-      {cancel}
+      {sheets}
     </>
   );
 }

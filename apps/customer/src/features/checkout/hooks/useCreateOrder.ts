@@ -5,6 +5,7 @@ import { orderApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { useGoHome } from "@/hooks/useGoHome";
 import { Linking } from "react-native";
+import { awaitsTransfer } from "@/features/bank-transfer/awaitsTransfer";
 import { showPlacedOrder } from "@/features/orders/openOrders";
 import type { CreateOrderRequest, OrderResponse } from "@repo/types";
 
@@ -45,9 +46,9 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
-      // The order itself says that it worked; only what is left to do needs words
+      // The order itself says that it worked, and the QR code of a transfer opens on it; anything else needs words
       showPlacedOrder(data, goHome);
-      if (data.workflowStatus === "WAITING_PAYMENT") {
+      if (data.workflowStatus === "WAITING_PAYMENT" && !awaitsTransfer(data)) {
         sileo.info({
           title: options.restaurantName || "Đã tiếp nhận đơn",
           description: `Đã nhận đơn #${data.id}. Vui lòng hoàn tất thanh toán.`,

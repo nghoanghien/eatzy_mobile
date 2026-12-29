@@ -43,7 +43,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.eatzy.customer"
+      "bundleIdentifier": "com.eatzy.customer",
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Cho phép Eatzy lưu mã QR thanh toán vào ảnh của bạn để quét trong ứng dụng ngân hàng."
+      }
     },
     "android": {
       "backgroundColor": "#78C841",

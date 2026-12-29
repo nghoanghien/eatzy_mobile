@@ -183,7 +183,7 @@ export default function CheckoutPage() {
       deliveryLongitude: selectedLocation.longitude,
       specialInstructions: notes || undefined,
       deliveryFee: baseFee,
-      paymentMethod: paymentMethod === "EATZYPAY" ? "WALLET" : paymentMethod === "CASH" ? "COD" : "VNPAY",
+      paymentMethod: paymentMethod === "EATZYPAY" ? "WALLET" : paymentMethod === "CASH" ? "COD" : paymentMethod,
       orderItems: cartItems.map((item) => ({
         dish: { id: item.dish.id },
         quantity: item.quantity,
@@ -225,9 +225,12 @@ export default function CheckoutPage() {
     if (isCreating) return;
     confirm({
       title: "Confirm Order",
-      description: restaurant?.name
-        ? `Your order goes straight to ${restaurant.name}.`
-        : "Your order goes out right away.",
+      description:
+        paymentMethod === "SEPAY"
+          ? `Next you get the QR code. ${restaurant?.name ?? "The store"} gets your order once it is paid.`
+          : restaurant?.name
+            ? `Your order goes straight to ${restaurant.name}.`
+            : "Your order goes out right away.",
       amount: formatVnd(totalPayable),
       confirmText: "Slide to place order",
       type: "success",

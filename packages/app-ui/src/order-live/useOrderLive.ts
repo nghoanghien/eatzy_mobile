@@ -1,17 +1,12 @@
 import { useEffect, useRef } from "react";
-import { AppState, Linking, PermissionsAndroid, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import { getLinkingURL } from "expo-linking";
 import { useSocket } from "@repo/socket";
 import { nativeLiveOrder, type News } from "../../modules/live-order";
 import { makeFollower, type LiveRole } from "./follower";
+import { askPermission } from "./permission";
 
 const isInFront = () => AppState.currentState === "active";
-
-async function askPermission() {
-  if (Platform.OS === "android" && Number(Platform.Version) >= 33)
-    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS!);
-  await nativeLiveOrder?.askPermission?.();
-}
 
 /** Something to tell while the app is not on screen, where a toast would not be seen. */
 export function notifyAway(news: News): boolean {

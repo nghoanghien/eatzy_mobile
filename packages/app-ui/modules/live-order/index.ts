@@ -45,7 +45,13 @@ interface NativeLiveOrder extends LiveOrderPhone {
   /** Only on iOS, for notifications and the location; Android asks in the way of React Native. */
   askPermission?: () => Promise<boolean>;
   takeOpenedUrl?: () => string | null;
-  addListener: (event: "onTick" | "onOpen", listener: () => void) => Subscription;
+  /** Only on Android. The address of the phone, or `null` without Firebase or the services of Google. */
+  startPush?: () => Promise<string | null>;
+  stopPush?: () => void;
+  /** Whether messages are told as well. */
+  setPushChats?: (areWanted: boolean) => void;
+  addListener(event: "onTick" | "onOpen", listener: () => void): Subscription;
+  addListener(event: "onPushToken", listener: (event: { token: string }) => void): Subscription;
 }
 
 /** `null` in an app that was built without it, which then only tells the news on screen. */

@@ -11,4 +11,7 @@ export const notificationApi = {
   // These answer without a body
   markRead: (id: number) => http.put(`/api/v1/notifications/${id}/read`).then(() => undefined),
   markAllRead: () => http.put("/api/v1/notifications/read-all").then(() => undefined),
+  /** PUT /api/v1/notifications/devices: pushes for the person who is signed in go to this phone as well */
+  registerDevice: (app: "customer" | "driver", token: string) =>
+    http.put("/api/v1/notifications/devices", { app, platform: "android", token }).then(() => undefined),
 };

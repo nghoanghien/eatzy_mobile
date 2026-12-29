@@ -26,6 +26,7 @@ eatzy_mobile/docs/
     ├── BACKGROUND_LOCATION.md              <-- Cơ chế định vị nền cho app Tài xế (Driver)
     ├── KEYBOARD_TEST_MATRIX.md             <-- Ma trận kiểm thử bàn phím trên các thiết bị
     ├── NOTIFICATIONS_IN_APP.md             <-- Hệ thống chuông báo & thông báo Dynamic Island
+    ├── PUSH_NOTIFICATIONS.md               <-- Thông báo đẩy khi app đã tắt (Firebase), cách bật
     ├── ROOT_PROVIDERS.md                   <-- Cấu trúc các Provider bọc ở Root layout
     ├── SHEETS.md                           <-- Hướng dẫn xây dựng BottomSheet & Drawer
     ├── SYNC.md                             <-- Cơ chế đồng bộ dữ liệu thời gian thực

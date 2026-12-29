@@ -56,3 +56,6 @@ pnpm-debug.log*
 Thumbs.db
 *.pem
 *.tsbuildinfo
+
+# Of the Firebase project, see docs/PUSH_NOTIFICATIONS.md
+google-services.json

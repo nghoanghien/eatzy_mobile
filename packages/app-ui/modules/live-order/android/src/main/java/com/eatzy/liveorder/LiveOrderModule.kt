@@ -3,6 +3,7 @@ package com.eatzy.liveorder
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -17,20 +18,28 @@ class LiveOrderModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("EatzyLiveOrder")
 
-    Events("onTick", "onOpen")
+    Events("onTick", "onOpen", "onPushToken")
 
     OnCreate {
       Notifications.createChannels(context)
       LiveOrderService.onTick = { sendEvent("onTick") }
+      onPushToken = { sendEvent("onPushToken", mapOf("token" to it)) }
     }
+
+    OnActivityEntersForeground { isInFront = true }
+    OnActivityEntersBackground { isInFront = false }
 
     OnDestroy {
       LiveOrderService.onTick = null
+      onPushToken = null
+      isInFront = false
       LiveOrderService.card = null
       appContext.reactContext?.stopService(service)
     }
 
-    AsyncFunction("notify") { news: News -> Notifications.tell(context, news) }
+    AsyncFunction("notify") { news: News ->
+      Notifications.tell(context, news.id, news.title, news.body, news.url)
+    }
 
     /** Says whether the card is there. Android lets an app start the service only while it is on screen. */
     AsyncFunction("show") { _: String, card: LiveCard ->
@@ -56,7 +65,28 @@ class LiveOrderModule : Module() {
         Notifications.manager(context).notify(Notifications.CARD_ID + 1, Notifications.cardOf(context, card, false))
     }
 
+    /** The address of this phone for pushes, which may come from now on. */
+    AsyncFunction("startPush") { promise: Promise ->
+      PushWish.set(context, true)
+      PushClient.askToken { promise.resolve(it) }
+    }
+
+    Function("setPushChats") { areWanted: Boolean -> PushWish.setChats(context, areWanted) }
+
+    /** Signed out: works also without a connection. */
+    Function("stopPush") {
+      PushWish.set(context, false)
+      PushClient.dropToken()
+    }
+
     /** The service of the card does it. */
     Function("setFollowing") { _: Boolean -> }
+  }
+
+  companion object {
+    @Volatile var isInFront = false
+      private set
+    var onPushToken: ((String) -> Unit)? = null
+      private set
   }
 }

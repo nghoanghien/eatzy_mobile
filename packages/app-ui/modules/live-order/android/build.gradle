@@ -9,13 +9,43 @@ applyKotlinExpoModulesCorePlugin()
 useCoreDependencies()
 useDefaultAndroidSdkVersions()
 
+// Pushes need google-services.json of the Firebase project in the folder of the app: docs/PUSH_NOTIFICATIONS.md.
+// Without it the app is built without them, and without the library of Firebase.
+def pushClient = null
+def pushProject = null
+def appFolder = rootProject.projectDir.parentFile
+def googleServices = new File(appFolder, 'google-services.json')
+if (googleServices.exists()) {
+  def appId = new groovy.json.JsonSlurper().parse(new File(appFolder, 'app.json')).expo.android.package
+  pushProject = new groovy.json.JsonSlurper().parse(googleServices)
+  pushClient = pushProject.client.find { it.client_info.android_client_info.package_name == appId }
+  if (pushClient == null) throw new GradleException("google-services.json has no app ${appId}")
+}
+
 android {
   namespace "com.eatzy.liveorder"
   defaultConfig {
     versionCode 1
     versionName "1.0.0"
+    resValue "bool", "eatzy_push", "${pushClient != null}"
+    if (pushClient != null) {
+      // The names under which Firebase looks for them at the start of the app
+      resValue "string", "google_app_id", pushClient.client_info.mobilesdk_app_id
+      resValue "string", "google_api_key", pushClient.api_key[0].current_key
+      resValue "string", "gcm_defaultSenderId", pushProject.project_info.project_number
+      resValue "string", "project_id", pushProject.project_info.project_id
+    }
+  }
+  sourceSets {
+    main.java.srcDirs += pushClient != null ? 'src/push/java' : 'src/nopush/java'
   }
   lintOptions {
     abortOnError false
+  }
+}
+
+if (pushClient != null) {
+  dependencies {
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
   }
 }

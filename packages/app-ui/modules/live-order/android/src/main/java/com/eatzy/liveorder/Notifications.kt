@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
@@ -36,6 +37,9 @@ internal object Notifications {
   const val CARD_ID = 7301
   private const val CARD_CHANNEL = "eatzy-live"
   private const val NEWS_CHANNEL = "eatzy-news"
+  private const val SAME_MS = 45_000L
+  /** What was told, and when. */
+  private val told = HashMap<String, Long>()
 
   fun manager(context: Context): NotificationManager = context.getSystemService(NotificationManager::class.java)
 
@@ -48,16 +52,23 @@ internal object Notifications {
     manager(context).createNotificationChannels(listOf(card, news))
   }
 
-  fun tell(context: Context, news: News) {
-    val notification = builder(context, NEWS_CHANNEL, news.url)
-      .setContentTitle(news.title)
-      .setContentText(news.body)
-      .setStyle(NotificationCompat.BigTextStyle().bigText(news.body))
+  /** The app in the background and a push may tell the same: it is only told once. */
+  @Synchronized
+  fun tell(context: Context, id: String, title: String, body: String, url: String) {
+    val now = SystemClock.elapsedRealtime()
+    told.values.removeAll { now - it > SAME_MS }
+    // The words after the title may differ a little. A chat has the name of the sender there, and each message is news
+    val key = if (id.startsWith("chat-")) "$id $title $body" else "$id $title"
+    if (told.put(key, now) != null) return
+    val notification = builder(context, NEWS_CHANNEL, url)
+      .setContentTitle(title)
+      .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setDefaults(NotificationCompat.DEFAULT_ALL)
       .setAutoCancel(true)
       .build()
-    manager(context).notify(news.id, 0, notification)
+    manager(context).notify(id, 0, notification)
   }
 
   fun cardOf(context: Context, card: LiveCard, isOngoing: Boolean): Notification {

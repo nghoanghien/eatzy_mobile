@@ -14,6 +14,7 @@ import {
   SafetyDisclaimer,
   TransactionInfo,
   transactionDate,
+  useIsFilled,
   useItemSheet,
 } from "@repo/app-ui";
 import { OrderPlaces } from "@/features/orders/components/OrderPlaces";
@@ -35,7 +36,8 @@ interface TransactionDetailDrawerProps {
  * list behind it must not render for that.
  */
 function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: React.Ref<TransactionDetailHandle>) {
-  const sheet = useItemSheet(first, 1200);
+  // It comes at the tap, whichever transaction was in it before
+  const sheet = useItemSheet(first, 1200, { isInstant: true });
   const { item: transaction, session, open, close: onClose } = sheet;
   useImperativeHandle(ref, () => ({ open }), [open]);
   const [view, setView] = useState<"info" | "order">("info");
@@ -78,7 +80,12 @@ function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: R
           transition={SLIDE}
           className="flex-1"
         >
-          <TransactionView transaction={transaction} onClose={onClose} onViewOrder={viewOrder} />
+          <TransactionView
+            transaction={transaction}
+            isAway={!sheet.isInUse}
+            onClose={onClose}
+            onViewOrder={viewOrder}
+          />
         </MotiView>
       ) : (
         <MotiView
@@ -151,21 +158,49 @@ function CloseButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** What `TransactionInfo` looks like from afar. Plain, since nothing should move but the sheet. */
+const InfoWaiting = () => (
+  <View className="gap-6">
+    <View className="h-[72px] rounded-3xl bg-gray-50" />
+    <View className="h-[142px] items-center justify-center gap-4 rounded-[32px] border-2 border-gray-100 bg-white">
+      <View className="h-9 w-40 rounded-xl bg-gray-100" />
+      <View className="h-6 w-28 rounded-full bg-gray-100" />
+    </View>
+    <View className="gap-5 rounded-[32px] border-2 border-gray-100 bg-white p-5">
+      <View className="h-5 w-24 rounded-md bg-gray-100" />
+      {[0, 1, 2, 3].map((line) => (
+        <View key={line} className="flex-row justify-between">
+          <View className="h-3.5 w-24 rounded-md bg-gray-100" />
+          <View className="h-3.5 w-28 rounded-md bg-gray-100" />
+        </View>
+      ))}
+    </View>
+  </View>
+);
+
 interface TransactionViewProps {
   transaction: WalletTransactionResponse;
+  /** Out of sight. The next one may be another, so it names none then. */
+  isAway: boolean;
   onClose: () => void;
   onViewOrder: (orderId: number) => void;
 }
 
-const TransactionView = memo(function TransactionView({ transaction, onClose, onViewOrder }: TransactionViewProps) {
+const TransactionView = memo(function TransactionView({
+  transaction,
+  isAway,
+  onClose,
+  onViewOrder,
+}: TransactionViewProps) {
   const insets = useSafeAreaInsets();
+  const isFilled = useIsFilled(transaction.id);
   return (
     <>
       <View className="flex-row items-center justify-between p-6 border-b border-gray-100">
         <View>
           <Text className="text-2xl leading-7 font-bold font-anton text-[#1A1A1A] uppercase">Transaction Details</Text>
           <Text className="text-gray-500 text-xs font-semibold mt-1">
-            #{transaction.id} • {transactionDate(transaction)}
+            {isAway ? " " : `#${transaction.id} • ${transactionDate(transaction)}`}
           </Text>
         </View>
         <CloseButton onPress={onClose} />
@@ -173,7 +208,7 @@ const TransactionView = memo(function TransactionView({ transaction, onClose, on
 
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="px-4 pt-6" style={{ paddingBottom: 24 + insets.bottom }}>
-          <TransactionInfo transaction={transaction} onViewOrder={onViewOrder} />
+          {isFilled ? <TransactionInfo transaction={transaction} onViewOrder={onViewOrder} /> : <InfoWaiting />}
         </View>
       </ScrollView>
     </>

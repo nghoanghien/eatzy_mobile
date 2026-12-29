@@ -29,6 +29,7 @@ import {
 } from "@repo/ui";
 import {
   EmptyState,
+  FirstOpen,
   OnSheetAway,
   PullToRefresh,
   SearchField,
@@ -174,14 +175,20 @@ export const ReviewsModal = memo(
     const { name, isOpen, setIsOpen } = useOverlayState();
     const close = useCallback(() => setIsOpen(false), [setIsOpen]);
     useImperativeHandle(ref, () => ({ open: () => setIsOpen(true) }));
-    // The reviews are fetched and drawn before they are asked for
-    const isPrepared = useIdleReady(2200);
+    // An empty sheet is there for the first tap. The reviews are fetched and drawn when there is time for it, or else
+    // once the sheet stands still
+    const isPrepared = useIdleReady(300);
+    const isAhead = useIdleReady(2200);
     return (
       <>
         {isOpen && <StatusBar style="dark" animated />}
         <Overlay visible={isOpen} name={name} keepMounted={isPrepared} animationType="panel" onRequestClose={close}>
           {isTablet ? <OverlayBackdrop className="bg-black/40" onPress={close} /> : null}
-          <ReviewsSheet restaurant={restaurant} onClose={close} />
+          <SheetPanel damping={18} height="100%" radius={isTablet ? 48 : 0} isFlush isDrawer className="bg-[#F7F7F7]">
+            <FirstOpen isAhead={isAhead}>
+              <ReviewsContent restaurant={restaurant} onClose={close} />
+            </FirstOpen>
+          </SheetPanel>
         </Overlay>
       </>
     );
@@ -189,7 +196,7 @@ export const ReviewsModal = memo(
 );
 
 /** Does not know whether it is open, so that opening and closing leave the list alone. */
-const ReviewsSheet = memo(function ReviewsSheet({
+const ReviewsContent = memo(function ReviewsContent({
   restaurant,
   onClose,
 }: {
@@ -479,7 +486,7 @@ const ReviewsSheet = memo(function ReviewsSheet({
   const rows: Row[] = isListed && reviews.length > 0 ? ["filters", ...reviews] : ["filters", "empty"];
 
   return (
-    <SheetPanel damping={18} height="100%" radius={isTablet ? 48 : 0} isFlush isDrawer className="bg-[#F7F7F7]">
+    <View className="flex-1">
       <OnSheetAway
         onAway={() => {
           setSortMenuTop(null);
@@ -612,6 +619,6 @@ const ReviewsSheet = memo(function ReviewsSheet({
           </MotiView>
         )}
       </AnimatePresence>
-    </SheetPanel>
+    </View>
   );
 });

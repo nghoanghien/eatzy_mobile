@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useRef } from "react";
-import { useIdleReady, useIsTablet } from "@repo/app-ui";
+import { useIdleReady, useIsFilled, useIsTablet } from "@repo/app-ui";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -107,6 +107,26 @@ function CartBar({ name, isShown, totalItems, totalPrice, onPress }: CartBarProp
   );
 }
 
+/** As high as the dishes will be, so that the sheet keeps its height. */
+function RowsWaiting({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <View
+          key={i}
+          className={`flex-row gap-5 ${i > 0 ? "border-t border-gray-100 pt-5" : ""} ${i < count - 1 ? "pb-5" : ""}`}
+        >
+          <View className="h-20 w-20 rounded-[28px] bg-gray-100" />
+          <View className="flex-1 gap-3 pt-1">
+            <View className="h-4 w-3/4 rounded-md bg-gray-100" />
+            <View className="h-3 w-1/2 rounded-md bg-gray-100" />
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
 /** Does not know whether the sheet is open, so that opening and closing leave the dishes alone. */
 const CartSheetContent = memo(function CartSheetContent({
   restaurantId,
@@ -116,6 +136,8 @@ const CartSheetContent = memo(function CartSheetContent({
   onCheckout: () => void;
 }) {
   const { cartItems, totalPrice, updateItemQuantity, removeItem, isUpdating } = useRestaurantCart(restaurantId);
+  // Opened before it could be built ahead: the sheet comes first
+  const isFilled = useIsFilled();
 
   const handleDecrement = async (itemId: number, qty: number) => {
     if (qty <= 1) await removeItem(itemId);
@@ -129,18 +151,22 @@ const CartSheetContent = memo(function CartSheetContent({
         contentContainerStyle={{ paddingVertical: 16 }}
         showsVerticalScrollIndicator={false}
       >
-        {cartItems.map((item, idx) => (
-          <View key={item.id} className={idx > 0 ? "border-t border-gray-100" : ""}>
-            <CartItemRow
-              item={item}
-              isFirst={idx === 0}
-              isLast={idx === cartItems.length - 1}
-              disabled={isUpdating}
-              onIncrement={(id, q) => void updateItemQuantity(id, q + 1)}
-              onDecrement={(id, q) => void handleDecrement(id, q)}
-            />
-          </View>
-        ))}
+        {isFilled ? (
+          cartItems.map((item, idx) => (
+            <View key={item.id} className={idx > 0 ? "border-t border-gray-100" : ""}>
+              <CartItemRow
+                item={item}
+                isFirst={idx === 0}
+                isLast={idx === cartItems.length - 1}
+                disabled={isUpdating}
+                onIncrement={(id, q) => void updateItemQuantity(id, q + 1)}
+                onDecrement={(id, q) => void handleDecrement(id, q)}
+              />
+            </View>
+          ))
+        ) : (
+          <RowsWaiting count={cartItems.length} />
+        )}
       </ScrollView>
 
       <View className="p-1">
@@ -190,7 +216,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
     if (next || cartItems.length > 0) tellOverlay(barName, !next);
     setSheet(next);
   };
-  const isPrepared = useIdleReady(1200, cartItems.length > 0);
+  const isPrepared = useIdleReady(300, cartItems.length > 0);
   const fabRef = useFlyTarget("local-cart-fab");
 
   useMobileBackHandler(isOpen, () => setIsOpen(false));

@@ -33,7 +33,7 @@ test("advisor: every way to ask is answered, and no empty or endless question is
   const { advisor } = await signedIn();
   assert.equal((await advisor.status()).hasModel, true);
   for (const mode of ["rule", "single", "multi"] as const)
-    assert.ok((await advisor.ask("Nguyên liệu nào sắp hết?", mode)).text.length > 0);
+    assert.ok((await advisor.ask("Which ingredients are running out?", mode)).text.length > 0);
   await assert.rejects(advisor.ask("   ", "rule"), RestaurantApiError);
   await assert.rejects(advisor.ask("a".repeat(LONGEST_QUESTION + 1), "single"), RestaurantApiError);
 });

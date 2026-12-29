@@ -34,6 +34,7 @@ import {
   UtensilsCrossed,
   useSwipeConfirmation,
 } from "@repo/ui";
+import { useStoreAccess } from "@/features/auth/hooks/useStoreAccess";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { CategoryDto, DishDto } from "@/services/restaurant-api/menu";
 import { tellFailure } from "@/shared/tell";
@@ -41,6 +42,7 @@ import { CategorySheet } from "./CategorySheet";
 import { DISH_GAP, DISH_HEIGHT, DishRow, DishShimmer } from "./DishRow";
 import { DishSheet } from "./DishSheet";
 import { DishWindow } from "./DishWindow";
+import { PortionsSheet } from "./PortionsSheet";
 import { useRestaurantMenu } from "./useRestaurantMenu";
 
 const TABS = 56;
@@ -68,6 +70,7 @@ export function MenuPage() {
   const side = useSide();
   const width = (usePageWidth() - 2 * side - (columns - 1) * DISH_GAP) / columns;
   const menu = useRestaurantMenu();
+  const mayEdit = useStoreAccess().may("EDIT_MENU");
   const { confirm } = useSwipeConfirmation();
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
@@ -75,6 +78,7 @@ export function MenuPage() {
   const categories = menu.query.data?.categories ?? NO_CATEGORIES;
   const hasCategories = categories.length > 0;
   const { handle: dishSheet, open } = useItemSheetHandle<DishItem>();
+  const { handle: portionsSheet, open: openPortions } = useItemSheetHandle<DishDto>();
   const { handle: categorySheet, open: openCategories } = useItemSheetHandle<{ id: number }>();
 
   const dishes = menu.query.data?.dishes;
@@ -137,10 +141,13 @@ export function MenuPage() {
     }, 700);
   };
 
-  const edit = useCallback((dish: DishDto) => open({ id: dish.id, dish }), [open]);
+  const edit = useCallback(
+    (dish: DishDto) => (mayEdit ? open({ id: dish.id, dish }) : openPortions(dish)),
+    [mayEdit, open, openPortions],
+  );
   const writeRef = useRef(menu.write);
   writeRef.current = menu.write;
-  const remove = useCallback(
+  const askToRemove = useCallback(
     (dish: DishDto) =>
       confirm({
         title: "Delete this dish?",
@@ -158,6 +165,7 @@ export function MenuPage() {
       }),
     [confirm],
   );
+  const remove = mayEdit ? askToRemove : undefined;
 
   const renderItem = useCallback(
     ({ item }: { item: Line }) => {
@@ -249,8 +257,10 @@ export function MenuPage() {
               className="py-16"
               icon={UtensilsCrossed}
               title="Your menu is empty"
-              description="Start with a category, then put dishes in it."
-              buttonText="Add categories"
+              description={
+                mayEdit ? "Start with a category, then put dishes in it." : "Your manager puts the dishes here."
+              }
+              buttonText={mayEdit ? "Add categories" : undefined}
               onButtonPress={() => openCategories(NEW)}
             />
           )
@@ -274,18 +284,22 @@ export function MenuPage() {
       <PageHeader
         title="Menu & stock"
         search={{ value: search, onChange: setSearch, placeholder: "Search dishes" }}
-        actions={[
-          { icon: Settings2, label: "Categories", onPress: () => openCategories(NEW) },
-          {
-            icon: Plus,
-            label: "New dish",
-            isMain: true,
-            onPress: () =>
-              categories.length > 0
-                ? open(NEW)
-                : sileo.info({ title: "Add a category first", description: "Every dish belongs to one." }),
-          },
-        ]}
+        actions={
+          !mayEdit
+            ? []
+            : [
+                { icon: Settings2, label: "Categories", onPress: () => openCategories(NEW) },
+                {
+                  icon: Plus,
+                  label: "New dish",
+                  isMain: true,
+                  onPress: () =>
+                    categories.length > 0
+                      ? open(NEW)
+                      : sileo.info({ title: "Add a category first", description: "Every dish belongs to one." }),
+                },
+              ]
+        }
         below={
           <Categories
             items={sections.map(({ category, dishes }) => ({
@@ -298,9 +312,12 @@ export function MenuPage() {
           />
         }
       />
+      <ItemSheet handle={portionsSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) => (sheet.item ? <PortionsSheet key={key} sheet={sheet} dish={sheet.item} menu={menu} /> : null)}
+      </ItemSheet>
       <ItemSheet
         handle={dishSheet}
-        first={hasCategories ? NEW : null}
+        first={mayEdit && hasCategories ? NEW : null}
         delay={2000}
         isKeyed
         isInstant={!isTablet}
@@ -316,7 +333,13 @@ export function MenuPage() {
           ) : null
         }
       </ItemSheet>
-      <ItemSheet handle={categorySheet} first={hasCategories ? NEW : null} delay={2800} isKeyed version={categories}>
+      <ItemSheet
+        handle={categorySheet}
+        first={mayEdit && hasCategories ? NEW : null}
+        delay={2800}
+        isKeyed
+        version={categories}
+      >
         {(sheet, formKey) =>
           sheet.isPrepared || sheet.isInUse ? (
             <CategorySheet key={formKey} sheet={sheet} categories={categories} dishes={dishes ?? []} menu={menu} />

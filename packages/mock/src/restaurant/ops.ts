@@ -93,7 +93,7 @@ function kitchenOf(owner: number, now: number): Kitchen {
       { dayOfWeek, openTime: "16:30", closeTime: "22:00" },
     ]),
     closures: [
-      { id: at(1), closureDate: isoDay(now + 4 * DAY), reason: "Nghỉ Tết Dương lịch" },
+      { id: at(1), closureDate: isoDay(now + 4 * DAY), reason: "New Year's Day" },
       { id: at(2), closureDate: isoDay(now + 23 * DAY), reason: "" },
     ],
   };
@@ -129,12 +129,12 @@ export class MockOps {
     const { body } = request;
     const mine = (ingredientId: number) => {
       const found = kitchen.ingredients.find((item) => item.id === ingredientId);
-      if (!found) throw new RestaurantApiError("Nguyên liệu không thuộc quán của bạn", 400);
+      if (!found) throw new RestaurantApiError("This ingredient is not in your stock", 400);
       return found;
     };
     const dish = () => {
       const found = dishes.find((item) => item.id === given);
-      if (!found) throw new RestaurantApiError("Món không thuộc quán của bạn", 400);
+      if (!found) throw new RestaurantApiError("This dish is not on your menu", 400);
       return found;
     };
     const costsOf = ({ id: dishId, name, price }: DishDto) => ({
@@ -178,7 +178,7 @@ export class MockOps {
       }
       case "GET variance": {
         if (![query.from, query.to].every((time) => Number.isFinite(Date.parse(String(time)))))
-          throw new RestaurantApiError("Cần khoảng thời gian.", 400);
+          throw new RestaurantApiError("The dates are missing.", 400);
         const rows: [at: number, counted: number, expected: number, used: number][] = [
           [1, 1800, 2650, 9400],
           [6, 620, 810, 1500],
@@ -241,7 +241,7 @@ export class MockOps {
       }
       case "DELETE closures":
         if (!kitchen.closures.some((item) => item.id === given))
-          throw new RestaurantApiError("Không có ngày nghỉ này", 400);
+          throw new RestaurantApiError("This day off does not exist", 400);
         kitchen.closures = kitchen.closures.filter((item) => item.id !== given);
         return { data: null };
       default:

@@ -37,3 +37,12 @@ test("nothing is told on the first look, nor of what the store did itself", () =
   assert.deepEqual(describeKitchen(null, kitchen(order(1, "PENDING"))).news, []);
   assert.deepEqual(describeKitchen(kitchen(order(1, "PENDING")), kitchen(order(1, "PREPARING"))).news, []);
 });
+
+test("the kitchen hears of an order once it is confirmed", () => {
+  const inKitchen = (...orders: ReturnType<typeof order>[]) => ({ ...kitchen(...orders), isKitchen: true });
+  const titles = (before: string, after: string) =>
+    describeKitchen(inKitchen(order(1, before)), inKitchen(order(1, after))).news.map(({ title }) => title);
+  assert.deepEqual(describeKitchen(inKitchen(), inKitchen(order(1, "PENDING"))).news, []);
+  assert.deepEqual(titles("PENDING", "PREPARING"), ["Order #1 to cook"]);
+  assert.deepEqual(titles("PREPARING", "DRIVER_ASSIGNED"), []);
+});

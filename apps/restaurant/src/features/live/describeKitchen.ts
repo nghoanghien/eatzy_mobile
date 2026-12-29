@@ -7,6 +7,8 @@ type Order = Pick<RestaurantOrderDto, "id" | "orderStatus" | "totalAmount"> & { 
 export interface KitchenState {
   name: string;
   isOpen: boolean;
+  /** Cooks what others have confirmed, and hears of an order only then. */
+  isKitchen?: boolean;
   /** Those that are still in the store. */
   orders: Order[];
 }
@@ -18,7 +20,7 @@ const urlOf = (id: number) => `${HOME}?order=${id}`;
 
 export function describeKitchen(
   before: KitchenState | null,
-  { name, isOpen, orders }: KitchenState,
+  { name, isOpen, isKitchen, orders }: KitchenState,
 ): { card: LiveCard | null; news: News[] } {
   const having = (...statuses: string[]) => orders.filter(({ orderStatus }) => statuses.includes(orderStatus));
   const waiting = having("PENDING");
@@ -31,6 +33,16 @@ export function describeKitchen(
     for (const order of orders) {
       const last = before.orders.find(({ id }) => id === order.id);
       const items = order.orderItems.reduce((sum, { quantity }) => sum + quantity, 0);
+      if (isKitchen) {
+        if (order.orderStatus === "PREPARING" && (!last || last.orderStatus === "PENDING"))
+          news.push({
+            id: `order-${order.id}`,
+            title: `Order #${order.id} to cook`,
+            body: `${count(items, "dish", "dishes")}. It has been confirmed.`,
+            url: urlOf(order.id),
+          });
+        continue;
+      }
       if (!last && order.orderStatus === "PENDING")
         news.push({
           id: `order-${order.id}`,

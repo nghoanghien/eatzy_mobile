@@ -8,16 +8,16 @@ export function applyKitchenAction(
 ): void {
   if (order.workflowStatus && order.workflowStatus !== "ACTIVE")
     throw new RestaurantApiError(
-      "Quy trình đơn đang chờ xử lý hoặc cần kiểm tra.",
+      "This order is being processed. Please check it again.",
       409,
     );
   if (action === "reject" && !reason?.trim())
-    throw new RestaurantApiError("Vui lòng nhập lý do từ chối.", 400);
+    throw new RestaurantApiError("Please say why you decline this order.", 400);
   const allowed =
     action === "ready" ? ["PREPARING", "DRIVER_ASSIGNED"] : ["PENDING"];
   if (!allowed.includes(order.orderStatus))
     throw new RestaurantApiError(
-      "Đơn hàng đã thay đổi. Vui lòng kiểm tra lại.",
+      "This order has changed. Please check it again.",
       409,
     );
   order.orderStatus =

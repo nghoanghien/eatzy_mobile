@@ -16,8 +16,8 @@ import {
   useOverlayRest,
 } from "@repo/ui";
 import type { CategoryDto } from "@/services/restaurant-api/menu";
-import { STEPS } from "./DishSheet";
 import { OptionsCard } from "./OptionsCard";
+import { STEPS } from "./StockSteps";
 import { useDishForm, type DishForm, type DishFormProps } from "./useDishForm";
 
 const EDGE = 32;

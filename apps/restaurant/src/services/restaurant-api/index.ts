@@ -73,7 +73,7 @@ if (typeof __DEV__ !== "undefined" && __DEV__ && mockServer) {
     system: (userId = 101) =>
       mockServer.notify(userId, {
         type: "SYSTEM",
-        message: "Thông báo mới mô phỏng",
+        message: "A new sample notification",
         destination: "/user/queue/system",
       }).id,
     repeat: (userId = 101) => mockServer.repeatLastEvent(userId),

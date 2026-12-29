@@ -3,12 +3,28 @@ import type {
   RestaurantOrderDto,
   SessionUser,
 } from "@repo/types/restaurant-contract/contracts";
+import type { StaffRole } from "@repo/types/restaurant-contract/staff";
 
 export type MockAccount = {
   user: SessionUser;
   password: string;
   restaurantId?: number;
+  /** Works for the store. Without it the account owns it. */
+  staff?: { id: number; role: StaffRole; isActive: boolean; createdAt: string };
 };
+
+const member = (
+  id: number,
+  name: string,
+  email: string,
+  role: StaffRole,
+  isActive = true,
+): MockAccount => ({
+  user: { id, name, email, role: { id: 3, name: "RESTAURANT" } },
+  password: "eatzy123",
+  restaurantId: 1,
+  staff: { id: id - 110, role, isActive, createdAt: "2026-11-02T02:00:00Z" },
+});
 // Synthetic development credentials only. The server fixture, never a UI role
 // parameter, determines the role and restaurant ownership.
 export function createFixtures(orderCountPerRestaurant = 5) {
@@ -42,6 +58,10 @@ export function createFixtures(orderCountPerRestaurant = 5) {
       },
       password: "eatzy123",
     },
+    member(111, "Trần Thu Hà", "manager.a@example.test", "MANAGER"),
+    member(112, "Lê Minh Quân", "cashier.a@example.test", "CASHIER"),
+    member(113, "Phạm Văn Bếp", "kitchen.a@example.test", "KITCHEN"),
+    member(114, "Võ Ngọc Lan", "locked.a@example.test", "CASHIER", false),
   ];
   const restaurants: RestaurantDto[] = [
     {

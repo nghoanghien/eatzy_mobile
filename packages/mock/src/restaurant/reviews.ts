@@ -54,11 +54,11 @@ export class MockReviews {
       rating > 5
     )
       throw new RestaurantApiError(
-        "Đánh giá cần đơn đã giao của đúng quán.",
+        "A review needs a delivered order of this store.",
         400,
       );
     if (this.rows.some((row) => row.dto.order.id === order.id))
-      throw new RestaurantApiError("Đơn đã có đánh giá.", 409);
+      throw new RestaurantApiError("This order already has a review.", 409);
     const dto: ReviewDto = {
       id: Math.max(30000, ...this.rows.map((row) => row.dto.id)) + 1,
       order: { id: order.id },
@@ -75,9 +75,9 @@ export class MockReviews {
   }
   private owned(id: number, owner: number) {
     const row = this.rows.find((row) => row.dto.id === id);
-    if (!row) throw new RestaurantApiError("Không tìm thấy đánh giá.", 404);
+    if (!row) throw new RestaurantApiError("The review was not found.", 404);
     if (row.owner !== owner)
-      throw new RestaurantApiError("Không có quyền với đánh giá này.", 403);
+      throw new RestaurantApiError("This review belongs to another store.", 403);
     return row;
   }
   handle(
@@ -111,7 +111,7 @@ export class MockReviews {
       request.method === "GET"
     ) {
       if (Object.keys(query).length)
-        throw new RestaurantApiError("Summary không nhận khoảng ngày.", 400);
+        throw new RestaurantApiError("The summary takes no dates.", 400);
       const buckets = [1, 2, 3, 4, 5].map(
         (rating) => rows.filter((row) => row.dto.rating === rating).length,
       );
@@ -174,7 +174,7 @@ export class MockReviews {
         body.id <= 0 ||
         typeof body.reply !== "string"
       )
-        throw new RestaurantApiError("Body phản hồi không hợp lệ.", 400);
+        throw new RestaurantApiError("The reply is not valid.", 400);
       const row = this.owned(body.id, owner);
       const reply = reviewReply(body.reply);
       row.dto.reply = reply;

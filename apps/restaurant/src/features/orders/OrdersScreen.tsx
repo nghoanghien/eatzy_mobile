@@ -28,6 +28,7 @@ import {
   useSwipeConfirmation,
   type LucideIcon,
 } from "@repo/ui";
+import { useStoreAccess } from "@/features/auth/hooks/useStoreAccess";
 import { InboxButton } from "@/features/notifications/InboxButton";
 import { useRestaurantStore } from "@/features/store/useRestaurantStore";
 import { silenceRestaurantAlerts } from "@/features/sync/alerts";
@@ -71,6 +72,7 @@ export function OrdersScreen() {
   const [tab, setTab] = useState<RestaurantTab>("pending");
   const pager = useTabPager(LANES, tab);
   const kitchen = useRestaurantOrders();
+  const { may } = useStoreAccess();
   const { pendingOrders, inProgressOrders, waitingDriverOrders, orders, refetch } = kitchen;
   const lanes = { pending: pendingOrders, in_progress: inProgressOrders, waiting_driver: waitingDriverOrders };
 
@@ -203,8 +205,7 @@ export function OrdersScreen() {
             // It goes on to the next step while it is open
             order={orders.find(({ id }) => id === sheet.item?.id) ?? sheet.item}
             actions={{
-              accept: kitchen.acceptOrder,
-              reject: kitchen.rejectOrder,
+              decide: may("HANDLE_ORDERS") ? { accept: kitchen.acceptOrder, reject: kitchen.rejectOrder } : undefined,
               finish: kitchen.finishCooking,
               isBusy: kitchen.isActionLoading,
             }}
@@ -302,10 +303,11 @@ const Lane = memo(function Lane(props: LaneProps) {
 const GAP = 8;
 const Gap = () => <View style={{ height: GAP }} />;
 
-/** Whether customers can order now. */
+/** Whether customers can order now. Not everybody at the store changes that. */
 function OpenButton() {
   const { restaurant, isStoreOpen, pending, setOpen } = useRestaurantStore();
   const { confirm } = useSwipeConfirmation();
+  const mayChange = useStoreAccess().may("MANAGE_STORE");
   const isWaiting = !restaurant || pending;
 
   const change = async () => {
@@ -333,8 +335,8 @@ function OpenButton() {
           onConfirm: change,
         })
       }
-      disabled={isWaiting}
-      accessibilityRole="switch"
+      disabled={isWaiting || !mayChange}
+      accessibilityRole={mayChange ? "switch" : "text"}
       accessibilityLabel="The store takes orders"
       accessibilityState={{ checked: isStoreOpen, busy: isWaiting }}
       className={`h-10 flex-row items-center gap-2 rounded-2xl px-4 active:scale-[0.98] ${

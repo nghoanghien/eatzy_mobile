@@ -9,11 +9,16 @@ import { AlertSound } from "@repo/lib";
 import { restaurantEvents, restaurantSession, restaurantConfig } from "../../services/restaurant-api";
 import { RestaurantSyncCoordinator } from "../../services/restaurant-sync/coordinator";
 import type { RestaurantOrderDto } from "../../services/restaurant-api/contracts";
-import { useRestaurantSession } from "../auth";
+import { useRestaurantSession, useStoreAccess } from "../auth";
 import { useRestaurantOrders } from "../orders/hooks/useRestaurantOrders";
 import { silenceRestaurantAlerts } from "./alerts";
 import { useRestaurantInbox } from "../notifications/useRestaurantInbox";
-import { arrivalBaseline, pendingArrivals } from "../../services/restaurant-sync/arrivals";
+import {
+  arrivalBaseline,
+  cookingArrivals,
+  cookingBaseline,
+  pendingArrivals,
+} from "../../services/restaurant-sync/arrivals";
 
 function OrderAlerts({ orders, active }: { orders: RestaurantOrderDto[]; active: boolean }) {
   const baseline = useRef(arrivalBaseline(orders)).current;
@@ -36,10 +41,27 @@ function OrderAlerts({ orders, active }: { orders: RestaurantOrderDto[]; active:
   return null;
 }
 
+/** The kitchen begins once the counter has confirmed an order. It has nothing to confirm, so this rings once. */
+function CookingAlerts({ orders, active }: { orders: RestaurantOrderDto[]; active: boolean }) {
+  const seen = useRef(cookingBaseline(orders)).current;
+  useEffect(() => {
+    const fresh = cookingArrivals(orders, seen);
+    fresh.forEach((id) => seen.add(id));
+    if (!active || fresh.length === 0) return;
+    AlertSound.play("newOrder");
+    sileo.info({
+      title: fresh.length === 1 ? `Order #${fresh[0]} to cook` : `${fresh.length} orders to cook`,
+      description: "It has been confirmed.",
+    });
+  }, [orders, active, seen]);
+  return null;
+}
+
 export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
   const { epoch } = useRestaurantSession();
   const client = useQueryClient();
   const { firstPageOrders } = useRestaurantOrders();
+  const Alerts = useStoreAccess().may("HANDLE_ORDERS") ? OrderAlerts : CookingAlerts;
   useRestaurantInbox();
   const [active, setActive] = useState(AppState.currentState === "active");
   const [alertsStarted, setAlertsStarted] = useState(false);
@@ -73,7 +95,7 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
           predicate: (query) =>
             query.queryKey[0] === "auth-restaurant" &&
             query.queryKey[1] === epoch &&
-            query.queryKey.some((part) => ["kitchen", "inbox", "my-restaurant"].includes(String(part))),
+            query.queryKey.some((part) => ["kitchen", "inbox", "my-restaurant", "access"].includes(String(part))),
         });
       },
       silenceRestaurantAlerts,
@@ -97,7 +119,7 @@ export function RestaurantSyncBoundary({ children }: PropsWithChildren) {
   }, [client, epoch]);
   return (
     <>
-      {alertsStarted && firstPageOrders && <OrderAlerts orders={firstPageOrders} active={active} />}
+      {alertsStarted && firstPageOrders && <Alerts orders={firstPageOrders} active={active} />}
       {children}
     </>
   );

@@ -122,7 +122,7 @@ export function reportMenu(
     items.set(String(dish.id), {
       dishId: String(dish.id),
       dishName: dish.name,
-      categoryName: dish.category?.name ?? "Chưa phân loại",
+      categoryName: dish.category?.name ?? "No category",
       imageUrl: dish.imageUrl ?? "",
       price: dish.price,
       totalOrdered: 0,
@@ -138,7 +138,7 @@ export function reportMenu(
       const row = items.get(id) ?? {
         dishId: id,
         dishName: item.dish.name,
-        categoryName: "Chưa phân loại",
+        categoryName: "No category",
         imageUrl: "",
         price: item.priceAtPurchase,
         totalOrdered: 0,
@@ -186,7 +186,7 @@ export function reportMenu(
         categoryId: String(index + 1),
         categoryName,
         totalDishes: dishes.filter(
-          (dish) => (dish.category?.name ?? "Chưa phân loại") === categoryName,
+          (dish) => (dish.category?.name ?? "No category") === categoryName,
         ).length,
         totalOrdered: categoryRows.reduce(
           (value, row) => value + row.totalOrdered,
@@ -207,7 +207,7 @@ export function scopedReportOrders(
     typeof query.startDate !== "string" ||
     typeof query.endDate !== "string"
   )
-    throw new RestaurantApiError("Khoảng báo cáo không hợp lệ.", 400);
+    throw new RestaurantApiError("The dates of the report are not valid.", 400);
   const period = validateReportPeriod({
     startDate: query.startDate,
     endDate: query.endDate,

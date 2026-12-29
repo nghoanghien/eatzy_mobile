@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useOpenedOrder, useOrderLive, usePush, type LiveRole } from "@repo/app-ui/order-live";
+import { readAccess } from "@/features/auth/access";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { IN_KITCHEN, useRestaurantOrders } from "@/features/orders/hooks/useRestaurantOrders";
 import { restaurantApi } from "@/services/restaurant-api";
@@ -8,11 +9,17 @@ import { describeKitchen, type KitchenState } from "./describeKitchen";
 const role: LiveRole<KitchenState> = {
   app: "restaurant",
   async read() {
-    const [store, orders] = await Promise.all([
+    const [access, store, orders] = await Promise.all([
+      readAccess(),
       restaurantApi.restaurant.getMine(),
       restaurantApi.orders.list({ page: 1, size: 100, sort: "createdAt,desc", filter: IN_KITCHEN }),
     ]);
-    return { name: store.name, isOpen: store.status === "OPEN", orders: orders.result };
+    return {
+      name: store.name,
+      isOpen: store.status === "OPEN",
+      isKitchen: access.role === "KITCHEN",
+      orders: orders.result,
+    };
   },
   describe: describeKitchen,
 };

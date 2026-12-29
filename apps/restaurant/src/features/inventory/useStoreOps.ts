@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { restaurantApi } from "@/services/restaurant-api";
 import type { Closure, Ingredient, Stock, StaffShift, Supplier } from "@/services/restaurant-api/ops";
+import { useStoreAccess } from "../auth/hooks/useStoreAccess";
 import { useAreaQuery, useAreaWrite, useStoreArea } from "../sync/useStoreArea";
 import { costOf, portionsLeft, portionsOf, stateOf } from "./kitchen";
 
@@ -19,7 +20,10 @@ const MONTH_MS = 30 * 86_400_000;
 export function useStoreOps(isSeen: boolean) {
   const area = useStoreArea("ops");
   const write = useAreaWrite(area);
+  const mayPlan = useStoreAccess().may("MANAGE_SHIFTS");
   const options = { isWanted: isSeen, staleTime: FRESH_MS };
+  /** The hours of the staff and of the store. */
+  const planning = { ...options, isWanted: isSeen && mayPlan };
   const ingredients = useAreaQuery(area, "ingredients", (signal) => ops.ingredients(signal), options);
   const stock = useAreaQuery(area, "stock", (signal) => ops.stock(signal), options);
   const recipes = useAreaQuery(area, "recipes", (signal) => ops.recipes(signal), options);
@@ -34,9 +38,9 @@ export function useStoreOps(isSeen: boolean) {
       ),
     options,
   );
-  const shifts = useAreaQuery(area, "shifts", (signal) => ops.shifts(signal), options);
-  const hours = useAreaQuery(area, "hours", (signal) => ops.openingHours(signal), options);
-  const closures = useAreaQuery(area, "closures", (signal) => ops.closures(signal), options);
+  const shifts = useAreaQuery(area, "shifts", (signal) => ops.shifts(signal), planning);
+  const hours = useAreaQuery(area, "hours", (signal) => ops.openingHours(signal), planning);
+  const closures = useAreaQuery(area, "closures", (signal) => ops.closures(signal), planning);
   const losses = useAreaQuery(
     area,
     "losses",
@@ -85,9 +89,10 @@ export function useStoreOps(isSeen: boolean) {
     [dishes.data, ingredientsById, photos.data, recipes.data, stockById],
   );
 
-  const all = [ingredients, stock, recipes, suppliers, dishes, shifts, hours, closures];
+  const all = [ingredients, stock, recipes, suppliers, dishes, ...(mayPlan ? [shifts, hours, closures] : [])];
   return {
     write,
+    mayPlan,
     items,
     meals,
     ingredientsById,

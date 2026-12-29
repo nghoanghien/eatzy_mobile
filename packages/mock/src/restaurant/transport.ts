@@ -47,7 +47,7 @@ export function createMockTransport(
       let response =
         fault?.response ??
         (fault?.status !== undefined
-          ? server.reply(fault.status, null, fault.message ?? "Lỗi mô phỏng.")
+          ? server.reply(fault.status, null, fault.message ?? "Simulated error.")
           : server.handle({
               ...request,
               headers: {
@@ -57,7 +57,7 @@ export function createMockTransport(
             }));
       if (fault?.timeoutAfterCommit)
         throw new RestaurantApiError(
-          "Kết nối quá thời gian chờ sau khi xử lý.",
+          "The connection timed out after the work was done.",
           0,
           "ETIMEDOUT",
         );

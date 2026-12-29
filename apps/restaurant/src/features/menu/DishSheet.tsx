@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
 import {
   AmountField,
   Button,
@@ -14,11 +14,10 @@ import {
   SheetWaiting,
   TextField,
 } from "@repo/app-ui/kit";
-import { LayoutGrid, MotiView, Pressable } from "@repo/ui";
+import { LayoutGrid, MotiView } from "@repo/ui";
 import { OptionGroups } from "./OptionGroups";
+import { StockSteps } from "./StockSteps";
 import { useDishForm, type DishFormProps } from "./useDishForm";
-
-export const STEPS = [-10, -1, 1, 10];
 
 /** Comes up at the tap, with grey shapes in it when its form still has to be built for that dish. */
 export function DishSheet({ formKey, ...props }: DishFormProps & { formKey: string }) {
@@ -119,21 +118,7 @@ function DishFields(props: DishFormProps) {
               value={stock}
               onChange={(quantity) => set({ quantity: String(quantity) })}
             />
-            <View className="-mt-1 flex-row gap-2">
-              {STEPS.map((step) => (
-                <Pressable
-                  key={step}
-                  onPress={() => set({ quantity: String(Math.max(0, stock + step)) })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${step > 0 ? "Add" : "Take off"} ${Math.abs(step)}`}
-                  className={`h-11 flex-1 items-center justify-center rounded-2xl active:scale-95 ${step > 0 ? "bg-lime-100" : "bg-gray-100"}`}
-                >
-                  <Text className={`text-sm font-bold ${step > 0 ? "text-lime-700" : "text-gray-600"}`}>
-                    {step > 0 ? `+${step}` : `−${-step}`}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <StockSteps value={stock} onChange={(quantity) => set({ quantity: String(quantity) })} />
             <TextField
               label="Description"
               value={draft.description}

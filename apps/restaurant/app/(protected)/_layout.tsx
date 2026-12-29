@@ -10,7 +10,9 @@ import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { RestaurantLive } from "@/features/live/RestaurantLive";
-import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
+import { StoreGate } from "@/features/navigation/StoreGate";
+import { FIRST_TAB } from "@/features/navigation/tabs";
+import { useStoreTabs } from "@/features/navigation/useStoreTabs";
 import { InboxSheet } from "@/features/notifications/InboxSheet";
 import { RestaurantSyncBoundary } from "@/features/sync/RestaurantSyncBoundary";
 
@@ -34,6 +36,17 @@ function KeepAwake() {
   return null;
 }
 
+/** Only the pages the person may open. Somebody who gets another role on one of the others is taken off it. */
+function StoreMenu() {
+  const tabs = useStoreTabs();
+  const tab = useCurrentTab();
+  const isAllowed = tabs.some(({ id }) => id === tab);
+  useEffect(() => {
+    if (!isAllowed) openPage(FIRST_TAB);
+  }, [isAllowed]);
+  return <NavBar key={tabs.map(({ id }) => id).join()} tabs={tabs} onOpen={openPage} />;
+}
+
 /** Beside the pages. */
 const SIDE = 12;
 const WIDE_SIDE = 32;
@@ -45,23 +58,25 @@ export default function ProtectedLayout() {
   if (status !== "authenticated" || user?.role.name !== "RESTAURANT") return <Redirect href="/login" />;
 
   return (
-    <RestaurantSyncBoundary key={epoch}>
-      <View className="flex-1 bg-[#F7F7F7]">
-        <StatusBar style="dark" />
-        <KeepAwake />
-        <RestaurantLive />
-        <ExitGuard />
-        <OverlayBackground>
-          <BackdropSource>
-            <SideContext.Provider value={isTablet ? WIDE_SIDE : SIDE}>
-              <Slot />
-            </SideContext.Provider>
-          </BackdropSource>
-          <NavBar tabs={TABS} onOpen={openPage} />
-          <InboxSheet />
-        </OverlayBackground>
-        <OverlayHost />
-      </View>
-    </RestaurantSyncBoundary>
+    <StoreGate key={epoch}>
+      <RestaurantSyncBoundary>
+        <View className="flex-1 bg-[#F7F7F7]">
+          <StatusBar style="dark" />
+          <KeepAwake />
+          <RestaurantLive />
+          <ExitGuard />
+          <OverlayBackground>
+            <BackdropSource>
+              <SideContext.Provider value={isTablet ? WIDE_SIDE : SIDE}>
+                <Slot />
+              </SideContext.Provider>
+            </BackdropSource>
+            <StoreMenu />
+            <InboxSheet />
+          </OverlayBackground>
+          <OverlayHost />
+        </View>
+      </RestaurantSyncBoundary>
+    </StoreGate>
   );
 }

@@ -5,7 +5,7 @@ export function filterHistory(
   filter: string,
 ): RestaurantOrderDto[] {
   const invalid = (): never => {
-    throw new RestaurantApiError("Bộ lọc đơn hàng chưa được hỗ trợ.", 400);
+    throw new RestaurantApiError("This filter is not supported.", 400);
   };
   if (!filter.trim() || filter.length > 2048) return invalid();
   const conditions = filter.split(/\s+and\s+/).map((part) => {

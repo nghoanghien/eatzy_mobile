@@ -89,7 +89,8 @@ export const EditMark = () => (
 interface DishRowProps {
   dish: DishDto;
   onOpen: (dish: DishDto) => void;
-  onDelete: (dish: DishDto) => void;
+  /** Without it the dish cannot be changed, only how many are left. */
+  onDelete?: (dish: DishDto) => void;
 }
 
 export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
@@ -115,16 +116,18 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
       />
       <View className="absolute bottom-3 right-3 flex-row gap-1.5" pointerEvents="box-none">
         <EditMark />
-        <Pressable
-          onPress={() => onDelete(dish)}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${dish.name}`}
-          className={`${BUTTON} active:scale-95 active:bg-red-50`}
-          style={styles.button}
-        >
-          <Trash2 size={16} color="#9CA3AF" />
-        </Pressable>
+        {onDelete ? (
+          <Pressable
+            onPress={() => onDelete(dish)}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${dish.name}`}
+            className={`${BUTTON} active:scale-95 active:bg-red-50`}
+            style={styles.button}
+          >
+            <Trash2 size={16} color="#9CA3AF" />
+          </Pressable>
+        ) : null}
       </View>
     </Pressable>
   );

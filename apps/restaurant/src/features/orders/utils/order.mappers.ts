@@ -41,7 +41,7 @@ export function mapOrderResponseToRestaurantOrder(response: RestaurantOrderDto):
     },
     deliveryLocation: {
       address: response.deliveryAddress,
-      distance: response.distance === undefined ? undefined : `${response.distance} km`,
+      distance: response.distance === undefined ? undefined : `${Math.round(response.distance * 10) / 10} km`,
       lat: response.deliveryLatitude,
       lng: response.deliveryLongitude,
     },

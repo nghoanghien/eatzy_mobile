@@ -25,7 +25,6 @@ import {
   configureAlertSound,
   createDefaultQueryClient,
   registerAudioAppStateListener,
-  setErrorLanguage,
   setGlobalErrorNotifier,
 } from "@repo/lib";
 import { useAppSettingsStore } from "@repo/store";
@@ -59,7 +58,6 @@ installWebText();
 configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCoverable, tell: tellTransition });
 // Nor does the keyboard wait for it
 configureKeyboardRoom(NativeKeyboardRoom);
-setErrorLanguage("en");
 setGlobalErrorNotifier((message) => sileo.error({ title: "That did not work", description: message }));
 configureHaptics({ isEnabled: () => useAppSettingsStore.getState().hapticsEnabled });
 configureUiSound((name) => {
@@ -77,7 +75,7 @@ registerAudioAppStateListener();
 configureLoader(LOADER_LOOK);
 tabTarget.set(FIRST_TAB);
 
-const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} />;
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

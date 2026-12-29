@@ -80,6 +80,16 @@ import {
   type SupplierWrite,
 } from "@repo/types/restaurant-contract/ops";
 import {
+  decodeStaff,
+  decodeStaffMember,
+  decodeStoreAccess,
+  newStaffSchema,
+  staffChangeSchema,
+  type NewStaff,
+  type StaffChange,
+  type StoreAccess,
+} from "@repo/types/restaurant-contract/staff";
+import {
   decodeArray,
   decodeCategory,
   decodeDish,
@@ -91,6 +101,8 @@ import {
 } from "@repo/types/restaurant-contract/menu";
 
 const ADVISOR = "/api/v1/ai/advisor";
+/** The advisor writes Vietnamese unless it is asked for English. */
+const IN_ENGLISH = { lang: "en" };
 const OPS = "/api/v1/restaurants/my";
 /** A photo over a slow connection. */
 const UPLOAD_MS = 90_000;
@@ -351,6 +363,14 @@ export function createRestaurantApi(session: RestaurantSession) {
           body: dishWriteToWire(data),
           decode: decodeDish,
         }),
+      /** How many are left. Everybody at the store may say so, also who cannot change the dish itself. */
+      setAvailability: async (id: number, quantity: number) =>
+        session.request({
+          method: "PUT",
+          path: `/api/v1/dishes/${validId(id)}/availability`,
+          body: { quantity },
+          decode: decodeDish,
+        }),
       deleteDish: async (id: number) =>
         session.request({
           method: "DELETE",
@@ -371,7 +391,7 @@ export function createRestaurantApi(session: RestaurantSession) {
         session.request({
           method: "GET",
           path: `${ADVISOR}/briefing`,
-          query: isFresh ? { refresh: "true" } : undefined,
+          query: isFresh ? { ...IN_ENGLISH, refresh: "true" } : IN_ENGLISH,
           isPlain: true,
           timeoutMs: BRIEFING_MS,
           signal,
@@ -398,6 +418,7 @@ export function createRestaurantApi(session: RestaurantSession) {
         session.request({
           method: "POST",
           path: `${ADVISOR}/chat${mode === "rule" ? "" : "/llm"}`,
+          query: IN_ENGLISH,
           body: { message: question(message), ...(mode === "rule" ? {} : { mode }) },
           isPlain: true,
           timeoutMs: mode === "rule" ? undefined : ANSWER_MS,
@@ -479,6 +500,25 @@ export function createRestaurantApi(session: RestaurantSession) {
           method: "DELETE",
           path: `${OPS}/closures/${validId(id)}`,
           decode: decodeVoid,
+        }),
+    },
+    staff: {
+      /** What I can do at my store. */
+      access: async (signal?: AbortSignal): Promise<StoreAccess> => read("/access", decodeStoreAccess, signal),
+      list: (signal?: AbortSignal) => read("/staff", decodeStaff, signal),
+      add: async (data: NewStaff) =>
+        session.request({
+          method: "POST",
+          path: `${OPS}/staff`,
+          body: checked(newStaffSchema, data),
+          decode: decodeStaffMember,
+        }),
+      change: async (id: number, change: StaffChange) =>
+        session.request({
+          method: "PUT",
+          path: `${OPS}/staff/${validId(id)}`,
+          body: checked(staffChangeSchema, change),
+          decode: decodeStaffMember,
         }),
     },
     notifications: {

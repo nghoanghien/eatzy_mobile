@@ -40,6 +40,8 @@ const TABS = [
   { id: "shifts", label: "Shifts" },
   { id: "hours", label: "Hours" },
 ] as const satisfies readonly { id: StockTab; label: string }[];
+/** Without the shifts and the hours. */
+const KITCHEN_TABS = TABS.slice(0, 3);
 
 const SEARCHES: Partial<Record<StockTab, string>> = {
   stock: "Search ingredients",
@@ -167,11 +169,11 @@ export function InventoryPage() {
         )}
       </ScrollView>
       <PageHeader
-        title="Stock & shifts"
+        title={ops.mayPlan ? "Stock & shifts" : "Stock"}
         fade={TABS_FADE}
         search={placeholder ? { value: search, onChange: setSearch, placeholder } : undefined}
         actions={add ? [add] : []}
-        below={<PageTabs tabs={TABS} value={tab} onChange={setTab} />}
+        below={<PageTabs tabs={ops.mayPlan ? TABS : KITCHEN_TABS} value={tab} onChange={setTab} />}
       />
 
       <ItemSheet handle={moveSheet} first={null} delay={0} isKeyed>

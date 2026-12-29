@@ -26,3 +26,10 @@ export function pendingArrivals(
     )
     .map((order) => ({ id: order.id, status: "pending" }));
 }
+
+/** The orders that are past the counter already. */
+export const cookingBaseline = (orders: RestaurantOrderDto[]) =>
+  new Set(orders.filter((order) => order.orderStatus !== "PENDING").map((order) => order.id));
+/** Those that the kitchen has not been told about yet. */
+export const cookingArrivals = (orders: RestaurantOrderDto[], seen: ReadonlySet<number>) =>
+  orders.filter((order) => order.orderStatus === "PREPARING" && !seen.has(order.id)).map((order) => order.id);

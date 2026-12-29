@@ -19,8 +19,9 @@ const getIssues = (values: { email: string; password: string }) =>
     .safeParse({ ...values, email: values.email.trim() })
     .error?.issues.map(({ path, message }) => ({ path, message: WRONG[String(path[0])] ?? message }));
 
-/** Opens the sample data. */
-const SAMPLE = { email: "restaurant.a@example.test", password: "eatzy123" };
+/** They open the sample data, each with the next role at each tap. */
+const SAMPLES = ["restaurant.a", "manager.a", "cashier.a", "kitchen.a"].map((name) => `${name}@example.test`);
+const SAMPLE_PASSWORD = "eatzy123";
 
 export function LoginScreen() {
   const { login, isLoading, error } = useLogin();
@@ -31,8 +32,9 @@ export function LoginScreen() {
     if (form.isValid && !isLoading) void login(form.values);
   };
   const fillSample = () => {
-    form.setValue("email", SAMPLE.email);
-    form.setValue("password", SAMPLE.password);
+    const next = SAMPLES[(SAMPLES.indexOf(form.values.email) + 1) % SAMPLES.length]!;
+    form.setValue("email", next);
+    form.setValue("password", SAMPLE_PASSWORD);
   };
 
   return (

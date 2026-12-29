@@ -14,7 +14,7 @@ export class MockInbox {
       for (let index = 0; index < (userId === 101 ? 55 : 3); index++)
         this.add(userId, {
           type: "SYSTEM",
-          message: `Thông báo mẫu ${index + 1}`,
+          message: `Sample notification ${index + 1}`,
           destination: "/user/queue/system",
         });
   }
@@ -48,7 +48,7 @@ export class MockInbox {
           !["size", "beforeId"].includes(key) || typeof value !== "string",
       )
     )
-      throw new RestaurantApiError("Tham số inbox không hợp lệ.", 400);
+      throw new RestaurantApiError("The inbox parameters are not valid.", 400);
     const integer = (key: string, fallback?: number) => {
       const raw = query[key];
       if (raw === undefined) return fallback;
@@ -58,11 +58,11 @@ export class MockInbox {
         !/^[1-9]\d*$/.test(raw) ||
         !Number.isSafeInteger(value)
       )
-        throw new RestaurantApiError("Cursor hoặc size không hợp lệ.", 400);
+        throw new RestaurantApiError("The cursor or the size is not valid.", 400);
       return value;
     };
     const size = integer("size", 50)!;
-    if (size > 100) throw new RestaurantApiError("Size tối đa là 100.", 400);
+    if (size > 100) throw new RestaurantApiError("The size is at most 100.", 400);
     const before = integer("beforeId");
     const result = this.current(userId)
       .map((row) => row.item)

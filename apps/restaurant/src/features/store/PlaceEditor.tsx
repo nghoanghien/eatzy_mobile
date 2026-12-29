@@ -84,7 +84,6 @@ function Picker({ store, isSaving, onSave, windowWidth, onClose }: PickerProps) 
 
   return (
     <PlacePickerView
-      language="en"
       windowWidth={windowWidth}
       search={search}
       title="Where is your store?"

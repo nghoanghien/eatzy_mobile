@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { BackHandler, Linking, ScrollView, Switch, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Linking, ScrollView, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -11,6 +11,7 @@ import {
   ProfileSubPage,
   ProfileValue,
   SlidePage,
+  useBackHandler,
   useIdleReady,
   usePageSide,
   useSlidePages,
@@ -24,21 +25,26 @@ import {
   Mail,
   MotiView,
   Phone,
+  ShieldCheck,
   Store,
   Sun,
   User,
+  Users,
   Vibrate,
   Volume2,
   useSwipeConfirmation,
 } from "@repo/ui";
+import { ROLES } from "@/features/auth/access";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
+import { useStoreAccess } from "@/features/auth/hooks/useStoreAccess";
 import { useLogout } from "@/features/auth/session";
+import { StaffPage } from "@/features/staff/StaffPage";
 import { restaurantApi } from "@/services/restaurant-api";
 
 const INK = "#4B5563";
 const SUPPORT = { email: "merchant-support@eatzy.com", hotline: "1900 8888" };
-const SUB_PAGES = ["personal", "password", "help"] as const;
+const SUB_PAGES = ["personal", "password", "staff", "help"] as const;
 type SubPage = (typeof SUB_PAGES)[number];
 
 /** The same page as in the other apps, with what a store has of it. */
@@ -48,6 +54,8 @@ export function ProfilePage() {
   const onScroll = useNavOnScroll();
   const { user } = useRestaurantSession();
   const { restaurant } = useRestaurantIdentity();
+  const { role, may } = useStoreAccess();
+  const hasStaff = may("MANAGE_STAFF");
   const settings = useAppSettingsStore();
   const logout = useLogout();
   const { confirm } = useSwipeConfirmation();
@@ -63,14 +71,8 @@ export function ProfilePage() {
       setOpenSub(page);
     });
   };
-  useEffect(() => {
-    if (!openSub) return;
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      show(null);
-      return true;
-    });
-    return () => back.remove();
-  });
+  // Heard only once: a sheet over the page comes later, and is closed first
+  useBackHandler(!!openSub, () => show(null));
 
   const toggle = (label: string, isOn: boolean, onChange: (isOn: boolean) => void) => (
     <Switch
@@ -120,6 +122,14 @@ export function ProfilePage() {
               label="Change password"
               onPress={() => show("password")}
             />
+            {hasStaff ? (
+              <ProfileMenuItem
+                icon={<Users size={20} color={INK} />}
+                label="Staff"
+                subLabel="Accounts and roles of your store"
+                onPress={() => show("staff")}
+              />
+            ) : null}
           </View>
         </FadeUp>
 
@@ -177,6 +187,7 @@ export function ProfilePage() {
               { label: "Email", icon: Mail, text: user?.email },
               { label: "Phone number", icon: Phone, text: user?.phone },
               { label: "Store", icon: Store, text: restaurant?.name },
+              { label: "Role", icon: ShieldCheck, text: role && ROLES[role].label },
             ].map(({ label, icon, text }) => (
               <View key={label}>
                 <Text className="mb-1 px-1 text-[10px] font-bold uppercase text-gray-400">{label}</Text>
@@ -192,6 +203,12 @@ export function ProfilePage() {
           <ChangePassword change={restaurantApi.auth.changePassword} onDone={() => show(null)} />
         </ProfileSubPage>
       </SlidePage>
+
+      {hasStaff ? (
+        <SlidePage away={awayOf("staff")} isOpen={openSub === "staff"} isPrepared={isPrepared}>
+          <StaffPage isOpen={openSub === "staff"} onBack={() => show(null)} />
+        </SlidePage>
+      ) : null}
 
       <SlidePage away={awayOf("help")} isOpen={openSub === "help"} isPrepared={isPrepared}>
         <ProfileSubPage title="Help Center" backLabel="Back" onBack={() => show(null)}>

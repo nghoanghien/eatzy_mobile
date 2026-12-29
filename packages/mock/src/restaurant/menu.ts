@@ -81,16 +81,16 @@ export class MockMenu {
   private nextId = 30000;
   private category(id: number, owner: number) {
     const item = this.categories.find((item) => item.id === id);
-    if (!item) throw new RestaurantApiError("Không tìm thấy danh mục.", 404);
+    if (!item) throw new RestaurantApiError("The category was not found.", 404);
     if (item.restaurant?.id !== owner)
-      throw new RestaurantApiError("Danh mục thuộc nhà hàng khác.", 403);
+      throw new RestaurantApiError("This category belongs to another store.", 403);
     return item;
   }
   private dish(id: number, owner: number) {
     const item = this.dishes.find((item) => item.id === id);
-    if (!item) throw new RestaurantApiError("Không tìm thấy món.", 404);
+    if (!item) throw new RestaurantApiError("The dish was not found.", 404);
     if (item.restaurant?.id !== owner)
-      throw new RestaurantApiError("Món thuộc nhà hàng khác.", 403);
+      throw new RestaurantApiError("This dish belongs to another store.", 403);
     return item;
   }
   private groups(
@@ -105,7 +105,7 @@ export class MockMenu {
           : old.find((item) => item.id === group.id);
       if (group.id !== null && (!persisted || seen.has(group.id)))
         throw new RestaurantApiError(
-          "ID nhóm không thuộc món hoặc trùng lặp.",
+          "An option group is not of this dish, or is there twice.",
           400,
         );
       if (group.id !== null) seen.add(group.id);
@@ -126,7 +126,7 @@ export class MockMenu {
               : persisted?.menuOptions.find((item) => item.id === option.id);
           if (option.id !== null && (!previous || optionIds.has(option.id)))
             throw new RestaurantApiError(
-              "ID tùy chọn không thuộc nhóm hoặc trùng lặp.",
+              "An option is not of this group, or is there twice.",
               400,
             );
           if (option.id !== null) optionIds.add(option.id);
@@ -154,7 +154,7 @@ export class MockMenu {
         );
       const { restaurant, category, menuOptionGroups, ...fields } = parsed.data;
       if (restaurant.id !== owner)
-        throw new RestaurantApiError("Không có quyền tạo món.", 403);
+        throw new RestaurantApiError("You cannot add this dish.", 403);
       const target = this.category(category.id, owner);
       const groups = this.groups(menuOptionGroups ?? []);
       const item: DishDto = {
@@ -177,7 +177,7 @@ export class MockMenu {
       const { id, restaurantId, categoryId, menuOptionGroups, ...fields } =
         parsed.data;
       if (restaurantId !== owner)
-        throw new RestaurantApiError("Không có quyền cập nhật món.", 403);
+        throw new RestaurantApiError("You cannot change this dish.", 403);
       const item = this.dish(id, owner);
       const category =
         categoryId === undefined
@@ -201,12 +201,21 @@ export class MockMenu {
       );
       return { data: clone(updated) };
     }
+    const availability = /^\/api\/v1\/dishes\/([1-9]\d*)\/availability$/.exec(path);
+    if (availability && request.method === "PUT") {
+      const quantity = isRecord(request.body) ? request.body.quantity : undefined;
+      if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 0)
+        throw new RestaurantApiError("The number of portions is not valid", 400);
+      const item = this.dish(Number(availability[1]), owner);
+      item.availabilityQuantity = quantity;
+      return { data: clone(item) };
+    }
     const deleteDish = /^\/api\/v1\/dishes\/([1-9]\d*)$/.exec(path);
     if (deleteDish && request.method === "DELETE") {
       const item = this.dish(Number(deleteDish[1]), owner);
       if (this.receipts.has(item.id))
         throw new RestaurantApiError(
-          "Món có lịch sử kho không thể xóa. Đặt tồn kho về 0 để ngừng bán.",
+          "A dish with a stock history cannot be deleted. Set its stock to 0 to stop selling it.",
           409,
         );
       this.dishes = this.dishes.filter((dish) => dish.id !== item.id);
@@ -222,11 +231,11 @@ export class MockMenu {
         !isRecord(body.restaurant) ||
         body.restaurant.id !== owner
       )
-        throw new RestaurantApiError("Nhà hàng không hợp lệ.", 403);
+        throw new RestaurantApiError("The store is not valid.", 403);
       const { id, restaurant: _, ...fields } = body;
       if (request.method === "POST" && id !== 0)
         throw new RestaurantApiError(
-          "Danh mục mới dùng id:0 theo mapper web.",
+          "A new category has the id 0.",
           400,
         );
       const parsed = categorySchema.safeParse(fields);
@@ -256,7 +265,7 @@ export class MockMenu {
     if (deleteCategory && request.method === "DELETE") {
       const item = this.category(Number(deleteCategory[1]), owner);
       if (this.dishes.some((dish) => dish.category?.id === item.id))
-        throw new RestaurantApiError("Chỉ xóa được danh mục rỗng.", 409);
+        throw new RestaurantApiError("Only an empty category can be deleted.", 409);
       this.categories = this.categories.filter(
         (category) => category.id !== item.id,
       );
@@ -270,7 +279,7 @@ export class MockMenu {
     const mine = path === "/api/v1/restaurants/my-restaurant/menu";
     if ((list || tree || mine) && request.method === "GET") {
       if (!mine && Number(list?.[2] ?? tree?.[1]) !== owner)
-        throw new RestaurantApiError("Không có quyền xem thực đơn này.", 403);
+        throw new RestaurantApiError("You cannot see this menu.", 403);
       const categories = this.categories
         .filter((item) => item.restaurant?.id === owner)
         .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
@@ -284,7 +293,7 @@ export class MockMenu {
         return {
           data: clone({
             id: owner,
-            name: `Nhà hàng ${owner}`,
+            name: `Store ${owner}`,
             dishes: categories.map((category) => ({
               id: category.id,
               name: category.name,

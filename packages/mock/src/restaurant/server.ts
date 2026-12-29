@@ -17,6 +17,7 @@ import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
 import { MockAdvisor } from "./advisor";
 import { MockOps } from "./ops";
+import { handleStaff, requireRight, RIGHTS, roleOf } from "./staff";
 import { Traffic } from "./traffic";
 import { validateStorePatch } from "@repo/types/restaurant-contract/store";
 import { ContractValidationError } from "@repo/types/restaurant-contract/schema";
@@ -148,13 +149,13 @@ export class RestaurantMockServer {
   }
   private orderEvent(id: number) {
     const order = this.db.orders.find((item) => item.id === id);
-    const owner = this.db.accounts.find(
-      (item) => item.restaurantId === order?.restaurant.id,
-    );
-    if (order && owner)
-      this.notify(owner.user.id, {
+    if (!order) return;
+    // Everybody who works there now
+    for (const { user, staff, restaurantId } of this.db.accounts)
+      if (restaurantId === order.restaurant.id && staff?.isActive !== false)
+      this.notify(user.id, {
         type: "ORDER_STATUS_CHANGED",
-        message: `Đơn #${id}: ${order.orderStatus}`,
+        message: `Order #${id}: ${order.orderStatus}`,
         destination: "/user/queue/orders",
         orderId: id,
         orderStatus: order.orderStatus,
@@ -164,7 +165,7 @@ export class RestaurantMockServer {
     const template = createFixtures().orders.find(
       (order) => order.restaurant.id === restaurantId,
     );
-    if (!template) throw new RestaurantApiError("Không có nhà hàng này.", 404);
+    if (!template) throw new RestaurantApiError("This store does not exist.", 404);
     const order = JSON.parse(JSON.stringify(template)) as typeof template;
     order.id = Math.max(...this.db.orders.map((item) => item.id), 2000) + 1;
     order.createdAt = new Date(this.now()).toISOString();
@@ -183,9 +184,9 @@ export class RestaurantMockServer {
         (value) => value === null || (Number.isFinite(value) && value >= 0),
       )
     )
-      throw new RestaurantApiError("Snapshot không hợp lệ.", 400);
+      throw new RestaurantApiError("The snapshot is not valid.", 400);
     const order = this.db.orders.find((item) => item.id === id);
-    if (!order) throw new RestaurantApiError("Không tìm thấy đơn.", 404);
+    if (!order) throw new RestaurantApiError("The order was not found.", 404);
     order.restaurantNetEarning = net ?? undefined;
     order.restaurantCommissionAmount = commission ?? undefined;
     this.orderEvent(id);
@@ -194,7 +195,7 @@ export class RestaurantMockServer {
     const template = this.db.orders.find(
       (order) => order.restaurant.id === restaurantId,
     );
-    if (!template) throw new RestaurantApiError("Không tìm thấy quán.", 404);
+    if (!template) throw new RestaurantApiError("The store was not found.", 404);
     const order = JSON.parse(JSON.stringify(template)) as typeof template;
     order.id = Math.max(2000, ...this.db.orders.map((order) => order.id)) + 1;
     order.createdAt = new Date(this.now()).toISOString();
@@ -214,7 +215,7 @@ export class RestaurantMockServer {
   ): void {
     const count = options.orderCountPerRestaurant ?? 5;
     if (!Number.isInteger(count) || count < 0 || count > 500)
-      throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
+      throw new RestaurantApiError("The number of sample orders is not valid.", 400);
     this.db = createFixtures(count);
     this.menu = new MockMenu();
     if (options.hasFullMenu) this.menu.fill();
@@ -254,7 +255,7 @@ export class RestaurantMockServer {
     driverId = 301,
   ): void {
     const order = this.db.orders.find((item) => item.id === id);
-    if (!order) throw new RestaurantApiError("Không tìm thấy đơn hàng.", 404);
+    if (!order) throw new RestaurantApiError("The order was not found.", 404);
     const allowed =
       event === "pickup"
         ? ["READY"]
@@ -264,14 +265,14 @@ export class RestaurantMockServer {
             ? ["ARRIVED"]
             : ["PREPARING", "DRIVER_ASSIGNED", "READY"];
     if (!allowed.includes(order.orderStatus))
-      throw new RestaurantApiError("Trạng thái không phù hợp.", 409);
+      throw new RestaurantApiError("The order is not in this step.", 409);
     if (event === "offer") {
       order.driver = { id: driverId, name: `Tài xế mẫu ${driverId}` };
       order.assignedAt = new Date(this.now()).toISOString();
       order.driverOfferExpiresAt = new Date(this.now() + 30000).toISOString();
     } else if (event === "expire") {
       if (!order.assignedAt)
-        throw new RestaurantApiError("Không có lời mời đang chờ.", 409);
+        throw new RestaurantApiError("There is no open offer.", 409);
       delete order.driver;
       delete order.assignedAt;
       order.driverOfferExpiresAt = null;
@@ -282,13 +283,13 @@ export class RestaurantMockServer {
           !order.driverOfferExpiresAt ||
           Date.parse(order.driverOfferExpiresAt) <= this.now())
       )
-        throw new RestaurantApiError("Lời mời không còn hợp lệ.", 409);
+        throw new RestaurantApiError("This offer is no longer valid.", 409);
       if (
         !order.driver ||
         ((event === "pickup" || event === "arrive" || event === "deliver") &&
           order.assignedAt)
       )
-        throw new RestaurantApiError("Tài xế chưa nhận đơn.", 409);
+        throw new RestaurantApiError("The driver has not taken the order yet.", 409);
       delete order.assignedAt;
       order.driverOfferExpiresAt = null;
       if (event === "pickup") order.orderStatus = "PICKED_UP";
@@ -342,22 +343,22 @@ export class RestaurantMockServer {
       });
       if (this.calls.length > 100) this.calls.shift();
       if (namespace !== undefined && namespace !== "restaurant")
-        throw new RestaurantApiError("Ứng dụng chưa được hỗ trợ.", 400);
+        throw new RestaurantApiError("This app is not supported.", 400);
       const cookieName = namespace
         ? "refresh_token_restaurant"
         : "refresh_token";
 
       if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
         if (utf8Length(JSON.stringify(request.body) ?? "") > 64 * 1024)
-          throw new RestaurantApiError("Dữ liệu đăng nhập quá lớn.", 413);
+          throw new RestaurantApiError("The login data is too large.", 413);
         if (
           !isRecord(request.body) ||
           typeof request.body.username !== "string" ||
           typeof request.body.password !== "string"
         ) {
           return this.reply(400, null, [
-            "Email không hợp lệ.",
-            "Mật khẩu không hợp lệ.",
+            "Enter a valid email address.",
+            "Enter a valid password.",
           ]);
         }
         const { username, password } = request.body;
@@ -365,7 +366,9 @@ export class RestaurantMockServer {
           (item) => item.user.email === username && item.password === password,
         );
         if (!account)
-          throw new RestaurantApiError("Email hoặc mật khẩu không đúng.", 401);
+          throw new RestaurantApiError("Wrong email or password.", 401);
+        if (account.staff?.isActive === false)
+          throw new RestaurantApiError("This account is locked.", 401);
         const id = ++this.sequence;
         const session: MockSession = {
           id,
@@ -388,12 +391,12 @@ export class RestaurantMockServer {
 
       if (url.pathname === "/api/v1/auth/refresh" && request.method === "GET") {
         if (authorization || request.body !== undefined)
-          throw new RestaurantApiError("Refresh chỉ sử dụng cookie.", 400);
+          throw new RestaurantApiError("The refresh only takes the cookie.", 400);
         const session = [...this.sessions.values()].find(
           (item) => cookie === `${cookieName}=${item.cookie}`,
         );
         if (!session || session.refreshExpiresAt <= this.now())
-          throw new RestaurantApiError("Phiên đăng nhập đã hết hạn.", 401);
+          throw new RestaurantApiError("Your session has expired.", 401);
         const account = this.db.accounts.find(
           (item) => item.user.id === session.userId,
         )!;
@@ -428,7 +431,7 @@ export class RestaurantMockServer {
         (item) => item.access === token,
       );
       if (!session || session.accessExpiresAt <= this.now())
-        throw new RestaurantApiError("Phiên đăng nhập không còn hợp lệ.", 401);
+        throw new RestaurantApiError("Your session is no longer valid.", 401);
       const account = this.db.accounts.find(
         (item) => item.user.id === session.userId,
       )!;
@@ -456,7 +459,7 @@ export class RestaurantMockServer {
         request.method === "PUT"
       ) {
         if (request.body !== undefined)
-          throw new RestaurantApiError("Không gửi body.", 400);
+          throw new RestaurantApiError("This request takes no body.", 400);
         this.inbox.read(session.userId);
         return { status: 204, headers: {} };
       }
@@ -464,15 +467,25 @@ export class RestaurantMockServer {
         /^\/api\/v1\/notifications\/([1-9]\d*)\/read$/.exec(url.pathname);
       if (readNotification && request.method === "PUT") {
         if (request.body !== undefined)
-          throw new RestaurantApiError("Không gửi body.", 400);
+          throw new RestaurantApiError("This request takes no body.", 400);
         this.inbox.read(session.userId, Number(readNotification[1]));
         return { status: 204, headers: {} };
       }
       if (account.user.role.name !== "RESTAURANT" || !account.restaurantId)
         throw new RestaurantApiError(
-          "Không có quyền truy cập dữ liệu nhà hàng.",
+          "You cannot use the data of a store.",
           403,
         );
+      requireRight(account, request.method, url.pathname);
+      const staffResponse = handleStaff(
+        this.db.accounts,
+        account,
+        request,
+        url.pathname,
+        this.now,
+        (userId) => this.revoke(userId),
+      );
+      if (staffResponse) return this.reply(staffResponse.status, staffResponse.data);
 
       if (
         request.method === "GET" &&
@@ -488,7 +501,7 @@ export class RestaurantMockServer {
         );
         if (url.pathname === "/api/v1/wallets/my-wallet") {
           if (Object.keys(parsed.query).length)
-            throw new RestaurantApiError("My-wallet không nhận query.", 400);
+            throw new RestaurantApiError("The wallet takes no parameters.", 400);
           return this.reply(200, finance.wallet);
         }
         return this.reply(200, pageLedger(finance.entries, parsed.query));
@@ -503,7 +516,7 @@ export class RestaurantMockServer {
         );
         if (reportPath[1] === "menu") {
           if (Object.keys(parsed.query).length)
-            throw new RestaurantApiError("Menu report không nhận ngày.", 400);
+            throw new RestaurantApiError("The menu report takes no dates.", 400);
           return this.reply(
             200,
             reportMenu(orders, this.menu.snapshot(account.restaurantId)),
@@ -588,7 +601,7 @@ export class RestaurantMockServer {
           (item) => item.id === account.restaurantId,
         );
         if (!restaurant)
-          throw new RestaurantApiError("Không tìm thấy quán.", 404);
+          throw new RestaurantApiError("The store was not found.", 404);
         const patch = validateStorePatch(request.body);
         Object.assign(restaurant, patch);
         return this.reply(200, restaurant);
@@ -601,7 +614,7 @@ export class RestaurantMockServer {
           (item) => item.id === account.restaurantId,
         );
         if (!restaurant)
-          throw new RestaurantApiError("Không tìm thấy nhà hàng.", 404);
+          throw new RestaurantApiError("The store was not found.", 404);
         return this.reply(200, restaurant);
       }
       if (
@@ -612,7 +625,7 @@ export class RestaurantMockServer {
           (item) => item.id === account.restaurantId,
         );
         if (!restaurant)
-          throw new RestaurantApiError("Không tìm thấy nhà hàng.", 404);
+          throw new RestaurantApiError("The store was not found.", 404);
         return this.reply(200, { status: restaurant.status });
       }
       if (
@@ -625,9 +638,9 @@ export class RestaurantMockServer {
           (item) => item.id === account.restaurantId,
         );
         if (!restaurant)
-          throw new RestaurantApiError("Không tìm thấy nhà hàng.", 404);
+          throw new RestaurantApiError("The store was not found.", 404);
         if (!isRecord(request.body) || Object.keys(request.body).length)
-          throw new RestaurantApiError("Body phải là {}.", 400);
+          throw new RestaurantApiError("The body must be {}.", 400);
         restaurant.status = url.pathname.endsWith("/open") ? "OPEN" : "CLOSED";
         return this.reply(200, restaurant);
       }
@@ -637,9 +650,9 @@ export class RestaurantMockServer {
           (item) => item.id === Number(detail[1]),
         );
         if (!order)
-          throw new RestaurantApiError("Không tìm thấy đơn hàng.", 404);
+          throw new RestaurantApiError("The order was not found.", 404);
         if (order.restaurant.id !== account.restaurantId)
-          throw new RestaurantApiError("Không có quyền xem đơn hàng này.", 403);
+          throw new RestaurantApiError("This order belongs to another store.", 403);
         return this.reply(200, order);
       }
       const mutation =
@@ -651,9 +664,9 @@ export class RestaurantMockServer {
           (item) => item.id === Number(mutation[1]),
         );
         if (!order)
-          throw new RestaurantApiError("Không tìm thấy đơn hàng.", 404);
+          throw new RestaurantApiError("The order was not found.", 404);
         if (order.restaurant.id !== account.restaurantId)
-          throw new RestaurantApiError("Không có quyền cập nhật đơn này.", 403);
+          throw new RestaurantApiError("This order belongs to another store.", 403);
         if (
           !isRecord(request.body) ||
           Object.keys(parsed.query).length ||
@@ -662,11 +675,11 @@ export class RestaurantMockServer {
               key !== (mutation[2] === "reject" ? "cancellationReason" : ""),
           )
         )
-          throw new RestaurantApiError("Body không đúng contract.", 400);
+          throw new RestaurantApiError("The body is not valid.", 400);
         const reason = request.body.cancellationReason;
         if (mutation[2] === "reject" && typeof reason !== "string")
           throw new RestaurantApiError(
-            "Cần cancellationReason trong body.",
+            "The reason is missing.",
             400,
           );
         applyKitchenAction(
@@ -679,7 +692,7 @@ export class RestaurantMockServer {
       }
       // Method is part of the route identity. Unknown routes never return a
       // default entity or an unrelated broad-regex handler's success.
-      throw new RestaurantApiError("API này chưa được hỗ trợ.", 404);
+      throw new RestaurantApiError("This API is not supported.", 404);
     } catch (error) {
       if (error instanceof ContractValidationError)
         return this.reply(400, null, error.message);

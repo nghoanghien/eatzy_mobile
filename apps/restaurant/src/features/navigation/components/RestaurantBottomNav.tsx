@@ -41,14 +41,14 @@ interface TabItemConfig {
 }
 
 const TABS: TabItemConfig[] = [
-  { id: "orders", label: "Đơn hàng", icon: ShoppingCart, route: "/orders" },
-  { id: "menu", label: "Thực đơn", icon: UtensilsCrossed, route: "/menu" },
-  { id: "history", label: "Lịch sử", icon: History, route: "/history" },
-  { id: "reviews", label: "Đánh giá", icon: Star, route: "/reviews" },
-  { id: "store", label: "Cửa hàng", icon: Store, route: "/store" },
-  { id: "reports", label: "Báo cáo", icon: BarChart3, route: "/reports" },
-  { id: "wallet", label: "Ví", icon: Wallet, route: "/wallet" },
-  { id: "profile", label: "Tài khoản", icon: User, route: "/profile" },
+  { id: "orders", label: "Orders", icon: ShoppingCart, route: "/orders" },
+  { id: "menu", label: "Menu", icon: UtensilsCrossed, route: "/menu" },
+  { id: "history", label: "History", icon: History, route: "/history" },
+  { id: "reviews", label: "Reviews", icon: Star, route: "/reviews" },
+  { id: "store", label: "Store", icon: Store, route: "/store" },
+  { id: "reports", label: "Reports", icon: BarChart3, route: "/reports" },
+  { id: "wallet", label: "Wallet", icon: Wallet, route: "/wallet" },
+  { id: "profile", label: "Account", icon: User, route: "/profile" },
 ];
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

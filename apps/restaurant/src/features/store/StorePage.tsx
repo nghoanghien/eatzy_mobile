@@ -373,7 +373,6 @@ function StoreMap({ store }: { store: RestaurantDto }) {
       ) : isShown ? (
         <PlaceMap
           key={`${store.latitude},${store.longitude}`}
-          language="en"
           isStill
           pickupPos={{ lat: store.latitude!, lng: store.longitude! }}
         />

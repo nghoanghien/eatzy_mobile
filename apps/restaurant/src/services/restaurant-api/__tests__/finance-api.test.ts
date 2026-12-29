@@ -80,7 +80,7 @@ test("wallet pages advance from one without double counting, literal search and 
     balance: 28000,
   });
   assert.equal(
-    (await api.wallet.transactions({ transactionId: 1010001, search: "mẫu" }))
+    (await api.wallet.transactions({ transactionId: 1010001, search: "sample" }))
       .meta.total,
     0,
   );

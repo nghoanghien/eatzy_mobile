@@ -112,9 +112,16 @@ export const SAMPLE_INGREDIENTS = [
 ] as const;
 
 export const SAMPLE_SUPPLIERS = [
-  { at: 1, name: "Thịt sạch Minh Phú", phone: "0900000101", days: 1, until: "16:00", note: "Giao trước 6 giờ sáng" },
+  {
+    at: 1,
+    name: "Thịt sạch Minh Phú",
+    phone: "0900000101",
+    days: 1,
+    until: "16:00",
+    note: "Delivers before 6 in the morning",
+  },
   { at: 2, name: "Tạp hóa sỉ Hòa Bình", phone: "0900000102", days: 2, until: "18:30", note: "" },
-  { at: 3, name: "Rau sạch Củ Chi", phone: "", days: 1, until: "20:00", note: "Nghỉ chủ nhật" },
+  { at: 3, name: "Rau sạch Củ Chi", phone: "", days: 1, until: "20:00", note: "Closed on Sundays" },
 ];
 
 /** Dish, ingredient, how much of it for one portion, and how much of that is lost. */

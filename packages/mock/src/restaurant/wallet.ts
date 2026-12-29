@@ -62,12 +62,12 @@ export function walletSeed(
     entries.push(entry);
   };
   if (owner === 1) {
-    add("DEPOSIT", 100000, "Số dư đầu kỳ mẫu");
-    add("PAYMENT", -5000, "O'Reilly 100%_ mẫu");
-    add("REFUND", 0, "Điều chỉnh không phát sinh tiền");
-    for (let i = 0; i < 21; i++) add("REFUND", 1000, `Hoàn tiền mẫu ${i + 1}`);
-    add("WITHDRAWAL", -900000, "Yêu cầu mẫu thất bại", "FAILED");
-    add("PAYMENT", -800000, "Giao dịch mẫu chờ xử lý", "PENDING");
+    add("DEPOSIT", 100000, "Opening balance (sample)");
+    add("PAYMENT", -5000, "O'Reilly 100%_ sample");
+    add("REFUND", 0, "Correction without money");
+    for (let i = 0; i < 21; i++) add("REFUND", 1000, `Sample refund ${i + 1}`);
+    add("WITHDRAWAL", -900000, "Failed sample withdrawal", "FAILED");
+    add("PAYMENT", -800000, "Pending sample payment", "PENDING");
   }
   const paid = orders
     .filter(
@@ -86,7 +86,7 @@ export function walletSeed(
     add(
       "RESTAURANT_EARNING",
       order.restaurantNetEarning!,
-      `Thu nhập đơn #${order.id}`,
+      `Income from order #${order.id}`,
       "SUCCESS",
       { id: order.id },
       order.deliveredAt ?? order.createdAt,
@@ -99,14 +99,14 @@ export function walletSeed(
 // Free-text search never enters this grammar, and rows are scoped by JWT before it runs.
 function predicate(filter: string): (row: LedgerEntry) => boolean {
   if (filter.length > 2000)
-    throw new RestaurantApiError("Filter quá dài.", 400);
+    throw new RestaurantApiError("The filter is too long.", 400);
   const tokens =
     filter.match(
       /transactionType|description|status|createdAt|amount|id|'[^']*'|\band\b|\bor\b|[<>][:=]|-?\d+|[():~]|\S+/g,
     ) ?? [];
   let index = 0;
   const fail = (): never => {
-    throw new RestaurantApiError("Filter ví không hợp lệ.", 400);
+    throw new RestaurantApiError("The wallet filter is not valid.", 400);
   };
   const atom = (depth: number): ((row: LedgerEntry) => boolean) => {
     if (depth > 20) return fail();
@@ -186,13 +186,13 @@ export function pageLedger(
         typeof value !== "string",
     )
   )
-    throw new RestaurantApiError("Query ví không hợp lệ.", 400);
+    throw new RestaurantApiError("The wallet parameters are not valid.", 400);
   const params: LedgerParams = {};
   for (const name of ["page", "size", "transactionId"] as const)
     if (query[name] !== undefined) {
       const text = String(query[name]);
       if (!/^[1-9]\d*$/.test(text))
-        throw new RestaurantApiError("Phân trang/ID không hợp lệ.", 400);
+        throw new RestaurantApiError("The page or the id is not valid.", 400);
       params[name] = Number(text);
     }
   for (const name of ["sort", "filter", "search"] as const)

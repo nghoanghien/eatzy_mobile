@@ -161,7 +161,7 @@ const answers: Record<string, unknown> = {
         dishId: 2,
         dishName: "Sườn",
         categoryId: null,
-        categoryName: "Không phân loại",
+        categoryName: "No category",
         imageUrl: null,
         price: 50000,
         totalOrdered: 0,

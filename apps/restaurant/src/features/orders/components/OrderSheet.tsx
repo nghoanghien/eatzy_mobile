@@ -18,8 +18,11 @@ import { OrderReceipt } from "./OrderReceipt";
 import { OrderWindow } from "./OrderWindow";
 
 export interface OrderActions {
-  accept: (id: string) => Promise<boolean>;
-  reject: (id: string, reason: string) => Promise<boolean>;
+  /** Without it somebody else confirms and rejects orders. */
+  decide?: {
+    accept: (id: string) => Promise<boolean>;
+    reject: (id: string, reason: string) => Promise<boolean>;
+  };
   finish: (id: string) => Promise<boolean>;
   isBusy: boolean;
 }
@@ -41,11 +44,16 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
   const done = async (work: Promise<boolean>) => {
     if (await work) sheet.close();
   };
+  const decide = actions?.decide;
   const footer = !actions ? null : order.status === "pending" ? (
-    isRejecting ? (
+    !decide ? (
+      <Text className="flex-1 py-3 text-center text-sm font-semibold text-gray-500">
+        Waiting for the counter to confirm it
+      </Text>
+    ) : isRejecting ? (
       <Reasons
         onClose={() => setIsRejecting(false)}
-        onChoose={(reason) => done(actions.reject(order.id, reason))}
+        onChoose={(reason) => done(decide.reject(order.id, reason))}
         code={order.code}
       />
     ) : (
@@ -57,7 +65,7 @@ export function OrderSheet({ sheet, order, actions }: OrderSheetProps) {
         className={isTablet ? "flex-1 flex-row gap-4" : "flex-1 gap-2.5"}
       >
         <Pressable
-          onPress={() => void done(actions.accept(order.id))}
+          onPress={() => void done(decide.accept(order.id))}
           disabled={actions.isBusy}
           accessibilityRole="button"
           className={`${BUTTON} ${isTablet ? "h-[60px] flex-1 rounded-2xl" : "h-[54px] rounded-3xl"} gap-3 ${

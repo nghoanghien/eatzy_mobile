@@ -12,9 +12,9 @@ export {
   setMockMode,
 } from "./http";
 export { SAMPLE_DRIVER_PLACE } from "./driverMock";
-export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
+export { getCurrentAppRole, setAppRole, setSampleAdmin, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
-export { newPasswordIssues, passwordMessage, type PasswordLanguage, type PasswordResetApi } from "./password";
+export { newPasswordIssues, passwordMessage, type PasswordResetApi } from "./password";
 export { SAMPLE_OTP, sampleSocket } from "./mockAdapter";
 export { cartApi } from "./cart";
 export { bankTransferApi } from "./bank-transfer";
@@ -28,6 +28,7 @@ export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";
 export { fileApi, type UploadableFile } from "./file";
 export { userApi } from "./user";
+export { adminApi } from "./admin";
 export { customerApi, type CustomerProfileInput } from "./customer";
 export { addressApi } from "./address";
 export { reviewApi, type ReviewDTO } from "./review";

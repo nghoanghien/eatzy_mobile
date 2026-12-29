@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
 import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
+import { SAMPLE_PASSWORD } from "@repo/mock";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
 import { AuthHero } from "./AuthHero";
 import { useLogin } from "./session";
@@ -20,8 +21,8 @@ const getIssues = (values: { email: string; password: string }) =>
     .safeParse({ ...values, email: values.email.trim() })
     .error?.issues.map(({ path, message }) => ({ path, message: WRONG[String(path[0])] ?? message }));
 
-/** Any address with "admin" in it opens the sample data. */
-const SAMPLE = { email: "superadmin@eatzy.vn", password: "eatzy123" };
+/** A main admin, and two with some of the pages. */
+const SAMPLES = ["superadmin@eatzy.vn", "finance.admin@eatzy.vn", "partner.admin@eatzy.vn"];
 
 export function LoginScreen() {
   const { login, isLoading, error } = useLogin();
@@ -31,9 +32,11 @@ export function LoginScreen() {
   const submit = () => {
     if (form.isValid && !isLoading) login(form.values);
   };
+  /** Each tap goes on to the next one. */
   const fillSample = () => {
-    form.setValue("email", SAMPLE.email);
-    form.setValue("password", SAMPLE.password);
+    const next = SAMPLES[(SAMPLES.indexOf(form.values.email) + 1) % SAMPLES.length]!;
+    form.setValue("email", next);
+    form.setValue("password", SAMPLE_PASSWORD);
   };
 
   return (

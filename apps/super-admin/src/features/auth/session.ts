@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { authApi, setAccessToken } from "@repo/api";
 import { sileo, tabTarget } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
 import { useAuthStore } from "@repo/store";
-import { FIRST_TAB } from "@/features/navigation/tabs";
+import { firstPage } from "@/features/navigation/pages";
+import { areasOf, isAdminAccount } from "./access";
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -13,6 +14,13 @@ export function useLogin() {
     mutationFn: async (input: { email: string; password: string }) => {
       const { data } = await authApi.login({ username: input.email.trim(), password: input.password });
       if (!data?.access_token || !data.user) throw new Error("The login data is not valid");
+      if (!isAdminAccount(data.user)) {
+        // The server has begun a session, which nobody would end otherwise
+        setAccessToken(data.access_token);
+        await authApi.logout().catch(() => {});
+        setAccessToken(null);
+        throw new Error("This app is only for the admins of Eatzy.");
+      }
       return data;
     },
     onSuccess: ({ access_token, user }) => {
@@ -21,8 +29,9 @@ export function useLogin() {
       setAccessToken(access_token);
       setLogin(access_token, user);
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
-      tabTarget.set(FIRST_TAB);
-      router.replace("/dashboard");
+      const first = firstPage(areasOf(user));
+      tabTarget.set(first);
+      router.replace(`/${first}` as Href);
     },
     // Shown in the form
     meta: { skipGlobalError: true },
@@ -42,7 +51,6 @@ export function useLogout() {
     setAccessToken(null);
     clearAuth();
     queryClient.clear();
-    tabTarget.set(FIRST_TAB);
     router.replace("/login");
   };
 }

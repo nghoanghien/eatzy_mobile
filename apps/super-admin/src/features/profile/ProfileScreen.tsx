@@ -17,11 +17,23 @@ import {
   useSlidePages,
 } from "@repo/app-ui";
 import { useAppSettingsStore, useAuthStore } from "@repo/store";
-import { Lock, LogOut, Mail, MotiView, ShieldCheck, User, Vibrate, Volume2, useSwipeConfirmation } from "@repo/ui";
+import {
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Mail,
+  MotiView,
+  ShieldCheck,
+  User,
+  Vibrate,
+  Volume2,
+  useSwipeConfirmation,
+} from "@repo/ui";
 import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
+import { pagesText, roleText } from "@/features/auth/access";
 import { useLogout } from "@/features/auth/session";
+import { useAreas } from "@/features/auth/useAreas";
 
-const ROLE = "Super Admin";
 const INK = "#4B5563";
 const SUB_PAGES = ["personal", "password"] as const;
 type SubPage = (typeof SUB_PAGES)[number];
@@ -33,6 +45,7 @@ export function ProfileScreen() {
   const onScroll = useNavOnScroll();
   const user = useAuthStore((s) => s.user);
   const settings = useAppSettingsStore();
+  const { areas } = useAreas();
   const logout = useLogout();
   const { confirm } = useSwipeConfirmation();
 
@@ -148,7 +161,8 @@ export function ProfileScreen() {
             {[
               { label: "Full name", icon: User, text: user?.name },
               { label: "Email", icon: Mail, text: user?.email },
-              { label: "Role", icon: ShieldCheck, text: ROLE },
+              { label: "Role", icon: ShieldCheck, text: roleText(areas) },
+              { label: "Pages", icon: LayoutDashboard, text: pagesText(areas) },
             ].map(({ label, icon, text }) => (
               <View key={label}>
                 <Text className="mb-1 px-1 text-[10px] font-bold uppercase text-gray-400">{label}</Text>

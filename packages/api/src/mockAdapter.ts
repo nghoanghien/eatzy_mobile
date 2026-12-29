@@ -14,6 +14,11 @@ export const SAMPLE_OTP = "123456";
 
 /** Made on the first request: the other apps never need it. */
 let adminMock: ReturnType<typeof createAdminMock> | null = null;
+/** The admins of the sample data have different pages. Only the app knows who is signed in. */
+let readSampleAdmin: () => number | undefined = () => undefined;
+export const setSampleAdmin = (read: typeof readSampleAdmin) => {
+  readSampleAdmin = read;
+};
 let driverMock: ReturnType<typeof createDriverMock> | null = null;
 let customerMock: ReturnType<typeof createCustomerMock> | null = null;
 let chat: SampleChat | null = null;
@@ -43,7 +48,7 @@ export function getCurrentAppRole(): "customer" | "restaurant" | "driver" | "sup
 /**
  * Helper to wrap data into IBackendRes format
  */
-function wrapRes<T>(data: T, message: string = "Thành công", statusCode: number = 200): IBackendRes<T> {
+function wrapRes<T>(data: T, message: string = "Success", statusCode: number = 200): IBackendRes<T> {
   return {
     statusCode,
     message,
@@ -74,7 +79,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   await new Promise((r) => setTimeout(r, 40));
 
   if (role === "superAdmin") {
-    adminMock ??= createAdminMock();
+    adminMock ??= createAdminMock(undefined, () => readSampleAdmin());
     const found = adminMock(url, normalizedMethod, data, params);
     if (found !== undefined) return found;
   }
@@ -108,7 +113,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   }
 
   if (cleanUrl.includes("/auth/logout")) {
-    return wrapRes(null, "Đăng xuất thành công");
+    return wrapRes(null, "Logged out");
   }
 
   if (cleanUrl.endsWith("/auth/register/driver")) {
@@ -133,7 +138,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   }
 
   if (cleanUrl.endsWith("/email/verify-otp")) {
-    if (data?.otpCode !== SAMPLE_OTP) throw { statusCode: 400, message: "Mã OTP không chính xác" };
+    if (data?.otpCode !== SAMPLE_OTP) throw { statusCode: 400, message: "That code is not right" };
     return wrapRes({ success: true });
   }
 
@@ -189,7 +194,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // Current owner restaurant detail
   if (cleanUrl.includes("/restaurants/my-restaurant")) {
     if (normalizedMethod === "PUT" || normalizedMethod === "PATCH") {
-      return wrapRes(mockDb.getBackendRestaurantDetail(101), "Cập nhật thông tin quán thành công");
+      return wrapRes(mockDb.getBackendRestaurantDetail(101), "Store updated");
     }
     return wrapRes(mockDb.getBackendRestaurantDetail(101));
   }
@@ -223,7 +228,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (restIdMatch) {
     const id = restIdMatch[1]!;
     if (normalizedMethod === "DELETE") {
-      return wrapRes(null, "Xóa nhà hàng thành công");
+      return wrapRes(null, "Store deleted");
     }
     return wrapRes(mockDb.getBackendRestaurantDetail(id));
   }
@@ -231,10 +236,10 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // All restaurants / Create restaurant
   if (cleanUrl.includes("/restaurants")) {
     if (normalizedMethod === "POST") {
-      return wrapRes({ id: 101, ...data }, "Tạo nhà hàng thành công");
+      return wrapRes({ id: 101, ...data }, "Store created");
     }
     if (normalizedMethod === "PUT") {
-      return wrapRes({ id: data?.id || 101, ...data }, "Cập nhật nhà hàng thành công");
+      return wrapRes({ id: data?.id || 101, ...data }, "Store updated");
     }
     const all = mockDb.getAllRestaurants(params);
     return wrapRes(all);
@@ -245,13 +250,13 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     if (cleanUrl.includes("/status")) {
       const dishId = extractIdFromUrl(cleanUrl, "/dishes") || "1";
       const isAvailable = mockDb.toggleDishAvailability(dishId);
-      return wrapRes({ isAvailable }, "Cập nhật trạng thái món thành công");
+      return wrapRes({ isAvailable }, "Dish status updated");
     }
     if (normalizedMethod === "POST" || normalizedMethod === "PUT") {
-      return wrapRes({ id: 101, ...data }, "Lưu món ăn thành công");
+      return wrapRes({ id: 101, ...data }, "Dish saved");
     }
     if (normalizedMethod === "DELETE") {
-      return wrapRes(null, "Xóa món ăn thành công");
+      return wrapRes(null, "Dish deleted");
     }
     const dishes = mockDb.getDishesByRestaurant(params?.restaurantId || 101);
     return wrapRes({
@@ -278,7 +283,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     const cartId = Number(cartIdMatch[1]);
     if (normalizedMethod === "DELETE") {
       mockDb.deleteCart(cartId);
-      return wrapRes(null, "Đã xóa giỏ hàng");
+      return wrapRes(null, "Cart deleted");
     }
     const foundCart = mockDb.getMyCarts().find((c) => c.id === cartId) || null;
     return wrapRes(foundCart);
@@ -287,7 +292,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (cleanUrl.includes("/carts")) {
     if (normalizedMethod === "POST") {
       const updatedCart = mockDb.saveOrUpdateCart(data);
-      return wrapRes(updatedCart, "Đã thêm món vào giỏ hàng!");
+      return wrapRes(updatedCart, "Added to the cart!");
     }
     const restaurantId = Number(String(params?.filter ?? "").match(/^restaurantId:(\d+)$/)?.[1]);
     const carts = mockDb.getMyCarts().filter((c) => !restaurantId || c.restaurant.id === restaurantId);
@@ -304,14 +309,14 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     const favId = Number(favIdMatch[1]);
     if (normalizedMethod === "DELETE") {
       mockDb.removeFavorite(favId);
-      return wrapRes(null, "Đã xóa khỏi danh sách yêu thích");
+      return wrapRes(null, "Removed from your favorites");
     }
   }
 
   if (cleanUrl.includes("/favorites")) {
     if (normalizedMethod === "POST") {
       const fav = mockDb.addFavorite(data?.restaurant?.id || 101);
-      return wrapRes(fav, "Đã thêm vào danh sách yêu thích!");
+      return wrapRes(fav, "Added to your favorites!");
     }
     return wrapRes(mockDb.getMyFavorites());
   }
@@ -359,57 +364,57 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   const restAccept = cleanUrl.match(/\/orders\/(\d+)\/restaurant\/accept/);
   if (restAccept) {
     const orderRes = mockDb.acceptOrder(restAccept[1]!);
-    return wrapRes(orderRes, "Đã xác nhận đơn hàng");
+    return wrapRes(orderRes, "Order confirmed");
   }
 
   const restReject = cleanUrl.match(/\/orders\/(\d+)\/restaurant\/reject/);
   if (restReject) {
     const orderRes = mockDb.rejectOrder(restReject[1]!, params?.reason);
-    return wrapRes(orderRes, "Đã từ chối đơn hàng");
+    return wrapRes(orderRes, "Order declined");
   }
 
   const restReady = cleanUrl.match(/\/orders\/(\d+)\/restaurant\/ready/);
   if (restReady) {
     const orderRes = mockDb.markOrderReady(restReady[1]!);
-    return wrapRes(orderRes, "Đơn hàng đã sẵn sàng giao cho tài xế");
+    return wrapRes(orderRes, "The order is ready for the driver");
   }
 
   // Order transitions: Driver accept/reject/picked-up/arrived/delivered
   const drvAccept = cleanUrl.match(/\/orders\/(\d+)\/driver\/accept/);
   if (drvAccept) {
     const orderRes = mockDb.driverAcceptOrder(drvAccept[1]!);
-    return wrapRes(orderRes, "Tài xế đã nhận đơn giao");
+    return wrapRes(orderRes, "The driver took the order");
   }
 
   const drvReject = cleanUrl.match(/\/orders\/(\d+)\/driver\/reject/);
   if (drvReject) {
     const orderRes = mockDb.driverRejectOrder(drvReject[1]!);
-    return wrapRes(orderRes, "Tài xế đã từ chối đơn");
+    return wrapRes(orderRes, "The driver declined the order");
   }
 
   const drvPickup = cleanUrl.match(/\/orders\/(\d+)\/driver\/picked-up/);
   if (drvPickup) {
     const orderRes = mockDb.driverPickupOrder(drvPickup[1]!);
-    return wrapRes(orderRes, "Tài xế đã lấy món từ quán");
+    return wrapRes(orderRes, "The driver picked up the order");
   }
 
   const drvArrive = cleanUrl.match(/\/orders\/(\d+)\/driver\/arrived/);
   if (drvArrive) {
     const orderRes = mockDb.driverArrivedOrder(drvArrive[1]!);
-    return wrapRes(orderRes, "Tài xế đã đến điểm giao");
+    return wrapRes(orderRes, "Your driver has arrived");
   }
 
   const drvDeliver = cleanUrl.match(/\/orders\/(\d+)\/driver\/delivered/);
   if (drvDeliver) {
     const orderRes = mockDb.driverDeliveredOrder(drvDeliver[1]!);
-    return wrapRes(orderRes, "Đơn hàng đã giao thành công!");
+    return wrapRes(orderRes, "Order delivered!");
   }
 
   // Order transitions: Customer cancel
   const custCancel = cleanUrl.match(/\/orders\/(\d+)\/customer\/cancel/);
   if (custCancel) {
     const orderRes = mockDb.customerCancelOrder(custCancel[1]!, params?.reason);
-    return wrapRes(orderRes, "Đã hủy đơn hàng");
+    return wrapRes(orderRes, "Order cancelled");
   }
 
   // Single order by ID: /orders/:id
@@ -422,7 +427,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   if (cleanUrl.includes("/orders")) {
     if (normalizedMethod === "POST") {
-      return wrapRes(mockDb.getOrderById(1001), "Đặt món thành công!");
+      return wrapRes(mockDb.getOrderById(1001), "Order placed!");
     }
     return wrapRes(mockDb.getAllOrders(params));
   }
@@ -430,12 +435,12 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // ===================== DRIVER =====================
   if (cleanUrl.includes("/driver-profiles/go-online")) {
     mockDb.toggleDriverOnline();
-    return wrapRes(mockDb.getMyDriverProfile(), "Đã bật trực tuyến");
+    return wrapRes(mockDb.getMyDriverProfile(), "You are online");
   }
 
   if (cleanUrl.includes("/driver-profiles/go-offline")) {
     mockDb.toggleDriverOnline();
-    return wrapRes(mockDb.getMyDriverProfile(), "Đã tắt trực tuyến");
+    return wrapRes(mockDb.getMyDriverProfile(), "You are offline");
   }
 
   if (cleanUrl.includes("/driver-profiles/my-profile/status")) {
@@ -448,10 +453,10 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   if (cleanUrl.includes("/driver-profiles") || cleanUrl.includes("/drivers")) {
     if (normalizedMethod === "POST" || normalizedMethod === "PUT") {
-      return wrapRes(mockDb.getMyDriverProfile(), "Lưu thông tin tài xế thành công");
+      return wrapRes(mockDb.getMyDriverProfile(), "Driver saved");
     }
     if (normalizedMethod === "DELETE") {
-      return wrapRes(null, "Xóa tài xế thành công");
+      return wrapRes(null, "Driver deleted");
     }
     const drivers = mockDb.getAllDrivers();
     return wrapRes({
@@ -463,7 +468,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // ===================== CUSTOMER =====================
   if (cleanUrl.includes("/customer-profile/me") || cleanUrl.includes("/customers/my-profile") || cleanUrl.includes("/customer/profile")) {
     if (normalizedMethod === "PUT") {
-      return wrapRes(mockDb.getMyCustomerProfile(), "Cập nhật hồ sơ thành công");
+      return wrapRes(mockDb.getMyCustomerProfile(), "Profile updated");
     }
     return wrapRes(mockDb.getMyCustomerProfile());
   }
@@ -481,7 +486,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (userActiveMatch) {
     const uid = Number(userActiveMatch[1]);
     const updated = mockDb.toggleUserStatus(uid, !!data?.isActive);
-    return wrapRes(updated, "Cập nhật trạng thái người dùng thành công");
+    return wrapRes(updated, "Account status updated");
   }
 
   if (cleanUrl.includes("/users")) {
@@ -492,10 +497,10 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (cleanUrl.includes("/addresses")) {
     if (normalizedMethod === "POST" || normalizedMethod === "PUT") {
       const created = mockDb.addSavedAddress(data);
-      return wrapRes(created, "Lưu địa chỉ thành công");
+      return wrapRes(created, "Address saved");
     }
     if (normalizedMethod === "DELETE") {
-      return wrapRes(null, "Xóa địa chỉ thành công");
+      return wrapRes(null, "Address deleted");
     }
     return wrapRes(mockDb.getSavedAddresses());
   }
@@ -511,7 +516,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
 
   if (cleanUrl.includes("/wallets/withdraw")) {
     mockDb.requestWithdrawal(data?.amount || 1000000, role === "driver" ? "driver" : "restaurant");
-    return wrapRes(mockDb.getWalletResponse(role), "Yêu cầu rút tiền thành công");
+    return wrapRes(mockDb.getWalletResponse(role), "Withdrawal requested");
   }
 
   if (cleanUrl.match(/\/wallets\/user\/\d+/) || cleanUrl.match(/\/wallets\/\d+/)) {
@@ -544,14 +549,14 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (cleanUrl.match(/\/vouchers\/(\d+)$/)) {
     const vid = Number(cleanUrl.split("/").pop());
     if (normalizedMethod === "DELETE") {
-      return wrapRes(null, "Đã xóa voucher");
+      return wrapRes(null, "Voucher deleted");
     }
     return wrapRes(mockDb.getVouchers().find((v) => v.id === vid) || mockDb.getVouchers()[0]);
   }
 
   if (cleanUrl.includes("/vouchers") || cleanUrl.includes("/voucher")) {
     if (normalizedMethod === "POST" || normalizedMethod === "PUT") {
-      return wrapRes({ id: 10, ...data, active: true }, "Lưu voucher thành công");
+      return wrapRes({ id: 10, ...data, active: true }, "Voucher saved");
     }
     const vouchers = mockDb.getVouchers();
     return wrapRes({
@@ -563,14 +568,14 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // ===================== REVIEWS =====================
   if (cleanUrl.includes("/reviews") || cleanUrl.includes("/review")) {
     if (cleanUrl.includes("/reply")) {
-      mockDb.replyReview(data?.id || 1, data?.reply || "Cảm ơn quý khách đã ủng hộ quán!");
-      return wrapRes(null, "Đã phản hồi đánh giá");
+      mockDb.replyReview(data?.id || 1, data?.reply || "Thank you for your order!");
+      return wrapRes(null, "Reply sent");
     }
     if (normalizedMethod === "PUT") {
       mockDb.replyReview(data?.id, data?.reply);
-      return wrapRes(mockDb.getReviews().find((r) => r.id === data?.id) ?? null, "Đã phản hồi đánh giá");
+      return wrapRes(mockDb.getReviews().find((r) => r.id === data?.id) ?? null, "Reply sent");
     }
-    if (normalizedMethod === "POST") return wrapRes(mockDb.addReview(data), "Đã gửi đánh giá");
+    if (normalizedMethod === "POST") return wrapRes(mockDb.addReview(data), "Review sent");
 
     const reviews = mockDb.getReviews();
     // This one returns a plain list, the others a page
@@ -591,13 +596,13 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
         id: 1,
         configKey: key,
         configValue: "20",
-        description: "Cấu hình hệ thống",
+        description: "System settings",
       };
       return wrapRes(found);
     }
 
     if (normalizedMethod === "PUT" || normalizedMethod === "PATCH") {
-      return wrapRes(mockDb.getSystemParameters()[0], "Cập nhật cấu hình thành công");
+      return wrapRes(mockDb.getSystemParameters()[0], "Settings updated");
     }
     const paramsList = mockDb.getSystemParameters();
     return wrapRes({
@@ -624,7 +629,7 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   if (readMatch) {
     const oid = Number(readMatch[1]);
     sampleChat().read(oid);
-    return wrapRes(null, "Đã đọc tin nhắn");
+    return wrapRes(null, "Messages read");
   }
 
   const chatHistoryMatch = cleanUrl.match(/\/chat\/order\/(\d+)/);
@@ -648,11 +653,11 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   // ===================== DRIVER LOCATION & PROFILES =====================
 
   if (cleanUrl.includes("/driver-profiles/go-online")) {
-    return wrapRes({ status: "ONLINE", isAvailable: true }, "Tài xế đã trực tuyến");
+    return wrapRes({ status: "ONLINE", isAvailable: true }, "The driver is online");
   }
 
   if (cleanUrl.includes("/driver-profiles/go-offline")) {
-    return wrapRes({ status: "OFFLINE", isAvailable: false }, "Tài xế đã ngoại tuyến");
+    return wrapRes({ status: "OFFLINE", isAvailable: false }, "The driver is offline");
   }
 
   if (cleanUrl.includes("/driver-profiles/my-profile/status")) {

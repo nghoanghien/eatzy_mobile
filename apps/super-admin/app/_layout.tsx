@@ -39,7 +39,6 @@ import {
   installWebText,
 } from "@repo/ui";
 import { LOADER_LOOK } from "@/features/navigation/loaderLook";
-import { FIRST_TAB } from "@/features/navigation/tabs";
 import { configureApiRuntime } from "@/shared/runtime";
 
 // Inter by default, no system font scaling, no clipped Vietnamese accents
@@ -55,9 +54,9 @@ configureUiSound((name) => {
   if (soundEnabled) playNativeSound(name, soundVolume);
 });
 configureLoader(LOADER_LOOK);
-tabTarget.set(FIRST_TAB);
+tabTarget.set("dashboard");
 
-const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" isBlurred />;
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} isBlurred />;
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

@@ -1,14 +1,18 @@
 import React from "react";
 import { useReadyTabs, TabPages } from "@repo/app-ui";
-import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
+import { PAGES } from "@/features/navigation/pages";
+import { usePages } from "@/features/navigation/usePages";
 
 /** The pages stay mounted, and those not opened yet wait with a loader only, see `builtWhenOpened`. */
 export default function TabsLayout() {
-  const readyCount = useReadyTabs(TABS.length);
+  const { pages, first } = usePages();
+  const readyCount = useReadyTabs(pages.length);
+  // Back leads to the first one, so the pages this admin does not have come last
+  const all = [...pages, ...PAGES.map(({ id }) => id).filter((id) => !pages.includes(id))];
 
   return (
-    <TabPages hasRail initialRouteName={FIRST_TAB} readyPages={TABS.slice(0, readyCount).map(({ id }) => id)}>
-      {TABS.map(({ id }) => (
+    <TabPages hasRail initialRouteName={first} readyPages={pages.slice(0, readyCount)}>
+      {all.map((id) => (
         <TabPages.Screen key={id} name={id} />
       ))}
     </TabPages>

@@ -17,5 +17,5 @@ export * from "./data/chats.mock";
 export { mockDb } from "./services/mockDb";
 
 // Super admin: made up data and the backend's filter language
-export { createAdminSeed, type AdminSeed, type AdminUser } from "./data/adminSeed";
+export { createAdminSeed, SAMPLE_PASSWORD, type AdminAccount, type AdminSeed, type AdminUser } from "./data/adminSeed";
 export { compileFilter, compareBy, plain } from "./services/filter";

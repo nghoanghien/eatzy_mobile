@@ -1,4 +1,6 @@
 import type {
+  Admin,
+  AdminArea,
   DriverKycRevision,
   DriverProfile,
   OrderResponse,
@@ -108,8 +110,22 @@ export interface AdminUser {
   createdAt: string;
 }
 
+/** An admin of the sample data. */
+export type AdminAccount = Admin & { password: string };
+/** Of every sample account. */
+export const SAMPLE_PASSWORD = "eatzy123";
+
+const ADMINS: [name: string, email: string, areas: AdminArea[] | "ALL", isActive?: boolean][] = [
+  ["Trần Super Admin", "superadmin@eatzy.vn", "ALL"],
+  ["Phạm Quỳnh Anh", "finance.admin@eatzy.vn", ["FINANCE"]],
+  ["Lê Minh Khoa", "partner.admin@eatzy.vn", ["STORES", "DRIVERS"]],
+  ["Ngô Bảo Châu", "main.admin@eatzy.vn", "ALL"],
+  ["Đỗ Hải Yến", "promo.admin@eatzy.vn", ["OVERVIEW", "PROMOTIONS"], false],
+];
+
 /** The profile keeps the documents; the revisions keep what was sent in and when. */
 export interface AdminSeed {
+  admins: AdminAccount[];
   users: AdminUser[];
   restaurants: (Restaurant & { id: number; createdAt: string })[];
   drivers: (DriverProfile & { createdAt: string })[];
@@ -597,8 +613,20 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
     configValue,
     description,
     updatedAt: iso((i + 1) * 3 * DAY),
-    lastUpdatedBy: { id: 4, name: "Quản Trị Viên Hệ Thống", email: "superadmin@eatzy.vn" },
+    lastUpdatedBy: { id: 4, name: "Trần Super Admin", email: "superadmin@eatzy.vn" },
   }));
 
-  return { users, restaurants, drivers, revisions, customers, orders, transactions, vouchers, configs };
+  const admins = ADMINS.map(([name, email, areas, isActive = true], i): AdminAccount => ({
+    id: 4 + i,
+    name,
+    email,
+    phoneNumber: `09345678${90 + i}`,
+    password: SAMPLE_PASSWORD,
+    isMain: areas === "ALL",
+    areas: areas === "ALL" ? [] : areas,
+    isActive,
+    createdAt: iso((300 - i * 45) * DAY),
+  }));
+
+  return { admins, users, restaurants, drivers, revisions, customers, orders, transactions, vouchers, configs };
 }

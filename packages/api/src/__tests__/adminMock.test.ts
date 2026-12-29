@@ -168,6 +168,60 @@ describe("admin mock", () => {
 
   it("leaves everything else to the common mock", () => {
     const { call } = start();
-    assert.equal(call("/auth/login", "POST", {}), undefined);
+    assert.equal(call("/auth/password/change", "POST", {}), undefined);
+  });
+});
+
+describe("the admins of the sample data", () => {
+  const refused = (status: number) => (error: any) => error.response.status === status;
+  const open = () => {
+    const db = createAdminSeed(NOW);
+    let id: number | undefined;
+    const handle = createAdminMock(db, () => id);
+    const call = (url: string, method = "GET", data?: object) => handle(`/api/v1${url}`, method, data) as any;
+    const login = (email: string, password = "eatzy123") => {
+      const { user } = call("/auth/login", "POST", { username: email, password }).data;
+      id = user.id;
+      return user;
+    };
+    return { db, call, login };
+  };
+
+  it("logs in with the areas of the account", () => {
+    const { login } = open();
+    assert.ok(login("superadmin@eatzy.vn").adminAreas.includes("ADMINS"));
+    assert.deepEqual(login("finance.admin@eatzy.vn").adminAreas, ["FINANCE"]);
+    assert.equal(login("driver@eatzy.vn").role.name, "ROLE_DRIVER");
+    assert.throws(() => login("superadmin@eatzy.vn", "wrong-one"), refused(401));
+    assert.throws(() => login("nobody@eatzy.vn"), refused(401));
+    assert.throws(() => login("promo.admin@eatzy.vn"), refused(401), "locked");
+  });
+
+  it("turns down what is not theirs", () => {
+    const { call, login } = open();
+    login("finance.admin@eatzy.vn");
+    assert.ok(call("/wallet-transactions").data.result.length > 0);
+    for (const url of ["/users/admins", "/orders/dashboard", "/customer-profiles", "/vouchers"])
+      assert.throws(() => call(url), refused(403), url);
+    login("partner.admin@eatzy.vn");
+    assert.ok(call("/driver-profiles").data.result.length > 0);
+    assert.throws(() => call("/wallet-transactions"), refused(403));
+  });
+
+  it("lets a main admin create, change and lock another one, but not themselves", () => {
+    const { db, call, login } = open();
+    const own = login("superadmin@eatzy.vn");
+    const add = (data: object) => call("/users/admins", "POST", { name: "New", password: "first-one", ...data }).data;
+    assert.throws(() => add({ email: "new@example.test", isMain: false, areas: ["ADMINS"] }), refused(400));
+    assert.throws(() => add({ email: db.users[0]!.email, isMain: true, areas: [] }), refused(400));
+    const { id, areas, password } = add({ email: "New@example.test", isMain: false, areas: ["SETTINGS", "STORES"] });
+    assert.deepEqual(areas, ["STORES", "SETTINGS"]);
+    assert.equal(password, undefined);
+    assert.throws(() => call(`/users/admins/${own.id}`, "PUT", { isActive: false }), refused(400));
+
+    call(`/users/admins/${id}`, "PUT", { isMain: true });
+    assert.ok(login("new@example.test", "first-one").adminAreas.includes("ADMINS"));
+    call(`/users/admins/${own.id}`, "PUT", { isActive: false });
+    assert.throws(() => login("superadmin@eatzy.vn"), refused(401));
   });
 });

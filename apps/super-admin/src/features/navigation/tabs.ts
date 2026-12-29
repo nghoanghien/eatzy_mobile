@@ -1,18 +1,27 @@
 import type { NavTab } from "@repo/app-ui/kit";
-import { LayoutDashboard, Settings, Store, TicketPercent, Truck, UserCircle, Users, Wallet } from "@repo/ui";
+import {
+  LayoutDashboard,
+  Settings,
+  ShieldCheck,
+  Store,
+  TicketPercent,
+  Truck,
+  UserCircle,
+  Users,
+  Wallet,
+} from "@repo/ui";
+import type { PageId } from "./pages";
 
-/** In the order of the menu on the web, without its Roles page: that one is still empty there. */
-export const TABS = [
-  { id: "dashboard", name: "Overview", icon: LayoutDashboard },
-  { id: "restaurants", name: "Stores", icon: Store },
-  { id: "drivers", name: "Drivers", icon: Truck },
-  { id: "customers", name: "Customers", icon: Users },
-  { id: "finance", name: "Finance", icon: Wallet },
-  { id: "promotions", name: "Promos", icon: TicketPercent },
-  { id: "system-config", name: "Settings", icon: Settings },
-  { id: "profile", name: "Profile", icon: UserCircle },
-] as const satisfies readonly NavTab[];
+const LOOKS: Record<PageId, Omit<NavTab, "id">> = {
+  dashboard: { name: "Overview", icon: LayoutDashboard },
+  restaurants: { name: "Stores", icon: Store },
+  drivers: { name: "Drivers", icon: Truck },
+  customers: { name: "Customers", icon: Users },
+  finance: { name: "Finance", icon: Wallet },
+  promotions: { name: "Promos", icon: TicketPercent },
+  "system-config": { name: "Settings", icon: Settings },
+  admins: { name: "Admins", icon: ShieldCheck },
+  profile: { name: "Profile", icon: UserCircle },
+};
 
-export type TabId = (typeof TABS)[number]["id"];
-
-export const FIRST_TAB: TabId = "dashboard";
+export const tabOf = (id: PageId): NavTab => ({ id, ...LOOKS[id] });

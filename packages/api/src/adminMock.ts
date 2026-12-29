@@ -1,5 +1,6 @@
 import { createAdminSeed, plain, type AdminSeed, type AdminUser } from "@repo/mock";
 import type { DriverKycRevision, DriverProfile, Restaurant, Voucher } from "@repo/types";
+import { createAdminAccounts } from "./adminAccounts";
 import type { AdminDashboard } from "./order/order.api";
 import { driverKycFields } from "./driver-kyc";
 import {
@@ -102,7 +103,11 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
   };
 }
 
-export function createAdminMock(db: AdminSeed = createAdminSeed()) {
+export function createAdminMock(
+  db: AdminSeed = createAdminSeed(),
+  readActor: () => number | undefined = () => undefined,
+) {
+  const accounts = createAdminAccounts(db, readActor);
   for (const revision of db.revisions) {
     const driver = db.drivers.find(({ id }) => id === revision.driverProfileId);
     if (driver) revision.documents = { ...documentsOf(driver), ...revision.documents };
@@ -176,6 +181,10 @@ export function createAdminMock(db: AdminSeed = createAdminSeed()) {
     const at = (pattern: RegExp) => pattern.exec(route)?.slice(1) as string[] | undefined;
     const isGet = method === "GET";
     let match: string[] | undefined;
+
+    // ---- Who is asking, and the other admins
+    const own = accounts(route, method, data);
+    if (own !== undefined) return own;
 
     // ---- Dashboard and orders
     if (route === "/orders/dashboard") return answer(adminDashboard(db));

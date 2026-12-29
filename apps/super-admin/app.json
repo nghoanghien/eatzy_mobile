@@ -15,7 +15,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Cho phép Eatzy Admin chọn ảnh logo và ảnh bìa cho cửa hàng."
+          "photosPermission": "Eatzy Admin opens your photos so that you can choose the logo and the cover of a store."
         }
       ],
       [

@@ -47,6 +47,7 @@ const PAYMENTS: Record<string, string> = {
   EATZYPAY: "Eatzy Wallet",
   WALLET: "Eatzy Wallet",
   VNPAY: "VNPay",
+  SEPAY: "Bank transfer",
   CASH: "Cash",
   COD: "Cash",
 };

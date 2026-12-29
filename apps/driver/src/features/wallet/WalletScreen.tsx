@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { walletApi } from "@repo/api";
 import {
   EmptyState,
@@ -30,6 +30,7 @@ import {
   useNavStore,
   usePagedList,
 } from "@repo/app-ui/kit";
+import { TopUpSheet, type TopUpSheetHandle } from "@repo/app-ui/transfer";
 import type { WalletTransactionResponse } from "@repo/types";
 import {
   ArrowDownLeft,
@@ -100,11 +101,14 @@ export function WalletScreen() {
   const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 1500, { isInstant: true });
   const { open } = details;
 
+  const client = useQueryClient();
+  const topUp = useRef<TopUpSheetHandle>(null);
   const [isManaging, setIsManaging] = useState(false);
   const isPrepared = useIdleReady(3000);
   const { open: slideTo, awayOf } = useSlidePages(PAGES);
   const manage = useCallback(
     (isOn: boolean) => {
+      if (isOn) topUp.current?.prepare();
       slideTo(isOn ? PAGES : []);
       requestAnimationFrame(() => {
         useNavStore.getState().setCovered(isOn);
@@ -244,14 +248,22 @@ export function WalletScreen() {
           balance={balance.data ?? 0}
           onBack={() => manage(false)}
           onRefresh={balance.refetch}
-          onContinue={(way) =>
-            sileo.info({
-              title: "Not available yet",
-              description: `${way === "in" ? "Top-ups" : "Withdrawals"} in the app are on their way. Nothing was charged.`,
-            })
-          }
+          onContinue={(way, amount) => {
+            if (way === "in") topUp.current?.open(amount);
+            else
+              sileo.info({
+                title: "Not available yet",
+                description: "Withdrawals in the app are on their way. Nothing was charged.",
+              });
+          }}
         />
       </SlidePage>
+      <TopUpSheet
+        ref={topUp}
+        returnTo="eatzy-driver://wallet"
+        onPaid={() => void client.invalidateQueries({ queryKey: ["driver-wallet"] })}
+        onDone={() => manage(false)}
+      />
       <TransactionDetails sheet={details} row={details.item} />
     </View>
   );

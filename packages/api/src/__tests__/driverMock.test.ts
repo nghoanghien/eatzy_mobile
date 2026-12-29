@@ -107,3 +107,13 @@ test("papers wait for a review, and an old version of them is refused", () => {
   send(1);
   assert.equal(ask(`/driver-profiles/${profile.id}/kyc-revisions`).meta.total, 2);
 });
+
+test("a driver can top up the wallet", () => {
+  const { ask, wait } = start();
+  const before = ask("/wallets/my-wallet").balance;
+  const { id } = ask("/payment/sepay/top-ups", "POST", { amount: 500_000 });
+  wait(30);
+  assert.equal(ask(`/payment/sepay/top-ups/${id}`).status, "PAID");
+  assert.equal(ask("/wallets/my-wallet").balance, before + 500_000);
+  assert.equal(ask("/wallet-transactions/my-transactions").result[0].transactionType, "DEPOSIT");
+});

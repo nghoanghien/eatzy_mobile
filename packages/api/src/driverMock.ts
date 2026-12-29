@@ -8,6 +8,7 @@ import type {
   WalletTransactionResponse,
 } from "@repo/types";
 import { answer, documentsOf, find, nextId, pageOf, queryOf, refuse, sent, type Data, type Params } from "./mockTools";
+import { createTopUpMock } from "./topUpMock";
 
 /** Time to answer an offer. Then it is accepted, or it goes to another driver when auto-accept is off. */
 const OFFER_MS = 30_000;
@@ -150,6 +151,8 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
     if (at === history.length - 2)
       post("WITHDRAWAL", -800_000, "Withdrawal to the bank", next(2), undefined, "PENDING");
   });
+
+  const topUps = createTopUpMock(clock, (amount, at) => post("DEPOSIT", amount, "Bank transfer top-up", iso(at)));
 
   const inbox: InboxItem[] = [];
   const tell = (title: string, message: string, at = clock(), orderId?: number, isRead = false) => {
@@ -332,6 +335,9 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
     if (route === "/driver-profiles" && method === "PUT") return saveProfile(data);
 
     // ---- Wallet
+    const topUp = topUps.serve(route, method, data);
+    if (topUp !== undefined) return topUp;
+    if (/^\/wallet/.test(route)) topUps.settle();
     if (route === "/wallets/my-wallet") {
       return answer({ id: 10, balance, user: { id: ME.id, name: ME.name, email: ME.email } });
     }

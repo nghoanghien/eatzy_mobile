@@ -496,6 +496,14 @@ export function createRestaurantApi(session: RestaurantSession) {
           path: `/api/v1/notifications/${validId(id)}/read`,
           decode: decodeVoid,
         }),
+      /** Pushes for the store go to this phone as well. */
+      registerDevice: (token: string) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/notifications/devices",
+          body: { app: "restaurant", platform: "android", token },
+          decode: decodeVoid,
+        }),
       markAllRead: () =>
         session.request({
           method: "PUT",

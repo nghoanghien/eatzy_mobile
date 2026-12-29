@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useOpenedOrder, useOrderLive, type LiveRole } from "@repo/app-ui/order-live";
+import { useOpenedOrder, useOrderLive, usePush, type LiveRole } from "@repo/app-ui/order-live";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { IN_KITCHEN, useRestaurantOrders } from "@/features/orders/hooks/useRestaurantOrders";
 import { restaurantApi } from "@/services/restaurant-api";
@@ -24,6 +24,7 @@ export function RestaurantLive() {
   const orders = firstPageOrders?.map(({ id, orderStatus }) => `${id}${orderStatus}`).join();
   // On screen the app rings and shows a new order itself
   useOrderLive(role, { trigger: `${isStoreOpen} ${orders}` });
+  usePush({ register: (token) => restaurantApi.notifications.registerDevice(token), isAskedAtOnce: true });
   // The page opens the order itself. A frame later: the router follows the same link and would take this away again
   useOpenedOrder((_, orderId) =>
     requestAnimationFrame(() =>

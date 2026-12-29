@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
-import { driverApi, orderApi } from "@repo/api";
+import { driverApi, notificationApi, orderApi } from "@repo/api";
 import { closeMessages, isChatOpen, openMessages } from "@repo/app-ui/chat";
-import { useOpenedOrder, useSocketOrderLive, type LiveRole } from "@repo/app-ui/order-live";
+import { useOpenedOrder, usePush, useSocketOrderLive, type LiveRole } from "@repo/app-ui/order-live";
 import { openTab } from "@/features/navigation/openTab";
 import { isOnlineStatus, useDriverStatus } from "@/features/online/useDriverStatus";
 import { sortOut } from "@/features/orders/driverOrder";
@@ -32,6 +32,7 @@ export function DriverLive() {
   );
   // On screen the app rings and shows the offer itself
   useSocketOrderLive(role, { trigger: `${status} ${active?.id} ${active?.orderStatus} ${offer?.id}` });
+  usePush({ register: (token) => notificationApi.registerDevice("driver", token), isAskedAtOnce: true });
   useOpenedOrder((what, orderId) => {
     if (what === "chat") {
       if (!isChatOpen(orderId)) openMessages(orderId);

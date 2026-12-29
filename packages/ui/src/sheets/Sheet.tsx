@@ -219,7 +219,7 @@ export const Sheet: React.FC<SheetProps> = ({
       keyboardBlurBehavior={keyboardBlurBehavior}
       android_keyboardInputMode={android_keyboardInputMode}
       accessibilityViewIsModal={true}
-      accessibilityLabel={accessibilityLabel || title || "Bảng trượt"}
+      accessibilityLabel={accessibilityLabel || title || "Sheet"}
       handleIndicatorStyle={
         handleIndicatorStyle || {
           backgroundColor: "#4B5563",

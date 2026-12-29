@@ -24,7 +24,7 @@ export function MapPlaceholder({
   customer,
   driver,
   padding,
-  caption = "Bản đồ minh hoạ",
+  caption = "Map preview",
 }: MapPlaceholderProps) {
   const [size, setSize] = useState({ width: 0, height: 0 });
 

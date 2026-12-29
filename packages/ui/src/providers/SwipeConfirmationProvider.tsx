@@ -98,7 +98,7 @@ export const SwipeConfirmationProvider: React.FC<SwipeConfirmationProviderProps>
         >
           <View className="mt-2">
             <SwipeToConfirm
-              text={config.confirmText || "Quẹt để xác nhận"}
+              text={config.confirmText || "Slide to confirm"}
               type={config.type}
               isLoading={isProcessing}
               onComplete={handleConfirm}

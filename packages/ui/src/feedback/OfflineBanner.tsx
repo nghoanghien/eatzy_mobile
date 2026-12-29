@@ -14,7 +14,7 @@ import { cn } from "../tailwind";
 export interface OfflineBannerProps {
   /**
    * Main text message displayed in the banner.
-   * @default "Mất kết nối mạng"
+   * @default "No internet connection"
    */
   message?: string;
   /**
@@ -66,7 +66,7 @@ function useOfflineFor(delay: number): boolean {
  *   the Dynamic Island, notch, status bar, or tab bar.
  */
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
-  message = "Mất kết nối mạng",
+  message = "No internet connection",
   subMessage,
   isOnlineOverride,
   position = "top",

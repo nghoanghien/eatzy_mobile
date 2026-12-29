@@ -5,21 +5,12 @@ import { MAPBOX_CONFIG, VIETNAM_COORDINATES } from "@repo/config";
 import type { MapPosition } from "./usePlaceSearch";
 
 const WORDS = {
-  vi: {
-    failed: "Chưa mở được bản đồ. Hãy tìm kiếm địa chỉ hoặc dùng vị trí hiện tại.",
-    still: "Chưa mở được bản đồ",
-    hint: "Kéo bản đồ để chọn vị trí",
-  },
-  en: {
-    failed: "The map did not open. Search for the address or use your current location.",
-    still: "The map could not be opened",
-    hint: "Move the map to choose the place",
-  },
+  failed: "The map did not open. Search for the address or use your current location.",
+  still: "The map could not be opened",
+  hint: "Move the map to choose the place",
 };
-export type PlaceLanguage = keyof typeof WORDS;
 
 interface PlaceMapProps {
-  language?: PlaceLanguage;
   /** Only shows the place: no gestures, no hint. */
   isStill?: boolean;
   /** Current pin position. */
@@ -41,7 +32,6 @@ interface PlaceMapProps {
  * (pan the map under the pin) instead of web's draggable marker — far more usable with a thumb.
  */
 export function PlaceMap({
-  language = "vi",
   isStill,
   pickupPos,
   onPickupChange,
@@ -85,9 +75,7 @@ export function PlaceMap({
         <View className="w-16 h-16 rounded-3xl bg-white items-center justify-center shadow-sm">
           <MapPin size={28} color="#78C841" />
         </View>
-        <Text className="text-sm font-bold text-gray-500 text-center">
-          {WORDS[language][isStill ? "still" : "failed"]}
-        </Text>
+        <Text className="text-sm font-bold text-gray-500 text-center">{WORDS[isStill ? "still" : "failed"]}</Text>
       </View>
     );
   }
@@ -145,7 +133,7 @@ export function PlaceMap({
           className="absolute self-center flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80"
         >
           <Hand size={12} color="#6B7280" />
-          <Text className="text-[10px] font-bold text-gray-500">{WORDS[language].hint}</Text>
+          <Text className="text-[10px] font-bold text-gray-500">{WORDS.hint}</Text>
         </View>
       )}
     </View>

@@ -14,11 +14,11 @@ export type LoginFormData = z.infer<typeof loginSchema>;
 export const registerSchema = z.object({
   name: z.string().min(2, "Họ và tên tối thiểu 2 ký tự"),
   email: z.string().email("Email không đúng định dạng"),
-  phone: z.string().regex(/^(0|\+84)[3|5|7|8|9][0-9]{8}$/, "Số điện thoại không hợp lệ"),
+  phone: z.string().regex(/^(0|\+84)[3|5|7|8|9][0-9]{8}$/, "Enter a valid phone number"),
   password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự"),
-  confirmPassword: z.string().min(6, "Vui lòng xác nhận mật khẩu"),
+  confirmPassword: z.string().min(6, "Repeat your password"),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Mật khẩu xác nhận không khớp",
+  message: "The passwords are not the same",
   path: ["confirmPassword"],
 });
 export type RegisterFormData = z.infer<typeof registerSchema>;
@@ -39,7 +39,7 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(6, "Mật khẩu mới tối thiểu 6 ký tự"),
   confirmNewPassword: z.string().min(6, "Vui lòng xác nhận lại mật khẩu mới"),
 }).refine((data) => data.newPassword === data.confirmNewPassword, {
-  message: "Mật khẩu xác nhận không khớp",
+  message: "The passwords are not the same",
   path: ["confirmNewPassword"],
 });
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
@@ -51,8 +51,8 @@ export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
  */
 export const addressSchema = z.object({
   recipientName: z.string().min(2, "Tên người nhận tối thiểu 2 ký tự"),
-  phoneNumber: z.string().regex(/^(0|\+84)[3|5|7|8|9][0-9]{8}$/, "Số điện thoại không hợp lệ"),
-  streetAddress: z.string().min(5, "Số nhà, tên đường tối thiểu 5 ký tự"),
+  phoneNumber: z.string().regex(/^(0|\+84)[3|5|7|8|9][0-9]{8}$/, "Enter a valid phone number"),
+  streetAddress: z.string().min(5, "Street address tối thiểu 5 ký tự"),
   province: z.string().min(1, "Vui lòng chọn Tỉnh/Thành phố"),
   district: z.string().min(1, "Vui lòng chọn Quận/Huyện"),
   ward: z.string().min(1, "Vui lòng chọn Phường/Xã"),

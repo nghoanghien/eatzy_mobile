@@ -43,7 +43,7 @@ export function createTopUpMock(clock: () => number, credit: (amount: number, at
   });
 
   const start = (amount: number) => {
-    if (!Number.isInteger(amount) || amount < LEAST || amount > MOST) refuse(400, "Số tiền nạp không hợp lệ.");
+    if (!Number.isInteger(amount) || amount < LEAST || amount > MOST) refuse(400, "The amount is not valid.");
     const earlier = topUps.find((one) => !one.isPaid && one.amount === amount);
     if (earlier) return earlier;
     const topUp = { id: 501 + topUps.length, amount, startedAt: clock(), isPaid: false };
@@ -61,7 +61,7 @@ export function createTopUpMock(clock: () => number, credit: (amount: number, at
       settle();
       if (id === undefined) return answer(describe(start(Number((data as { amount?: unknown }).amount))));
       const found = topUps.find((topUp) => topUp.id === Number(id));
-      return found ? answer(describe(found)) : refuse(404, "Không tìm thấy lần nạp tiền.");
+      return found ? answer(describe(found)) : refuse(404, "The top-up was not found.");
     },
   };
 }

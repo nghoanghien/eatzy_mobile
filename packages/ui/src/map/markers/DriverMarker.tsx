@@ -15,7 +15,7 @@ export interface DriverMarkerProps {
 export const DriverMarker: React.FC<DriverMarkerProps> = ({
   coordinate,
   bearing: explicitBearing,
-  title = "Tài xế Eatzy",
+  title = "Eatzy driver",
   subtitle,
   animationDurationMs = 1200,
 }) => {

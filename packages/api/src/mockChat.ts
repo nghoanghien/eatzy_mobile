@@ -14,17 +14,17 @@ const PEOPLE = {
   CUSTOMER: { id: 1, name: "Nguyễn Văn Nam" },
 };
 const HELLO = {
-  DRIVER: "Chào bạn, mình đã nhận đơn và đang tới quán lấy món nhé!",
-  CUSTOMER: "Chào bạn, mình đang đợi ở sảnh, tới nơi gọi mình nha!",
+  DRIVER: "Hi, I have your order and I am on my way to the store!",
+  CUSTOMER: "Hi, I am waiting in the lobby. Call me when you are here!",
 };
 const REPLIES = {
   DRIVER: [
-    "Dạ mình nhận được rồi ạ!",
-    "Mình đang trên đường, khoảng 10 phút nữa tới nhé.",
-    "Dạ được ạ, mình sẽ gọi khi tới nơi.",
-    "Đường hơi đông, bạn đợi mình chút nha.",
+    "Got it, thank you!",
+    "I am on my way, about 10 minutes to go.",
+    "Sure, I will call when I arrive.",
+    "The traffic is heavy, please wait a little.",
   ],
-  CUSTOMER: ["Ok bạn nha!", "Bạn cứ gửi ở quầy lễ tân giúp mình.", "Dạ, cảm ơn bạn nhiều!", "Mình xuống liền đây."],
+  CUSTOMER: ["Okay!", "Please leave it at the front desk.", "Thank you so much!", "I am coming down now."],
 };
 
 /** The chats of the sample data, with somebody at the other end. `role` is the one of the app. */

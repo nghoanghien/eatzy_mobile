@@ -16,10 +16,10 @@ const post = (message: FromPage) => window.ReactNativeWebView?.postMessage(JSON.
 
 /** The titles that the web app fixes (its `components/DynamicIslandToast.tsx`); the body keeps the caller's. */
 const FIXED_TITLES: Partial<Record<`${ToastKind}:${string}`, string>> = {
-  "success:order_cancel": "Đơn Hàng Đã Được Hủy",
-  "success:order_place": "Đặt hàng thành công",
-  "success:cart_add": "Đã thêm vào giỏ hàng",
-  "error:store_closed": "Nhà hàng tạm đóng cửa",
+  "success:order_cancel": "Order Cancelled",
+  "success:order_place": "Order placed",
+  "success:cart_add": "Added to your cart",
+  "error:store_closed": "Store closed for now",
 };
 
 /** What `ToastRenderer` draws for these does not say what happened: the pill above it does, which an island has not. */

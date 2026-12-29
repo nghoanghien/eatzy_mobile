@@ -123,7 +123,7 @@ export function useDirectionsRoute(
     queryKey,
     queryFn: async ({ signal }) => {
       if (!originTuple || !destTuple) {
-        throw new Error("Tọa độ xuất phát hoặc điểm đến không hợp lệ");
+        throw new Error("The start or the destination is not valid");
       }
 
       const result = await getRoute(originTuple, destTuple, {

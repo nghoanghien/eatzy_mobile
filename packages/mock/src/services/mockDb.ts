@@ -794,7 +794,7 @@ class MockDatabase {
     return this.getOrderById(orderId);
   }
 
-  rejectOrder(orderId: string | number, reason: string = "Quán đang quá tải"): OrderResponse | null {
+  rejectOrder(orderId: string | number, reason: string = "The store is too busy"): OrderResponse | null {
     const order = this.orders.find((o) => String(o.id) === String(orderId));
     if (order) {
       order.status = "CANCELLED";
@@ -923,7 +923,7 @@ class MockDatabase {
   addSavedAddress(addr: Partial<IAddress>): IAddress {
     const newAddr: IAddress = {
       id: this.addresses.length + 1,
-      label: addr.label || "Địa chỉ mới",
+      label: addr.label || "New address",
       addressLine: addr.addressLine || addr.address_line || "",
       address_line: addr.addressLine || addr.address_line || "",
       latitude: addr.latitude || 10.7725,
@@ -1079,7 +1079,7 @@ class MockDatabase {
         id: `TX-WD-${Date.now()}`,
         type: "WITHDRAWAL",
         amount: -amount,
-        description: `Yêu cầu rút tiền về ngân hàng`,
+        description: "Withdrawal to the bank",
         timestamp: new Date().toISOString(),
         status: "COMPLETED",
         balanceAfter: wallet.availableBalance,
@@ -1091,7 +1091,7 @@ class MockDatabase {
         order: null,
         amount: -amount,
         transactionType: "WITHDRAWAL",
-        description: "Yêu cầu rút tiền về ngân hàng",
+        description: "Withdrawal to the bank",
         status: "SUCCESS",
         balanceAfter: wallet.availableBalance,
         createdAt: new Date().toISOString(),

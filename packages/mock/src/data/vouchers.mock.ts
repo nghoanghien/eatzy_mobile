@@ -4,7 +4,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 1,
     code: "EATZYNEW",
-    description: "Giảm 50% tối đa 40.000đ cho đơn hàng đầu tiên",
+    description: "50% off your first order, up to 40.000đ",
     discountType: DiscountType.PERCENTAGE,
     discountValue: 50,
     minOrderValue: 60000,
@@ -21,7 +21,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 2,
     code: "FREESHIP",
-    description: "Miễn phí vận chuyển tối đa 20.000đ cho đơn từ 100.000đ",
+    description: "Free delivery up to 20.000đ on orders from 100.000đ",
     discountType: DiscountType.FREESHIP,
     discountValue: 20000,
     minOrderValue: 100000,
@@ -38,7 +38,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 3,
     code: "BAGHIEN30",
-    description: "Giảm 30.000đ trực tiếp khi đặt tại Cơm Tấm Ba Ghiền",
+    description: "30.000đ off at Cơm Tấm Ba Ghiền",
     discountType: DiscountType.FIXED,
     discountValue: 30000,
     minOrderValue: 150000,
@@ -55,7 +55,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 4,
     code: "TIECBANGBE",
-    description: "Giảm 20% cho đơn nhóm từ 300.000đ",
+    description: "20% off group orders from 300.000đ",
     discountType: DiscountType.PERCENTAGE,
     discountValue: 20,
     minOrderValue: 300000,
@@ -72,7 +72,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 5,
     code: "PHUCLONG20",
-    description: "Giảm 20.000đ trực tiếp cho đơn Phúc Long Coffee & Tea từ 80.000đ",
+    description: "20.000đ off at Phúc Long Coffee & Tea, from 80.000đ",
     discountType: DiscountType.FIXED,
     discountValue: 20000,
     minOrderValue: 80000,
@@ -89,7 +89,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 6,
     code: "WEEKEND50",
-    description: "Giảm 50.000đ cho đơn đại tiệc cuối tuần từ 200.000đ",
+    description: "50.000đ off a weekend feast from 200.000đ",
     discountType: DiscountType.FIXED,
     discountValue: 50000,
     minOrderValue: 200000,
@@ -106,7 +106,7 @@ export const MOCK_VOUCHERS: Voucher[] = [
   {
     id: 7,
     code: "FREESHIPEXTRA",
-    description: "Miễn phí giao hàng tới 30.000đ cho đơn giao xa từ 150.000đ",
+    description: "Free delivery up to 30.000đ on long trips, from 150.000đ",
     discountType: DiscountType.FREESHIP,
     discountValue: 30000,
     minOrderValue: 150000,

@@ -57,10 +57,10 @@ export const NotificationProvider: React.FC<{ children: ReactNode; renderToaster
       return;
     }
 
-    const message = opts.message || "Thao tác thành công!";
+    const message = opts.message || "Done!";
     const type = opts.type || "success";
     const duration = opts.autoHideDuration ?? NOTIFICATION_CONFIG.DEFAULT_DURATION_MS;
-    const description = opts.format ? `Định dạng: ${opts.format}` : undefined;
+    const description = opts.format ? `Format: ${opts.format}` : undefined;
 
     switch (type) {
       case "error":
@@ -149,7 +149,7 @@ export function useNotification(): NotificationContextValue {
     return {
       showNotification: (opts) => {
         if (typeof opts === "string") notify.success(opts);
-        else notify.success(opts.message || "Thao tác thành công!");
+        else notify.success(opts.message || "Done!");
       },
       hideNotification: () => notify.dismiss(),
       notify,

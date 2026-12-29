@@ -20,7 +20,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
     <View className="flex-row items-center bg-dark-card border border-dark-border rounded-full p-1">
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel="Giảm"
+        accessibilityLabel="Decrease"
         activeOpacity={0.7}
         onPress={() => onChange(Math.max(min, value - step))}
         className="w-8 h-8 rounded-full bg-dark-border items-center justify-center"
@@ -32,7 +32,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
       </Text>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel="Tăng"
+        accessibilityLabel="Increase"
         activeOpacity={0.7}
         onPress={() => onChange(Math.min(max, value + step))}
         className="w-8 h-8 rounded-full bg-lime-500 items-center justify-center"

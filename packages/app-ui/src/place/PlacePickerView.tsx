@@ -19,12 +19,11 @@ import {
 import { FocusRing } from "../ui/FocusRing";
 import { SheetEntrance, useSheetAway } from "../ui/SheetAway";
 import { useIsTablet } from "../ui/wide";
-import { PlaceMap, type PlaceLanguage } from "./PlaceMap";
+import { PlaceMap } from "./PlaceMap";
 import type { usePlaceSearch } from "./usePlaceSearch";
 
 interface PlacePickerViewProps {
   search: ReturnType<typeof usePlaceSearch>;
-  language?: PlaceLanguage;
   title: string;
   subtitle: string;
   confirmText: string;
@@ -56,9 +55,8 @@ function PickerMap({
   search,
   bottomInset,
   hintTop,
-  language,
   startsAtUser,
-}: Pick<PlacePickerViewProps, "search" | "language" | "startsAtUser"> & { bottomInset: number; hintTop?: number }) {
+}: Pick<PlacePickerViewProps, "search" | "startsAtUser"> & { bottomInset: number; hintTop?: number }) {
   const isSettled = useOverlaySettled();
   const isAway = useSheetAway();
   const [isMapVisible, setIsMapVisible] = useState(false);
@@ -73,7 +71,6 @@ function PickerMap({
 
   return isMapVisible ? (
     <PlaceMap
-      language={language}
       pickupPos={search.mapPosition}
       onPickupChange={search.handleMapPositionChange}
       onGrab={search.holdMap}
@@ -96,7 +93,6 @@ function PickerMap({
  */
 export function PlacePickerView({
   search,
-  language,
   title,
   subtitle,
   confirmText,
@@ -129,7 +125,6 @@ export function PlacePickerView({
       <View className="absolute inset-0">
         <PickerMap
           search={search}
-          language={language}
           startsAtUser={startsAtUser}
           bottomInset={isTablet ? 0 : footerHeight / 2}
           hintTop={isTablet ? top + topHeight + 12 : undefined}

@@ -89,7 +89,7 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
   const place = (request: CreateOrderRequest): OrderResponse => {
     const store = mockDb.getBackendRestaurantDetail(request.restaurant.id);
     const cart = mockDb.getMyCarts().find(({ restaurant }) => restaurant.id === request.restaurant.id);
-    if (!cart || request.orderItems.length === 0) refuse(400, "Giỏ hàng đang trống.");
+    if (!cart || request.orderItems.length === 0) refuse(400, "Your cart is empty.");
     const orderItems = request.orderItems.flatMap(({ dish, quantity }, i) => {
       const item = cart!.cartItems.find((one) => one.dish.id === dish.id);
       if (!item) return [];
@@ -143,12 +143,13 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
   const find = (id: number) => {
     const own = placed.find((order) => order.id === id);
     const found = own ? now(own) : mockDb.getOrderById(id);
-    return found ? plain(found) : refuse(404, "Không tìm thấy đơn hàng.");
+    return found ? plain(found) : refuse(404, "The order was not found.");
   };
 
   const cancel = (id: number, reason?: string) => {
-    if (!reason?.trim()) refuse(400, "Vui lòng chọn lý do hủy đơn.");
-    if (!WAITING.includes(find(id).orderStatus)) refuse(400, "Đơn đã được quán nhận, không thể hủy.");
+    if (!reason?.trim()) refuse(400, "Please choose why you are cancelling.");
+    if (!WAITING.includes(find(id).orderStatus))
+      refuse(400, "The store has already taken the order. It cannot be cancelled.");
     if (!placed.some((order) => order.id === id)) return plain(mockDb.customerCancelOrder(id, reason)!);
     placed = placed.map((order) =>
       order.id === id
@@ -160,7 +161,7 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
 
   const transferOf = (id: number): BankTransferPayment => {
     const order = placed.find((one) => one.id === id && one.paymentMethod === "SEPAY");
-    if (!order) return refuse(404, "Không tìm thấy thanh toán.");
+    if (!order) return refuse(404, "The payment was not found.");
     const isWaiting = order.orderStatus !== "CANCELLED" && clock() < beginOf(order);
     return {
       orderId: id,

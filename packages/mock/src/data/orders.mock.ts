@@ -27,7 +27,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.785,
       lng: 106.685,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -90,7 +90,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.771,
       lng: 106.699,
-      name: "Tài xế Trần Văn Bình",
+      name: "Trần Văn Bình",
     },
     items: [
       {
@@ -145,7 +145,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7728,
       lng: 106.6983,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -200,7 +200,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7725,
       lng: 106.698,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -254,7 +254,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7718,
       lng: 106.7044,
-      name: "Tài xế Nguyễn Văn An",
+      name: "Nguyễn Văn An",
     },
     items: [
       {
@@ -300,7 +300,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7725,
       lng: 106.698,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -351,7 +351,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7725,
       lng: 106.698,
-      name: "Tài xế Trần Văn Bình",
+      name: "Trần Văn Bình",
     },
     items: [
       {
@@ -410,7 +410,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7718,
       lng: 106.7044,
-      name: "Tài xế Nguyễn Văn An",
+      name: "Nguyễn Văn An",
     },
     items: [
       {
@@ -461,7 +461,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7725,
       lng: 106.698,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -512,7 +512,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7725,
       lng: 106.698,
-      name: "Tài xế Trần Văn Bình",
+      name: "Trần Văn Bình",
     },
     items: [
       {
@@ -550,7 +550,7 @@ export const MOCK_ORDERS: Order[] = [
     code: "#ORD-1011",
     restaurantId: "104",
     status: "CANCELLED",
-    cancellationReason: "Quán hết chả nướng than hoa cho ca trưa hôm nay",
+    cancellationReason: "The store has run out of grilled pork for today",
     deliveryLocation: {
       lat: 10.7725,
       lng: 106.698,
@@ -564,7 +564,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.781,
       lng: 106.698,
-      name: "Tài xế Nguyễn Văn An",
+      name: "Nguyễn Văn An",
     },
     items: [
       {
@@ -602,7 +602,7 @@ export const MOCK_ORDERS: Order[] = [
     code: "#ORD-1012",
     restaurantId: "107",
     status: "CANCELLED",
-    cancellationReason: "Khách hàng đổi địa chỉ giao hàng và đặt lại đơn mới",
+    cancellationReason: "The customer changed the address and ordered again",
     deliveryLocation: {
       lat: 10.7725,
       lng: 106.698,
@@ -616,7 +616,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.783,
       lng: 106.7,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -667,7 +667,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.79,
       lng: 106.675,
-      name: "Tài xế Trần Văn Bình",
+      name: "Trần Văn Bình",
     },
     items: [
       {
@@ -718,7 +718,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.768,
       lng: 106.692,
-      name: "Tài xế Lê Hoàng Phúc",
+      name: "Lê Hoàng Phúc",
     },
     items: [
       {
@@ -763,7 +763,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.791,
       lng: 106.673,
-      name: "Tài xế Nguyễn Văn Hùng",
+      name: "Nguyễn Văn Hùng",
     },
     items: [
       {
@@ -825,7 +825,7 @@ export const MOCK_ORDERS: Order[] = [
     driverLocation: {
       lat: 10.7925,
       lng: 106.6715,
-      name: "Tài xế Phan Quốc Bảo",
+      name: "Phan Quốc Bảo",
     },
     items: [
       {
@@ -922,7 +922,7 @@ export function generateAdminMockOrders(): OrderResponse[] {
           priceAtPurchase: 75000,
           dish: {
             id: 101,
-            name: "Món Ăn Ngon Eatzy",
+            name: "Eatzy dish",
             price: 75000,
           },
         },
@@ -964,7 +964,7 @@ export function toOrderResponse(order: Order): OrderResponse {
     createdAt: order.createdAt || new Date().toISOString(),
     restaurant: {
       id: Number(order.restaurantId),
-      name: order.restaurantLocation.name || rest?.name || "Quán Ăn Eatzy",
+      name: order.restaurantLocation.name || rest?.name || "Eatzy store",
       slug: rest?.slug || "quan-an-eatzy",
       address: rest?.address || "TP. Hồ Chí Minh",
       latitude: order.restaurantLocation.lat,
@@ -979,7 +979,7 @@ export function toOrderResponse(order: Order): OrderResponse {
     },
     driver: {
       id: 3,
-      name: order.driverLocation.name || "Tài xế Lê Hoàng Phúc",
+      name: order.driverLocation.name || "Lê Hoàng Phúc",
       phoneNumber: "0923456789",
       latitude: order.driverLocation.lat,
       longitude: order.driverLocation.lng,

@@ -22,7 +22,7 @@ function InfiniteListInner<T>(
     error: directError,
     onEndReachedThreshold = 0.3,
     debounceThresholdMs = 500,
-    retryLabel = "Thử lại",
+    retryLabel = "Try again",
     ListFooterComponent,
     refreshControl: customRefreshControl,
     ...rest
@@ -114,7 +114,7 @@ function InfiniteListInner<T>(
         <View style={styles.footerErrorContainer}>
           <AlertCircle size={18} color="#F43F5E" />
           <Text style={styles.footerErrorText}>
-            Không thể tải thêm dữ liệu. Vui lòng thử lại.
+            Could not load more. Please try again.
           </Text>
           <TouchableOpacity
             style={styles.retryButton}

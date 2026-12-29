@@ -122,8 +122,8 @@ describe("Map Mathematical Utilities & Pure Helpers (@repo/ui/map/mapUtils)", ()
     });
 
     it("should format seconds into Vietnamese duration", () => {
-      assert.strictEqual(formatDuration(40), "1 phút");
-      assert.strictEqual(formatDuration(720), "12 phút");
+      assert.strictEqual(formatDuration(40), "1 min");
+      assert.strictEqual(formatDuration(720), "12 min");
       assert.strictEqual(formatDuration(3660), "1h 1p");
       assert.strictEqual(formatDuration(5400), "1h 30p");
     });

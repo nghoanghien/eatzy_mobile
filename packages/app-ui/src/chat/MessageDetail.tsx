@@ -412,7 +412,7 @@ export const MessageDetail = memo(function MessageDetail({
                 >
                   {unreadBelow > 0 && (
                     <Text className="text-[12px] font-bold tracking-tight text-gray-600">
-                      {unreadBelow} tin nhắn chưa đọc
+                      {unreadBelow} unread {unreadBelow === 1 ? "message" : "messages"}
                     </Text>
                   )}
                   <ChevronDown
@@ -531,7 +531,7 @@ function UnreadDivider() {
   return (
     <View className="flex-row items-center gap-3 my-6">
       <View className="flex-1 h-px border-t border-dashed border-gray-400/70" />
-      <Text className="text-[12px] leading-[18px] font-medium text-gray-400">Tin nhắn chưa đọc</Text>
+      <Text className="text-[12px] leading-[18px] font-medium text-gray-400">Unread messages</Text>
       <View className="flex-1 h-px border-t border-dashed border-gray-400/70" />
     </View>
   );
@@ -552,7 +552,7 @@ function TypingBubble({ name }: { name: string }) {
           </LoopView>
         ))}
       </View>
-      <Text className="text-[11px] font-bold text-gray-500 tracking-tight uppercase">{name} đang soạn tin...</Text>
+      <Text className="text-[11px] font-bold text-gray-500 tracking-tight uppercase">{name} is typing...</Text>
     </MotiView>
   );
 }

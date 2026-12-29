@@ -134,7 +134,7 @@ export const MOCK_ORDERS_REPORT: OrderReportItemDTO[] = [
     discountAmount: 0,
     totalAmount: 186000,
     itemsCount: 2,
-    cancellationReason: "Khách đổi địa chỉ giao",
+    cancellationReason: "The customer changed the address",
   },
   {
     id: "1016",

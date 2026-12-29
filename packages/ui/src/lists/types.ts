@@ -141,7 +141,7 @@ export interface InfiniteListProps<T>
 
   /**
    * Custom label for error retry button.
-   * @default "Thử lại"
+   * @default "Try again"
    */
   retryLabel?: string;
 }

@@ -69,7 +69,7 @@ export const Dialog: React.FC<DialogProps> = ({
               {dismissible && (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel="Đóng hộp thoại"
+                  accessibilityLabel="Close"
                   activeOpacity={0.7}
                   onPress={onClose}
                   className="w-8 h-8 rounded-full bg-dark-surface border border-dark-border items-center justify-center"

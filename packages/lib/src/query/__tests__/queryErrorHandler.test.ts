@@ -26,7 +26,7 @@ describe("handleGlobalQueryError - TanStack Query Centralized Error Handler", ()
 
     assert.equal(handled, true);
     assert.equal(capturedMessages.length, 1);
-    assert.equal(capturedMessages[0], "Hệ thống máy chủ gặp sự cố. Đội ngũ kỹ thuật đang xử lý.");
+    assert.equal(capturedMessages[0], "Something went wrong on the server. We are working on it.");
   });
 
   it("should skip toast when meta.skipGlobalError is true", () => {
@@ -80,6 +80,6 @@ describe("handleGlobalQueryError - TanStack Query Centralized Error Handler", ()
 
     assert.equal(handled, true);
     assert.equal(capturedMessages.length, 1);
-    assert.equal(capturedMessages[0], "Không tìm thấy dữ liệu yêu cầu.");
+    assert.equal(capturedMessages[0], "The requested data was not found.");
   });
 });

@@ -18,7 +18,7 @@ export function useMobileExitGuard(enabled: boolean = true, onFirstPress?: () =>
       }
       lastPressRef.current = now;
       if (onFirstPressRef.current) onFirstPressRef.current();
-      else ToastAndroid.show("Nhấn lần nữa để thoát ứng dụng", ToastAndroid.SHORT);
+      else ToastAndroid.show("Press back again to exit", ToastAndroid.SHORT);
       return true;
     };
 

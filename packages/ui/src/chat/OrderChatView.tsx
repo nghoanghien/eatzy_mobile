@@ -247,10 +247,10 @@ export const OrderChatView: React.FC<OrderChatViewProps> = ({
             </Text>
             <Text className="text-lime-400 font-semibold text-xs">
               {partnerRole === "DRIVER"
-                ? "Tài xế giao hàng"
+                ? "Driver"
                 : partnerRole === "RESTAURANT"
-                ? "Nhà hàng đối tác"
-                : "Khách hàng"} • Đơn #{orderId}
+                ? "Store"
+                : "Customer"} • Order #{orderId}
             </Text>
           </View>
         </View>
@@ -293,7 +293,7 @@ export const OrderChatView: React.FC<OrderChatViewProps> = ({
               }}
               className="bg-lime-500 px-4 py-2 rounded-full shadow-xl flex-row items-center gap-1.5 border border-lime-400"
             >
-              <Text className="text-black font-extrabold text-xs">↓ Có tin nhắn mới</Text>
+              <Text className="text-black font-extrabold text-xs">↓ New messages</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -306,7 +306,7 @@ export const OrderChatView: React.FC<OrderChatViewProps> = ({
             <TextInput
               value={draft}
               onChangeText={handleDraftChange}
-              placeholder="Nhập tin nhắn..."
+              placeholder="Write a message..."
               placeholderTextColor="#71717A"
               multiline
               className="text-white text-sm max-h-[104px] py-1"

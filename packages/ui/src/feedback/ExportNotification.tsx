@@ -16,7 +16,7 @@ export interface ExportNotificationProps {
 
 export const ExportNotification: React.FC<ExportNotificationProps> = ({
   isVisible,
-  message = "Thao tác thành công!",
+  message = "Done!",
   type = "success",
   autoHideDuration = 3500,
   onClose,
@@ -46,7 +46,7 @@ export const ExportNotification: React.FC<ExportNotificationProps> = ({
             className="bg-dark-card border border-lime-500/40 p-4 rounded-2xl shadow-xl flex-row items-center justify-between"
           >
             <Text className="text-white text-sm font-medium flex-1">{message}</Text>
-            <Text className="text-lime-400 text-xs font-semibold ml-2">Đóng</Text>
+            <Text className="text-lime-400 text-xs font-semibold ml-2">Close</Text>
           </TouchableOpacity>
         </Motion.View>
       )}

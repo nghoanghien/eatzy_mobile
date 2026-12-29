@@ -50,7 +50,7 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
         {showCloseButton && onClose && (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Đóng bảng trượt"
+            accessibilityLabel="Close"
             activeOpacity={0.7}
             onPress={onClose}
             className="w-8 h-8 rounded-full bg-dark-surface border border-dark-border items-center justify-center"

@@ -112,7 +112,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
           </motion.div>
           <div className="flex flex-col flex-1 text-left">
             <span className="font-bold text-[15px] leading-tight text-warning">
-              Thông tin còn thiếu
+              Something is missing
             </span>
             <span className="text-white/40 text-[12px] line-clamp-1">
               {String(opts.title)}
@@ -137,7 +137,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
           </motion.div>
           <div className="flex flex-col flex-1 text-left">
             <span className="font-bold text-[15px] leading-tight text-danger mb-0.5">
-              Thao tác ko thành công
+              That did not work
             </span>
             <span className="text-white/40 text-[12px] leading-snug">
               {String(opts.description || opts.title)}
@@ -167,7 +167,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
                 {opts.title || "Pizza 4P's"}
               </h4>
               <p className="text-white/60 text-[13px] mt-1 font-medium">
-                Đang tìm tài xế phù hợp...
+                Looking for a driver...
               </p>
             </div>
           </div>
@@ -184,7 +184,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
               }}
               className="w-full py-3 rounded-2xl bg-white/10 border border-white/5 text-white font-bold text-sm transition-all hover:bg-white/20"
             >
-              Xem đơn hàng
+              View order
             </motion.button>
           </div>
         </div>
@@ -207,10 +207,10 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
 
             <div className="flex flex-col text-left">
               <span className="text-white font-semibold text-[15px] leading-tight">
-                {String(opts.description || "Hủy đơn hàng")}
+                {String(opts.description || "Cancel order")}
               </span>
               <span className="text-white/40 text-[12px]">
-                {opts.title || "Đơn hàng đã được hủy"}
+                {opts.title || "Your order is cancelled"}
               </span>
             </div>
           </div>
@@ -242,7 +242,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
                   {opts.dishOptions.join(", ")}
                 </span>
               ) : (
-                <span className="text-white/40 text-[10px] font-medium">Đã sẵn sàng để thưởng thức!</span>
+                <span className="text-white/40 text-[10px] font-medium">Ready to enjoy!</span>
               )}
             </div>
           </div>
@@ -310,10 +310,10 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
           </motion.div>
           <div className="flex flex-col text-left gap-1">
             <h4 className="text-white font-semibold text-[15px] leading-tight">
-              {opts.title || "Cập nhật thành công"}
+              {opts.title || "Updated"}
             </h4>
             <p className="text-white/50 text-[12px] font-medium leading-snug">
-              {String(opts.description || "Thông tin của bạn đã được lưu lại")}
+              {String(opts.description || "Your details were saved")}
             </p>
           </div>
         </div>
@@ -340,10 +340,10 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
           </motion.div>
           <div className="flex flex-col flex-1 text-left min-w-0">
             <span className="font-semibold text-[17px] leading-tight text-red-500 tracking-tight">
-              Nhà hàng tạm đóng cửa
+              Store closed for now
             </span>
             <span className="text-white/50 text-[12px] leading-snug truncate mt-0.5">
-              {String(opts.description || "Vui lòng chọn quán khác hoặc quay lại sau nhé!")}
+              {String(opts.description || "Please choose another store or come back later!")}
             </span>
           </div>
           <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center opacity-30">
@@ -375,10 +375,10 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center justify-between">
                 <h4 className="text-white font-bold text-[15px] leading-tight truncate">
-                  {opts.title || "Tài xế"}
+                  {opts.title || "Driver"}
                 </h4>
                 <span className="text-[10px] text-white/40 font-semibold bg-white/5 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Tin nhắn mới
+                  New message
                 </span>
               </div>
               <p className="text-white/80 text-[13px] mt-1 font-medium line-clamp-2">
@@ -399,7 +399,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
               }}
               className="flex-1 py-2.5 rounded-xl bg-white/10 border border-white/5 text-white font-bold text-xs transition-all hover:bg-white/20"
             >
-              Trả lời
+              Reply
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -411,7 +411,7 @@ export function renderCustomDescription(opts: ExtendedToastOptions) {
               }}
               className="px-4 py-2.5 rounded-xl bg-transparent text-white/50 font-bold text-xs transition-all hover:text-white"
             >
-              Bỏ qua
+              Dismiss
             </motion.button>
           </div>
         </div>

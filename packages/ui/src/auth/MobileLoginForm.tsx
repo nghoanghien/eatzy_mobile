@@ -74,7 +74,7 @@ export const MobileLoginForm: React.FC<MobileLoginFormProps> = ({
             <AlertCircle size={16} color="#DC2626" strokeWidth={2.5} />
           </View>
           <View className="flex-1">
-            <Text className="text-[10px] font-black text-red-500 tracking-wider">LỖI ĐĂNG NHẬP</Text>
+            <Text className="text-[10px] font-black text-red-500 tracking-wider">LOGIN FAILED</Text>
             <Text className="text-[13px] font-semibold text-red-700 mt-0.5">{error}</Text>
           </View>
         </View>

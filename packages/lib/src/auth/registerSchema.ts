@@ -1,19 +1,19 @@
 import { z } from "zod";
 
 export const emailVerificationSchema = z.object({
-  email: z.string().min(1, "Email là bắt buộc").email("Email không hợp lệ"),
+  email: z.string().min(1, "Enter your email").email("Enter a valid email address"),
 });
 
 export const otpSchema = z.object({
-  otp: z.string().length(6, "OTP phải có 6 chữ số"),
+  otp: z.string().length(6, "The code has 6 digits"),
 });
 
 export const userInfoSchema = z
   .object({
-    fullName: z.string().min(1, "Họ tên là bắt buộc").min(2, "Họ tên phải có ít nhất 2 ký tự"),
+    fullName: z.string().min(1, "Enter your full name").min(2, "Use at least 2 characters"),
     dateOfBirth: z
       .string()
-      .min(1, "Ngày sinh là bắt buộc")
+      .min(1, "Enter your date of birth")
       .refine((date) => {
         const [day, month, year] = date.split("/").map(Number);
         const birthDate = new Date(year, month - 1, day);
@@ -25,16 +25,16 @@ export const userInfoSchema = z
           return age - 1 >= 16;
         }
         return age >= 16;
-      }, "Bạn phải từ 16 tuổi trở lên"),
+      }, "You must be at least 16 years old"),
     phoneNumber: z
       .string()
-      .min(1, "Số điện thoại là bắt buộc")
-      .regex(/^(0[3|5|7|8|9])+([0-9]{8})$/, "Số điện thoại không hợp lệ"),
-    password: z.string().min(1, "Mật khẩu là bắt buộc").min(6, "Mật khẩu phải có ít nhất 6 ký tự"),
-    confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
+      .min(1, "Enter your phone number")
+      .regex(/^(0[3|5|7|8|9])+([0-9]{8})$/, "Enter a valid phone number"),
+    password: z.string().min(1, "Enter your password").min(6, "Use at least 6 characters"),
+    confirmPassword: z.string().min(1, "Repeat your password"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp",
+    message: "The passwords are not the same",
     path: ["confirmPassword"],
   });
 

@@ -18,7 +18,7 @@ export interface SwipeToConfirmProps {
 
 export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
   onComplete,
-  text = "Quẹt để xác nhận",
+  text = "Slide to confirm",
   disabled = false,
   isLoading = false,
   type = "primary",
@@ -128,7 +128,7 @@ export const SwipeToConfirm: React.FC<SwipeToConfirmProps> = ({
 
       <View className="absolute inset-0 items-center justify-center pointer-events-none">
         <Text className="text-white/80 font-semibold text-sm tracking-wide">
-          {isLoading ? "Đang xử lý..." : text}
+          {isLoading ? "Processing..." : text}
         </Text>
       </View>
 

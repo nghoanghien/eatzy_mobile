@@ -50,20 +50,15 @@ const TO_START = { stiffness: 420, damping: 30, mass: 0.8 };
 const ACCENT = { success: "#78C841", warning: "#FF9B2F", danger: "#EF4444" } as const;
 
 /** The "slide to confirm" sheet, given to `SwipeConfirmationProvider`. */
-const WORDS = {
-  vi: { confirm: "Vuốt để xác nhận", done: "Đã xác nhận!", working: "Đang xử lý..." },
-  en: { confirm: "Slide to confirm", done: "Confirmed!", working: "Processing..." },
-};
+const WORDS = { confirm: "Slide to confirm", done: "Confirmed!", working: "Processing..." };
 
 interface SwipeConfirmSheetProps extends SwipeConfirmationSheetProps {
-  language?: keyof typeof WORDS;
   /** The page behind it goes out of focus. */
   isBlurred?: boolean;
 }
 
 export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
-  const { isOpen, isProcessing, config, onClose, onConfirm, language = "vi", isBlurred } = props;
-  const words = WORDS[language];
+  const { isOpen, isProcessing, config, onClose, onConfirm, isBlurred } = props;
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
   const isPrepared = useIdleReady(1500);
@@ -126,13 +121,7 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
 
             <Enter index={3}>
               <View className="mt-6">
-                <SwipeSlider
-                  key={visit}
-                  text={config.confirmText}
-                  type={type}
-                  language={language}
-                  onComplete={onConfirm}
-                />
+                <SwipeSlider key={visit} text={config.confirmText} type={type} onComplete={onConfirm} />
               </View>
             </Enter>
           </View>
@@ -157,7 +146,6 @@ export interface SwipeSliderProps {
   /** What sliding does; the general words when left out. */
   text?: string;
   type?: keyof typeof ACCENT;
-  language?: keyof typeof WORDS;
   /** Nothing to confirm yet: `text` says what it waits for. */
   isDisabled?: boolean;
   onComplete: () => void;
@@ -175,15 +163,8 @@ const tick = () => {
 };
 
 /** "Slide to confirm". It stays at its end once it is through: give it a new `key` to start again. */
-export function SwipeSlider({
-  text: ownText,
-  type = "success",
-  language = "vi",
-  isDisabled = false,
-  onComplete,
-}: SwipeSliderProps) {
-  const words = WORDS[language];
-  const text = ownText || words.confirm;
+export function SwipeSlider({ text: ownText, type = "success", isDisabled = false, onComplete }: SwipeSliderProps) {
+  const text = ownText || WORDS.confirm;
   const accent = ACCENT[type];
   const [width, setWidth] = useState(0);
   const [isConfirmed, setIsConfirmed] = useState(false);
@@ -295,12 +276,12 @@ export function SwipeSlider({
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.label, confirmedStyle]}>
           <Text numberOfLines={1} className={DONE_TEXT}>
-            {words.done}
+            {WORDS.done}
           </Text>
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.label, workingStyle]}>
           <Text numberOfLines={1} className={DONE_TEXT}>
-            {words.working}
+            {WORDS.working}
           </Text>
         </Animated.View>
 

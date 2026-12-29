@@ -13,7 +13,7 @@ export const MOCK_AUTH_USERS: Record<string, IUserLogin> = {
   },
   restaurant: {
     id: 2,
-    name: "Trần Thị Mai (Chủ Quán)",
+    name: "Trần Thị Mai",
     email: "restaurant@eatzy.vn",
     phone: "0912345678",
     role: {
@@ -23,7 +23,7 @@ export const MOCK_AUTH_USERS: Record<string, IUserLogin> = {
   },
   driver: {
     id: 3,
-    name: "Lê Hoàng Phúc (Tài Xế)",
+    name: "Lê Hoàng Phúc",
     email: "driver@eatzy.vn",
     phone: "0923456789",
     role: {
@@ -33,7 +33,7 @@ export const MOCK_AUTH_USERS: Record<string, IUserLogin> = {
   },
   superAdmin: {
     id: 4,
-    name: "Quản Trị Viên Hệ Thống",
+    name: "Trần Super Admin",
     email: "superadmin@eatzy.vn",
     phone: "0934567890",
     role: {

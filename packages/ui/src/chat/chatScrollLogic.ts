@@ -50,16 +50,16 @@ export function canSendMessage(text: string): boolean {
  * Filters quick message chips or formats quick action payloads.
  */
 export const DRIVER_QUICK_MESSAGES = [
-  "Tôi đang đến quán",
-  "Quán đang chuẩn bị món",
-  "Tôi đang trên đường giao đến bạn",
-  "Tôi đã đến điểm giao, bạn ra nhận nhé",
-  "Vui lòng chờ tôi 5 phút ạ",
+  "I am on my way to the store",
+  "The store is preparing your food",
+  "I am on my way to you",
+  "I am here, please come out",
+  "Please give me 5 minutes",
 ] as const;
 
 export const CUSTOMER_QUICK_MESSAGES = [
-  "Quán cho mình xin thêm nước chấm nhé",
-  "Mình gửi bạn bảo vệ toà nhà nhận giúp",
-  "Đến nơi gọi mình xuống nhé",
-  "Cảm ơn tài xế nhiều!",
+  "Please add some extra dipping sauce",
+  "Please leave it with the security guard",
+  "Call me when you are here",
+  "Thank you so much!",
 ] as const;

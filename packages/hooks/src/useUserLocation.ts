@@ -146,7 +146,7 @@ function getDevMockLocation(): UserLocation | null {
         return {
           latitude: lat,
           longitude: lng,
-          address: process.env.EXPO_PUBLIC_DEV_LOCATION_ADDRESS || "Tọa độ Dev Mock",
+          address: process.env.EXPO_PUBLIC_DEV_LOCATION_ADDRESS || "Dev location",
           city: process.env.EXPO_PUBLIC_DEV_LOCATION_CITY || "Dev Environment",
         };
       }
@@ -254,7 +254,7 @@ export async function requestLocationResolution(
             location: defaultLocation,
             status: "services_disabled",
             isFallback: true,
-            error: "Dịch vụ vị trí trên thiết bị đang tắt",
+            error: "Location is turned off on this phone",
             timestamp: Date.now(),
           };
         }
@@ -271,7 +271,7 @@ export async function requestLocationResolution(
             location: defaultLocation,
             status: "blocked",
             isFallback: true,
-            error: "Quyền truy cập vị trí đã bị chặn. Vui lòng mở Cài đặt để cấp quyền.",
+            error: "Eatzy may not use your location. Please allow it in Settings.",
             timestamp: Date.now(),
           };
         }
@@ -295,8 +295,8 @@ export async function requestLocationResolution(
             status: isBlocked ? "blocked" : "denied",
             isFallback: true,
             error: isBlocked
-              ? "Quyền truy cập vị trí đã bị chặn"
-              : "Bạn đã từ chối quyền truy cập vị trí",
+              ? "Eatzy may not use your location"
+              : "You did not allow the use of your location",
             timestamp: Date.now(),
           };
         }
@@ -337,7 +337,7 @@ export async function requestLocationResolution(
             accuracy: Location.Accuracy.Balanced,
           }),
           timeout,
-          "Quá thời gian lấy vị trí GPS"
+          "Finding your location took too long"
         );
         currentCoords = {
           latitude: position.coords.latitude,
@@ -350,7 +350,7 @@ export async function requestLocationResolution(
             location: defaultLocation,
             status: "error",
             isFallback: true,
-            error: gpsError instanceof Error ? gpsError.message : "Không thể lấy vị trí hiện tại",
+            error: gpsError instanceof Error ? gpsError.message : "Your location could not be found",
             timestamp: Date.now(),
           };
         }
@@ -481,7 +481,7 @@ export function useUserLocation(options: UseUserLocationOptions = {}): UseUserLo
         }
       } catch (err) {
         if (isMountedRef.current) {
-          const errMsg = err instanceof Error ? err.message : "Không thể lấy vị trí";
+          const errMsg = err instanceof Error ? err.message : "Your location could not be found";
           setError(errMsg);
           setStatus("error");
           setIsFallback(true);

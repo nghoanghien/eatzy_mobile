@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Keyboard, Text, View } from "react-native";
-import { passwordMessage, type PasswordLanguage, type PasswordResetApi } from "@repo/api";
+import { passwordMessage, type PasswordResetApi } from "@repo/api";
 import { emailVerificationSchema } from "@repo/lib";
 import { AuthButton, AuthField, AuthSheetHeader, AuthStep, FieldError, StepHeading } from "./AuthParts";
 import { EmailCodeStep } from "./EmailCodeStep";
@@ -8,31 +8,29 @@ import { NewPasswordFields, useNewPassword } from "./NewPasswordFields";
 import { StepsDone } from "./StepsDone";
 import { useAuthForm } from "./useAuthForm";
 
-const emailIssues = (language: PasswordLanguage) => (values: { email: string }) =>
+const emailIssues = (values: { email: string }) =>
   emailVerificationSchema.safeParse({ email: values.email.trim() }).success
     ? undefined
-    : [{ path: ["email"], message: language === "vi" ? "Email không hợp lệ" : "Enter a valid email address" }];
-const EMAIL_ISSUES = { en: emailIssues("en"), vi: emailIssues("vi") };
+    : [{ path: ["email"], message: "Enter a valid email address" }];
 
 /** Whether the email address of an auth form is one. */
-export const useEmailForm = (language: PasswordLanguage) => useAuthForm({ email: "" }, EMAIL_ISSUES[language]);
+export const useEmailForm = () => useAuthForm({ email: "" }, emailIssues);
 
 interface ForgotPasswordProps {
   api: PasswordResetApi;
   /** Back to the login. */
   onLeave: () => void;
   slogan?: string;
-  language?: PasswordLanguage;
 }
 
 /** What is on the sheet for a forgotten password: the email address, the code, and the new password. */
-export function ForgotPassword({ api, onLeave, slogan, language = "en" }: ForgotPasswordProps) {
+export function ForgotPassword({ api, onLeave, slogan }: ForgotPasswordProps) {
   const [step, setStep] = useState<"email" | "code" | "password" | "done">("email");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
-  const emailForm = useEmailForm(language);
-  const passwordForm = useNewPassword(language);
+  const emailForm = useEmailForm();
+  const passwordForm = useNewPassword();
   const email = emailForm.values.email.trim();
 
   const open = (next: typeof step) => {
@@ -58,7 +56,7 @@ export function ForgotPassword({ api, onLeave, slogan, language = "en" }: Forgot
       await work();
       open(next);
     } catch (failure) {
-      setError(passwordMessage(failure, language));
+      setError(passwordMessage(failure));
     } finally {
       setIsLoading(false);
     }
@@ -104,7 +102,6 @@ export function ForgotPassword({ api, onLeave, slogan, language = "en" }: Forgot
           key="code"
           title="Validation"
           email={email}
-          language={language}
           onChangeEmail={() => open("email")}
           onResend={() => api.forgotPassword(email)}
           onCheck={async (value) => {

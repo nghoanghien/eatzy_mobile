@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { newPasswordIssues, passwordMessage } from "../password";
 
 const wrong = (password: string, again = password) =>
-  newPasswordIssues({ password, again }, "en").map(({ path, message }) => `${path[0]}: ${message}`);
+  newPasswordIssues({ password, again }).map(({ path, message }) => `${path[0]}: ${message}`);
 
 test("a new password is checked the way the server does it", () => {
   assert.deepEqual(wrong("long-enough"), []);
@@ -14,10 +14,9 @@ test("a new password is checked the way the server does it", () => {
   assert.deepEqual(wrong("long-enough", "different"), ["again: The passwords are not the same"]);
 });
 
-test("what the server says is told in the language of the app", () => {
+test("what the server says is told as it is", () => {
   const error = { statusCode: 400, message: "That code is not right" };
-  assert.equal(passwordMessage(error, "en"), "That code is not right");
-  assert.equal(passwordMessage(error, "vi"), "Mã không đúng");
-  assert.match(passwordMessage({ message: "Something new" }, "vi"), /thử lại/);
-  assert.match(passwordMessage(undefined, "en"), /try again/);
+  assert.equal(passwordMessage(error), "That code is not right");
+  assert.match(passwordMessage({ message: " " }), /try again/i);
+  assert.match(passwordMessage(undefined), /try again/);
 });

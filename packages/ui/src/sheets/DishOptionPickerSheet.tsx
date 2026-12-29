@@ -39,23 +39,23 @@ export interface DishOptionPickerSheetProps {
 const DEFAULT_GROUPS: DishOptionGroup[] = [
   {
     id: "size",
-    title: "Chọn kích cỡ (Bắt buộc)",
+    title: "Choose a size (required)",
     required: true,
     maxSelect: 1,
     options: [
-      { id: "s-regular", name: "Size Vừa (M)", price: 0 },
-      { id: "s-large", name: "Size Lớn (L)", price: 8000 },
+      { id: "s-regular", name: "Medium (M)", price: 0 },
+      { id: "s-large", name: "Large (L)", price: 8000 },
     ],
   },
   {
     id: "toppings",
-    title: "Thêm Topping (Tùy chọn)",
+    title: "Add toppings (optional)",
     required: false,
     maxSelect: 4,
     options: [
-      { id: "t-pearl", name: "Trân châu hoàng kim", price: 6000 },
-      { id: "t-pudding", name: "Pudding trứng béo", price: 8000 },
-      { id: "t-aloe", name: "Thạch nha đam tươi", price: 6000 },
+      { id: "t-pearl", name: "Golden pearls", price: 6000 },
+      { id: "t-pudding", name: "Egg pudding", price: 8000 },
+      { id: "t-aloe", name: "Aloe vera jelly", price: 6000 },
     ],
   },
 ];
@@ -132,12 +132,12 @@ export const DishOptionPickerSheet: React.FC<DishOptionPickerSheetProps> = ({
       visible={visible}
       onClose={onClose}
       title={dishName}
-      subtitle={`Giá gốc: ${formatVnd(basePrice)}`}
+      subtitle={`Base price: ${formatVnd(basePrice)}`}
       snapPoints={["70%", "92%"]}
       footer={
         <SheetFooter>
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-gray-300 font-bold text-sm">Số lượng:</Text>
+            <Text className="text-gray-300 font-bold text-sm">Quantity:</Text>
             <View className="flex-row items-center bg-dark-surface border border-dark-border rounded-full p-1 gap-2">
               <TouchableOpacity
                 onPress={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -157,7 +157,7 @@ export const DishOptionPickerSheet: React.FC<DishOptionPickerSheetProps> = ({
             </View>
           </View>
           <Button variant="primary" size="lg" onPress={handleConfirm} className="w-full">
-            Thêm vào giỏ • {formatVnd(calculateTotalPrice)}
+            Add to cart • {formatVnd(calculateTotalPrice)}
           </Button>
         </SheetFooter>
       }
@@ -202,7 +202,7 @@ export const DishOptionPickerSheet: React.FC<DishOptionPickerSheetProps> = ({
                         </Text>
                       </View>
                       <Text className="text-gray-400 text-xs font-bold">
-                        {opt.price > 0 ? `+${formatVnd(opt.price)}` : "Miễn phí"}
+                        {opt.price > 0 ? `+${formatVnd(opt.price)}` : "Free"}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -214,9 +214,9 @@ export const DishOptionPickerSheet: React.FC<DishOptionPickerSheetProps> = ({
 
         {/* Special Instructions with SheetTextInput */}
         <View className="gap-2 mb-6">
-          <Text className="text-white font-black text-sm">Ghi chú đặc biệt cho quán</Text>
+          <Text className="text-white font-black text-sm">Note for the store</Text>
           <SheetTextInput
-            placeholder="VD: Ít đá, không ngọt, xin thêm tương ớt..."
+            placeholder="E.g. less ice, no sugar, extra chili sauce..."
             value={notes}
             onChangeText={setNotes}
             multiline

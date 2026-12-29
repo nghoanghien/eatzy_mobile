@@ -92,7 +92,7 @@ export function getMockRoute(
     distanceMeters,
     durationSeconds,
     distanceKmText: `${(distanceMeters / 1000).toFixed(1)} km`,
-    durationMinText: `${Math.ceil(durationSeconds / 60)} phút`,
+    durationMinText: `${Math.ceil(durationSeconds / 60)} min`,
     profile,
   };
 }
@@ -147,12 +147,12 @@ export async function getRoute(
         distanceMeters,
         durationSeconds,
         distanceKmText: `${(distanceMeters / 1000).toFixed(1)} km`,
-        durationMinText: `${Math.ceil(durationSeconds / 60)} phút`,
+        durationMinText: `${Math.ceil(durationSeconds / 60)} min`,
         profile: `mapbox/${profile}`,
       };
     }
 
-    throw new Error(data.message || "Không tìm thấy tuyến đường khả dụng.");
+    throw new Error(data.message || "No route was found.");
   } catch (error) {
     if (axios.isCancel(error) || (error as Error).name === "AbortError") {
       throw error;

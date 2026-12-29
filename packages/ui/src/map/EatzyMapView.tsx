@@ -218,7 +218,7 @@ export const EatzyMapView: React.FC<EatzyMapViewProps> = ({
           className="absolute top-12 right-4 bg-dark-card/95 border border-lime-500/60 p-2.5 rounded-full shadow-2xl flex-row items-center gap-1.5"
         >
           <LocateFixed size={18} color="#A3E635" />
-          <Text className="text-lime-400 text-xs font-bold pr-1">Căn tuyến</Text>
+          <Text className="text-lime-400 text-xs font-bold pr-1">Fit route</Text>
         </TouchableOpacity>
       )}
     </View>

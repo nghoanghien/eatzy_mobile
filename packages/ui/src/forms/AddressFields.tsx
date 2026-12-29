@@ -40,7 +40,7 @@ export const AddressFields: React.FC<AddressFieldsProps> = ({
   return (
     <View className="gap-1">
       <CustomSelect
-        label="Tỉnh / Thành phố"
+        label="Province / City"
         options={provinceOptions}
         selectedValue={province}
         onSelect={(val) => {
@@ -51,7 +51,7 @@ export const AddressFields: React.FC<AddressFieldsProps> = ({
       />
       {province ? (
         <CustomSelect
-          label="Quận / Huyện"
+          label="District"
           options={districtOptions}
           selectedValue={district}
           onSelect={(val) => {
@@ -62,14 +62,14 @@ export const AddressFields: React.FC<AddressFieldsProps> = ({
       ) : null}
       {district ? (
         <CustomSelect
-          label="Phường / Xã"
+          label="Ward"
           options={wardOptions}
           selectedValue={ward}
           onSelect={(val) => setWard(val)}
         />
       ) : null}
       <FloatingLabelInput
-        label="Số nhà, tên đường"
+        label="Street address"
         value={street}
         onChangeText={(text) => {
           setStreet(text);

@@ -16,7 +16,7 @@ export const MOCK_CHAT_SESSIONS: MockChatSession[] = [
   {
     sessionId: "chat-order-1003",
     orderId: 1003,
-    partnerName: "Tài xế Lê Hoàng Phúc",
+    partnerName: "Lê Hoàng Phúc",
     partnerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100",
     partnerRole: "DRIVER",
     lastMessage: "Dạ em đã nhận món từ quán, đang trên đường giao đến bạn nhé!",

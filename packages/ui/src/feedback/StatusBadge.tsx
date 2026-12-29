@@ -29,7 +29,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, classNa
         return {
           bg: "bg-lime-500/15 border border-lime-500/30",
           text: "text-lime-400",
-          defaultLabel: "Hoàn tất",
+          defaultLabel: "Completed",
         };
       case "in_progress":
       case "delivering":
@@ -37,21 +37,21 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, classNa
         return {
           bg: "bg-sky-500/15 border border-sky-500/30",
           text: "text-sky-400",
-          defaultLabel: "Đang xử lý",
+          defaultLabel: "Processing",
         };
       case "pending":
       case "warning":
         return {
           bg: "bg-amber-500/15 border border-amber-500/30",
           text: "text-amber-400",
-          defaultLabel: "Chờ xác nhận",
+          defaultLabel: "Pending",
         };
       case "cancelled":
       case "danger":
         return {
           bg: "bg-red-500/15 border border-red-500/30",
           text: "text-red-400",
-          defaultLabel: "Đã hủy",
+          defaultLabel: "Cancelled",
         };
       default:
         return {

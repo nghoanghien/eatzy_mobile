@@ -11,7 +11,7 @@ export interface LoadingOverlayProps {
 }
 
 /** Full screen loader of the web apps. */
-export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ isLoading, message = "Đang tải..." }) => (
+export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ isLoading, message = "Loading..." }) => (
   <Overlay visible={isLoading}>
     <View style={styles.screen}>
       <Motion.View

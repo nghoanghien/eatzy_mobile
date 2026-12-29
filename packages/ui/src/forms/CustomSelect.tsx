@@ -21,7 +21,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   options,
   selectedValue,
   onSelect,
-  placeholder = "Chọn...",
+  placeholder = "Choose...",
   error,
 }) => {
   const [open, setOpen] = useState(false);

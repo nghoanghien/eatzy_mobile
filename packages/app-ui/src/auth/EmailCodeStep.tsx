@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Keyboard, View } from "react-native";
-import { passwordMessage, type PasswordLanguage } from "@repo/api";
+import { passwordMessage } from "@repo/api";
 import { DottedText, Pressable } from "@repo/ui";
 import { sileo } from "../toast/sileo";
 import { AuthButton, AuthStep, OtpField, StepHeading } from "./AuthParts";
@@ -14,11 +14,10 @@ interface EmailCodeStepProps {
   onCheck: (code: string) => Promise<unknown>;
   onResend: () => Promise<unknown>;
   onChangeEmail: () => void;
-  language?: PasswordLanguage;
 }
 
 /** The six digits that were sent to an email address, and another code after a minute. */
-export function EmailCodeStep({ email, title, onCheck, onResend, onChangeEmail, language = "en" }: EmailCodeStepProps) {
+export function EmailCodeStep({ email, title, onCheck, onResend, onChangeEmail }: EmailCodeStepProps) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
@@ -38,7 +37,7 @@ export function EmailCodeStep({ email, title, onCheck, onResend, onChangeEmail, 
     try {
       await onCheck(value);
     } catch (failure) {
-      setError(passwordMessage(failure, language));
+      setError(passwordMessage(failure));
     } finally {
       setIsLoading(false);
     }
@@ -56,9 +55,9 @@ export function EmailCodeStep({ email, title, onCheck, onResend, onChangeEmail, 
     change("");
     try {
       await onResend();
-      sileo.success({ title: language === "vi" ? "Đã gửi lại mã" : "Code sent again", description: email });
+      sileo.success({ title: "Code sent again", description: email });
     } catch (failure) {
-      setError(passwordMessage(failure, language));
+      setError(passwordMessage(failure));
     }
   };
 

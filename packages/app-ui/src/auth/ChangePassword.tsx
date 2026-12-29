@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Keyboard, View, type TextInput } from "react-native";
-import { passwordMessage, type PasswordLanguage } from "@repo/api";
+import { passwordMessage } from "@repo/api";
 import { sileo } from "../toast/sileo";
 import { AuthButton, AuthField } from "./AuthParts";
 import { KEY_ICON, NewPasswordFields, useNewPassword } from "./NewPasswordFields";
@@ -8,15 +8,14 @@ import { KEY_ICON, NewPasswordFields, useNewPassword } from "./NewPasswordFields
 interface ChangePasswordProps {
   change: (current: string, next: string) => Promise<unknown>;
   onDone: () => void;
-  language?: PasswordLanguage;
 }
 
 /** For somebody who is signed in; the session goes on with the new password. */
-export function ChangePassword({ change, onDone, language = "en" }: ChangePasswordProps) {
+export function ChangePassword({ change, onDone }: ChangePasswordProps) {
   const [current, setCurrent] = useState("");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
-  const form = useNewPassword(language);
+  const form = useNewPassword();
   const nextRef = useRef<TextInput>(null);
   const isReady = form.isValid && !!current;
 
@@ -28,10 +27,10 @@ export function ChangePassword({ change, onDone, language = "en" }: ChangePasswo
     setError(undefined);
     try {
       await change(current, values.password);
-      sileo.success({ title: language === "vi" ? "Đã đổi mật khẩu" : "Your password is changed" });
+      sileo.success({ title: "Your password is changed" });
       onDone();
     } catch (failure) {
-      setError(passwordMessage(failure, language));
+      setError(passwordMessage(failure));
     } finally {
       setIsLoading(false);
     }

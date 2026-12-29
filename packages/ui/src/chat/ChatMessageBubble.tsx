@@ -98,7 +98,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = React.memo(
                 onPress={() => onRetry?.(item.id)}
                 className="flex-row items-center bg-red-600 px-1.5 py-0.5 rounded-full ml-1"
               >
-                <Text className="text-white text-[9px] font-bold">Thử lại ↻</Text>
+                <Text className="text-white text-[9px] font-bold">Try again ↻</Text>
               </TouchableOpacity>
             )}
           </View>

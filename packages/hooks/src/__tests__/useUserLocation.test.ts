@@ -186,7 +186,7 @@ describe("useUserLocation Location Resolution Engine", () => {
 
       assert.strictEqual(res.status, "services_disabled");
       assert.strictEqual(res.isFallback, true);
-      assert.ok(res.error?.includes("Dịch vụ vị trí"));
+      assert.ok(res.error?.includes("Location is turned off"));
       assert.strictEqual(res.location.latitude, DEFAULT_LOCATION_HCMC.latitude);
       assert.strictEqual(res.location.longitude, DEFAULT_LOCATION_HCMC.longitude);
       // Ensure system permission dialog was not invoked
@@ -262,7 +262,7 @@ describe("useUserLocation Location Resolution Engine", () => {
 
       assert.strictEqual(res.status, "error");
       assert.strictEqual(res.isFallback, true);
-      assert.ok(res.error?.includes("GPS Signal Timeout") || res.error?.includes("Không thể lấy vị trí"));
+      assert.ok(res.error?.includes("GPS Signal Timeout") || res.error?.includes("could not be found"));
       assert.strictEqual(res.location.latitude, DEFAULT_LOCATION_HCMC.latitude);
     });
 

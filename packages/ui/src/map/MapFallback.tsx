@@ -25,13 +25,13 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
     if (message) return message;
     switch (reason) {
       case "missing_token":
-        return "Chưa cấu hình Mapbox Access Token. Đang hiển thị bản đồ mô phỏng.";
+        return "There is no Mapbox token. This is a simulated map.";
       case "mock_mode":
-        return "Chế độ Mock Mode đang bật. Đang mô phỏng lộ trình giao hàng.";
+        return "Sample data is on. The route is simulated.";
       case "expo_go":
       case "native_unavailable":
       default:
-        return "Môi trường Expo Go chưa hỗ trợ native Mapbox SDK. Đang hiển thị mô phỏng GPS.";
+        return "Expo Go cannot show Mapbox. The position is simulated.";
     }
   })();
 
@@ -43,7 +43,7 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
   const formatDuration = (s?: number) => {
     if (!s) return null;
     const mins = Math.round(s / 60);
-    return mins > 0 ? `${mins} phút` : "< 1 phút";
+    return mins > 0 ? `${mins} min` : "< 1 min";
   };
 
   return (
@@ -62,7 +62,7 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
       <View className="flex-row justify-between items-center z-10 gap-2">
         <View className="bg-dark-card/90 px-3 py-1.5 rounded-full border border-lime-500/40 flex-row items-center gap-1.5 shadow-md">
           <View className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
-          <Text className="text-white text-xs font-semibold">GPS Giả lập (HCMC)</Text>
+          <Text className="text-white text-xs font-semibold">Simulated GPS (HCMC)</Text>
         </View>
 
         <View className="bg-dark-card/90 px-3 py-1.5 rounded-full border border-dark-border flex-row items-center gap-1.5">
@@ -85,7 +85,7 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
 
         <View className="mt-3 bg-black/60 px-3 py-1 rounded-full border border-dark-border flex-row items-center gap-1.5">
           <Sparkles size={12} color="#A3E635" />
-          <Text className="text-lime-400 font-medium text-[11px]">Mô phỏng định vị thời gian thực</Text>
+          <Text className="text-lime-400 font-medium text-[11px]">Simulated live position</Text>
         </View>
       </View>
 
@@ -93,12 +93,12 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
       {(distanceMeters || durationSeconds) && (
         <View className="z-10 mb-2 bg-dark-card/95 border border-primary/40 rounded-xl p-2.5 flex-row justify-around items-center">
           <View className="items-center">
-            <Text className="text-[10px] text-gray-400">Khoảng cách dự kiến</Text>
+            <Text className="text-[10px] text-gray-400">Distance</Text>
             <Text className="text-white font-bold text-xs">{formatDistance(distanceMeters)}</Text>
           </View>
           <View className="w-[1px] h-6 bg-dark-border" />
           <View className="items-center">
-            <Text className="text-[10px] text-gray-400">Thời gian ước tính</Text>
+            <Text className="text-[10px] text-gray-400">Time</Text>
             <Text className="text-lime-400 font-bold text-xs">{formatDuration(durationSeconds)}</Text>
           </View>
         </View>
@@ -112,7 +112,7 @@ export const MapFallback: React.FC<MapFallbackProps> = ({
         <View className="flex-row justify-between items-center bg-dark-card/90 px-3 py-2 rounded-xl border border-dark-border">
           <View className="flex-row items-center gap-1.5">
             <Navigation size={14} color="#A3E635" />
-            <Text className="text-gray-300 text-xs font-medium">Vận tốc mô phỏng</Text>
+            <Text className="text-gray-300 text-xs font-medium">Simulated speed</Text>
           </View>
           <Text className="text-lime-400 font-extrabold text-sm">{currentSpeed} km/h</Text>
         </View>

@@ -1,18 +1,14 @@
 import React, { useRef } from "react";
 import type { TextInput } from "react-native";
-import { newPasswordIssues, type PasswordLanguage } from "@repo/api";
+import { newPasswordIssues } from "@repo/api";
 import { Key } from "@repo/ui";
 import { AuthField } from "./AuthParts";
 import { useAuthForm } from "./useAuthForm";
 
 export const KEY_ICON = <Key size={16} color="#9CA3AF" strokeWidth={3} />;
 const EMPTY = { password: "", again: "" };
-const ISSUES = {
-  en: (values: typeof EMPTY) => newPasswordIssues(values, "en"),
-  vi: (values: typeof EMPTY) => newPasswordIssues(values, "vi"),
-};
 
-export const useNewPassword = (language: PasswordLanguage) => useAuthForm(EMPTY, ISSUES[language]);
+export const useNewPassword = () => useAuthForm(EMPTY, newPasswordIssues);
 
 /** A new password, twice. */
 export function NewPasswordFields({

@@ -22,7 +22,13 @@ import { OrderWindow } from "@/features/orders/components/OrderWindow";
 import type { RestaurantOrder } from "@/features/orders/types/order.types";
 
 const MICRO = "text-[9px] font-black uppercase leading-[12px] tracking-widest";
-const METHODS: Record<string, string> = { COD: "Cash", CASH: "Cash", VNPAY: "VNPay", WALLET: "Eatzy Wallet" };
+const METHODS: Record<string, string> = {
+  COD: "Cash",
+  CASH: "Cash",
+  VNPAY: "VNPay",
+  SEPAY: "Bank transfer",
+  WALLET: "Eatzy Wallet",
+};
 
 /** An order that is over: who, where to, what, and what the store earned with it. */
 export function HistoryDetails({ sheet, order }: { sheet: SheetState; order: RestaurantOrder | null }) {

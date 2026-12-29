@@ -10,7 +10,7 @@ export const orderStates = [
   "REJECTED",
   "CANCELLED",
 ] as const;
-export const paymentMethods = ["COD", "CASH", "VNPAY", "WALLET"] as const;
+export const paymentMethods = ["COD", "CASH", "VNPAY", "SEPAY", "WALLET"] as const;
 export type HistoryFilters = {
   from: string;
   to: string;

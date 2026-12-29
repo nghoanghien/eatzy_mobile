@@ -30,6 +30,7 @@ const METHODS: Record<string, { name: string; box: string; text: string }> = {
   COD: { name: "Cash", box: "bg-lime-100", text: "text-primary" },
   CASH: { name: "Cash", box: "bg-lime-100", text: "text-primary" },
   VNPAY: { name: "VNPay", box: "bg-blue-100", text: "text-blue-700" },
+  SEPAY: { name: "Bank transfer", box: "bg-violet-100", text: "text-violet-700" },
   WALLET: { name: "Wallet", box: "bg-purple-100", text: "text-purple-700" },
 };
 

@@ -3,7 +3,13 @@ import { Lines, Pill, count, dateOf, timeOf, vnd, type TableColumn } from "@repo
 import type { RestaurantOrder } from "@/features/orders/types/order.types";
 import { shortAddress } from "@/features/orders/components/OrderRow";
 
-const PAYMENTS: Record<string, string> = { COD: "Cash", CASH: "Cash", VNPAY: "VNPay", WALLET: "Eatzy Wallet" };
+const PAYMENTS: Record<string, string> = {
+  COD: "Cash",
+  CASH: "Cash",
+  VNPAY: "VNPay",
+  SEPAY: "Bank transfer",
+  WALLET: "Eatzy Wallet",
+};
 const PAID: Record<string, string> = { PAID: "Paid", PENDING: "Outstanding", REFUNDED: "Refunded", FAILED: "Failed" };
 
 const isDone = ({ rawOrderStatus }: RestaurantOrder) => rawOrderStatus === "DELIVERED";

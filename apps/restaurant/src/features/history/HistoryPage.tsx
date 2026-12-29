@@ -40,6 +40,7 @@ const FILTERS: FilterGroup[] = [
     options: [
       { value: "COD", label: "Cash on delivery" },
       { value: "VNPAY", label: "VNPay" },
+      { value: "SEPAY", label: "Bank transfer" },
       { value: "WALLET", label: "Eatzy Wallet" },
     ],
   },

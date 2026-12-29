@@ -11,6 +11,7 @@ const PAYMENT: Record<string, { label: string; color: string }> = {
   COD: { label: "Cash", color: "#84CC16" },
   CASH: { label: "Cash", color: "#84CC16" },
   VNPAY: { label: "VNPay", color: "#1A1A1A" },
+  SEPAY: { label: "Bank transfer", color: "#7C3AED" },
   WALLET: { label: "Eatzy Wallet", color: "#3B82F6" },
 };
 

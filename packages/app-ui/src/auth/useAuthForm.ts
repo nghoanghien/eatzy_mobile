@@ -6,8 +6,8 @@ interface FormIssue {
 }
 
 /**
- * Small form state for the auth sheets: checks on every change and on blur, and shows a field's message once
- * the field has been used (web `useZodForm` with `mode: "all"`).
+ * Small form state for the auth sheets. A field says what is wrong once it was left, not from the first letter on;
+ * from then on it is checked with every letter, so that the message goes as soon as it is right.
  */
 export function useAuthForm<T extends Record<string, string>>(
   initial: T,
@@ -18,20 +18,24 @@ export function useAuthForm<T extends Record<string, string>>(
   const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});
 
   const touch = useCallback((name: keyof T) => setTouched((t) => (t[name] ? t : { ...t, [name]: true })), []);
+  const change = useCallback((name: keyof T, value: string) => {
+    latest.current = { ...latest.current, [name]: value };
+    setValues(latest.current);
+  }, []);
+  /** For what is chosen rather than typed: it is complete at once. */
   const setValue = useCallback(
     (name: keyof T, value: string) => {
-      latest.current = { ...latest.current, [name]: value };
-      setValues(latest.current);
+      change(name, value);
       touch(name);
     },
-    [touch],
+    [change, touch],
   );
 
   const issues = useMemo(() => getIssues(values) ?? [], [getIssues, values]);
 
   const field = (name: keyof T & string) => ({
     value: values[name],
-    onChangeText: (text: string) => setValue(name, text),
+    onChangeText: (text: string) => change(name, text),
     onBlur: () => touch(name),
     error: touched[name] ? issues.find((i) => i.path[0] === name)?.message : undefined,
   });

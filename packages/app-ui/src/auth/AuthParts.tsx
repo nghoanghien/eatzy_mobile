@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Animated, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { ArrowLeft, ChevronRight, Eye, EyeOff, LoadingSpinner, MotiView, Pressable } from "@repo/ui";
 import { FocusRing, useFade } from "../ui/FocusRing";
+import { useStepChange } from "./AuthShell";
 
 const FOCUS_COLOR = "rgba(243,244,246,0.5)";
 const BADGE_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
@@ -26,8 +27,8 @@ export function AuthSheetHeader({
   className?: string;
 }) {
   return (
-    <View className={`flex-row items-center justify-between ${className}`}>
-      <Text className="text-gray-400 font-bold text-sm tracking-tight opacity-60">{slogan}</Text>
+    <View className={`flex-row items-center justify-between gap-4 ${className}`}>
+      <Text className="shrink text-gray-400 font-bold text-sm tracking-tight opacity-60">{slogan}</Text>
       {action ? (
         <Pressable
           onPress={onAction}
@@ -45,6 +46,7 @@ export function AuthSheetHeader({
 
 /** One step of a sheet; give it a `key` so that it slides in when the step changes. */
 export function AuthStep({ children }: { children: React.ReactNode }) {
+  useStepChange();
   return (
     <MotiView
       from={{ opacity: 0, translateX: 20 }}
@@ -239,9 +241,12 @@ export function OtpField({
   const current = Math.min(value.length, 5);
 
   return (
-    // The boxes are a little wider than the text column
-    <View className="self-stretch -mx-2 items-center">
-      <Pressable onPress={() => inputRef.current?.focus()} className="flex-row justify-center gap-2">
+    <View className="items-center self-stretch">
+      <Pressable
+        onPress={() => inputRef.current?.focus()}
+        // As wide as the button below
+        className="w-full max-w-[360px] flex-row justify-between"
+      >
         {Array.from({ length: 6 }, (_, i) => {
           const digit = value[i];
           const isActive = isFocused && i === current;

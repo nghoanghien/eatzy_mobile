@@ -2,6 +2,7 @@ import React from "react";
 import { Text, View } from "react-native";
 import { CheckCircle, MotiView } from "@repo/ui";
 import { AuthButton } from "./AuthParts";
+import { useStepChange } from "./AuthShell";
 
 interface StepsDoneProps {
   title: string;
@@ -12,6 +13,7 @@ interface StepsDoneProps {
 
 /** The last step of a sheet, or of a part of it. */
 export function StepsDone({ title, subtitle, buttonLabel, onPress }: StepsDoneProps) {
+  useStepChange();
   return (
     <MotiView
       from={{ opacity: 0, scale: 0.9 }}

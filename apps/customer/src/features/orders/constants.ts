@@ -42,44 +42,44 @@ export function getOrderStatusStyle(status: string): OrderStatusStyle {
 /** Long sentence shown next to the status chip. */
 export function getStatusDescription(status: string): string {
   switch (status) {
-    case "UNPAID": return "Đang chờ thanh toán";
-    case "PENDING": return "Đang chờ xác nhận";
-    case "PLACED": return "Đã đặt hàng thành công";
-    case "PREPARING": return "Nhà hàng đang chuẩn bị";
-    case "READY": return "Đang chờ tài xế lấy hàng";
-    case "DRIVER_ASSIGNED": return "Tài xế đang đến lấy";
-    case "PICKED_UP": return "Đang giao hàng đến bạn";
-    case "ARRIVED": return "Tài xế đã đến điểm giao";
-    case "DELIVERED": return "Giao hàng thành công";
-    case "CANCELLED": return "Đơn hàng đã hủy";
-    case "REJECTED": return "Hệ thống đã từ chối";
-    default: return "Đang cập nhật...";
+    case "UNPAID": return "Waiting for payment";
+    case "PENDING": return "Waiting for confirmation";
+    case "PLACED": return "Order placed";
+    case "PREPARING": return "The store is preparing it";
+    case "READY": return "Waiting for the driver to pick it up";
+    case "DRIVER_ASSIGNED": return "Driver on the way to the store";
+    case "PICKED_UP": return "On the way to you";
+    case "ARRIVED": return "Your driver has arrived";
+    case "DELIVERED": return "Order delivered";
+    case "CANCELLED": return "Order cancelled";
+    case "REJECTED": return "Order declined";
+    default: return "Updating...";
   }
 }
 
 /** Short Vietnamese label for headers. */
 export function statusLabel(status: string): string {
   switch (status) {
-    case "UNPAID": return "Chờ thanh toán";
-    case "PENDING": return "Chờ xác nhận";
-    case "PLACED": return "Đã đặt";
-    case "PREPARING": return "Đang chuẩn bị";
+    case "UNPAID": return "Unpaid";
+    case "PENDING": return "Pending";
+    case "PLACED": return "Placed";
+    case "PREPARING": return "Preparing";
     case "DRIVER_ASSIGNED":
-    case "READY": return "Có tài xế";
-    case "PICKED_UP": return "Đang giao";
-    case "ARRIVED": return "Đã đến";
-    case "DELIVERED": return "Thành công";
-    case "CANCELLED": return "Đã hủy";
+    case "READY": return "Driver found";
+    case "PICKED_UP": return "Delivering";
+    case "ARRIVED": return "Arrived";
+    case "DELIVERED": return "Delivered";
+    case "CANCELLED": return "Cancelled";
     default: return status;
   }
 }
 
 export const CANCELLATION_REASONS = [
-  "Đổi ý, không muốn mua nữa",
-  "Đặt nhầm món/số lượng",
-  "Thời gian giao hàng quá lâu",
-  "Giá cao hơn dự kiến",
-  "Lý do khác",
+  "I changed my mind",
+  "Wrong items or quantity",
+  "The delivery takes too long",
+  "The price is higher than expected",
+  "Another reason",
 ];
 
 export const ACTIVE_ORDER_STATUSES = ["PENDING", "PLACED", "PREPARING", "DRIVER_ASSIGNED", "READY", "PICKED_UP", "ARRIVED"];

@@ -12,5 +12,5 @@ export function configureApiRuntime(): void {
   setAppRole("customer");
   setMockMode(getEnv().EXPO_PUBLIC_ENABLE_MOCK);
   // React Query / axios global errors surface through the app toast, not the shared sonner one
-  setGlobalErrorNotifier((message: string) => sileo.error({ title: "Lỗi", description: message }));
+  setGlobalErrorNotifier((message: string) => sileo.error({ title: "Something went wrong", description: message }));
 }

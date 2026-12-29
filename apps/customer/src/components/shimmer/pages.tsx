@@ -41,11 +41,11 @@ export function OrderDetailShimmer() {
               </View>
             </View>
             <View className="gap-1.5">
-              <Text className="text-[9px] font-black text-white/50 uppercase tracking-[1.8px]">Cửa hàng</Text>
+              <Text className="text-[9px] font-black text-white/50 uppercase tracking-[1.8px]">Store</Text>
               <ShimmerBox tone="white20" className="h-8 w-3/4 rounded" />
               <View className="flex-row items-center gap-2 pt-1">
                 <View className="border-b border-white/30 pb-0.5">
-                  <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest">Xem cửa hàng</Text>
+                  <Text className="text-[10px] font-black text-white/80 uppercase tracking-widest">View store</Text>
                 </View>
                 <View className="w-4 h-4 rounded-full bg-white/20 items-center justify-center">
                   <ChevronRight size={10} color="#fff" />
@@ -65,7 +65,7 @@ export function OrderDetailShimmer() {
           <View className="px-6 py-4 border-b border-gray-50 flex-row items-center justify-between bg-gray-50/30">
             <View className="flex-row items-center gap-3">
               <Package size={20} color="#9CA3AF" />
-              <Text className="text-lg text-[#1A1A1A] font-bold">Chi tiết món ăn</Text>
+              <Text className="text-lg text-[#1A1A1A] font-bold">Order items</Text>
             </View>
             <View className="px-3 py-1.5 bg-[#1A1A1A] rounded-lg">
               <ShimmerBox tone="white20" className="h-3 w-8 rounded" />
@@ -89,7 +89,7 @@ export function OrderDetailShimmer() {
           </View>
           <View className="bg-gray-50/50 p-6 gap-4 border-t border-gray-100">
             <View className="gap-3">
-              {["Tạm tính", "Phí giao hàng"].map((label) => (
+              {["Subtotal", "Delivery fee"].map((label) => (
                 <View key={label} className="flex-row justify-between items-center">
                   <Text className="text-sm font-medium text-gray-500">{label}</Text>
                   <ShimmerBox tone="gray100" className="h-4 w-16 rounded" />
@@ -98,43 +98,43 @@ export function OrderDetailShimmer() {
             </View>
             <View className="h-px bg-gray-200/50" />
             <View className="flex-row justify-between items-center">
-              <Text className="font-bold text-[#1A1A1A] text-base">Tổng thanh toán</Text>
+              <Text className="font-bold text-[#1A1A1A] text-base">Total</Text>
               <View className="h-10 w-32 bg-primary/5 rounded-xl border border-primary/10" />
             </View>
           </View>
         </View>
 
         <View className={CARD} style={CARD_SHADOW}>
-          <CardTitle icon={<Navigation size={20} color="#9CA3AF" />} title="Lộ trình giao hàng" />
+          <CardTitle icon={<Navigation size={20} color="#9CA3AF" />} title="Delivery route" />
           <View className="p-6">
             <Stop color="#A3E635" ring="#ECFCCB" fill="#F7FEE7">
-              <Text className="text-[10px] font-black text-lime-600 uppercase tracking-widest">Lấy hàng tại</Text>
+              <Text className="text-[10px] font-black text-lime-600 uppercase tracking-widest">Pick up at</Text>
               <ShimmerBox tone="gray100" className="h-4 w-1/3 rounded" />
               <ShimmerBox tone="gray100" className="h-3 w-1/2 rounded" />
             </Stop>
             <View className="h-6" />
             <Stop color="#F87171" ring="#FEE2E2" fill="#FEF2F2">
-              <Text className="text-[10px] font-black text-red-500 uppercase tracking-widest">Giao hàng đến</Text>
-              <Text className="font-bold text-[#1A1A1A] text-sm uppercase tracking-tight">Vị trí của bạn</Text>
+              <Text className="text-[10px] font-black text-red-500 uppercase tracking-widest">Deliver to</Text>
+              <Text className="font-bold text-[#1A1A1A] text-sm uppercase tracking-tight">Your location</Text>
               <ShimmerBox tone="gray100" className="h-3 w-3/4 rounded" />
             </Stop>
           </View>
         </View>
 
         <View className={CARD} style={CARD_SHADOW}>
-          <CardTitle icon={<FileText size={20} color="#9CA3AF" />} title="Thông tin thanh toán" />
+          <CardTitle icon={<FileText size={20} color="#9CA3AF" />} title="Payment details" />
           <View className="p-6 gap-4">
             <View className="flex-row justify-between items-center">
               <View className="flex-row items-center gap-3">
                 <CreditCard size={16} color="#D1D5DB" />
-                <Text className="text-sm text-gray-500 font-medium">Phương thức</Text>
+                <Text className="text-sm text-gray-500 font-medium">Method</Text>
               </View>
               <ShimmerBox tone="gray100" className="h-6 w-16 rounded-lg" />
             </View>
             <View className="flex-row justify-between items-center">
               <View className="flex-row items-center gap-3">
                 <Clock size={16} color="#D1D5DB" />
-                <Text className="text-sm text-gray-500 font-medium">Đặt lúc</Text>
+                <Text className="text-sm text-gray-500 font-medium">Placed at</Text>
               </View>
               <ShimmerBox tone="gray100" className="h-4 w-24 rounded" />
             </View>
@@ -144,7 +144,7 @@ export function OrderDetailShimmer() {
                 <Text className="text-[10px] font-black uppercase tracking-widest text-gray-400">Status</Text>
               </View>
               <View className="px-3 py-1 rounded-full bg-gray-50 border border-gray-100">
-                <Text className="text-[10px] font-bold text-gray-400 uppercase">Trạng thái</Text>
+                <Text className="text-[10px] font-bold text-gray-400 uppercase">Status</Text>
               </View>
             </View>
           </View>

@@ -27,7 +27,7 @@ export const mockOrders: Order[] = [
     status: "PLACED",
     deliveryLocation: { lng: 106.7009, lat: 10.7757, address: "Nguyễn Huệ, Quận 1, TP.HCM" },
     restaurantLocation: { lng: 106.6923, lat: 10.7798, name: "Phở Hà Nội" },
-    driverLocation: { lng: 106.7039, lat: 10.7705, name: "Tài xế A" },
+    driverLocation: { lng: 106.7039, lat: 10.7705, name: "A" },
     items: [
       { id: "dish-1-1", name: "Phở Bò Tái", price: 65000, imageUrl: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=400", restaurantId: "rest-1", quantity: 1 },
       { id: "dish-1-5", name: "Gỏi Cuốn", price: 45000, imageUrl: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400", restaurantId: "rest-1", quantity: 1 },
@@ -46,7 +46,7 @@ export const mockOrders: Order[] = [
     status: "PREPARED",
     deliveryLocation: { lng: 106.6885, lat: 10.7762, address: "Lê Lợi, Quận 1, TP.HCM" },
     restaurantLocation: { lng: 106.7007, lat: 10.7722, name: "Sushi Sakura" },
-    driverLocation: { lng: 106.6956, lat: 10.7688, name: "Tài xế B" },
+    driverLocation: { lng: 106.6956, lat: 10.7688, name: "B" },
     items: [
       { id: "dish-2-1", name: "Salmon Sashimi", price: 180000, imageUrl: "https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=400", restaurantId: "rest-2", quantity: 1 },
       { id: "dish-2-5", name: "Dragon Roll", price: 280000, imageUrl: "https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?w=400", restaurantId: "rest-2", quantity: 1 },
@@ -65,7 +65,7 @@ export const mockOrders: Order[] = [
     status: "PICKED",
     deliveryLocation: { lng: 106.6765, lat: 10.7626, address: "Pasteur, Quận 3, TP.HCM" },
     restaurantLocation: { lng: 106.6789, lat: 10.7769, name: "Pizza Bella Italia" },
-    driverLocation: { lng: 106.6806, lat: 10.7701, name: "Tài xế C" },
+    driverLocation: { lng: 106.6806, lat: 10.7701, name: "C" },
     items: [
       { id: "dish-3-1", name: "Margherita Pizza", price: 140000, imageUrl: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400", restaurantId: "rest-3", quantity: 1 },
       { id: "dish-3-5", name: "Carbonara Pasta", price: 150000, imageUrl: "https://images.unsplash.com/photo-1612874742237-6526221588e3?w=400", restaurantId: "rest-3", quantity: 1 },
@@ -84,7 +84,7 @@ export const mockOrders: Order[] = [
     status: "DELIVERED",
     deliveryLocation: { lng: 106.6998, lat: 10.7729, address: "Đồng Khởi, Quận 1, TP.HCM" },
     restaurantLocation: { lng: 106.7023, lat: 10.7745, name: "Bún Chả Hà Nội" },
-    driverLocation: { lng: 106.6998, lat: 10.7729, name: "Tài xế D" },
+    driverLocation: { lng: 106.6998, lat: 10.7729, name: "D" },
     items: [
       { id: "dish-4-1", name: "Bún Chả", price: 55000, imageUrl: "https://images.unsplash.com/photo-1559314809-0d155014e29e?w=400", restaurantId: "rest-4", quantity: 2 },
       { id: "dish-4-2", name: "Nem Rán", price: 35000, imageUrl: "https://images.unsplash.com/photo-1626804475297-41608ea09aeb?w=400", restaurantId: "rest-4", quantity: 1 },
@@ -103,7 +103,7 @@ export const mockOrders: Order[] = [
     status: "DELIVERED",
     deliveryLocation: { lng: 106.6845, lat: 10.7721, address: "Hai Bà Trưng, Quận 1, TP.HCM" },
     restaurantLocation: { lng: 106.6912, lat: 10.7698, name: "Burger Town" },
-    driverLocation: { lng: 106.6845, lat: 10.7721, name: "Tài xế E" },
+    driverLocation: { lng: 106.6845, lat: 10.7721, name: "E" },
     items: [
       {
         id: "dish-5-1::variant-1::addon-1.addon-2",
@@ -137,7 +137,7 @@ export const mockOrders: Order[] = [
     status: "DELIVERED",
     deliveryLocation: { lng: 106.6932, lat: 10.7823, address: "Lý Tự Trọng, Quận 1, TP.HCM" },
     restaurantLocation: { lng: 106.6889, lat: 10.7854, name: "Lẩu Thái Tomyum" },
-    driverLocation: { lng: 106.6932, lat: 10.7823, name: "Tài xế F" },
+    driverLocation: { lng: 106.6932, lat: 10.7823, name: "F" },
     items: [
       { id: "dish-6-1", name: "Lẩu Tomyum Hải Sản", price: 350000, imageUrl: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=400", restaurantId: "rest-6", quantity: 1 },
       { id: "dish-6-2", name: "Cơm Trắng", price: 15000, imageUrl: "https://images.unsplash.com/photo-1516684732162-798a0062be99?w=400", restaurantId: "rest-6", quantity: 2 },
@@ -157,7 +157,7 @@ export const mockOrders: Order[] = [
     status: "DELIVERED",
     deliveryLocation: { lng: 106.7112, lat: 10.7801, address: "Võ Văn Tần, Quận 3, TP.HCM" },
     restaurantLocation: { lng: 106.7089, lat: 10.7834, name: "Cơm Tấm Sườn Bì" },
-    driverLocation: { lng: 106.7112, lat: 10.7801, name: "Tài xế G" },
+    driverLocation: { lng: 106.7112, lat: 10.7801, name: "G" },
     items: [
       { id: "dish-7-1", name: "Cơm Tấm Sườn Bì Chả", price: 45000, imageUrl: "https://images.unsplash.com/photo-1626082910581-9c47f8649912?w=400", restaurantId: "rest-7", quantity: 1 },
       { id: "dish-7-2", name: "Trứng Ốp La", price: 12000, imageUrl: "https://images.unsplash.com/photo-1525351326368-efbb5cb6814d?w=400", restaurantId: "rest-7", quantity: 1 },
@@ -176,7 +176,7 @@ export const mockOrders: Order[] = [
     status: "DELIVERED",
     deliveryLocation: { lng: 106.6778, lat: 10.7689, address: "Trần Hưng Đạo, Quận 5, TP.HCM" },
     restaurantLocation: { lng: 106.6812, lat: 10.7723, name: "Dimsum Hongkong" },
-    driverLocation: { lng: 106.6778, lat: 10.7689, name: "Tài xế H" },
+    driverLocation: { lng: 106.6778, lat: 10.7689, name: "H" },
     items: [
       { id: "dish-8-1", name: "Há Cảo", price: 55000, imageUrl: "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400", restaurantId: "rest-8", quantity: 2 },
       { id: "dish-8-2", name: "Xíu Mại", price: 45000, imageUrl: "https://images.unsplash.com/photo-1612880353633-c756ec4ca7c6?w=400", restaurantId: "rest-8", quantity: 1 },

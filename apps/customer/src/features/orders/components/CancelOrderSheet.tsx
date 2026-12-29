@@ -72,7 +72,7 @@ function CancelOrderSheet({ onCancelled, isPrepared }: CancelOrderSheetProps, re
       setIsOpen(false);
       onCancelled(order);
     } catch {
-      sileo.error({ title: "Lỗi", description: "Không thể hủy đơn hàng" });
+      sileo.error({ title: "Something went wrong", description: "The order could not be cancelled" });
       setVisit((n) => n + 1);
     } finally {
       setIsSending(false);
@@ -136,7 +136,6 @@ function CancelOrderSheet({ onCancelled, isPrepared }: CancelOrderSheetProps, re
                   key={visit}
                   text={reason ? "Slide to cancel" : "Choose a reason first"}
                   type="danger"
-                  language="en"
                   isDisabled={!reason}
                   onComplete={() => void submit()}
                 />

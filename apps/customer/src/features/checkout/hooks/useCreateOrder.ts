@@ -28,7 +28,7 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       if (attempt.current?.order !== order) attempt.current = { order, key: makeUuid() };
       const response = await orderApi.createOrder(request, attempt.current.key);
       if (![200, 201, 202].includes(Number(response.statusCode)) || !response.data) {
-        throw new Error(response.message || "Không thể tạo đơn hàng");
+        throw new Error(response.message || "The order could not be created");
       }
       return response.data;
     },
@@ -36,8 +36,8 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       if (data.orderStatus === "REJECTED" || data.workflowStatus === "REQUIRES_REVIEW") {
         if (data.orderStatus === "REJECTED") attempt.current = null;
         sileo.error({
-          title: "Đơn hàng cần kiểm tra",
-          description: data.cancellationReason || `Vui lòng kiểm tra trạng thái đơn #${data.id}.`,
+          title: "Please check your order",
+          description: data.cancellationReason || `Please check the status of order #${data.id}.`,
         });
         options.onSuccess?.(data);
         return;
@@ -50,8 +50,8 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       showPlacedOrder(data, goHome);
       if (data.workflowStatus === "WAITING_PAYMENT" && !awaitsTransfer(data)) {
         sileo.info({
-          title: options.restaurantName || "Đã tiếp nhận đơn",
-          description: `Đã nhận đơn #${data.id}. Vui lòng hoàn tất thanh toán.`,
+          title: options.restaurantName || "Order received",
+          description: `We got order #${data.id}. Please complete the payment.`,
         });
       }
       if (data.vnpayPaymentUrl) void Linking.openURL(data.vnpayPaymentUrl);
@@ -60,8 +60,8 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
     },
     onError: (error: Error) => {
       sileo.error({
-        title: "Lỗi",
-        description: getErrorMessage(error, "Có lỗi xảy ra khi đặt hàng"),
+        title: "Something went wrong",
+        description: getErrorMessage(error, "The order could not be placed"),
       });
       options.onError?.(error);
     },

@@ -226,7 +226,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   if (!restaurant) {
     return (
       <View className="flex-1 items-center justify-center bg-gray-50">
-        <Text className="text-lg text-gray-600">Không tìm thấy quán</Text>
+        <Text className="text-lg text-gray-600">Store not found</Text>
       </View>
     );
   }
@@ -339,7 +339,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
             <ChevronLeft size={24} color="#fff" strokeWidth={3} />
           </Pressable>
           <View className="flex-row items-center gap-2.5">
-            <Text className="text-[14px] font-bold uppercase tracking-tight text-white">Nhà hàng tạm đóng cửa</Text>
+            <Text className="text-[14px] font-bold uppercase tracking-tight text-white">Store closed for now</Text>
             <View className="w-8 h-8 rounded-xl bg-white/20 items-center justify-center">
               <Store size={18} color="#fff" strokeWidth={3} />
             </View>

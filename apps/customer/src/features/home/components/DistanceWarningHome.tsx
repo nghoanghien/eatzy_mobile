@@ -16,7 +16,7 @@ interface DistanceWarningHomeProps {
 }
 
 const inWords = (distance: number) =>
-  distance < 2000 ? `(cách ${Math.round(distance)}m)` : `(cách ${(distance / 1000).toFixed(1)}km)`;
+  distance < 2000 ? `(${Math.round(distance)} m away)` : `(${(distance / 1000).toFixed(1)} km away)`;
 
 /** Ultra-compact glass distance warning (same copy as web). */
 export default function DistanceWarningHome({ isReady, place, address }: DistanceWarningHomeProps) {
@@ -56,7 +56,7 @@ export default function DistanceWarningHome({ isReady, place, address }: Distanc
             <View>
               <Glass className="bg-white/10 backdrop-blur-3xl border border-white/20 rounded-[32px] p-4 gap-4 overflow-hidden">
                 <Text className="text-white text-sm font-bold text-center px-2 leading-5">
-                  Có vẻ địa chỉ này cách khá xa vị trí hiện tại của bạn {said.current}.
+                  This address seems quite far from where you are now {said.current}.
                 </Text>
                 <Pressable
                   onPress={() => {
@@ -66,7 +66,7 @@ export default function DistanceWarningHome({ isReady, place, address }: Distanc
                   className="flex-row items-center justify-center gap-2 px-6 py-2.5 bg-primary/70 border-2 border-white/10 rounded-full active:scale-95"
                 >
                   <MapPin size={16} color="#fff" strokeWidth={2.5} />
-                  <Text className="text-white/90 font-anton text-base uppercase">Thay đổi địa chỉ</Text>
+                  <Text className="text-white/90 font-anton text-base uppercase">Change address</Text>
                   <ChevronRight size={16} color="rgba(255,255,255,0.4)" strokeWidth={3} />
                 </Pressable>
               </Glass>

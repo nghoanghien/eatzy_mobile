@@ -15,7 +15,7 @@ export function useProfilePhoto() {
       if (!uri) return;
       updateProfile({ user: { avatar: await uploadImage(uri, "avatars") } });
     } catch (error) {
-      sileo.error({ title: "Chưa đổi được ảnh", description: getErrorMessage(error) });
+      sileo.error({ title: "The picture was not changed", description: getErrorMessage(error) });
     } finally {
       setIsSending(false);
     }

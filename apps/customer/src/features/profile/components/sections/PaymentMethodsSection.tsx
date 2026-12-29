@@ -175,7 +175,7 @@ const Row = memo(function Row({ tx, showBalance, hasLine, onPress }: RowProps) {
             {formatTxDate(tx.transactionDate || tx.createdAt)}
           </Text>
           <Text className="text-[11px] leading-4 text-slate-500 font-medium mt-1 opacity-60">
-            Số dư:{" "}
+            Balance:{" "}
             <Text className="font-bold text-slate-600">{showBalance ? wholeVnd(tx.balanceAfter) : "••••••"}</Text>
           </Text>
         </View>

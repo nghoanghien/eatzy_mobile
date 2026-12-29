@@ -255,8 +255,8 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
 
   const handleCancelled = (order: OrderResponse) => {
     sileo.success({
-      title: `Đơn hàng tại ${order.restaurant?.name} đã được hủy`,
-      description: `Hủy đơn hàng #${order.id}`,
+      title: `Your order at ${order.restaurant?.name} is cancelled`,
+      description: `Order #${order.id} was cancelled`,
       actionType: "order_cancel",
     });
     void refetch();

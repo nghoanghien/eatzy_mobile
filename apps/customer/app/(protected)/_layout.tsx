@@ -15,7 +15,7 @@ export default function ProtectedLayout() {
 
   return (
     <SocketInitializer>
-      <SessionGuard title="Phiên đăng nhập đã hết hạn" description="Vui lòng đăng nhập lại." />
+      <SessionGuard title="Your session has expired" description="Please log in again." />
       <OverlayBackground>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(normal)" />

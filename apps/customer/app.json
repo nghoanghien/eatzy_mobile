@@ -16,13 +16,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý quán gần bạn và điền địa chỉ giao hàng, và để thẻ đơn hàng trên màn hình khoá luôn được cập nhật."
+          "locationWhenInUsePermission": "Eatzy uses your location to suggest stores nearby, to fill in the delivery address, and to keep the order card on the lock screen up to date."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Cho phép Eatzy chọn ảnh để làm ảnh đại diện của bạn."
+          "photosPermission": "Eatzy opens your photos so that you can choose a profile picture."
         }
       ],
       [
@@ -45,7 +45,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.eatzy.customer",
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Cho phép Eatzy lưu mã QR thanh toán vào ảnh của bạn để quét trong ứng dụng ngân hàng."
+        "NSPhotoLibraryAddUsageDescription": "Eatzy saves the payment QR code to your photos so that your bank app can read it."
       }
     },
     "android": {

@@ -135,9 +135,7 @@ export function SecuritySection({ shell }: SectionProps) {
             note="With your current password"
             onPress={() => setIsChanging((isOpen) => !isOpen)}
           />
-          {isChanging ? (
-            <ChangePassword change={authApi.changePassword} onDone={() => setIsChanging(false)} language="vi" />
-          ) : null}
+          {isChanging ? <ChangePassword change={authApi.changePassword} onDone={() => setIsChanging(false)} /> : null}
         </View>
         <Note icon={ShieldCheck}>
           Restaurants and drivers only see your name, your phone number and the address of the order they bring you.

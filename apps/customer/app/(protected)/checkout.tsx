@@ -168,11 +168,13 @@ export default function CheckoutPage() {
 
   // ----- Place order -----
   const handlePlaceOrder = useCallback(async () => {
-    if (!user?.id) return sileo.error({ title: "Lỗi", description: "Vui lòng đăng nhập để đặt hàng" });
-    if (!restaurantId) return sileo.error({ title: "Lỗi", description: "Không tìm thấy thông tin nhà hàng" });
-    if (!cartItems || cartItems.length === 0) return sileo.error({ title: "Lỗi", description: "Giỏ hàng trống" });
+    if (!user?.id)
+      return sileo.error({ title: "Something went wrong", description: "Please log in to place an order" });
+    if (!restaurantId) return sileo.error({ title: "Something went wrong", description: "The store was not found" });
+    if (!cartItems || cartItems.length === 0)
+      return sileo.error({ title: "Something went wrong", description: "Your cart is empty" });
     if (!address || !selectedLocation?.latitude || !selectedLocation?.longitude) {
-      return sileo.error({ title: "Lỗi", description: "Vui lòng nhập địa chỉ giao hàng" });
+      return sileo.error({ title: "Something went wrong", description: "Please enter a delivery address" });
     }
 
     const orderRequest: CreateOrderRequest = {
@@ -375,9 +377,9 @@ export default function CheckoutPage() {
       refreshControl={
         <PullToRefresh
           onRefresh={refresh}
-          pullText="Kéo để cập nhật thông tin thanh toán"
-          releaseText="Thả tay để cập nhật"
-          refreshingText="Đang cập nhật..."
+          pullText="Pull to update the checkout"
+          releaseText="Release to update"
+          refreshingText="Updating..."
         />
       }
     >

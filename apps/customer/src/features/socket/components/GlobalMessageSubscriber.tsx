@@ -14,7 +14,7 @@ export function GlobalMessageSubscriber() {
     if (!isWanted) return;
     const isTold = notifyAway({
       id: `chat-${message.orderId}`,
-      title: message.senderName || "Tài xế",
+      title: message.senderName || "Driver",
       body: message.message,
       url: `eatzy-customer://home?chat=${message.orderId}`,
     });
@@ -22,7 +22,7 @@ export function GlobalMessageSubscriber() {
     playUiSound("received");
     sileo.success({
       actionType: "chat_message",
-      title: message.senderName || "Tài xế",
+      title: message.senderName || "Driver",
       description: message.message,
       avatarUrl: order?.driver?.avatarUrl || undefined,
       duration: 6000,

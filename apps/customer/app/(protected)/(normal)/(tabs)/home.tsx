@@ -373,9 +373,9 @@ function HomePage() {
               refreshControl={
                 <PullToRefresh
                   onRefresh={handleRefresh}
-                  pullText="Kéo để cập nhật món mới"
-                  releaseText="Thả để làm mới ngay"
-                  refreshingText="Đang tìm món ngon..."
+                  pullText="Pull to see what is new"
+                  releaseText="Release to refresh"
+                  refreshingText="Looking for good food..."
                 />
               }
             >
@@ -394,12 +394,12 @@ function HomePage() {
                     </View>
                   </View>
                   <Text className="text-base font-bold text-white tracking-tight mb-2">
-                    {isCategoriesError ? "Lỗi tải dữ liệu" : "Chưa có danh mục nào"}
+                    {isCategoriesError ? "Could not load" : "No categories yet"}
                   </Text>
                   <Text className="text-[13px] text-gray-400 font-medium leading-5 text-center max-w-[280px] mb-8">
                     {isCategoriesError
-                      ? "Đã có lỗi xảy ra khi tải danh mục quán ăn, vui lòng thử lại."
-                      : "Ứng dụng đang trong quá trình cập nhật danh mục mới, quay lại sau nhé!"}
+                      ? "Something went wrong while loading the categories. Please try again."
+                      : "New categories are on their way. Please come back later!"}
                   </Text>
                   <Pressable
                     onPress={() => void refetchCategories()}
@@ -407,7 +407,7 @@ function HomePage() {
                     className="flex-row items-center gap-2.5 px-8 py-3 bg-primary/60 border-2 border-white/20 rounded-full active:scale-95"
                   >
                     <RefreshCcw size={16} color="rgba(255,255,255,0.9)" strokeWidth={2.5} />
-                    <Text className="text-white/90 font-anton text-lg uppercase">Tải lại ngay</Text>
+                    <Text className="text-white/90 font-anton text-lg uppercase">Reload</Text>
                   </Pressable>
                 </MotiView>
               ) : (

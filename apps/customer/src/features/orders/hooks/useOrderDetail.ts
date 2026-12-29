@@ -15,10 +15,10 @@ export const useOrderDetail = () => {
       if (response.statusCode === 200 || response.statusCode === 201) {
         setOrder(response.data ?? null);
       } else {
-        setError(response.message || "Không thể tải thông tin đơn hàng");
+        setError(response.message || "The order could not be loaded");
       }
     } catch (err) {
-      setError("Đã xảy ra lỗi khi tải dữ liệu");
+      setError("Something went wrong while loading");
       console.error(err);
     } finally {
       setIsLoading(false);

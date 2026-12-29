@@ -8,7 +8,7 @@ import { sileo } from '@repo/app-ui';
 import { MAPBOX_TOKEN } from '@/shared/config/mapbox';
 
 /** Stands there until the name of the place is known. */
-export const PLACEHOLDER_ADDRESS = "Vị trí hiện tại";
+export const PLACEHOLDER_ADDRESS = "Current location";
 
 /**
  * Toạ độ đã thử geocode. Để ở cấp module vì nhiều màn hình cùng dùng hook này: mỗi vị trí chỉ gọi
@@ -104,7 +104,7 @@ export function useDeliveryLocation(): DeliveryLocationResult {
     }
 
     // Case 2: Handled by geocoding - If the current address is just the placeholder, fetch the real address
-    // We do this regardless of isManuallySelected because "Vị trí hiện tại" is a dummy value.
+    // We do this regardless of isManuallySelected because "Current location" is a dummy value.
     if (selectedLocation.address === PLACEHOLDER_ADDRESS) {
       // The name of the place that is chosen, which need not be where the phone is by now
       const { latitude, longitude } = selectedLocation;
@@ -124,7 +124,7 @@ export function useDeliveryLocation(): DeliveryLocationResult {
 
   return {
     location: effectiveLocation,
-    address: selectedLocation?.address || "Đang xác định...",
+    address: selectedLocation?.address || "Finding your location...",
     placeName: selectedLocation?.placeName,
     isLoading,
     isManuallySelected,

@@ -34,16 +34,16 @@ function getActiveIndex(status: string) {
 
 function getStatusDisplay(status: string) {
   switch (status) {
-    case "UNPAID": return "Đang chờ thanh toán...";
-    case "PENDING": return "Đang chờ xác nhận...";
-    case "PLACED": return "Đã đặt hàng thành công";
-    case "PREPARING": return "Nhà hàng đang chuẩn bị";
-    case "READY": return "Món ăn đã sẵn sàng";
-    case "DRIVER_ASSIGNED": return "Tài xế đang đến lấy";
-    case "PICKED_UP": return "Đang giao hàng đến bạn";
-    case "ARRIVED": return "Tài xế đã đến điểm giao";
-    case "DELIVERED": return "Giao hàng thành công";
-    default: return "Đang cập nhật...";
+    case "UNPAID": return "Waiting for payment...";
+    case "PENDING": return "Waiting for confirmation...";
+    case "PLACED": return "Order placed";
+    case "PREPARING": return "The store is preparing it";
+    case "READY": return "Your food is ready";
+    case "DRIVER_ASSIGNED": return "Driver on the way to the store";
+    case "PICKED_UP": return "On the way to you";
+    case "ARRIVED": return "Your driver has arrived";
+    case "DELIVERED": return "Order delivered";
+    default: return "Updating...";
   }
 }
 

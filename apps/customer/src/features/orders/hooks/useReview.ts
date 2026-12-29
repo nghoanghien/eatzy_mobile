@@ -72,23 +72,23 @@ export function useReview(
     mutationFn: (data: CreateReviewRequest) => reviewApi.createReview(data),
     onSuccess: (_, variables: CreateReviewRequest) => {
       const isRestaurant = variables.reviewTarget === "restaurant";
-      const target = isRestaurant ? "nhà hàng" : "tài xế";
+      const target = isRestaurant ? "store" : "driver";
       const actionType = isRestaurant ? "review_restaurant_success" : "review_driver_success";
       const avatarUrl = isRestaurant ? restaurantAvatar : driverAvatar;
       
       sileo.success({
-        title: `Đánh giá ${target} thành công`,
-        description: "Review đã được ghi nhận. Cảm ơn bạn nhé!",
+        title: `Your ${target} review is in`,
+        description: "Thank you for telling us what you think!",
         actionType,
         avatarUrl,
       } as any);
       queryClient.invalidateQueries({ queryKey: reviewKeys.byOrder(orderId) });
     },
     onError: (error: any, variables: CreateReviewRequest) => {
-      const message = error?.message || "Có lỗi xảy ra khi gửi đánh giá";
+      const message = error?.message || "The review could not be sent";
       const actionType = variables.reviewTarget === "restaurant" ? "review_restaurant_error" : "review_driver_error";
       sileo.error({
-        title: "Opps, đã có lỗi xảy ra!",
+        title: "Oops, something went wrong!",
         description: message,
         actionType,
       } as any);
@@ -99,16 +99,16 @@ export function useReview(
     (rating: number, comment: string) => {
       if (rating === 0 || !comment.trim()) {
         sileo.warning({
-          title: "Vui lòng chọn sao & nhận xét",
+          title: "Please add stars and a comment",
           actionType: "review_validation"
         } as any);
         return;
       }
 
       confirm({
-        title: "Gửi đánh giá nhà hàng?",
+        title: "Send the store review?",
         type: "success",
-        description: "Vuốt để xác nhận gửi đánh giá của bạn",
+        description: "Slide to confirm and send your review",
         onConfirm: async () => {
           await createMutation.mutateAsync({
             order: { id: orderId },
@@ -126,16 +126,16 @@ export function useReview(
     (rating: number, comment: string) => {
       if (rating === 0 || !comment.trim()) {
         sileo.warning({
-          title: "Vui lòng chọn sao & nhận xét",
+          title: "Please add stars and a comment",
           actionType: "review_validation"
         } as any);
         return;
       }
 
       confirm({
-        title: "Gửi đánh giá tài xế?",
+        title: "Send the driver review?",
         type: "success",
-        description: "Vuốt để xác nhận gửi đánh giá của bạn",
+        description: "Slide to confirm and send your review",
         onConfirm: async () => {
           await createMutation.mutateAsync({
             order: { id: orderId },

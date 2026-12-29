@@ -28,7 +28,7 @@ export function MobileLoginDrawer() {
   const fillSample = () => {
     form.setValue("email", DEMO_CREDENTIALS.customer.email);
     form.setValue("password", DEMO_CREDENTIALS.customer.password);
-    sileo.info({ title: "Đã điền tài khoản mẫu", description: DEMO_CREDENTIALS.customer.email });
+    sileo.info({ title: "Sample account filled in", description: DEMO_CREDENTIALS.customer.email });
   };
 
   return (

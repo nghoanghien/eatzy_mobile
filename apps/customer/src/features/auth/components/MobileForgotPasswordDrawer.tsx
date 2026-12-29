@@ -6,7 +6,5 @@ import { useAuthDrawer } from "../context/AuthDrawerContext";
 
 export function MobileForgotPasswordDrawer() {
   const { animateExit } = useAuthDrawer();
-  return (
-    <ForgotPassword api={authApi} language="vi" onLeave={() => animateExit(() => router.replace("/(public)/login"))} />
-  );
+  return <ForgotPassword api={authApi} onLeave={() => animateExit(() => router.replace("/(public)/login"))} />;
 }

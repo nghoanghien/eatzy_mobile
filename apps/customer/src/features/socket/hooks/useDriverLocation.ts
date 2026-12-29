@@ -31,7 +31,7 @@ export function useDriverLocation(initialLocation?: LatLng) {
 
     const handler = (payload: any) => {
       if (payload.latitude && payload.longitude) {
-        console.info("⚡ [Socket] Nhận vị trí mới của tài xế:", payload.latitude, payload.longitude);
+        console.info("⚡ [Socket] New position of the driver:", payload.latitude, payload.longitude);
         setCurrentLocation({
           lat: Number(payload.latitude),
           lng: Number(payload.longitude),

@@ -2,16 +2,16 @@ import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 
 /** What the server writes is partly meant for its own log ("Order operation completed"). */
 const WORDS: Record<string, [title: string, message: string]> = {
-  PENDING: ["Đã đặt đơn", "Đơn của bạn đang chờ quán xác nhận."],
-  PLACED: ["Đã đặt đơn", "Đơn của bạn đang chờ quán xác nhận."],
-  PREPARING: ["Quán đã nhận đơn", "Quán đang chuẩn bị món cho bạn."],
-  DRIVER_ASSIGNED: ["Đã có tài xế", "Tài xế đang tới quán lấy món."],
-  READY: ["Món đã làm xong", "Món đang chờ tài xế tới lấy."],
-  PICKED_UP: ["Món đang trên đường", "Tài xế đã lấy món và đang giao đến bạn."],
-  ARRIVED: ["Tài xế đã tới nơi", "Tài xế đang đợi bạn ra nhận món."],
-  DELIVERED: ["Giao hàng thành công", "Chúc bạn ngon miệng!"],
-  CANCELLED: ["Đơn đã bị huỷ", "Đơn của bạn không thực hiện được."],
-  REJECTED: ["Đơn đã bị huỷ", "Quán không nhận được đơn này."],
+  PENDING: ["Order placed", "Waiting for the store to confirm it."],
+  PLACED: ["Order placed", "Waiting for the store to confirm it."],
+  PREPARING: ["Order confirmed", "The store is preparing your food."],
+  DRIVER_ASSIGNED: ["Driver found", "Your driver is on the way to the store."],
+  READY: ["Food is ready", "It is waiting for the driver to pick it up."],
+  PICKED_UP: ["On the way", "Your driver has the food and is coming to you."],
+  ARRIVED: ["Driver arrived", "Your driver is waiting for you."],
+  DELIVERED: ["Order delivered", "Enjoy your meal!"],
+  CANCELLED: ["Order cancelled", "Your order could not be completed."],
+  REJECTED: ["Order cancelled", "The store could not take this order."],
 };
 
 /**

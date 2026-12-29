@@ -47,14 +47,14 @@ export function useFavorites() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["favorites", "my"] });
       sileo.success({
-        title: "Đã thêm vào danh sách yêu thích",
+        title: "Added to your favorites",
         description: variables.name,
         actionType: "favorite_add"
       } as any);
     },
     onError: (error) => {
       sileo.error({
-        title: "Lỗi",
+        title: "Something went wrong",
         description: error.message,
         actionType: "favorite_error"
       } as any);
@@ -67,14 +67,14 @@ export function useFavorites() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["favorites", "my"] });
       sileo.success({
-        title: "Đã xóa khỏi danh sách yêu thích",
+        title: "Removed from your favorites",
         description: variables.name,
         actionType: "favorite_remove"
       } as any);
     },
     onError: (error) => {
       sileo.error({
-        title: "Lỗi",
+        title: "Something went wrong",
         description: error.message,
         actionType: "favorite_error"
       } as any);
@@ -82,11 +82,11 @@ export function useFavorites() {
   });
 
   const toggleFavorite = useCallback(
-    async (restaurantId: number, restaurantName: string = "Nhà hàng") => {
+    async (restaurantId: number, restaurantName: string = "Store") => {
       if (!isLoggedIn) {
         sileo.error({
-          title: "Lỗi",
-          description: "Vui lòng đăng nhập để thực hiện chức năng này",
+          title: "Something went wrong",
+          description: "Please log in to do this",
         });
         return;
       }

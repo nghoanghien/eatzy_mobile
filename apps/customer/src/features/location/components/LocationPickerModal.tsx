@@ -82,7 +82,6 @@ const Picker = memo(function Picker({
       <PlacePickerView
         search={search}
         startsAtUser
-        language="en"
         title="WHERE DO YOU WANT TO DELIVER?"
         subtitle="Drag and drop the pin or search for your address"
         confirmText="Confirm location"

@@ -20,72 +20,72 @@ interface Stage {
 const GREEN = "#A3E635";
 const RED = "#F87171";
 const STEPS = 4;
-const driverOf = ({ driver }: Order) => driver?.name ?? "Tài xế";
+const driverOf = ({ driver }: Order) => driver?.name ?? "Your driver";
 const DONE = ["DELIVERED", "CANCELLED", "REJECTED"];
 
 const STAGES: Record<string, Stage> = {
-  UNPAID: { status: "Đang chờ bạn chuyển khoản", short: "Chờ tiền", icon: "qrcode", step: 1 },
+  UNPAID: { status: "Waiting for your transfer", short: "Unpaid", icon: "qrcode", step: 1 },
   PENDING: {
-    status: "Đang chờ quán xác nhận",
-    short: "Đang chờ",
+    status: "Waiting for the store",
+    short: "Waiting",
     icon: "clock.fill",
     step: 1,
     // Only one that was unpaid gets here from another stage
-    news: ({ restaurant }) => ["Đã nhận thanh toán", `Đơn đã được gửi tới ${restaurant.name}.`],
+    news: ({ restaurant }) => ["Payment received", `Your order was sent to ${restaurant.name}.`],
   },
-  PLACED: { status: "Đang chờ quán xác nhận", short: "Đang chờ", icon: "clock.fill", step: 1 },
+  PLACED: { status: "Waiting for the store", short: "Waiting", icon: "clock.fill", step: 1 },
   PREPARING: {
-    status: "Quán đang chuẩn bị món",
-    short: "Đang nấu",
+    status: "The store is preparing your food",
+    short: "Cooking",
     icon: "frying.pan.fill",
     step: 2,
-    news: ({ restaurant }) => ["Quán đã nhận đơn", `${restaurant.name} đang chuẩn bị món cho bạn.`],
+    news: ({ restaurant }) => ["Order confirmed", `${restaurant.name} is preparing your food.`],
   },
   DRIVER_ASSIGNED: {
-    status: "Tài xế đang tới quán",
-    short: "Tới quán",
+    status: "Driver on the way to the store",
+    short: "To store",
     icon: "scooter",
     step: 2,
-    news: (order) => ["Đã có tài xế", `${driverOf(order)} đang tới ${order.restaurant.name} lấy món.`],
+    news: (order) => ["Driver found", `${driverOf(order)} is on the way to ${order.restaurant.name}.`],
   },
   READY: {
-    status: "Món đã xong, chờ tài xế lấy",
-    short: "Món xong",
+    status: "Ready, waiting for the driver",
+    short: "Ready",
     icon: "bag.fill",
     step: 2,
-    news: ({ restaurant }) => ["Món đã làm xong", `${restaurant.name} đang chờ tài xế lấy món.`],
+    news: ({ restaurant }) => ["Food is ready", `${restaurant.name} is waiting for the driver.`],
   },
   PICKED_UP: {
-    status: "Đang giao đến bạn",
-    short: "Đang giao",
+    status: "On the way to you",
+    short: "En route",
     icon: "scooter",
     step: 3,
-    news: (order) => ["Món đang trên đường", `${driverOf(order)} đã lấy món và đang giao đến bạn.`],
+    news: (order) => ["On the way", `${driverOf(order)} has your food and is coming to you.`],
   },
   ARRIVED: {
-    status: "Tài xế đã tới nơi",
-    short: "Đã tới",
+    status: "Your driver has arrived",
+    short: "Arrived",
     icon: "house.fill",
     step: 4,
-    news: (order) => ["Tài xế đã tới nơi", `${driverOf(order)} đang đợi bạn ra nhận món.`],
+    news: (order) => ["Driver arrived", `${driverOf(order)} is waiting for you.`],
   },
   DELIVERED: {
-    status: "Đã giao thành công",
-    short: "Đã giao",
+    status: "Delivered",
+    short: "Delivered",
     icon: "checkmark.circle.fill",
     step: 4,
-    news: ({ restaurant }) => ["Giao hàng thành công", `Chúc bạn ngon miệng với món của ${restaurant.name}!`],
+    news: ({ restaurant }) => ["Order delivered", `Enjoy your meal from ${restaurant.name}!`],
   },
   CANCELLED: {
-    status: "Đơn đã bị huỷ",
-    short: "Đã huỷ",
+    status: "Order cancelled",
+    short: "Cancelled",
     icon: "xmark.circle.fill",
     step: 0,
     news: ({ restaurant, cancellationReason }) => [
-      "Đơn đã bị huỷ",
+      "Order cancelled",
       cancellationReason
         ? `${restaurant.name}: ${cancellationReason}`
-        : `Đơn ở ${restaurant.name} không thực hiện được.`,
+        : `Your order at ${restaurant.name} could not be completed.`,
     ],
   },
 };
@@ -102,8 +102,10 @@ function cardOf(order: Order, others: number): LiveCard {
   const { status, short, icon, step } = stageOf(order);
   const count = order.orderItems.reduce((sum, { quantity }) => sum + quantity, 0);
   const driver = [order.driver?.name, order.driver?.vehicleLicensePlate].filter(Boolean).join(" · ");
-  const detail = [driver || `Đơn #${order.id} · ${count} món · ${money(order.totalAmount)}`];
-  if (others) detail.push(`và ${others} đơn khác`);
+  const detail = [
+    driver || `Order #${order.id} · ${count} ${count === 1 ? "item" : "items"} · ${money(order.totalAmount)}`,
+  ];
+  if (others) detail.push(`and ${others} more`);
   return {
     title: order.restaurant.name,
     status,

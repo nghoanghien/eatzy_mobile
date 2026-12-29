@@ -34,7 +34,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
   const totalItems = order.orderItems.reduce((acc, item) => acc + item.quantity, 0);
   const dishNames = order.orderItems.map((item) => item.dish.name).join(", ");
   const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
-  const timeStr = orderDate.toLocaleDateString("vi-VN", { day: "numeric", month: "short" });
+  const timeStr = orderDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const isActive = !TERMINAL.includes(order.orderStatus?.toUpperCase().trim());
 
   return (
@@ -66,7 +66,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
               style={{ boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)" }}
             >
               <Text className="text-[10px] font-black font-anton uppercase tracking-wide text-lime-600">
-                {totalItems} MÓN
+                {totalItems} {totalItems === 1 ? "ITEM" : "ITEMS"}
               </Text>
             </View>
             <View className="absolute bottom-3 right-3 flex-row items-center gap-1 bg-black/30 px-2 py-1 rounded-xl border border-white/5">
@@ -80,7 +80,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
               <View className="flex-row items-center gap-1.5 mb-1">
                 <Store size={12} color="#78C841" />
                 <Text className="text-[8px] font-black uppercase tracking-widest leading-[10px] text-gray-400">
-                  Cửa hàng
+                  Store
                 </Text>
               </View>
               <Text numberOfLines={1} className="font-bold text-gray-700 text-base leading-5 tracking-tight">
@@ -92,7 +92,7 @@ function CurrentOrderCard({ order, onPress }: { order: OrderResponse; onPress: (
             </View>
             <View className="border-t border-gray-50 pt-2.5">
               <Text className="text-[8px] font-black text-gray-400 uppercase tracking-[1.2px] leading-[10px] mb-1 opacity-50">
-                Tổng thanh toán
+                Total
               </Text>
               <Text className="text-xl leading-6 tracking-tight font-anton font-semibold text-gray-700">
                 {formatVnd(order.totalAmount)}

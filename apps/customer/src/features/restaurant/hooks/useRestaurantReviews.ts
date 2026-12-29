@@ -26,7 +26,7 @@ function toReviewDisplayItem(dto: ReviewDTO): ReviewDisplayItem {
     authorName: dto.customer.name,
     authorAvatar: drawnAvatar(dto.customer.name),
     rating: dto.rating,
-    date: new Date(dto.createdAt).toLocaleDateString('vi-VN', {
+    date: new Date(dto.createdAt).toLocaleDateString('en-GB', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'

@@ -52,7 +52,15 @@ interface SearchOverlayProps {
 const TAP_SPRING = { stiffness: 180, damping: 10 };
 /** Tailwind `shadow-xl` */
 const HOME_SHADOW = { boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)" };
-const QUICK_SEARCH_TAGS = ["Cơm", "Phở/Bún", "Trà sữa", "Cà phê", "Ăn vặt", "Healthy"];
+/** The dishes have Vietnamese names, so that is what is searched for. */
+const QUICK_SEARCH_TAGS = [
+  { label: "Rice", query: "Cơm" },
+  { label: "Noodles", query: "Phở/Bún" },
+  { label: "Milk tea", query: "Trà sữa" },
+  { label: "Coffee", query: "Cà phê" },
+  { label: "Snacks", query: "Ăn vặt" },
+  { label: "Healthy", query: "Healthy" },
+];
 const DEFAULT_FILTERS: SearchFilterValues = { minPrice: 0, maxPrice: 500000, sort: "recommended", category: null };
 
 const countFilters = ({ minPrice, maxPrice, sort, category }: SearchFilterValues) =>
@@ -161,16 +169,16 @@ const SearchStart = memo(function SearchStart({
             className={`flex-row flex-wrap justify-center ${isTablet ? "gap-3" : "gap-2"}`}
             style={{ paddingHorizontal: side, marginTop: isTablet ? 32 : (screenHeight - insets.top) * 0.12 - 64 }}
           >
-            {QUICK_SEARCH_TAGS.map((tag, index) => (
-              <SheetEntrance key={tag} from={TAG_FROM} transition={TAG_SPRINGS[index]}>
+            {QUICK_SEARCH_TAGS.map(({ label, query: wanted }, index) => (
+              <SheetEntrance key={label} from={TAG_FROM} transition={TAG_SPRINGS[index]}>
                 <Pressable
                   onPress={() => {
-                    onChangeQuery(tag);
-                    onSearch?.(tag);
+                    onChangeQuery(wanted);
+                    onSearch?.(wanted);
                   }}
                   className={`rounded-2xl bg-white/10 border border-white/20 active:scale-95 ${isTablet ? "px-6 py-3" : "px-4 py-2"}`}
                 >
-                  <Text className={`text-white/90 font-medium ${isTablet ? "text-base" : "text-sm"}`}>{tag}</Text>
+                  <Text className={`text-white/90 font-medium ${isTablet ? "text-base" : "text-sm"}`}>{label}</Text>
                 </Pressable>
               </SheetEntrance>
             ))}

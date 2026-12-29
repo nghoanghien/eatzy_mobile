@@ -120,7 +120,7 @@ const OrderHistoryPoster = memo(function OrderHistoryPoster({ order, onPress }: 
             <View className="flex-row items-center gap-1.5">
               <Clock size={14} color="rgba(255,255,255,0.4)" />
               <Text className="text-xs font-medium text-white/40">
-                {orderDate.toLocaleDateString("vi-VN", { day: "numeric", month: "short" })}
+                {orderDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               </Text>
             </View>
           </View>

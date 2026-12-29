@@ -58,8 +58,8 @@ function CardSlider({ tab, cardWidth, children }: { tab: Choice<Tab>; cardWidth:
 }
 
 const TABS: { id: Tab; label: string; icon: typeof Store }[] = [
-  { id: "restaurant", label: "Cửa hàng", icon: Store },
-  { id: "driver", label: "Tài xế", icon: Truck },
+  { id: "restaurant", label: "Store", icon: Store },
+  { id: "driver", label: "Driver", icon: Truck },
 ];
 
 /** Looks like the bar at the bottom of the app. */
@@ -252,7 +252,7 @@ export function ReviewPage({ order, isBuilt, onBack, onRefresh }: ReviewPageProp
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: insets.top + headerSpace, paddingBottom: 100 }}
             refreshControl={
-              <PullToRefresh onRefresh={onRefresh} pullText="Kéo để làm mới" releaseText="Thả tay để làm mới" />
+              <PullToRefresh onRefresh={onRefresh} pullText="Pull to refresh" releaseText="Release to refresh" />
             }
           >
             <Animated.View className="pb-2" style={headerStyle}>

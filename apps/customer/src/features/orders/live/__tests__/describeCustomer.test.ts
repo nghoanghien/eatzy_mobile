@@ -15,19 +15,19 @@ test("no orders, no card", () => assert.deepEqual(describeCustomer(null, []), { 
 
 test("a new order is on the card but is no news to who placed it", () => {
   const { card, news } = describeCustomer([], [order(7, "PENDING")]);
-  assert.equal(card?.status, "Đang chờ quán xác nhận");
-  assert.equal(card?.detail, "Đơn #7 · 3 món · 85.000đ");
+  assert.equal(card?.status, "Waiting for the store");
+  assert.equal(card?.detail, "Order #7 · 3 items · 85.000đ");
   assert.equal(card?.url, "eatzy-customer://home?order=7");
   assert.deepEqual(news, []);
 });
 
 test("a transfer that arrived is news, one that is awaited is on the card", () => {
   const unpaid = order(7, "PENDING", { paymentMethod: "SEPAY", workflowStatus: "WAITING_PAYMENT" });
-  assert.equal(describeCustomer([], [unpaid]).card?.status, "Đang chờ bạn chuyển khoản");
+  assert.equal(describeCustomer([], [unpaid]).card?.status, "Waiting for your transfer");
   const { news } = describeCustomer([unpaid], [{ ...unpaid, workflowStatus: "ACTIVE" }]);
   assert.deepEqual(
     news.map(({ title }) => title),
-    ["Đã nhận thanh toán"],
+    ["Payment received"],
   );
 });
 
@@ -43,11 +43,11 @@ test("every step after that is told once", () => {
 test("the order that arrives first has the card", () => {
   const { card } = describeCustomer(null, [order(9, "PENDING"), order(7, "PICKED_UP"), order(8, "PREPARING")]);
   assert.match(card!.url, /order=7$/);
-  assert.match(card!.detail, /và 2 đơn khác$/);
+  assert.match(card!.detail, /and 2 more$/);
 });
 
 test("the end is shown unless another order is on its way", () => {
-  assert.equal(describeCustomer(null, [order(7, "DELIVERED")]).card?.status, "Đã giao thành công");
+  assert.equal(describeCustomer(null, [order(7, "DELIVERED")]).card?.status, "Delivered");
   assert.match(describeCustomer(null, [order(7, "DELIVERED"), order(8, "PENDING")]).card!.url, /order=8$/);
 });
 

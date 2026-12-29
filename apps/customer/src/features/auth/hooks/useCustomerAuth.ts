@@ -16,17 +16,17 @@ export function useCustomerAuth() {
     setIsLoading(true);
     try {
       const { data } = await authApi.login({ username: email.trim(), password });
-      if (!data?.access_token || !data.user) throw new Error("Dữ liệu đăng nhập không hợp lệ");
+      if (!data?.access_token || !data.user) throw new Error("The login data is not valid");
       // Nothing of the account before this one
       queryClient.clear();
       setAccessToken(data.access_token);
       setLogin(data.access_token, data.user);
-      sileo.success({ title: "Đăng nhập thành công!", description: "Đang chuyển hướng về trang chủ..." });
+      sileo.success({ title: "Logged in!", description: "Taking you to the home page..." });
       onSuccess();
     } catch (e) {
       const message = getErrorMessage(e);
       setError(message);
-      sileo.error({ title: "Đăng nhập không thành công", description: message });
+      sileo.error({ title: "Could not log in", description: message });
     } finally {
       setIsLoading(false);
     }

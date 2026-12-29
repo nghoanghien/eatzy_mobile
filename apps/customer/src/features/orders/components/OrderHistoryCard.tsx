@@ -17,7 +17,7 @@ const OrderHistoryCard = memo(function OrderHistoryCard({ order, onPress }: Orde
   const totalItems = order.orderItems.reduce((acc, item) => acc + item.quantity, 0);
   const dishNames = order.orderItems.map((item) => item.dish.name).join(", ");
   const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
-  const timeStr = orderDate.toLocaleDateString("vi-VN", { day: "numeric", month: "short" });
+  const timeStr = orderDate.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   return (
     <Pressable

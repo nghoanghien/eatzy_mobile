@@ -25,7 +25,7 @@ test("the notifications of a whole order: each step once, newest first, in words
     notices.map(({ id }) => id),
     [7, 6, 5, 2, 1],
   );
-  assert.equal(notices[0]!.notification.title, "Giao hàng thành công");
+  assert.equal(notices[0]!.notification.title, "Order delivered");
   assert.ok(notices.every(({ notification }) => notification.message !== "Order operation completed"));
 });
 

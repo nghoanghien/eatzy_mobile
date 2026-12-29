@@ -60,7 +60,6 @@ export default function AddressFormModal({
           search={search}
           // A saved address stays where it is, or it would be changed without anyone noticing
           startsAtUser={!initialData}
-          language="en"
           title={initialData ? "Update address" : "Add new address"}
           subtitle="Drag and drop the pin or search for your address"
           addressCaption="Selected address"

@@ -68,7 +68,7 @@ export default function OrderMapView({
     return (
       <View className="flex-1 items-center justify-center bg-gray-50 gap-2">
         <MapPin size={28} color="#9CA3AF" />
-        <Text className="text-xs font-medium text-gray-400">Chưa có tọa độ để hiển thị bản đồ</Text>
+        <Text className="text-xs font-medium text-gray-400">No location to show on the map yet</Text>
       </View>
     );
   }

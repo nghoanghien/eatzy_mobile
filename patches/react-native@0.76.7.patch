@@ -26,3 +26,31 @@ index a67786fb6500f9ac679413a69b474a322deaa373..866b1064f2a7eefe7893d77865d350cf
        _backgroundColorLayer.zPosition = BACKGROUND_COLOR_ZPOSITION;
        [self.layer addSublayer:_backgroundColorLayer];
      }
+diff --git a/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm b/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
+index 2678b19..d8143c3 100644
+--- a/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
++++ b/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
+@@ -346,6 +346,11 @@ id convertJSIValueToObjCObject(jsi::Runtime &runtime, const jsi::Value &value, s
+     @try {
+       [inv invokeWithTarget:strongModule];
+     } @catch (NSException *exception) {
++      // Without a caller to tell, and not on the JS thread: touching the runtime here crashes the app
++      if (!isSync) {
++        NSLog(@"%s.%s failed: %@", moduleName, methodNameStr.c_str(), exception);
++        return;
++      }
+       throw convertNSExceptionToJSError(runtime, exception);
+     } @finally {
+       [retainedObjectsForInvocation removeAllObjects];
+@@ -409,6 +414,11 @@ SystraceSection s(
+     @try {
+       [inv invokeWithTarget:strongModule];
+     } @catch (NSException *exception) {
++      // Without a caller to tell, and not on the JS thread: touching the runtime here crashes the app
++      if (!shouldVoidMethodsExecuteSync_) {
++        NSLog(@"%s.%s failed: %@", moduleName, methodNameStr.c_str(), exception);
++        return;
++      }
+       throw convertNSExceptionToJSError(runtime, exception);
+     } @finally {
+       [retainedObjectsForInvocation removeAllObjects];

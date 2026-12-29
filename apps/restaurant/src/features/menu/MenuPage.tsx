@@ -13,6 +13,7 @@ import {
   EmptyState,
   ItemSheet,
   PullToRefresh,
+  ShimmerBox,
   sileo,
   useColumns,
   useIsTablet,
@@ -240,13 +241,7 @@ export function MenuPage() {
               onButtonPress={() => void refresh()}
             />
           ) : isWaiting ? (
-            <View className="flex-row flex-wrap" style={styles.waiting}>
-              {Array.from({ length: 6 * columns }, (_, i) => (
-                <View key={i} style={{ width }}>
-                  <DishShimmer />
-                </View>
-              ))}
-            </View>
+            <MenuShimmer columns={columns} width={width} />
           ) : wanted ? (
             <EmptyState className="py-16" icon={SearchX} title="No results found" description="Try other words." />
           ) : (
@@ -332,6 +327,32 @@ export function MenuPage() {
   );
 }
 
+/**
+ * The menu while it loads. On a tablet a category with two lines of dishes, in the same lines as the real ones: left to
+ * wrap by themselves, the last one of a line had no room by a fraction of a pixel, and a column stayed empty.
+ */
+function MenuShimmer({ columns, width }: { columns: number; width: number }) {
+  if (columns === 1) return Array.from({ length: 6 }, (_, i) => <DishShimmer key={i} />);
+  return (
+    <>
+      <View className="flex-row items-center gap-3 px-1" style={styles.heading}>
+        <ShimmerBox className="h-5 w-28 rounded-md" />
+        <View className="h-px flex-1 bg-gray-200" />
+        <ShimmerBox tone="gray100" className="h-[30px] w-[68px] rounded-xl" />
+      </View>
+      {[0, 1].map((line) => (
+        <View key={line} className="flex-row" style={styles.line}>
+          {Array.from({ length: columns }, (_, i) => (
+            <View key={i} style={{ width }}>
+              <DishShimmer />
+            </View>
+          ))}
+        </View>
+      ))}
+    </>
+  );
+}
+
 interface CategoriesProps {
   items: { id: number; name: string; amount: number }[];
   active: number;
@@ -393,7 +414,6 @@ const styles = StyleSheet.create({
   tabs: { height: TABS, flexGrow: 0 },
   heading: { height: HEADING },
   line: { gap: DISH_GAP },
-  waiting: { columnGap: DISH_GAP },
   empty: { height: EMPTY - DISH_GAP, marginBottom: DISH_GAP },
   count: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
   amount: {

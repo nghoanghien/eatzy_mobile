@@ -30,10 +30,14 @@ Nguồn: [quyền theo loại tài khoản](https://developer.apple.com/help/acc
 [so sánh tài khoản](https://developer.apple.com/support/compare-memberships).
 
 Vì vậy app không dùng APNs hay Firebase. App nằm chờ ở nền, nghe socket và cứ 5 giây hỏi server một lần, có gì mới thì tự
-tạo thông báo và đổi thẻ. Người xem demo thấy giống hệt thông báo đẩy, nhưng có ba giới hạn cần nhớ:
+tạo thông báo và đổi thẻ. Người xem demo thấy giống hệt thông báo đẩy, nhưng có bốn giới hạn cần nhớ:
 
 - **Đừng vuốt tắt hẳn app** (vuốt lên trong màn hình đa nhiệm). Tắt hẳn là hết thông báo. Chỉ về màn hình chính hoặc khoá máy.
 - Để không bị iOS cho ngủ, app phát một đoạn âm thanh im lặng khi đang có việc. App Store không chấp nhận cách này.
+- Nếu app chỉ phát âm thanh thì sau khoảng 30 giây ở nền, iOS âm thầm bỏ qua mọi lần đổi thẻ: thông báo vẫn tới nhưng số
+  trên thẻ đứng yên. Vì vậy app dùng thêm **vị trí** khi ở nền. Hỏi quyền vị trí thì bấm **Cho phép khi dùng ứng dụng**.
+  Từ chối là thẻ đứng yên như trên, mở app lại mới đổi. Vị trí này không được đọc hay gửi đi. iOS hiện dấu vị trí ở góc
+  màn hình trong lúc đó.
 - Muốn làm thật thì phải có tài khoản trả phí và phần gửi thông báo ở server.
 
 ## 2. Cài lên iPhone lần đầu
@@ -87,7 +91,8 @@ Mỗi tài khoản chỉ đăng nhập được một nơi. Đăng nhập ở m�
 
 **Chuẩn bị (làm trước khi thầy xem):**
 
-1. Mở từng app, đăng nhập, bấm **Cho phép** khi được hỏi thông báo.
+1. Mở từng app, đăng nhập, bấm **Cho phép** khi được hỏi thông báo, và **Cho phép khi dùng ứng dụng** khi được hỏi vị trí.
+   Lỡ từ chối thì bật lại ở **Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → tên app**.
 2. Quán bật **Open**, tài xế bật **Online**. Thẻ của hai app này hiện ngay từ lúc đó.
 3. Khoá máy một lần. iOS hỏi "Allow Live Activities from …?" cho từng app: bấm **Allow**.
 

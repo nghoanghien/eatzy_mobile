@@ -16,7 +16,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý quán gần bạn và điền địa chỉ giao hàng."
+          "locationWhenInUsePermission": "Cho phép Eatzy sử dụng vị trí của bạn để gợi ý quán gần bạn và điền địa chỉ giao hàng, và để thẻ đơn hàng trên màn hình khoá luôn được cập nhật."
         }
       ],
       [

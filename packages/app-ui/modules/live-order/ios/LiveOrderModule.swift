@@ -49,7 +49,10 @@ public class LiveOrderModule: Module {
     }
 
     AsyncFunction("askPermission") { () async throws -> Bool in
-      try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+      let center = UNUserNotificationCenter.current()
+      let isAllowed = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+      await MainActor.run { BackgroundRun.shared.askLocation() }
+      return isAllowed
     }
 
     AsyncFunction("notify") { (news: News) async throws in
@@ -62,7 +65,7 @@ public class LiveOrderModule: Module {
         UNNotificationRequest(identifier: news.id, content: content, trigger: nil))
     }
 
-    /** Says whether the card is there. The phone lets an app put up a new one only while it is on screen. */
+    /** Says whether the card is there and shows this. The phone lets an app put up a new one only while it is on screen. */
     AsyncFunction("show") { (app: String, card: LiveCard) async -> Bool in
       guard #available(iOS 16.2, *), ActivityAuthorizationInfo().areActivitiesEnabled else {
         return false
@@ -70,7 +73,7 @@ public class LiveOrderModule: Module {
       let content = ActivityContent(state: card.state, staleDate: nil)
       if let activity = Self.running.first {
         await activity.update(content)
-        return true
+        return await Self.isTaken(content.state, by: activity)
       }
       do {
         _ = try Activity.request(attributes: EatzyLiveAttributes(app: app), content: content, pushType: nil)
@@ -103,6 +106,24 @@ public class LiveOrderModule: Module {
     Function("takeOpenedUrl") { () -> String? in
       OpenedNews.shared.take()
     }
+  }
+
+  /** iOS does not tell when it throws an update away: then the card still has the old content a moment later. */
+  @available(iOS 16.2, *)
+  private static func isTaken(
+    _ state: EatzyLiveAttributes.ContentState, by activity: Activity<EatzyLiveAttributes>
+  ) async -> Bool {
+    // The time may come back with another last digit
+    func words(_ state: EatzyLiveAttributes.ContentState) -> EatzyLiveAttributes.ContentState {
+      var copy = state
+      copy.endsAt = nil
+      return copy
+    }
+    for _ in 0..<10 {
+      if words(activity.content.state) == words(state) { return true }
+      try? await Task.sleep(nanoseconds: 100_000_000)
+    }
+    return false
   }
 
   @available(iOS 16.2, *)

@@ -1,9 +1,13 @@
 import AVFoundation
+import CoreLocation
 import UIKit
 
 /**
  * Keeps the app going while it is not on screen, by playing silence. Without a paid Apple account there are no pushes
  * from a server, so the app itself has to hear the news. Fine for a demo; the App Store does not allow it.
+ *
+ * About half a minute after the app has left the screen, iOS throws away what an app that only plays sound writes on
+ * its live card, without an error. With the location in use it goes on, so that runs along; nobody reads the positions.
  */
 final class BackgroundRun {
   static let shared = BackgroundRun()
@@ -18,13 +22,17 @@ final class BackgroundRun {
   }
   private var player: AVAudioPlayer?
   private var timer: DispatchSourceTimer?
+  private let location = CLLocationManager()
 
   private init() {
+    location.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+    location.distanceFilter = CLLocationDistanceMax
+    location.pausesLocationUpdatesAutomatically = false
     let center = NotificationCenter.default
     // The sound has to start before the app has left the screen
     center.addObserver(self, selector: #selector(start), name: UIApplication.willResignActiveNotification, object: nil)
     center.addObserver(self, selector: #selector(start), name: UIApplication.didEnterBackgroundNotification, object: nil)
-    center.addObserver(self, selector: #selector(stop), name: UIApplication.didBecomeActiveNotification, object: nil)
+    center.addObserver(self, selector: #selector(comeBack), name: UIApplication.didBecomeActiveNotification, object: nil)
     center.addObserver(self, selector: #selector(resume), name: AVAudioSession.interruptionNotification, object: nil)
   }
 
@@ -36,6 +44,7 @@ final class BackgroundRun {
     guard timer == nil else {
       return
     }
+    useLocation()
     let timer = DispatchSource.makeTimerSource(queue: .main)
     timer.schedule(deadline: .now() + Self.tickSeconds, repeating: Self.tickSeconds)
     timer.setEventHandler { [weak self] in
@@ -52,7 +61,31 @@ final class BackgroundRun {
     timer = nil
     player?.stop()
     player = nil
+    location.stopUpdatingLocation()
   }
+
+  @objc private func comeBack() {
+    stop()
+    if isWanted { askLocation() }
+  }
+
+  /** The phone asks once, and only while the app is on screen. */
+  func askLocation() {
+    if Self.mayUseLocation, location.authorizationStatus == .notDetermined { location.requestWhenInUseAuthorization() }
+  }
+
+  /** Has to start before the app has left the screen, too. */
+  private func useLocation() {
+    guard Self.mayUseLocation, [.authorizedWhenInUse, .authorizedAlways].contains(location.authorizationStatus) else {
+      return
+    }
+    location.allowsBackgroundLocationUpdates = true
+    location.startUpdatingLocation()
+  }
+
+  /** An app that was built without this mode would crash. */
+  private static let mayUseLocation =
+    (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
 
   /** After a phone call. */
   @objc private func resume(_ notification: Notification) {

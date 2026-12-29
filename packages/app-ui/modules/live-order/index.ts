@@ -34,7 +34,7 @@ interface Subscription {
 
 export interface LiveOrderPhone {
   notify: (news: News) => Promise<void>;
-  /** Says whether the card is there. */
+  /** Says whether the card is there and shows this. */
   show: (app: string, card: LiveCard) => Promise<boolean>;
   end: (card: LiveCard | null, seconds: number) => Promise<void>;
   /** With `true` the app goes on in the background and hears `onTick` every few seconds. */
@@ -42,7 +42,7 @@ export interface LiveOrderPhone {
 }
 
 interface NativeLiveOrder extends LiveOrderPhone {
-  /** Only on iOS; Android asks in the way of React Native. */
+  /** Only on iOS, for notifications and the location; Android asks in the way of React Native. */
   askPermission?: () => Promise<boolean>;
   takeOpenedUrl?: () => string | null;
   addListener: (event: "onTick" | "onOpen", listener: () => void) => Subscription;

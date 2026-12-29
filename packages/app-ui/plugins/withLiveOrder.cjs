@@ -11,7 +11,7 @@ const MIN_IOS = "16.2";
 const withKeys = (config) =>
   withInfoPlist(config, (mod) => {
     mod.modResults.NSSupportsLiveActivities = true;
-    mod.modResults.UIBackgroundModes = [...new Set([...(mod.modResults.UIBackgroundModes ?? []), "audio"])];
+    mod.modResults.UIBackgroundModes = [...new Set([...(mod.modResults.UIBackgroundModes ?? []), "audio", "location"])];
     return mod;
   });
 

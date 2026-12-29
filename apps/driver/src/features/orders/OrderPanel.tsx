@@ -356,7 +356,6 @@ function Main({ order, bottom, onDetails }: { order: OrderResponse; bottom: numb
         </View>
         <SwipeSlider
           key={`${stage}:${attempt}`}
-          language="en"
           text={isServerBusy ? "Processing the order" : STAGES[stage].slide}
           type={isWaiting ? "warning" : "success"}
           isDisabled={isWaiting || isServerBusy || isBusy}

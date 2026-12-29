@@ -122,7 +122,6 @@ export function OfferPopup({ offer, onAnswered }: OfferPopupProps) {
             </View>
             <SwipeSlider
               key={`${shown.id}:${attempt}`}
-              language="en"
               text="Slide to accept"
               isDisabled={isBusy}
               onComplete={() => void answer(true)}

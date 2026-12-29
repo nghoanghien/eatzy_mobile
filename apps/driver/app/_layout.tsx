@@ -77,7 +77,7 @@ configureChat({
 configureLoader(LOADER_LOOK);
 tabTarget.set(FIRST_TAB);
 
-const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} language="en" />;
+const ConfirmSheet = (props: SwipeConfirmationSheetProps) => <SwipeConfirmSheet {...props} />;
 
 export default function RootLayout() {
   const { fontsLoaded, fontError } = useEatzyFonts();

@@ -41,7 +41,7 @@ export default function ProtectedLayout() {
   if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (
-    <LiveSocket language="en">
+    <LiveSocket>
       <View className="flex-1 bg-[#F7F7F7]">
         <StatusBar style="dark" />
         <SessionGuard title="Your session has expired" description="Please log in again." />

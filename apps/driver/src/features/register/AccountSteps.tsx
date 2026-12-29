@@ -33,8 +33,8 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
   const [step, setStep] = useState<"account" | "code" | "done">("account");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
-  const emailForm = useEmailForm("en");
-  const passwordForm = useNewPassword("en");
+  const emailForm = useEmailForm();
+  const passwordForm = useNewPassword();
   const isConfirmed = useRef(false);
   const passwordRef = useRef<TextInput>(null);
   const email = emailForm.values.email.trim();
@@ -58,7 +58,7 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
       await enter();
     } catch (failure) {
       const message = messageOf(failure);
-      if (/kích hoạt/i.test(message)) {
+      if (/not active yet|kích hoạt/i.test(message)) {
         // A code that was sent less than a minute ago still works
         await authApi.resendVerification(email).catch(() => undefined);
         setStep("code");

@@ -1,7 +1,7 @@
 import { setAppRole, setMockMode } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { getEnv } from "@repo/config";
-import { setErrorLanguage, setGlobalErrorNotifier } from "@repo/lib";
+import { setGlobalErrorNotifier } from "@repo/lib";
 
 /**
  * Call once at module scope in the root layout. `EXPO_PUBLIC_ENABLE_MOCK=false` is all it takes to go from the sample
@@ -10,6 +10,5 @@ import { setErrorLanguage, setGlobalErrorNotifier } from "@repo/lib";
 export function configureApiRuntime(): void {
   setAppRole("driver");
   setMockMode(getEnv().EXPO_PUBLIC_ENABLE_MOCK);
-  setErrorLanguage("en");
   setGlobalErrorNotifier((message) => sileo.error({ title: "That did not work", description: message }));
 }

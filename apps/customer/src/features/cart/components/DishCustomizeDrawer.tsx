@@ -14,7 +14,7 @@ import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, DishVariant, OptionChoice, OptionGroup } from "@repo/types";
 import { formatVnd } from "@repo/lib";
-import { EmptyState, webTiming, useItemSheet } from "@repo/app-ui";
+import { EmptyState, SheetPanel, webTiming, useItemSheet } from "@repo/app-ui";
 import {
   AlertCircle,
   AnimatePresence,
@@ -27,7 +27,6 @@ import {
   X,
   Overlay,
   OverlayBackdrop,
-  OverlayPanel,
   Pressable,
   playCountSound,
 } from "@repo/ui";
@@ -89,12 +88,9 @@ const DishCustomizeDrawer = memo(
       >
         <View className="flex-1 justify-end">
           <OverlayBackdrop name={sheet.backdropName} className="bg-black/40" onPress={close} />
-          <OverlayPanel
-            className="bg-[#F7F7F7] rounded-t-[32px] overflow-hidden border-t border-gray-200"
-            style={PANEL_STYLE}
-          >
+          <SheetPanel radius={32} maxHeight="90%" isFlush className="border-t border-gray-200 bg-[#F7F7F7]">
             <DishOptions dish={sheet.item} session={sheet.session} onClose={close} onConfirm={confirm} />
-          </OverlayPanel>
+          </SheetPanel>
         </View>
       </Overlay>
     );
@@ -102,8 +98,6 @@ const DishCustomizeDrawer = memo(
 );
 
 export default DishCustomizeDrawer;
-
-const PANEL_STYLE = { maxHeight: "90%" } as const;
 
 interface DishOptionsProps {
   dish: Dish;

@@ -26,7 +26,7 @@ import {
   Pressable,
 } from "@repo/ui";
 import { useGoHome } from "@/hooks/useGoHome";
-import { PullToRefresh, StickyBar, EmptyState, sileo } from "@repo/app-ui";
+import { Columns, PullToRefresh, StickyBar, EmptyState, sileo, useIsTablet } from "@repo/app-ui";
 import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
@@ -48,6 +48,8 @@ const TOP_SHADOW = "0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0
 const PANEL_SHADOW = "0 -20px 80px rgba(0,0,0,0.2)";
 const BUTTON_SHADOW = "0 1px 2px rgba(0,0,0,0.05)";
 const PANEL_HEIGHT_RATIO = 0.92;
+/** On a tablet: the order, at the left of the map. */
+const SIDE_WIDTH = 460;
 /** Smallest visible part of the panel on short screens: the driver, or the search for one. */
 const MIN_PEEK = 280;
 /** How long a new order may take to get into the list. */
@@ -221,6 +223,43 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const contentScroll = Gesture.Native();
   const contentPan = makePan(false).simultaneousWithExternalGesture(contentScroll);
 
+  const isTablet = useIsTablet();
+  const orderTitle = (
+    <>
+      <View className="px-3 py-3 flex-row items-center justify-between">
+        <View className="flex-row items-center gap-4">
+          <Pressable
+            onPress={() => setView("LIST")}
+            className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
+          >
+            <ArrowLeft size={20} color="#374151" />
+          </Pressable>
+          <View>
+            <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
+              Order #{activeOrder?.id}
+            </Text>
+            <Text className="text-xs font-medium text-gray-500 mt-0.5">
+              {statusLabel(activeOrder?.orderStatus || "")}
+            </Text>
+          </View>
+        </View>
+        <Pressable
+          onPress={onClose}
+          className="w-10 h-10 rounded-full bg-white items-center justify-center"
+          style={{ boxShadow: BUTTON_SHADOW }}
+        >
+          <X size={20} color="#4B5563" />
+        </Pressable>
+      </View>
+      {activeOrder && (
+        <View className="px-1">
+          <View className="bg-gray-300 rounded-[40px] p-3 border-4 border-white/50 overflow-hidden">
+            <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
+          </View>
+        </View>
+      )}
+    </>
+  );
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: ty.value }] }));
   const topStyle = useAnimatedStyle(() => ({
     transform: [
@@ -260,6 +299,18 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     });
   };
 
+  const orderDetails = activeOrder ? (
+    <OrderDetailsContent
+      order={activeOrder}
+      isActive={open}
+      showCancelReasons={showCancelReasons}
+      setShowCancelReasons={setShowCancelReasons}
+      onCancel={handleCancelOrder}
+      onConfirmCancel={handleConfirmCancel}
+      cancellationReasons={CANCELLATION_REASONS}
+    />
+  ) : null;
+
   const handleExplore = () => {
     onClose();
     setTimeout(() => goHome({ recommend: "true" }), 300);
@@ -283,7 +334,11 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
           className="py-12"
         />
       ) : (
-        orders.map((o) => <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />)
+        <Columns stackGap={0} most={3}>
+          {orders.map((o) => (
+            <CurrentOrderCard key={o.id} order={o} onPress={openOrder} />
+          ))}
+        </Columns>
       ),
     [isLoading, orders, openOrder],
   );
@@ -358,7 +413,7 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
               className="absolute inset-0 bg-black overflow-hidden"
             >
               {/* Background map */}
-              <View className="absolute inset-0 bg-gray-100">
+              <View className="absolute inset-0 bg-gray-100" style={isTablet ? { left: SIDE_WIDTH } : undefined}>
                 {isMapVisible && activeOrder ? (
                   <OrderMapView
                     restaurantLocation={
@@ -389,83 +444,61 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
                 )}
               </View>
 
-              {/* Top card: title + stepper (slides away while the panel is dragged up) */}
-              <Animated.View
-                onLayout={(e) => {
-                  topHeight.value = e.nativeEvent.layout.height;
-                }}
-                style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
-                className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
-              >
-                <View className="px-3 py-3 flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-4">
-                    <Pressable
-                      onPress={() => setView("LIST")}
-                      className="w-10 h-10 rounded-full bg-white border border-gray-100 items-center justify-center active:scale-90"
-                    >
-                      <ArrowLeft size={20} color="#374151" />
-                    </Pressable>
-                    <View>
-                      <Text className="text-2xl leading-6 font-anton font-bold text-[#1A1A1A] uppercase tracking-tight">
-                        Order #{activeOrder?.id}
-                      </Text>
-                      <Text className="text-xs font-medium text-gray-500 mt-0.5">
-                        {statusLabel(activeOrder?.orderStatus || "")}
-                      </Text>
-                    </View>
-                  </View>
-                  <Pressable
-                    onPress={onClose}
-                    className="w-10 h-10 rounded-full bg-white items-center justify-center"
-                    style={{ boxShadow: BUTTON_SHADOW }}
-                  >
-                    <X size={20} color="#4B5563" />
-                  </Pressable>
-                </View>
-                {activeOrder && (
-                  <View className="px-1">
-                    <View className="bg-gray-300 rounded-[40px] p-3 border-4 border-white/50 overflow-hidden">
-                      <OrderStatusSteps status={activeOrder.orderStatus} createdAt={activeOrder.createdAt} />
-                    </View>
-                  </View>
-                )}
-              </Animated.View>
-
-              {/* Draggable bottom panel */}
-              <Animated.View
-                style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
-                className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
-              >
-                <GestureDetector gesture={handlePan}>
-                  <View className="w-full h-8 items-center justify-center pt-2">
-                    <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
-                  </View>
-                </GestureDetector>
-                <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
+              {isTablet ? (
+                <View
+                  className="absolute bottom-0 left-0 top-0 z-20 bg-[#F7F7F7]"
+                  style={{ width: SIDE_WIDTH, paddingTop: insets.top, boxShadow: TOP_SHADOW }}
+                >
+                  {orderTitle}
                   <Animated.ScrollView
                     ref={detailScroll}
-                    onScroll={onDetailScroll}
-                    scrollEventThrottle={16}
-                    overScrollMode="never"
-                    bounces={false}
-                    scrollEnabled={expanded}
+                    className="mt-3 flex-1"
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
                   >
-                    {activeOrder && (
-                      <OrderDetailsContent
-                        order={activeOrder}
-                        isActive={open}
-                        showCancelReasons={showCancelReasons}
-                        setShowCancelReasons={setShowCancelReasons}
-                        onCancel={handleCancelOrder}
-                        onConfirmCancel={handleConfirmCancel}
-                        cancellationReasons={CANCELLATION_REASONS}
-                      />
-                    )}
+                    {orderDetails}
                   </Animated.ScrollView>
-                </GestureDetector>
-              </Animated.View>
+                </View>
+              ) : (
+                <>
+                  {/* Top card: title + stepper (slides away while the panel is dragged up) */}
+                  <Animated.View
+                    onLayout={(e) => {
+                      topHeight.value = e.nativeEvent.layout.height;
+                    }}
+                    style={[topStyle, { paddingTop: insets.top, boxShadow: TOP_SHADOW }]}
+                    className="absolute top-0 inset-x-0 z-20 bg-[#F7F7F7] rounded-b-[40px] pb-1.5"
+                  >
+                    {orderTitle}
+                  </Animated.View>
+
+                  {/* Draggable bottom panel */}
+                  <Animated.View
+                    style={[panelStyle, { height: panelHeight, boxShadow: PANEL_SHADOW }]}
+                    className="absolute bottom-0 inset-x-0 z-30 bg-[#F7F7F7] rounded-t-[46px]"
+                  >
+                    <GestureDetector gesture={handlePan}>
+                      <View className="w-full h-8 items-center justify-center pt-2">
+                        <View className="w-12 h-1.5 bg-gray-200 rounded-full" />
+                      </View>
+                    </GestureDetector>
+                    <GestureDetector gesture={Gesture.Simultaneous(contentPan, contentScroll)}>
+                      <Animated.ScrollView
+                        ref={detailScroll}
+                        onScroll={onDetailScroll}
+                        scrollEventThrottle={16}
+                        overScrollMode="never"
+                        bounces={false}
+                        scrollEnabled={expanded}
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{ padding: 12, paddingTop: 0, paddingBottom: insets.bottom + 40 }}
+                      >
+                        {orderDetails}
+                      </Animated.ScrollView>
+                    </GestureDetector>
+                  </Animated.View>
+                </>
+              )}
             </MotiView>
           )}
         </AnimatePresence>

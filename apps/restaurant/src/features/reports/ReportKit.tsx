@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useIsTablet } from "@repo/app-ui";
 import { MICRO } from "@repo/app-ui/kit";
 
 const LOOKS = {
@@ -48,6 +49,18 @@ export function Tile({ label, value, note, look = "gray", children }: TileProps)
 }
 
 export const Row = ({ children }: { children: ReactNode }) => <View className="flex-row gap-2">{children}</View>;
+
+/** Two in a row on a phone, all of them in one on a tablet. */
+export function Tiles({ children }: { children: ReactNode }) {
+  const tiles = React.Children.toArray(children);
+  const isTablet = useIsTablet();
+  if (isTablet) return <Row>{tiles}</Row>;
+  return (
+    <View className="gap-2">
+      {tiles.map((_tile, i) => (i % 2 === 0 ? <Row key={i}>{tiles.slice(i, i + 2)}</Row> : null))}
+    </View>
+  );
+}
 
 /** White card around a chart or a list. */
 export function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {

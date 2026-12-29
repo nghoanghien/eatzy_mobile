@@ -126,8 +126,16 @@ async function ensureAudioModeConfigured(): Promise<void> {
   }
 }
 
+/** Players that were just released, see `releasePlayer`. */
+const releasedPlayers = new Set<unknown>();
+const RELEASED_KEPT_MS = 1_000;
+
 /**
  * Safely release an AudioPlayer instance to prevent memory leaks.
+ *
+ * On Android `remove` alone leaves the native player running: it goes on reporting its
+ * status until the garbage collector finds the player, and a report that arrives just
+ * then closes the whole app. So it is released here, and kept until the last report is in.
  */
 function releasePlayer(player: unknown): void {
   if (!player) return;
@@ -138,11 +146,10 @@ function releasePlayer(player: unknown): void {
       release?: () => void;
     };
     p.pause?.();
-    if (typeof p.remove === "function") {
-      p.remove();
-    } else if (typeof p.release === "function") {
-      p.release();
-    }
+    releasedPlayers.add(player);
+    setTimeout(() => releasedPlayers.delete(player), RELEASED_KEPT_MS);
+    p.remove?.();
+    p.release?.();
   } catch (err: unknown) {
     if (isDev) {
       console.warn("[AlertSound] releasePlayer failed:", err);

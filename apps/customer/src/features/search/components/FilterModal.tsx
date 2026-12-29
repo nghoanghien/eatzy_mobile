@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Check,
   Flame,
   MapPin,
   Overlay,
   OverlayBackdrop,
-  OverlayPanel,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -16,7 +14,7 @@ import {
   type LucideIcon,
   Pressable,
 } from "@repo/ui";
-import { sileo } from "@repo/app-ui";
+import { SheetPanel, sileo } from "@repo/app-ui";
 import { useRestaurantTypes } from "@/features/restaurant/hooks/useRestaurantTypes";
 import PriceRangeFilter from "./PriceRangeFilter";
 
@@ -52,7 +50,6 @@ const rangeOf = (f: SearchFilterValues): [number, number] => [f.minPrice || MIN_
 
 /** Search filters sheet: price range, sort order and category. */
 export default function FilterModal({ open, name, onClose, filters, onApply }: FilterModalProps) {
-  const insets = useSafeAreaInsets();
   const [priceRange, setPriceRange] = useState(() => rangeOf(filters));
   const [sort, setSort] = useState(filters.sort || "recommended");
   const [category, setCategory] = useState<string | null>(filters.category);
@@ -97,11 +94,7 @@ export default function FilterModal({ open, name, onClose, filters, onApply }: F
     <Overlay visible={open} name={name} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <OverlayBackdrop className="bg-black/60" onPress={onClose} />
-        <OverlayPanel
-          damping={18}
-          className="bg-white rounded-t-[32px] overflow-hidden"
-          style={{ maxHeight: "92%", paddingBottom: insets.bottom }}
-        >
+        <SheetPanel damping={18} radius={32} maxHeight="92%" className="bg-white">
           <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
             <View className="flex-row items-center gap-2">
               <SlidersHorizontal size={20} color="#1A1A1A" />
@@ -189,7 +182,7 @@ export default function FilterModal({ open, name, onClose, filters, onApply }: F
               <Text className="text-base text-white font-bold">Apply</Text>
             </Pressable>
           </View>
-        </OverlayPanel>
+        </SheetPanel>
       </View>
     </Overlay>
   );

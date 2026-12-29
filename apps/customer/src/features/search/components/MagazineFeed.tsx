@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { Text, View, type FlatList } from "react-native";
 import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PullToRefresh, Reveal, RevealScrollContext, useIdleReady } from "@repo/app-ui";
+import { PullToRefresh, Reveal, RevealScrollContext, useIdleReady, usePageSide } from "@repo/app-ui";
 import { useUIStore } from "@/store/uiStore";
 import type { RestaurantWithMenu } from "../hooks/useSearch";
 import { MotiView } from "@repo/ui";
@@ -56,6 +56,7 @@ export default function MagazineFeed({
   isShown = true,
 }: MagazineFeedProps) {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720);
   const hasEntered = useIdleReady(ENTER_MS, isShown);
   const isWaiting = isLoading || !hasEntered;
   const setHeaderVisible = useUIStore((s) => s.setHeaderVisible);
@@ -119,7 +120,7 @@ export default function MagazineFeed({
           refreshControl={
             onRefresh ? <PullToRefresh onRefresh={onRefresh} disabled={isWaiting} {...refreshTexts} /> : undefined
           }
-          contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: 12 }}
+          contentContainerStyle={{ paddingTop: insets.top + topSpace, paddingBottom: 140, paddingHorizontal: side }}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={<View>{header}</View>}
           ListEmptyComponent={

@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
+import { DottedText, ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
 import { isMockModeEnabled } from "@repo/api";
 import { loginSchema } from "@repo/lib";
 import { sileo, useAuthForm, AuthButton, AuthField, AuthSheetHeader } from "@repo/app-ui";
@@ -108,9 +108,11 @@ export function MobileLoginDrawer() {
               onPress={fillSample}
               hitSlop={14}
               accessibilityRole="button"
-              className="self-center border-b border-gray-100 pb-1 active:opacity-60"
+              className="self-center active:opacity-60"
             >
-              <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">Click here for more info.</Text>
+              <DottedText className="text-[11px] leading-[16.5px] font-bold text-gray-400">
+                Click here for more info.
+              </DottedText>
             </Pressable>
           ) : null}
         </View>

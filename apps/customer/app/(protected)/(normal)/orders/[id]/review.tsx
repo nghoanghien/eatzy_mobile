@@ -11,7 +11,7 @@ import Animated, {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, MotiView, Store, Truck, useKeyboardInset, useLoading, Pressable } from "@repo/ui";
-import { GlassBar, PullToRefresh } from "@repo/app-ui";
+import { GlassBar, PullToRefresh, useIsTablet, usePageSide } from "@repo/app-ui";
 import { ReviewCard } from "@/features/orders/components/order-review/ReviewCard";
 import { ReviewShimmer } from "@/features/orders/components/order-review/ReviewShimmer";
 import { useOrderDetail } from "@/features/orders/hooks/useOrderDetail";
@@ -104,7 +104,42 @@ export default function OrderReviewPage() {
 
   const isLoading = isOrderLoading || isReviewsLoading || !order;
 
+  const isTablet = useIsTablet();
+  const side = usePageSide(1000, PAGE_PADDING);
   const cardWidth = width - PAGE_PADDING * 2;
+  const cardStyle = isTablet ? { flex: 1 } : { width: cardWidth };
+  const cards = [
+    <View key="restaurant" style={cardStyle}>
+      <ReviewCard
+        variant="restaurant"
+        name={restaurant?.name ?? ""}
+        imageUrl={restaurant?.imageUrl}
+        isReviewed={isRestaurantReviewed}
+        rating={restaurantRating}
+        setRating={setRestaurantRating}
+        comment={restaurantComment}
+        setComment={setRestaurantComment}
+        onSubmit={handleReviewRestaurant}
+        isSubmitting={isSubmitting}
+      />
+    </View>,
+    <View key="driver" style={cardStyle}>
+      <ReviewCard
+        variant="driver"
+        name={driver?.name ?? ""}
+        licensePlate={driver?.vehicleLicensePlate}
+        imageUrl={driver?.avatarUrl}
+        isReviewed={isDriverReviewed}
+        rating={driverRating}
+        setRating={setDriverRating}
+        comment={driverComment}
+        setComment={setDriverComment}
+        onSubmit={handleReviewDriver}
+        isSubmitting={isSubmitting}
+        unavailable={!driver}
+      />
+    </View>,
+  ];
 
   // The header fades out while scrolling down and comes back when scrolling up
   const headerHidden = useSharedValue(0);
@@ -141,7 +176,7 @@ export default function OrderReviewPage() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: PAGE_PADDING, paddingTop: insets.top, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: side, paddingTop: insets.top, paddingBottom: 100 }}
         refreshControl={
           <PullToRefresh
             onRefresh={async () => {
@@ -174,82 +209,66 @@ export default function OrderReviewPage() {
         </Animated.View>
 
         <View className="mt-6 justify-center" style={{ minHeight: height - 250 - insets.top }}>
-          {isLoading ? (
+          {isTablet ? (
+            // Room for both of them at once
+            <View className="flex-row items-start gap-4">
+              {isLoading
+                ? (["restaurant", "driver"] as const).map((variant) => (
+                    <View key={variant} className="flex-1">
+                      <ReviewShimmer variant={variant} />
+                    </View>
+                  ))
+                : cards}
+            </View>
+          ) : isLoading ? (
             <ReviewShimmer variant={activeTab} />
           ) : (
             <CardSlider index={activeTab === "driver" ? 1 : 0} cardWidth={cardWidth}>
-              <View style={{ width: cardWidth }}>
-                <ReviewCard
-                  variant="restaurant"
-                  name={restaurant?.name ?? ""}
-                  imageUrl={restaurant?.imageUrl}
-                  isReviewed={isRestaurantReviewed}
-                  rating={restaurantRating}
-                  setRating={setRestaurantRating}
-                  comment={restaurantComment}
-                  setComment={setRestaurantComment}
-                  onSubmit={handleReviewRestaurant}
-                  isSubmitting={isSubmitting}
-                />
-              </View>
-              <View style={{ width: cardWidth }}>
-                <ReviewCard
-                  variant="driver"
-                  name={driver?.name ?? ""}
-                  licensePlate={driver?.vehicleLicensePlate}
-                  imageUrl={driver?.avatarUrl}
-                  isReviewed={isDriverReviewed}
-                  rating={driverRating}
-                  setRating={setDriverRating}
-                  comment={driverComment}
-                  setComment={setDriverComment}
-                  onSubmit={handleReviewDriver}
-                  isSubmitting={isSubmitting}
-                  unavailable={!driver}
-                />
-              </View>
+              {cards}
             </CardSlider>
           )}
         </View>
       </Animated.ScrollView>
 
       {/* Bottom switcher (BottomNav style) */}
-      <View
-        className="absolute left-0 right-0 items-center px-4"
-        style={{ bottom: Math.max(insets.bottom, 8) }}
-        pointerEvents="box-none"
-      >
-        <MotiView from={{ translateY: 50, opacity: 0 }} animate={{ translateY: 0, opacity: 1 }}>
-          <GlassBar
-            className="flex-row items-center justify-center gap-1.5 px-3 py-3"
-            tint="rgba(255,255,255,0.4)"
-            fallbackColor="rgba(247,247,247,0.6)"
-          >
-            {tabs.map((t) => {
-              const active = activeTab === t.id;
-              const Icon = t.icon;
-              return (
-                <Pressable
-                  key={t.id}
-                  sound="tap"
-                  onPress={() => setActiveTab(t.id)}
-                  className="items-center justify-center h-[60px] min-w-[64px] active:scale-95"
-                >
-                  <MotiView
-                    animate={{ scale: active ? 1.1 : 1 }}
-                    className={`w-12 h-12 rounded-full items-center justify-center ${active ? "bg-black" : ""}`}
+      {isTablet ? null : (
+        <View
+          className="absolute left-0 right-0 items-center px-4"
+          style={{ bottom: Math.max(insets.bottom, 8) }}
+          pointerEvents="box-none"
+        >
+          <MotiView from={{ translateY: 50, opacity: 0 }} animate={{ translateY: 0, opacity: 1 }}>
+            <GlassBar
+              className="flex-row items-center justify-center gap-1.5 px-3 py-3"
+              tint="rgba(255,255,255,0.4)"
+              fallbackColor="rgba(247,247,247,0.6)"
+            >
+              {tabs.map((t) => {
+                const active = activeTab === t.id;
+                const Icon = t.icon;
+                return (
+                  <Pressable
+                    key={t.id}
+                    sound="tap"
+                    onPress={() => setActiveTab(t.id)}
+                    className="items-center justify-center h-[60px] min-w-[64px] active:scale-95"
                   >
-                    <Icon size={24} strokeWidth={2.5} color={active ? "#fff" : "#9CA3AF"} />
-                  </MotiView>
-                  <Text className="text-[10px] font-bold text-gray-400" style={{ marginTop: active ? 4 : -5 }}>
-                    {t.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </GlassBar>
-        </MotiView>
-      </View>
+                    <MotiView
+                      animate={{ scale: active ? 1.1 : 1 }}
+                      className={`w-12 h-12 rounded-full items-center justify-center ${active ? "bg-black" : ""}`}
+                    >
+                      <Icon size={24} strokeWidth={2.5} color={active ? "#fff" : "#9CA3AF"} />
+                    </MotiView>
+                    <Text className="text-[10px] font-bold text-gray-400" style={{ marginTop: active ? 4 : -5 }}>
+                      {t.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </GlassBar>
+          </MotiView>
+        </View>
+      )}
     </View>
   );
 }

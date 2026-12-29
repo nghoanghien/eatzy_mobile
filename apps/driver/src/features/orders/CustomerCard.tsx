@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { BackdropBlur } from "@repo/app-ui";
 import { useOrderChatCount } from "@repo/app-ui/chat";
+import { Avatar } from "@repo/app-ui/kit";
 import type { OrderResponse } from "@repo/types";
 import { MessageCircle, Phone, Pressable } from "@repo/ui";
 
@@ -16,8 +17,8 @@ export function CustomerCard({ order, onCall }: { order: OrderResponse; onCall: 
         <BackdropBlur radius={12} fallbackColor="rgba(176,186,200,0.98)" />
         <View className="absolute inset-0 bg-slate-400/50" />
       </View>
-      <View className="h-11 w-11 items-center justify-center rounded-full border-2 border-white/50 bg-white/40">
-        <Text className="text-lg font-bold text-black">{name.trim().split(" ").pop()?.[0]?.toUpperCase()}</Text>
+      <View className="rounded-full border-2 border-white/50">
+        <Avatar name={order.customer?.name} size={40} radius={20} />
       </View>
       <View className="h-11 flex-1 justify-center">
         <Text numberOfLines={1} className="text-[15px] font-bold leading-[19px] text-black">

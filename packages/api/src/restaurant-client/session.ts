@@ -274,7 +274,7 @@ export class RestaurantSession {
     }
     this.assertCurrent(epoch);
     if (request.signal?.aborted) throw cancelled();
-    return unwrap(response, request.decode);
+    return unwrap(response, request.decode, request.isPlain);
   }
 
   /** A forgotten password: by the email address and a code, without a session. */

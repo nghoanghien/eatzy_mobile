@@ -15,13 +15,18 @@ import {
 export { buildUrl } from "@repo/types/restaurant-contract/http";
 import { buildUrl } from "@repo/types/restaurant-contract/http";
 
-export function unwrap<T>(response: HttpResponse, decode: Decoder<T>): T {
+export function unwrap<T>(
+  response: HttpResponse,
+  decode: Decoder<T>,
+  isPlain = false,
+): T {
   if (response.status < 200 || response.status >= 300)
     throw httpError(response.status, response.body);
   if (response.status === 204) {
     if (response.body !== undefined) invalidResponse();
     return decode(undefined);
   }
+  if (isPlain) return decoded(response.body, decode);
   const envelope = response.body;
   if (
     !isRecord(envelope) ||
@@ -39,7 +44,17 @@ export function unwrap<T>(response: HttpResponse, decode: Decoder<T>): T {
     )
   )
     invalidResponse();
-  return decode(envelope.data);
+  return decoded(envelope.data, decode);
+}
+
+/** The checks of a contract throw their own error, which says nothing to the user. */
+function decoded<T>(body: unknown, decode: Decoder<T>): T {
+  try {
+    return decode(body);
+  } catch (error) {
+    if (error instanceof RestaurantApiError) throw error;
+    invalidResponse();
+  }
 }
 
 function formOf(body: unknown): FormData {
@@ -76,7 +91,7 @@ export function createFetchTransport(
       const timer = setTimeout(() => {
         timedOut = true;
         controller.abort();
-      }, Math.max(timeoutMs, request.path === REFRESH_PATH ? REFRESH_TIMEOUT_MS : 0));
+      }, Math.max(timeoutMs, request.timeoutMs ?? 0, request.path === REFRESH_PATH ? REFRESH_TIMEOUT_MS : 0));
       try {
         const response = await fetcher(buildUrl(baseUrl, request), {
           method: request.method,

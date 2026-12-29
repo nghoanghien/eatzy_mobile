@@ -42,6 +42,7 @@ export function installRestaurantAudio() {
             players.delete(player);
             player.remove();
           },
+          release: () => player.release(),
         };
       },
       // The shared engine requests silent-mode playback/ducking/no background.

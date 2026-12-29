@@ -2,7 +2,16 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, ItemSheet, PullToRefresh, sileo, useItemSheetHandle, useReload } from "@repo/app-ui";
+import {
+  EmptyState,
+  ItemSheet,
+  PullToRefresh,
+  sileo,
+  useColumns,
+  useItemSheetHandle,
+  usePageWidth,
+  useReload,
+} from "@repo/app-ui";
 import { EndOfList, NAV_SPACE, Segmented, count, useNavOnScroll, type Segment } from "@repo/app-ui/kit";
 import {
   Bike,
@@ -45,14 +54,17 @@ const EMPTY: Record<RestaurantTab, { icon: LucideIcon; title: string; descriptio
   },
 };
 
-/** What the kitchen has to do now, in three steps. */
+/** From here on the three steps fit next to each other. */
+const BOARD_WIDTH = 900;
+
+/** What the kitchen has to do now, in three steps. A tablet that lies on its side shows them all at once. */
 export function OrdersScreen() {
   const insets = useSafeAreaInsets();
-  const onScroll = useNavOnScroll();
+  const hasBoard = usePageWidth() >= BOARD_WIDTH;
   const [tab, setTab] = useState<RestaurantTab>("pending");
   const kitchen = useRestaurantOrders();
-  const { pendingOrders, inProgressOrders, waitingDriverOrders, orders, isLoading, isError, refetch } = kitchen;
-  const shown = { pending: pendingOrders, in_progress: inProgressOrders, waiting_driver: waitingDriverOrders }[tab];
+  const { pendingOrders, inProgressOrders, waitingDriverOrders, orders, refetch } = kitchen;
+  const lanes = { pending: pendingOrders, in_progress: inProgressOrders, waiting_driver: waitingDriverOrders };
 
   const { handle: details, open } = useItemSheetHandle<RestaurantOrder>();
 
@@ -100,8 +112,16 @@ export function OrdersScreen() {
   ];
 
   const { isReloading, reload } = useReload(refetch);
-  // The shapes of the rows stand in for them whenever other ones are on their way
-  const isWaiting = isLoading || isReloading;
+  const lane = (id: RestaurantTab) => (
+    <Lane
+      id={id}
+      orders={lanes[id]}
+      kitchen={kitchen}
+      isReloading={isReloading}
+      onRefresh={reload}
+      onOpen={openOrder}
+    />
+  );
 
   return (
     <View className="flex-1 bg-[#F7F7F7]">
@@ -117,65 +137,43 @@ export function OrdersScreen() {
           <OpenButton />
         </View>
       </View>
-      <View className="px-3 pb-1 pt-3">
-        <Segmented segments={segments} value={tab} onChange={setTab} />
-      </View>
-
-      <MotiView
-        key={tab}
-        from={{ opacity: 0, translateY: 8 }}
-        animate={{ opacity: 1, translateY: 0 }}
-        transition={{ type: "timing", duration: 220 }}
-        className="flex-1"
-      >
-        <FlatList
-          data={isWaiting ? [] : shown}
-          keyExtractor={({ id }) => id}
-          renderItem={({ item }) => <OrderRow order={item} onPress={openOrder} ribbon={driverRibbon(item)} />}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          windowSize={7}
-          showsVerticalScrollIndicator={false}
-          ItemSeparatorComponent={Gap}
-          onEndReached={kitchen.loadMore}
-          contentContainerStyle={[styles.list, { paddingBottom: NAV_SPACE + insets.bottom }]}
-          ListEmptyComponent={
-            isWaiting ? (
-              <View className="gap-4">
-                {[0, 1, 2].map((i) => (
-                  <OrderRowShimmer key={i} index={i} />
-                ))}
+      {hasBoard ? (
+        <View className="flex-1 flex-row gap-3 px-3 pt-4">
+          {segments.map(({ id, label, count: amount, badge }) => (
+            <View key={id} className="flex-1 overflow-hidden rounded-t-[36px] bg-gray-200/50">
+              <View className="flex-row items-center justify-between px-6 pb-1 pt-5">
+                <Text className="text-lg font-bold tracking-tight text-[#1A1A1A]">{label}</Text>
+                <View
+                  className="min-w-[30px] items-center rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: amount ? badge?.back : "#E5E7EB" }}
+                >
+                  <Text className="text-[13px] font-bold" style={{ color: amount ? badge?.front : "#6B7280" }}>
+                    {amount}
+                  </Text>
+                </View>
               </View>
-            ) : isError ? (
-              <EmptyState
-                className="py-16"
-                icon={RefreshCw}
-                title="Could not load the orders"
-                description="Check your connection and try again."
-                buttonText="Try again"
-                onButtonPress={() => void refetch()}
-              />
-            ) : (
-              <EmptyState className="py-16" {...EMPTY[tab]} />
-            )
-          }
-          ListFooterComponent={
-            isWaiting || shown.length === 0 ? null : kitchen.isFetchingNextPage ? (
-              <View className="w-full pt-4">
-                <OrderRowShimmer />
-              </View>
-            ) : (
-              <EndOfList text={count(shown.length, "order")} />
-            )
-          }
-          ListFooterComponentStyle={styles.footer}
-          refreshControl={<PullToRefresh onRefresh={reload} />}
-        />
-      </MotiView>
+              {lane(id)}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <>
+          <View className="px-3 pb-1 pt-3">
+            <Segmented segments={segments} value={tab} onChange={setTab} />
+          </View>
+          <MotiView
+            key={tab}
+            from={{ opacity: 0, translateY: 8 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: "timing", duration: 220 }}
+            className="flex-1"
+          >
+            {lane(tab)}
+          </MotiView>
+        </>
+      )}
 
-      <ItemSheet handle={details} first={shown[0]} delay={900}>
+      <ItemSheet handle={details} first={lanes[tab][0]} delay={900}>
         {(sheet) => (
           <OrderSheet
             sheet={sheet}
@@ -194,7 +192,83 @@ export function OrdersScreen() {
   );
 }
 
-const Gap = () => <View className="h-4" />;
+interface LaneProps {
+  id: RestaurantTab;
+  orders: RestaurantOrder[];
+  kitchen: ReturnType<typeof useRestaurantOrders>;
+  isReloading: boolean;
+  onRefresh: () => Promise<unknown>;
+  onOpen: (order: RestaurantOrder) => void;
+}
+
+/** The orders of one step. */
+function Lane({ id, orders, kitchen, isReloading, onRefresh, onOpen }: LaneProps) {
+  const insets = useSafeAreaInsets();
+  const onScroll = useNavOnScroll();
+  const pageWidth = usePageWidth();
+  const fitting = useColumns(320, 2);
+  const columns = pageWidth >= BOARD_WIDTH ? 1 : fitting;
+  const width = (pageWidth - 2 * 12 - (columns - 1) * GAP) / columns;
+  // The shapes of the rows stand in for them whenever other ones are on their way
+  const isWaiting = kitchen.isLoading || isReloading;
+  return (
+    <FlatList
+      key={columns}
+      numColumns={columns}
+      columnWrapperStyle={columns > 1 ? styles.row : undefined}
+      data={isWaiting ? [] : orders}
+      keyExtractor={(order) => order.id}
+      renderItem={({ item }) => (
+        <View style={columns > 1 ? { width } : undefined}>
+          <OrderRow order={item} onPress={onOpen} ribbon={driverRibbon(item)} />
+        </View>
+      )}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      initialNumToRender={4}
+      maxToRenderPerBatch={4}
+      windowSize={7}
+      showsVerticalScrollIndicator={false}
+      ItemSeparatorComponent={Gap}
+      onEndReached={kitchen.loadMore}
+      contentContainerStyle={[styles.list, { paddingBottom: NAV_SPACE + insets.bottom }]}
+      ListEmptyComponent={
+        isWaiting ? (
+          <View className="gap-4">
+            {[0, 1, 2].map((i) => (
+              <OrderRowShimmer key={i} index={i} />
+            ))}
+          </View>
+        ) : kitchen.isError ? (
+          <EmptyState
+            className="py-16"
+            icon={RefreshCw}
+            title="Could not load the orders"
+            description="Check your connection and try again."
+            buttonText="Try again"
+            onButtonPress={() => void kitchen.refetch()}
+          />
+        ) : (
+          <EmptyState className="py-16" {...EMPTY[id]} />
+        )
+      }
+      ListFooterComponent={
+        isWaiting || orders.length === 0 ? null : kitchen.isFetchingNextPage ? (
+          <View className="w-full pt-4">
+            <OrderRowShimmer />
+          </View>
+        ) : (
+          <EndOfList text={count(orders.length, "order")} />
+        )
+      }
+      ListFooterComponentStyle={styles.footer}
+      refreshControl={<PullToRefresh onRefresh={onRefresh} />}
+    />
+  );
+}
+
+const GAP = 16;
+const Gap = () => <View style={{ height: GAP }} />;
 
 /** Whether customers can order now. */
 function OpenButton() {
@@ -252,6 +326,7 @@ function OpenButton() {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: 12, paddingTop: 12 },
+  row: { gap: GAP },
   footer: { minHeight: 88, justifyContent: "center", alignItems: "center" },
   open: { boxShadow: "0 4px 6px -1px rgba(132,204,22,0.3)" },
 });

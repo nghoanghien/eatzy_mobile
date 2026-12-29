@@ -2,6 +2,7 @@ import React, { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Columns,
   EmptyState,
   FadeUp,
   ItemSheet,
@@ -9,6 +10,7 @@ import {
   Scrim,
   ShimmerBox,
   sileo,
+  useIsTablet,
   useItemSheetHandle,
   useReload,
 } from "@repo/app-ui";
@@ -74,37 +76,39 @@ export function StorePage() {
         {store && !isReloading ? (
           <>
             <Cover store={store} isSaving={pending} onSave={save} />
-            <FadeUp delay={80}>
-              <Section icon={FileText} title="General information" onEdit={() => info.open({ id: store.id })}>
-                <Fact label="About" value={store.description || "Not set yet"} isLong />
-                <Fact label="Phone support" value={store.contactPhone || "Not set yet"} />
-                {user?.email ? <Fact label="Email address" value={user.email} /> : null}
-                {store.commissionRate !== undefined ? (
-                  <View className="flex-row items-center justify-between rounded-[24px] bg-white px-4 py-3">
-                    <Text className="text-[13px] font-bold text-gray-500">Commission rate</Text>
-                    <View className="flex-row items-center gap-2">
-                      <Text className="font-anton text-xl font-bold leading-[28px] text-[#1A1A1A]">
-                        {store.commissionRate}%
-                      </Text>
-                      <View className="rounded-lg bg-gray-100 px-2 py-1">
-                        <Text className="text-[9px] font-bold text-gray-500">FIXED</Text>
+            <Columns>
+              <FadeUp delay={80}>
+                <Section icon={FileText} title="General information" onEdit={() => info.open({ id: store.id })}>
+                  <Fact label="About" value={store.description || "Not set yet"} isLong />
+                  <Fact label="Phone support" value={store.contactPhone || "Not set yet"} />
+                  {user?.email ? <Fact label="Email address" value={user.email} /> : null}
+                  {store.commissionRate !== undefined ? (
+                    <View className="flex-row items-center justify-between rounded-[24px] bg-white px-4 py-3">
+                      <Text className="text-[13px] font-bold text-gray-500">Commission rate</Text>
+                      <View className="flex-row items-center gap-2">
+                        <Text className="font-anton text-xl font-bold leading-[28px] text-[#1A1A1A]">
+                          {store.commissionRate}%
+                        </Text>
+                        <View className="rounded-lg bg-gray-100 px-2 py-1">
+                          <Text className="text-[9px] font-bold text-gray-500">FIXED</Text>
+                        </View>
                       </View>
                     </View>
-                  </View>
-                ) : null}
-              </Section>
-            </FadeUp>
-            <FadeUp delay={140}>
-              <Section icon={MapPin} title="Location & address" onEdit={() => place.setIsOpen(true)}>
-                <Text className="px-1 text-sm font-bold leading-5 text-[#1A1A1A]">{store.address}</Text>
-                <StoreMap store={store} />
-              </Section>
-            </FadeUp>
-            <FadeUp delay={200}>
-              <Section icon={Clock} title="Opening hours" onEdit={() => hours.open({ id: store.id })}>
-                <Week schedule={store.schedule} />
-              </Section>
-            </FadeUp>
+                  ) : null}
+                </Section>
+              </FadeUp>
+              <FadeUp delay={140}>
+                <Section icon={MapPin} title="Location & address" onEdit={() => place.setIsOpen(true)}>
+                  <Text className="px-1 text-sm font-bold leading-5 text-[#1A1A1A]">{store.address}</Text>
+                  <StoreMap store={store} />
+                </Section>
+              </FadeUp>
+              <FadeUp delay={200}>
+                <Section icon={Clock} title="Opening hours" onEdit={() => hours.open({ id: store.id })}>
+                  <Week schedule={store.schedule} />
+                </Section>
+              </FadeUp>
+            </Columns>
           </>
         ) : error && !isReloading ? (
           <EmptyState
@@ -157,6 +161,7 @@ interface CoverProps {
 /** The store as customers find it. */
 function Cover({ store, isSaving, onSave }: CoverProps) {
   const [isSending, setIsSending] = useState(false);
+  const isTablet = useIsTablet();
   const isOpen = store.status === "OPEN";
   const reviews =
     (store.oneStarCount ?? 0) +
@@ -179,7 +184,10 @@ function Cover({ store, isSaving, onSave }: CoverProps) {
   };
 
   return (
-    <View className="h-[232px] overflow-hidden rounded-[36px] bg-[#1A1A1A]" style={styles.cover}>
+    <View
+      className="overflow-hidden rounded-[36px] bg-[#1A1A1A]"
+      style={[styles.cover, { height: isTablet ? 320 : 232 }]}
+    >
       <View className="absolute inset-0">
         <ImageWithFallback
           source={store.coverImageUrl || store.avatarUrl}

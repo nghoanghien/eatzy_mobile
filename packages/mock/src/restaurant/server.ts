@@ -15,6 +15,8 @@ import { applyKitchenAction } from "./kitchen";
 import { MockInbox } from "./inbox";
 import { MockMenu } from "./menu";
 import { MockReviews } from "./reviews";
+import { MockAdvisor } from "./advisor";
+import { MockOps } from "./ops";
 import { validateStorePatch } from "@repo/types/restaurant-contract/store";
 import { ContractValidationError } from "@repo/types/restaurant-contract/schema";
 import {
@@ -75,6 +77,8 @@ export class RestaurantMockServer {
   readonly calls: RequestTrace[] = [];
   private inbox: MockInbox;
   private reviews: MockReviews;
+  private advisor: MockAdvisor;
+  private ops: MockOps;
   private eventOnline = true;
   private eventListeners = new Set<{
     token: string;
@@ -86,6 +90,8 @@ export class RestaurantMockServer {
   constructor(private readonly now: () => number = Date.now) {
     this.inbox = new MockInbox(now);
     this.reviews = new MockReviews(now, this.db.orders);
+    this.advisor = new MockAdvisor(now);
+    this.ops = new MockOps(now);
   }
 
   connectEvents: ConnectEvents = (token, event, state) => {
@@ -194,13 +200,20 @@ export class RestaurantMockServer {
   }
 
   reset(
-    options: { emptyOrders?: boolean; orderCountPerRestaurant?: number } = {},
+    options: {
+      emptyOrders?: boolean;
+      orderCountPerRestaurant?: number;
+      hasFullMenu?: boolean;
+    } = {},
   ): void {
     const count = options.orderCountPerRestaurant ?? 5;
     if (!Number.isInteger(count) || count < 0 || count > 500)
       throw new RestaurantApiError("Số đơn seed không hợp lệ.", 400);
     this.db = createFixtures(count);
     this.menu = new MockMenu();
+    if (options.hasFullMenu) this.menu.fill();
+    this.advisor = new MockAdvisor(this.now);
+    this.ops = new MockOps(this.now);
     this.inbox = new MockInbox(this.now);
     this.lastEvent.clear();
     if (options.emptyOrders) this.db.orders = [];
@@ -527,6 +540,26 @@ export class RestaurantMockServer {
         account.restaurantId,
       );
       if (menuResponse) return this.reply(200, menuResponse.data);
+      const opsResponse = this.ops.handle(
+        request,
+        url.pathname,
+        parsed.query,
+        account.restaurantId,
+        this.menu.snapshot(account.restaurantId),
+      );
+      if (opsResponse) return this.reply(200, opsResponse.data);
+      const advice = this.advisor.handle(
+        request,
+        url.pathname,
+        account.restaurantId,
+      );
+      // Not wrapped, like the service itself
+      if (advice)
+        return {
+          status: 200,
+          headers: { "content-type": "application/json" },
+          body: advice.body,
+        };
       if (
         url.pathname === "/api/v1/orders/my-restaurant" &&
         request.method === "GET"

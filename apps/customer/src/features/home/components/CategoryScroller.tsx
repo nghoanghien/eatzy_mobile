@@ -35,6 +35,7 @@ const GROWTH = ACTIVE_SIZE / INACTIVE_SIZE - 1;
 const RULER_SEGMENT = 500;
 const RULER_HEIGHT = 48;
 
+/** `x` leaves out the empty half screen before the first label, so that turning the device changes nothing. */
 interface ItemLayout {
   x: number;
   width: number;
@@ -150,7 +151,7 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
   const focus = useDerivedValue<Focus>(() => {
     const items = itemLayouts.value;
     if (items.length === 0) return { left: -10, t: 0, leftWidth: 0, rightWidth: 0 };
-    const centre = scrollX.value + screenWidth / 2;
+    const centre = scrollX.value;
     const middleOf = (i: number) => items[i].x + items[i].width / 2;
 
     let left = 0;
@@ -165,9 +166,9 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
     (displayIndex: number, animated = true) => {
       const l = layouts.current[displayIndex];
       if (!l) return;
-      scrollRef.current?.scrollTo({ x: l.x + l.width / 2 - screenWidth / 2, animated });
+      scrollRef.current?.scrollTo({ x: l.x + l.width / 2, animated });
     },
-    [screenWidth]
+    []
   );
 
   // Align active category (middle set) to the screen centre
@@ -178,13 +179,13 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
 
   const handleItemLayout = (displayIndex: number) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
-    layouts.current[displayIndex] = { x, width };
+    layouts.current[displayIndex] = { x: x - screenWidth / 2, width };
     if (Object.keys(layouts.current).length < infinite.length) return;
 
     itemLayouts.value = infinite.map((_, i) => layouts.current[i]);
     if (hasAligned.current) return;
     const l = layouts.current[count + activeIndex];
-    scrollX.value = l.x + l.width / 2 - screenWidth / 2;
+    scrollX.value = l.x + l.width / 2;
     alignOnce();
   };
 
@@ -199,11 +200,10 @@ function CategoryScroller({ categories, activeIndex, onCategoryChange }: Categor
 
   const settle = (offsetX: number) => {
     isUserScrolling.current = false;
-    const centreX = offsetX + screenWidth / 2;
     let closest = count + activeIndex;
     let min = Infinity;
     Object.entries(layouts.current).forEach(([key, l]) => {
-      const d = Math.abs(l.x + l.width / 2 - centreX);
+      const d = Math.abs(l.x + l.width / 2 - offsetX);
       if (d < min) {
         min = d;
         closest = Number(key);

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { AndroidSoftInputModes, KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
 import { usePathname } from "expo-router";
 import { ImageWithFallback, isExpoGo, useLoading, Pressable } from "@repo/ui";
-import { black, Scrim } from "@repo/app-ui";
+import { black, Scrim, useIsTablet } from "@repo/app-ui";
 import { AuthDrawerContext } from "../context/AuthDrawerContext";
 
 const StickyContainer = isExpoGo ? View : KeyboardStickyView;
@@ -15,6 +15,8 @@ const CAN_STOP_PANNING = Platform.OS === "android" && Number(Platform.Version) >
 const SHEET_SPRING = { damping: 30, stiffness: 150, mass: 1 } as const;
 /** The sheet is off the screen by then, although the spring is still settling */
 const EXIT_MS = 320;
+/** A guess, until the keyboard has been open once. */
+const USUAL_KEYBOARD = 330;
 
 export interface CustomerAuthShellProps {
   heroImageUri: string;
@@ -25,6 +27,9 @@ export interface CustomerAuthShellProps {
 export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellProps) {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
+  // On a tablet the sheet is a window in the middle of the photo
+  const isTablet = useIsTablet();
+  const [sheetHeight, setSheetHeight] = useState(0);
   const pathname = usePathname();
 
   // Logging out leaves the loading screen on until this page is ready
@@ -50,13 +55,13 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
     isExitingRef.current = false;
     setIsExiting(false);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-    let sheetHeight = screenHeight;
+    let distance = screenHeight;
     sheetRef.current?.measure((_x, _y, _w, height) => {
-      if (height) sheetHeight = height;
+      if (height && !isTablet) distance = height;
     });
-    translateY.value = sheetHeight;
+    translateY.value = distance;
     translateY.value = withSpring(0, SHEET_SPRING);
-  }, [pathname, screenHeight, translateY]);
+  }, [isTablet, pathname, screenHeight, translateY]);
 
   useEffect(
     () => () => {
@@ -87,8 +92,12 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
   }, []);
 
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const lastKeyboard = useRef(USUAL_KEYBOARD);
   useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboardHeight(e.endCoordinates.height));
+    const show = Keyboard.addListener("keyboardDidShow", (e) => {
+      lastKeyboard.current = e.endCoordinates.height;
+      setKeyboardHeight(e.endCoordinates.height);
+    });
     const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
     return () => {
       show.remove();
@@ -113,6 +122,9 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
     ? screenHeight - keyboardHeight - insets.top - 16
     : screenHeight * (pathname.includes("login") ? 0.85 : 0.9);
 
+  // The window has free space below it, and only has to go up by what is missing there
+  const spaceBelow = isTablet ? Math.max(0, (screenHeight - sheetHeight) / 2 - 16) : 0;
+
   return (
     <AuthDrawerContext.Provider value={contextValue}>
       <View className="flex-1 bg-black justify-end">
@@ -130,11 +142,12 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
 
         <Pressable focusable={false} accessible={false} onPress={Keyboard.dismiss} className="flex-1" />
 
-        <StickyContainer enabled={!isExiting}>
+        <StickyContainer enabled={!isExiting} offset={{ opened: Math.min(lastKeyboard.current, spaceBelow) }}>
           <Animated.View
             ref={sheetRef}
             pointerEvents={isExiting ? "none" : "auto"}
-            style={[styles.sheet, { maxHeight }, sheetStyle]}
+            onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
+            style={[styles.sheet, isTablet && styles.window, { maxHeight }, sheetStyle]}
           >
             <ScrollView
               ref={scrollRef}
@@ -142,11 +155,11 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
               overScrollMode="never"
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              style={styles.scroll}
+              style={[styles.scroll, isTablet && styles.rounded]}
               contentContainerStyle={{
                 paddingHorizontal: 24,
                 paddingTop: 40,
-                paddingBottom: keyboardHeight ? 24 : 40 + insets.bottom,
+                paddingBottom: keyboardHeight ? 24 : 40 + (isTablet ? 0 : insets.bottom),
               }}
             >
               <View ref={contentRef} collapsable={false}>
@@ -155,12 +168,15 @@ export function CustomerAuthShell({ heroImageUri, children }: CustomerAuthShellP
             </ScrollView>
           </Animated.View>
         </StickyContainer>
+        {isTablet ? <View pointerEvents="none" className="flex-1" /> : null}
       </View>
     </AuthDrawerContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
+  window: { width: 480, alignSelf: "center", borderRadius: 48 },
+  rounded: { borderRadius: 48 },
   hero: { transform: [{ scale: 1.1 }] },
   sheet: {
     backgroundColor: "#FFFFFF",

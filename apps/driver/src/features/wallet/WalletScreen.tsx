@@ -12,6 +12,7 @@ import {
   sileo,
   useIdleReady,
   useItemSheet,
+  usePageSide,
   useReload,
   useSlidePages,
   type FilterChip,
@@ -60,6 +61,7 @@ type Line = "toolbar" | "waiting" | "empty" | WalletTransactionResponse;
 
 export function WalletScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(760, 0);
   const onScroll = useNavOnScroll();
   const [flow, setFlow] = useState<Flow>("ALL");
   const [isHidden, setIsHidden] = useState(true);
@@ -176,7 +178,7 @@ export function WalletScreen() {
           windowSize={9}
           onEndReached={list.loadMore}
           onEndReachedThreshold={0.8}
-          contentContainerStyle={{ paddingBottom: NAV_SPACE + insets.bottom }}
+          contentContainerStyle={{ paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
           ListHeaderComponent={
             <View
               className="px-3"

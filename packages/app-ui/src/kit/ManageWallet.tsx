@@ -10,6 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimatePresence, ChevronLeft, MoreHorizontal, MotiText, X, haptic, Pressable } from "@repo/ui";
 import { PullToRefresh } from "../ui/PullToRefresh";
+import { usePageSide } from "../ui/wide";
 import { LEAST, TOP_UP_MAX, suggest, typeKey } from "./amount";
 import { thousands, vnd } from "./format";
 
@@ -44,6 +45,7 @@ export function ManageWallet({
   onContinue,
 }: ManageWalletProps) {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(480, 0);
   const [way, setWay] = useState(start);
   const [amount, setAmount] = useState(0);
 
@@ -81,7 +83,7 @@ export function ManageWallet({
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top + 8 }}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side }}
         refreshControl={
           <PullToRefresh
             onRefresh={async () => {

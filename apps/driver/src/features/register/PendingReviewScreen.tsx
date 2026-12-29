@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { driverApi } from "@repo/api";
-import { ShimmerBox, sileo, tabTarget } from "@repo/app-ui";
+import { ShimmerBox, sileo, tabTarget, usePageSide } from "@repo/app-ui";
 import { Button, ImageField, uploadImage } from "@repo/app-ui/kit";
 import { getErrorMessage } from "@repo/lib";
 import type { DriverProfile, VerificationStatus } from "@repo/types";
@@ -100,6 +100,7 @@ function Refused({ paper: { name, photos }, application, onSend }: RefusedProps)
 /** Where an applicant waits: what was decided so far, and another photo for what was refused. */
 export function PendingReviewScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(520, 16);
   const client = useQueryClient();
   const logout = useLogout();
   const { data: application, isError } = useQuery({
@@ -139,7 +140,7 @@ export function PendingReviewScreen() {
       <StatusBar style="dark" />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 32, paddingHorizontal: 16, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingTop: insets.top + 32, paddingHorizontal: side, paddingBottom: 24 }}
       >
         <MotiView
           key={isReady ? "ready" : "waiting"}
@@ -181,7 +182,7 @@ export function PendingReviewScreen() {
             : PAPERS.map(({ name }) => <ShimmerBox key={name} tone="gray100" className="h-16 rounded-[28px]" />)}
         </View>
       </ScrollView>
-      <View className="flex-row gap-3 px-4 pt-3" style={{ paddingBottom: insets.bottom + 16 }}>
+      <View className="flex-row gap-3 pt-3" style={{ paddingHorizontal: side, paddingBottom: insets.bottom + 16 }}>
         {isReady ? (
           <Button label="Start Driving" onPress={start} />
         ) : (

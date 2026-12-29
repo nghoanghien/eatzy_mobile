@@ -25,7 +25,7 @@ export function StepBar({ index, reached, onOpen }: StepBarProps) {
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 8 }}
     >
       <View>
         <View

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { driverApi } from "@repo/api";
-import { sileo } from "@repo/app-ui";
+import { sileo, usePageSide } from "@repo/app-ui";
 import { Button, Card, isOnPhone, uploadImage } from "@repo/app-ui/kit";
 import { getErrorMessage } from "@repo/lib";
 import { useAuthStore } from "@repo/store";
@@ -27,6 +27,7 @@ export function RegisterScreen() {
 
 function Application() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720);
   const { confirm } = useSwipeConfirmation();
   const logout = useLogout();
   const [index, setIndex] = useState(0);
@@ -102,7 +103,7 @@ function Application() {
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <StatusBar style="dark" />
-      <View className="h-16 flex-row items-center gap-3 px-4">
+      <View className="h-16 flex-row items-center gap-3" style={{ paddingHorizontal: side + 4 }}>
         <Pressable
           onPress={back}
           accessibilityLabel="Back"
@@ -117,7 +118,12 @@ function Application() {
       </View>
       <StepBar index={index} reached={reached} onOpen={setIndex} />
       {/* A new one for each step, so that it starts at the top */}
-      <KeyboardAwareScreen key={step.id} safeBottom={false} bottomOffset={24} contentContainerStyle={styles.content}>
+      <KeyboardAwareScreen
+        key={step.id}
+        safeBottom={false}
+        bottomOffset={24}
+        contentContainerStyle={[styles.content, { paddingHorizontal: side }]}
+      >
         <MotiView
           from={{ opacity: 0, translateY: 12 }}
           animate={{ opacity: 1, translateY: 0 }}
@@ -145,8 +151,8 @@ function Application() {
         </MotiView>
       </KeyboardAwareScreen>
       <View
-        className="flex-row gap-3 rounded-t-[32px] bg-white px-4 pt-4"
-        style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}
+        className="flex-row gap-3 rounded-t-[32px] bg-white pt-4"
+        style={[styles.footer, { paddingHorizontal: side + 4, paddingBottom: insets.bottom + 12 }]}
       >
         <Button label="Back" look="plain" isWide={false} onPress={back} disabled={isSending} />
         <Button
@@ -163,6 +169,6 @@ function Application() {
 
 const styles = StyleSheet.create({
   back: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
-  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 32 },
+  content: { paddingTop: 4, paddingBottom: 32 },
   footer: { boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" },
 });

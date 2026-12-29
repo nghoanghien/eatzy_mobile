@@ -163,7 +163,12 @@ export class MockReviews {
       const body = request.body;
       if (
         !isRecord(body) ||
-        Object.keys(body).some((key) => !["id", "reply"].includes(key)) ||
+        Object.keys(body).some(
+          (key) => !["id", "reply", "replySource"].includes(key),
+        ) ||
+        ![undefined, "MANUAL", "AI_ASSISTED"].includes(
+          body.replySource as string | undefined,
+        ) ||
         typeof body.id !== "number" ||
         !Number.isSafeInteger(body.id) ||
         body.id <= 0 ||

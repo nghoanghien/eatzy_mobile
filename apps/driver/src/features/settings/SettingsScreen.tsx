@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMMKVBoolean } from "react-native-mmkv";
-import { FadeUp, ShimmerBox } from "@repo/app-ui";
+import { FadeUp, ShimmerBox, usePageSide } from "@repo/app-ui";
 import { Button, NAV_SPACE, SliderField, thousands, useNavOnScroll } from "@repo/app-ui/kit";
 import { useAppSettingsStore } from "@repo/store";
 import { Banknote, Sun, Vibrate, Volume2, Zap, type LucideIcon } from "@repo/ui";
@@ -14,6 +14,7 @@ const LIMIT = { least: 100_000, most: 5_000_000, step: 100_000, usual: 2_000_000
 
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(720, 16);
   const onScroll = useNavOnScroll();
   const settings = useAppSettingsStore();
   const [isAuto = true, setIsAuto] = useMMKVBoolean("driver.auto-accept");
@@ -26,7 +27,7 @@ export function SettingsScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: side,
           paddingTop: insets.top + HEADER_HEIGHT + 12,
           paddingBottom: NAV_SPACE + insets.bottom,
           gap: 16,

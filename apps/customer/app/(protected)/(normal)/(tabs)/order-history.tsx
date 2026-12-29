@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,8 @@ import {
   PullToRefresh,
   SearchField,
   StickyBar,
+  useColumns,
+  usePageWidth,
   useReload,
   type FilterChip,
 } from "@repo/app-ui";
@@ -29,6 +31,9 @@ const STATUS_FILTERS: FilterChip<Status>[] = [
   { value: "CANCELLED", label: "Cancelled", icon: XCircle, color: "#EF4444" },
 ];
 
+/** More than one order where a tablet has room for them. */
+type Row = "toolbar" | "empty" | OrderResponse[];
+
 /** The title is row 0. */
 const STICKY_TOOLBAR = [1];
 
@@ -41,7 +46,9 @@ function OrderHistoryPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<Status>("ALL");
   const detail = useRef<OrderDetailHandle>(null);
-  const listRef = useRef<FlatList<"toolbar" | "empty" | OrderResponse>>(null);
+  const listRef = useRef<FlatList<Row>>(null);
+  const columns = useColumns(360);
+  const cardWidth = (usePageWidth() - 24 - (columns - 1) * 10) / columns;
   const lastY = useRef(0);
   const setBottomNavVisible = useUIStore((s) => s.setBottomNavVisible);
 
@@ -117,7 +124,7 @@ function OrderHistoryPage() {
           setInput("");
           setQuery("");
         }}
-        placeholder="Search orders, restaurants or address..."
+        placeholder="Search your orders..."
       />
 
       <ScrollView
@@ -154,15 +161,19 @@ function OrderHistoryPage() {
   );
 
   // The toolbar is a row of its own, so that it can stick to the top once the title has scrolled away
-  const rows: ("toolbar" | "empty" | OrderResponse)[] =
-    isLoading || orders.length === 0 ? ["toolbar", "empty"] : ["toolbar", ...orders];
+  const rows = useMemo<Row[]>(() => {
+    if (isLoading || orders.length === 0) return ["toolbar", "empty"];
+    const lines: OrderResponse[][] = [];
+    for (let i = 0; i < orders.length; i += columns) lines.push(orders.slice(i, i + columns));
+    return ["toolbar", ...lines];
+  }, [columns, isLoading, orders]);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <FlatList
         ref={listRef}
         data={rows}
-        keyExtractor={(row) => (typeof row === "string" ? row : String(row.id))}
+        keyExtractor={(row) => (typeof row === "string" ? row : String(row[0]?.id))}
         stickyHeaderIndices={STICKY_TOOLBAR}
         // Another chip means other cards: the ones on screen first, the rest a few at a time
         initialNumToRender={5}
@@ -172,8 +183,12 @@ function OrderHistoryPage() {
           if (item === "toolbar") return toolbar;
           if (item === "empty") return <View className="px-3">{empty}</View>;
           return (
-            <View className="px-3 pb-2.5">
-              <OrderHistoryCard order={item} onPress={openOrder} />
+            <View className="flex-row gap-2.5 px-3 pb-2.5">
+              {item.map((order) => (
+                <View key={order.id} style={{ width: cardWidth }}>
+                  <OrderHistoryCard order={order} onPress={openOrder} />
+                </View>
+              ))}
             </View>
           );
         }}

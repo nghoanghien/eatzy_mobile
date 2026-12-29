@@ -30,10 +30,20 @@ interface HoursSheetProps {
   schedule?: string;
   isSaving: boolean;
   onSave: (schedule: string) => Promise<unknown>;
+  /** What the hours are for, before they are saved and after. */
+  question?: string;
+  result?: string;
 }
 
 /** The week as a timetable: a tap adds an hour, and the ends of the chosen one can be dragged. */
-export function HoursSheet({ sheet, schedule, isSaving, onSave }: HoursSheetProps) {
+export function HoursSheet({
+  sheet,
+  schedule,
+  isSaving,
+  onSave,
+  question = "Customers can order during these hours.",
+  result = "Customers can see them now.",
+}: HoursSheetProps) {
   const { confirm } = useSwipeConfirmation();
   const [first] = useState<OpeningDay[]>(() => {
     const stored = parseSchedule(schedule);
@@ -73,7 +83,7 @@ export function HoursSheet({ sheet, schedule, isSaving, onSave }: HoursSheetProp
     try {
       await onSave(serializeSchedule(days));
       sheet.close();
-      sileo.success({ title: "Opening hours saved", description: "Customers can see them now." });
+      sileo.success({ title: "Opening hours saved", description: result });
     } catch (error) {
       tellFailure("Could not save the opening hours", error);
     }
@@ -128,7 +138,7 @@ export function HoursSheet({ sheet, schedule, isSaving, onSave }: HoursSheetProp
               onPress={() =>
                 confirm({
                   title: "Save the opening hours?",
-                  description: "Customers can order during these hours.",
+                  description: question,
                   confirmText: "Slide to save",
                   type: "success",
                   onConfirm: save,

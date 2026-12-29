@@ -423,6 +423,8 @@ interface OverlayPanelProps {
   stiffness?: number;
   /** Độ mờ khi ở ngoài màn hình. */
   fadeFrom?: number;
+  /** `box-none`: phần trống quanh nội dung vẫn để nền bên dưới nhận chạm. */
+  pointerEvents?: "auto" | "box-none";
   className?: string;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -437,6 +439,7 @@ export function OverlayPanel({
   damping = 20,
   stiffness = 100,
   fadeFrom = 1,
+  pointerEvents,
   className,
   style,
   children,
@@ -454,7 +457,8 @@ export function OverlayPanel({
       damping={damping}
       onRest={onRest ?? undefined}
     >
-      <View className={className} style={style}>
+      {/* View native đo đúng phần tử này: không có nền thì React Native gộp nó mất, panel trượt không đủ xa */}
+      <View collapsable={false} className={className} style={style} pointerEvents={pointerEvents}>
         {children}
       </View>
     </Transition>

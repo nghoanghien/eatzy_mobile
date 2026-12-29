@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { Text, TextInput, View } from "react-native";
+import { Columns } from "@repo/app-ui";
 import { BarChart, Donut, Pill, count, dateTimeOf, thousands, vnd, type Tone } from "@repo/app-ui/kit";
 import { CheckCircle, ChefHat, Clock, Package, Pressable, Search, Truck, XCircle, type LucideIcon } from "@repo/ui";
 import type { ReportOrder } from "@/services/restaurant-api/reports";
 import { orderMetrics } from "./orderMetrics";
-import { Panel, Row, Tile } from "./ReportKit";
+import { Panel, Tile, Tiles } from "./ReportKit";
 
 const PAYMENT: Record<string, { label: string; color: string }> = {
   COD: { label: "Cash", color: "#84CC16" },
@@ -54,33 +55,34 @@ export function OrdersReport({ orders, onOpen }: { orders: ReportOrder[]; onOpen
 
   return (
     <View className="gap-2">
-      <Row>
+      <Tiles>
         <Tile look="black" label="Total orders" value={thousands(stats.total)} note="In this period" />
         <Tile label="Completed" value={thousands(stats.delivered)} note="Delivered" />
-      </Row>
-      <Row>
+
         <Tile
           label="Cancelled"
           value={thousands(stats.cancelled)}
           note={`${((stats.cancelled / Math.max(1, stats.total)) * 100).toFixed(1)}% of all`}
         />
         <Tile look="lime" label="Settled GMV" value={vnd(stats.gmv)} note="Delivered and paid" />
-      </Row>
-      <Panel title="Payment methods">
-        <Donut slices={slices} center={thousands(stats.total)} caption={stats.total === 1 ? "order" : "orders"} />
-      </Panel>
-      <Panel title="Orders by hour">
-        <BarChart
-          bars={stats.hours.map(({ label, count: value }) => ({ label: label.slice(0, 2), value }))}
-          every={4}
-          describe={({ label, value }) => `${label}:00 · ${count(value, "order")}`}
-        />
-        {peak.count > 0 ? (
-          <Text className="text-center text-xs font-medium text-gray-400">
-            Busiest at {peak.label}, with {count(peak.count, "order")}
-          </Text>
-        ) : null}
-      </Panel>
+      </Tiles>
+      <Columns gap={8}>
+        <Panel title="Payment methods">
+          <Donut slices={slices} center={thousands(stats.total)} caption={stats.total === 1 ? "order" : "orders"} />
+        </Panel>
+        <Panel title="Orders by hour">
+          <BarChart
+            bars={stats.hours.map(({ label, count: value }) => ({ label: label.slice(0, 2), value }))}
+            every={4}
+            describe={({ label, value }) => `${label}:00 · ${count(value, "order")}`}
+          />
+          {peak.count > 0 ? (
+            <Text className="text-center text-xs font-medium text-gray-400">
+              Busiest at {peak.label}, with {count(peak.count, "order")}
+            </Text>
+          ) : null}
+        </Panel>
+      </Columns>
       <Panel title="All orders" aside={<Text className="text-xs font-semibold text-gray-400">{found.length}</Text>}>
         <View className="h-12 flex-row items-center rounded-2xl border border-gray-200 bg-white px-3.5">
           <Search size={16} color="#9CA3AF" />
@@ -97,33 +99,35 @@ export function OrdersReport({ orders, onOpen }: { orders: ReportOrder[]; onOpen
           />
         </View>
         <View className="gap-2.5">
-          {found.slice(0, shown).map((order) => {
-            const { label, tone, icon: Icon, ink, back } = stateOf(order.status);
-            return (
-              <Pressable
-                key={order.id}
-                onPress={() => onOpen(Number(order.id))}
-                accessibilityRole="button"
-                className="flex-row items-center gap-3 rounded-[24px] bg-gray-200/40 p-4 active:scale-[0.98]"
-              >
-                <View className={`h-10 w-10 items-center justify-center rounded-xl ${back}`}>
-                  <Icon size={18} color={ink} />
-                </View>
-                <View className="flex-1">
-                  <Text numberOfLines={1} className="text-sm font-bold tracking-tight text-[#1A1A1A]">
-                    {order.customerName}
-                  </Text>
-                  <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-400">
-                    {dateTimeOf(order.orderTime)}
-                  </Text>
-                </View>
-                <View className="items-end gap-1">
-                  <Text className="text-sm font-bold tracking-tight text-lime-600">{vnd(order.totalAmount)}</Text>
-                  <Pill label={label} tone={tone} />
-                </View>
-              </Pressable>
-            );
-          })}
+          <Columns gap={10}>
+            {found.slice(0, shown).map((order) => {
+              const { label, tone, icon: Icon, ink, back } = stateOf(order.status);
+              return (
+                <Pressable
+                  key={order.id}
+                  onPress={() => onOpen(Number(order.id))}
+                  accessibilityRole="button"
+                  className="flex-row items-center gap-3 rounded-[24px] bg-gray-200/40 p-4 active:scale-[0.98]"
+                >
+                  <View className={`h-10 w-10 items-center justify-center rounded-xl ${back}`}>
+                    <Icon size={18} color={ink} />
+                  </View>
+                  <View className="flex-1">
+                    <Text numberOfLines={1} className="text-sm font-bold tracking-tight text-[#1A1A1A]">
+                      {order.customerName}
+                    </Text>
+                    <Text numberOfLines={1} className="mt-0.5 text-xs font-medium text-gray-400">
+                      {dateTimeOf(order.orderTime)}
+                    </Text>
+                  </View>
+                  <View className="items-end gap-1">
+                    <Text className="text-sm font-bold tracking-tight text-lime-600">{vnd(order.totalAmount)}</Text>
+                    <Pill label={label} tone={tone} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Columns>
           {found.length === 0 ? (
             <Text className="py-6 text-center text-sm font-medium text-gray-400">No orders found</Text>
           ) : null}

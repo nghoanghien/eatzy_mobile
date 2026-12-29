@@ -18,7 +18,7 @@ import {
   OverlayPanel,
   Pressable,
 } from "@repo/ui";
-import { PullToRefresh, EmptyState, useIdleReady } from "@repo/app-ui";
+import { PullToRefresh, EmptyState, useIdleReady, useIsTablet } from "@repo/app-ui";
 import { CartOverlayShimmer } from "@/components/shimmer";
 import { useGoHome } from "@/hooks/useGoHome";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
@@ -31,11 +31,19 @@ function CartOverlay({ open, onClose }: { open: boolean; onClose: () => void }) 
   useMobileBackHandler(open, onClose);
   // Built while the page is idle, so that the first tap opens it at once
   const isPrepared = useIdleReady(2500);
+  const isTablet = useIsTablet();
   return (
     <Overlay visible={open} name={CART_OVERLAY} keepMounted={isPrepared} animationType="panel" onRequestClose={onClose}>
       <View className="flex-1">
         <OverlayBackdrop className="bg-[#0A0A0A]/40" onPress={onClose} />
-        <OverlayPanel from="right" damping={28} stiffness={220} fadeFrom={0.5} className="flex-1 bg-[#F8F9FA]">
+        <OverlayPanel
+          from="right"
+          damping={28}
+          stiffness={220}
+          fadeFrom={0.5}
+          className={`flex-1 self-end bg-[#F8F9FA] ${isTablet ? "rounded-l-[46px]" : ""}`}
+          style={{ width: isTablet ? 480 : "100%" }}
+        >
           <CartContent onClose={onClose} />
         </OverlayPanel>
       </View>
@@ -95,10 +103,7 @@ const CartContent = React.memo(function CartContent({ onClose }: { onClose: () =
   return (
     <>
       {/* Header */}
-      <View
-        className="flex-row items-center justify-between px-5 pb-5 bg-[#F8F9FA]/95"
-        style={{ paddingTop: insets.top + 20 }}
-      >
+      <View className="flex-row items-center justify-between px-5 pb-5" style={{ paddingTop: insets.top + 20 }}>
         <View className="gap-1">
           <Text className="text-3xl font-anton font-bold uppercase text-[#1A1A1A]">MY CART</Text>
           <View className="flex-row items-center gap-2 mt-1">

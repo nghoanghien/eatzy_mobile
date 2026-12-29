@@ -11,8 +11,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoopView } from "./LoopView";
+import { SheetPanel } from "./SheetPanel";
 import { OnSheetAway, SheetEntrance } from "./SheetAway";
 import { useIdleReady } from "../hooks/useIdleReady";
 import {
@@ -23,7 +23,6 @@ import {
   LoaderCircle,
   Overlay,
   OverlayBackdrop,
-  OverlayPanel,
   ShoppingBag,
   X,
   haptic,
@@ -62,7 +61,6 @@ interface SwipeConfirmSheetProps extends SwipeConfirmationSheetProps {
 export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
   const { isOpen, isProcessing, config, onClose, onConfirm, language = "vi" } = props;
   const words = WORDS[language];
-  const insets = useSafeAreaInsets();
   const type = config.type ?? "warning";
   const close = isProcessing ? () => {} : onClose;
   const isPrepared = useIdleReady(1500);
@@ -80,8 +78,8 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
       <OnSheetAway onAway={() => setVisit((n) => n + 1)} />
       <View className="flex-1 justify-end">
         <OverlayBackdrop name={CONFIRM_BACKDROP} className="bg-black/50" onPress={close} />
-        <OverlayPanel stiffness={200} damping={25}>
-          <View className="bg-white rounded-t-[40px] px-6 pt-7" style={{ paddingBottom: insets.bottom + 20 }}>
+        <SheetPanel stiffness={200} damping={25} maxWidth={480} bottom={20} className="bg-white">
+          <View className="px-6 pt-7">
             <Enter index={0}>
               <View className="flex-row items-center justify-between gap-4">
                 <Text className="flex-1 text-[22px] leading-[29px] font-extrabold tracking-tight text-[#1A1A1A]">
@@ -131,7 +129,7 @@ export function SwipeConfirmSheet(props: SwipeConfirmSheetProps) {
               </View>
             </Enter>
           </View>
-        </OverlayPanel>
+        </SheetPanel>
       </View>
     </Overlay>
   );

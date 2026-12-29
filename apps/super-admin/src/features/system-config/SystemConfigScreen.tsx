@@ -3,7 +3,16 @@ import { ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { systemConfigApi } from "@repo/api";
-import { EmptyState, PullToRefresh, ShimmerBox, useItemSheet, useReload, webTiming } from "@repo/app-ui";
+import {
+  Columns,
+  EmptyState,
+  PullToRefresh,
+  ShimmerBox,
+  useItemSheet,
+  usePageSide,
+  useReload,
+  webTiming,
+} from "@repo/app-ui";
 import type { SystemParameter } from "@repo/types";
 import { MotiView, Pencil, Pressable, RefreshCw } from "@repo/ui";
 import { ListSkeleton, MICRO, NAV_SPACE, PageHeader, useHeaderHeight, useNavOnScroll } from "@repo/app-ui/kit";
@@ -13,6 +22,7 @@ import { aboutOf, groupsOf, valueOf } from "./config";
 export function SystemConfigScreen() {
   const insets = useSafeAreaInsets();
   const paddingTop = useHeaderHeight();
+  const side = usePageSide(1180);
   const onScroll = useNavOnScroll();
   const form = useItemSheet<SystemParameter>(null, 0);
   const { data, isPending, isError, refetch } = useQuery({
@@ -27,7 +37,7 @@ export function SystemConfigScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop, paddingHorizontal: 12, paddingBottom: NAV_SPACE + insets.bottom }}
+        contentContainerStyle={{ paddingTop, paddingHorizontal: side, paddingBottom: NAV_SPACE + insets.bottom }}
         refreshControl={
           <PullToRefresh
             onRefresh={reload}
@@ -51,7 +61,7 @@ export function SystemConfigScreen() {
             onButtonPress={() => void refetch()}
           />
         ) : (
-          <View className="gap-4">
+          <Columns gap={16}>
             {groupsOf(data ?? []).map(({ id, title, icon: Icon, configs }, i) => (
               <MotiView
                 key={id}
@@ -71,7 +81,7 @@ export function SystemConfigScreen() {
                 ))}
               </MotiView>
             ))}
-          </View>
+          </Columns>
         )}
       </ScrollView>
       <PageHeader title="Settings" />

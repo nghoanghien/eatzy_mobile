@@ -19,7 +19,16 @@ import {
 import { useCart } from "@/features/cart/hooks/useCart";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { SEARCH_OVERLAY, useUIStore } from "@/store/uiStore";
-import { FadeMask, FocusRing, SearchIcon, GlassBar, LoopView, SheetEntrance, useIdleReady } from "@repo/app-ui";
+import {
+  FadeMask,
+  FocusRing,
+  SearchIcon,
+  GlassBar,
+  LoopView,
+  SheetEntrance,
+  useIdleReady,
+  usePageSide,
+} from "@repo/app-ui";
 import { PhotoBackdrop } from "@/components/ui/PhotoBackdrop";
 import FilterModal, { type SearchFilterValues } from "./FilterModal";
 
@@ -79,6 +88,7 @@ const SearchStart = memo(function SearchStart({
   onClose,
 }: SearchStartProps) {
   const insets = useSafeAreaInsets();
+  const side = usePageSide(640, 16);
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const input = useRef<TextInput>(null);
   const barFrom = useMemo(
@@ -96,8 +106,7 @@ const SearchStart = memo(function SearchStart({
           <SheetEntrance
             from={barFrom}
             transition={BAR_SPRING}
-            className="mx-4"
-            style={{ marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
+            style={{ marginHorizontal: side, marginTop: insets.top + (screenHeight - insets.top) * 0.16 }}
           >
             <Glass className="flex-row items-center gap-3 px-5 h-16 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 overflow-hidden">
               {isSearching && (
@@ -112,7 +121,7 @@ const SearchStart = memo(function SearchStart({
                 onChangeText={onChangeQuery}
                 onSubmitEditing={onSubmit}
                 returnKeyType="search"
-                placeholder="Search dishes, restaurants..."
+                placeholder="Search dishes, places..."
                 placeholderTextColor="rgba(255,255,255,0.6)"
                 className="flex-1 text-white text-xl font-semibold font-anton min-w-0"
               />
@@ -126,8 +135,8 @@ const SearchStart = memo(function SearchStart({
           </SheetEntrance>
 
           <View
-            className="flex-row flex-wrap gap-2 justify-center px-4"
-            style={{ marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
+            className="flex-row flex-wrap gap-2 justify-center"
+            style={{ paddingHorizontal: side, marginTop: (screenHeight - insets.top) * 0.12 - 64 }}
           >
             {QUICK_SEARCH_TAGS.map((tag, index) => (
               <SheetEntrance key={tag} from={TAG_FROM} transition={TAG_SPRINGS[index]}>
@@ -173,6 +182,7 @@ function SearchOverlay({
   const isPrepared = useIdleReady(1800);
   useMobileBackHandler(open, onClose);
   const insets = useSafeAreaInsets();
+  const barSide = usePageSide(720, 0);
   const { totalItems } = useCart();
   const isCartOpen = useUIStore((s) => s.isCartOpen);
 
@@ -247,7 +257,7 @@ function SearchOverlay({
                   className="bg-[#F7F7F7]/95 px-2 pb-4 border-b border-gray-200/50"
                   style={{ paddingTop: insets.top + 12 }}
                 >
-                  <View>
+                  <View style={{ marginHorizontal: barSide }}>
                     <FocusRing isFocused={isBarFocused} radius={24} />
                     <View
                       className="relative justify-center bg-slate-50 rounded-3xl border-2 border-white overflow-hidden"
@@ -271,7 +281,7 @@ function SearchOverlay({
                         onChangeText={setQuery}
                         onSubmitEditing={submit}
                         returnKeyType="search"
-                        placeholder="Search dishes, restaurants..."
+                        placeholder="Search dishes, places..."
                         onFocus={() => setIsBarFocused(true)}
                         onBlur={() => setIsBarFocused(false)}
                         placeholderTextColor="#D1D5DB"

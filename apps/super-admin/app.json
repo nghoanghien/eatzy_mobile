@@ -5,6 +5,7 @@
     "scheme": "eatzy-super-admin",
     "plugins": [
       "../../packages/app-ui/plugins/withXcodeFixes.cjs",
+      "../../packages/app-ui/plugins/withTabletRotation.cjs",
       [
         "expo-router",
         {

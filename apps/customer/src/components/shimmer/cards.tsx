@@ -1,17 +1,18 @@
 import React from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Scrim, ShimmerBox, ShimmerEnter, SweepLight } from "@repo/app-ui";
+import { Columns, Scrim, ShimmerBox, ShimmerEnter, SweepLight, useColumns, usePageWidth } from "@repo/app-ui";
 
 const times = (count: number) => Array.from({ length: count }, (_, i) => i);
 const SHADOW_SM = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" };
 
-/** Favourites: two columns of photo cards. */
+/** Favourites: photo cards, two in a row on a phone. */
 export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
-  const { width } = useWindowDimensions();
+  const columns = Math.max(2, useColumns(230, 5));
+  const width = (usePageWidth() - 24 - (columns - 1) * 8) / columns;
   return (
     <View className="flex-row flex-wrap gap-2">
       {times(count).map((i) => (
-        <ShimmerEnter key={i} index={i} style={{ width: (width - 24 - 8) / 2 }}>
+        <ShimmerEnter key={i} index={i} style={{ width }}>
           <View className="rounded-[32px] overflow-hidden bg-gray-100" style={[SHADOW_SM, { aspectRatio: 4 / 5 }]}>
             <ShimmerBox className="absolute inset-0" />
             <View className="flex-1 p-4 justify-between">
@@ -41,7 +42,7 @@ export function RestaurantCardShimmer({ count = 6 }: { count?: number }) {
 /** Orders history. */
 export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number; isStill?: boolean }) {
   return (
-    <View className="gap-2.5">
+    <Columns gap={10} most={3}>
       {times(count).map((i) => (
         <ShimmerEnter key={i} index={i} isStill={isStill}>
           <View
@@ -75,7 +76,7 @@ export function OrderHistoryCardShimmer({ count = 6, isStill }: { count?: number
           </View>
         </ShimmerEnter>
       ))}
-    </View>
+    </Columns>
   );
 }
 

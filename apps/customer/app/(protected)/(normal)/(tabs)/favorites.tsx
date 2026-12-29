@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { FlatList } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { FavoriteResponse, Restaurant, RestaurantStatus } from "@repo/types";
 import { ArrowLeft, CheckCircle2, Compass, Heart, Store, useLoading, Pressable } from "@repo/ui";
 import { RestaurantCardShimmer } from "@/components/shimmer";
-import { PullToRefresh, SearchField, StickyBar, EmptyState } from "@repo/app-ui";
+import { PullToRefresh, SearchField, StickyBar, EmptyState, useColumns, usePageWidth } from "@repo/app-ui";
 import FavoriteRestaurantCard from "@/features/favorites/components/FavoriteRestaurantCard";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import { useUIStore } from "@/store/uiStore";
@@ -21,7 +21,9 @@ function FavoritesPage() {
   const goBack = useGoBack();
   const goHome = useGoHome();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
+  const columns = Math.max(2, useColumns(230, 5));
+  // 12px at both sides, 8px between the cards
+  const cardWidth = (usePageWidth() - 24 - (columns - 1) * 8) / columns;
   const { hide } = useLoading();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -136,10 +138,10 @@ function FavoritesPage() {
   // The toolbar is a row of its own, so that it can stick to the top once the title has scrolled away
   const rows = useMemo<("toolbar" | "empty" | Restaurant[])[]>(() => {
     if (isLoading || filtered.length === 0) return ["toolbar", "empty"];
-    const pairs: Restaurant[][] = [];
-    for (let i = 0; i < filtered.length; i += 2) pairs.push(filtered.slice(i, i + 2));
-    return ["toolbar", ...pairs];
-  }, [isLoading, filtered]);
+    const lines: Restaurant[][] = [];
+    for (let i = 0; i < filtered.length; i += columns) lines.push(filtered.slice(i, i + columns));
+    return ["toolbar", ...lines];
+  }, [columns, isLoading, filtered]);
 
   return (
     <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
@@ -153,8 +155,8 @@ function FavoritesPage() {
           return (
             <View className="flex-row gap-2 px-3 pb-2">
               {item.map((restaurant) => (
-                // Half of the row (12px side padding, 8px gap), also for a lone last card
-                <View key={restaurant.id} style={{ width: (screenWidth - 24 - 8) / 2 }}>
+                // The same width for a lone last card
+                <View key={restaurant.id} style={{ width: cardWidth }}>
                   <FavoriteRestaurantCard
                     restaurant={restaurant}
                     onPress={() => handleOpen(restaurant)}

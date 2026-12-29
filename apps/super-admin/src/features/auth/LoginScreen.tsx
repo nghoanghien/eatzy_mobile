@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
-import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, useAuthForm, useIsTablet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import {
   AlertCircle,
@@ -33,6 +33,7 @@ const SAMPLE = { email: "superadmin@eatzy.vn", password: "eatzy123" };
 
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -48,7 +49,10 @@ export function LoginScreen() {
   return (
     <View className="flex-1 bg-[#0B0C0E]">
       <KeyboardAwareScreen safeBottom={false} bottomOffset={96}>
-        <View className="flex-1 justify-between" style={{ paddingTop: insets.top + 32 }}>
+        <View
+          className={`flex-1 ${isTablet ? "items-center justify-center" : "justify-between"}`}
+          style={{ paddingTop: insets.top + 32, paddingBottom: isTablet ? insets.bottom + 32 : 0 }}
+        >
           <MotiView
             from={{ opacity: 0, translateY: 20 }}
             animate={{ opacity: 1, translateY: 0 }}
@@ -74,8 +78,8 @@ export function LoginScreen() {
             from={{ translateY: 420 }}
             animate={{ translateY: 0 }}
             transition={{ type: "spring", damping: 30, stiffness: 150 }}
-            className="rounded-t-[40px] bg-white px-6 pt-8"
-            style={{ paddingBottom: insets.bottom + 32 }}
+            className={`bg-white px-6 pt-8 ${isTablet ? "rounded-[40px]" : "rounded-t-[40px]"}`}
+            style={isTablet ? styles.window : { paddingBottom: insets.bottom + 32 }}
           >
             <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">For administrators</Text>
             <Text className="mt-1 mb-6 text-4xl leading-[48px] font-black tracking-tighter text-gray-900">Log In</Text>
@@ -153,4 +157,7 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({ badge: { boxShadow: "0 20px 60px rgba(163,230,53,0.35)" } });
+const styles = StyleSheet.create({
+  badge: { boxShadow: "0 20px 60px rgba(163,230,53,0.35)" },
+  window: { width: 480, paddingBottom: 32 },
+});

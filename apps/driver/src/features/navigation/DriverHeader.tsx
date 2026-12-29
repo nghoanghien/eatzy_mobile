@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
-import { BackdropBlur, useTabShown } from "@repo/app-ui";
+import { BackdropBlur, RAIL_SPACE, useIsTablet, useTabShown } from "@repo/app-ui";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 import { useCurrentTab, useNavStore, vnd } from "@repo/app-ui/kit";
 import { useAuthStore } from "@repo/store";
@@ -36,15 +36,21 @@ export function DriverHeader() {
   const isHome = useCurrentTab() === "home";
   const isPanelOpen = useHomeStore((s) => s.isPanelOpen);
   const onHome = useTabShown("home");
+  // An order sends the menu away, and what stood next to it takes its place
+  const isTablet = useIsTablet();
+  const hasRail = useNavStore((s) => !s.isNavHeld) && isTablet;
+  const { top } = useSafeAreaInsets();
+  // On a tablet it hangs from nothing: a bar of its own, as the menu is
+  const place = isTablet ? { top: top + 8, left: hasRail ? RAIL_SPACE + 12 : 12, right: 12 } : null;
   return (
     <Animated.View
       pointerEvents={isHome ? "box-none" : "none"}
       importantForAccessibility={isHome ? "auto" : "no-hide-descendants"}
-      style={[styles.header, styles.overMap, { opacity: onHome }]}
+      style={[styles.header, styles.overMap, { opacity: onHome }, place]}
     >
-      <Bar isAway={isPanelOpen}>
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glass]}>
-          <View style={[StyleSheet.absoluteFill, styles.glassFace]}>
+      <Bar isAway={isPanelOpen} isFloating={isTablet}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glass, isTablet && styles.round]}>
+          <View style={[StyleSheet.absoluteFill, styles.glassFace, isTablet && styles.round]}>
             <BackdropBlur radius={24} fallbackColor="rgba(247,247,247,0.96)" />
             <View className="absolute inset-0 bg-[#F7F7F7]/70" />
           </View>
@@ -77,10 +83,19 @@ export function PageTop({ tab }: { tab: TabId }) {
   );
 }
 
-/** Name of the app, messages and income. `children` is what lies behind them. */
-function Bar({ isAway, children }: { isAway: boolean; children: React.ReactNode }) {
+interface BarProps {
+  isAway: boolean;
+  /** Already below the status bar. */
+  isFloating?: boolean;
+  /** What lies behind it. */
+  children: React.ReactNode;
+}
+
+/** Name of the app, messages and income. */
+function Bar({ isAway, isFloating = false, children }: BarProps) {
   const insets = useSafeAreaInsets();
-  const height = insets.top + HEADER_HEIGHT;
+  const top = isFloating ? 0 : insets.top;
+  const height = top + HEADER_HEIGHT;
   const [away] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.spring(away, { ...SPRING, toValue: isAway ? 1 : 0 }).start();
@@ -93,11 +108,13 @@ function Bar({ isAway, children }: { isAway: boolean; children: React.ReactNode 
       pointerEvents={isAway ? "none" : "box-none"}
       style={{
         height,
-        transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, -height - 40] }) }],
+        transform: [
+          { translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, -insets.top - HEADER_HEIGHT - 40] }) },
+        ],
       }}
     >
       {children}
-      <View className="flex-1 flex-row items-center justify-between px-4" style={{ marginTop: insets.top }}>
+      <View className="flex-1 flex-row items-center justify-between px-4" style={{ marginTop: top }}>
         <View className="flex-row items-center gap-3">
           <Pressable
             onPress={() => router.push("/messages")}
@@ -129,6 +146,7 @@ const styles = StyleSheet.create({
   header: { position: "absolute", top: 0, left: 0, right: 0 },
   overMap: { zIndex: 40 },
   glass: { borderBottomLeftRadius: 32, borderBottomRightRadius: 32, boxShadow: "0 10px 40px rgba(0,0,0,0.09)" },
+  round: { borderRadius: 32 },
   glassFace: { borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: "hidden" },
   fade: { position: "absolute", top: 0, left: 0, right: 0 },
 });

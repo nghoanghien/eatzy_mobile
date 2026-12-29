@@ -1,7 +1,7 @@
 import React from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackdropBlur, LoopView, useTabShown } from "@repo/app-ui";
+import { BackdropBlur, LoopView, RAIL_SPACE, useIsTablet, useTabShown } from "@repo/app-ui";
 import { useCurrentTab } from "@repo/app-ui/kit";
 import { LocateFixed, MotiView, Pressable, Search } from "@repo/ui";
 import { ConnectToggle } from "@/features/online/ConnectToggle";
@@ -13,10 +13,13 @@ import { home } from "./homeStore";
 
 /** Above the bar at the bottom. */
 const ABOVE_NAV = 108;
+/** On a tablet: what floats over the map, in its lower corner. */
+const CARD_WIDTH = 420;
 
 /** What floats over the map: offline, looking for orders, or with the order that is being delivered. */
 export function HomeOverlay() {
   const insets = useSafeAreaInsets();
+  const isTablet = useIsTablet();
   const shown = useTabShown("home");
   const isHome = useCurrentTab() === "home";
   const { isOnline, isChecking, isSwitching, toggle } = useDriverStatus();
@@ -40,8 +43,12 @@ export function HomeOverlay() {
       ) : (
         <View
           pointerEvents="box-none"
-          className="absolute left-4 right-4 gap-3"
-          style={{ bottom: ABOVE_NAV + insets.bottom }}
+          className="absolute gap-3"
+          style={
+            isTablet
+              ? { left: RAIL_SPACE + 12, width: CARD_WIDTH, bottom: insets.bottom + 24 }
+              : { left: 16, right: 16, bottom: insets.bottom + ABOVE_NAV }
+          }
         >
           {buttons}
           {isOnline ? <SearchingCard /> : null}

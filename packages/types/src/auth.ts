@@ -1,3 +1,4 @@
+import type { AdminArea } from "./admin";
 import { IBackendRes, Role } from "./backend";
 
 export interface IReqLoginDTO {
@@ -16,6 +17,8 @@ export interface IUserLogin {
   name: string;
   phone?: string;
   role: Role;
+  /** Only for an admin; none from a server that does not know them yet. */
+  adminAreas?: AdminArea[];
 }
 
 export interface IUserGetAccount {

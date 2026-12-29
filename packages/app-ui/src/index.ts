@@ -44,6 +44,7 @@ export * from "./ui/wide";
 export * from "./navigation/SlidePage";
 export * from "./navigation/TabPages";
 export * from "./navigation/tabTarget";
+export { useBackHandler } from "./chat/useBackHandler";
 export * from "./navigation/useTabShown";
 export * from "./navigation/OnTab";
 export { useSettled } from "./kit/useSettled";

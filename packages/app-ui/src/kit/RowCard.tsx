@@ -23,7 +23,7 @@ interface RowCardProps {
   fact: { icon: LucideIcon; text: string; isWarning?: boolean };
   onPress: () => void;
   /** Opens what can be done with it. */
-  onMore: () => void;
+  onMore?: () => void;
 }
 
 /** One row of a list: a photo with the state on it, and the facts next to it, as in the order history of customers. */
@@ -99,7 +99,7 @@ export function RowCard(props: RowCardProps) {
         </View>
       </View>
 
-      <MoreButton of={title} onPress={onMore} className="absolute bottom-3 right-3" />
+      {onMore ? <MoreButton of={title} onPress={onMore} className="absolute bottom-3 right-3" /> : null}
     </Pressable>
   );
 }

@@ -28,6 +28,7 @@ export * from "./Tabs";
 export * from "./chart";
 export * from "./format";
 export * from "./navStore";
+export * from "./OptionCard";
 export * from "./openPage";
 export * from "./pickImage";
 export * from "./useCurrentTab";

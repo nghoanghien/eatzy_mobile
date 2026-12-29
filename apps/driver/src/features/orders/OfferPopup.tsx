@@ -40,7 +40,7 @@ interface OfferPopupProps {
   onAnswered: () => Promise<unknown>;
 }
 
-/** A new order: take it or leave it. Without an answer in time the backend takes it for a yes. */
+/** A new order: take it or leave it. Without an answer in time the backend accepts it, or gives it to another driver. */
 export function OfferPopup({ offer, onAnswered }: OfferPopupProps) {
   // Answered already, and the list with the answer in it is on its way
   const [answeredId, setAnsweredId] = useState<number | null>(null);

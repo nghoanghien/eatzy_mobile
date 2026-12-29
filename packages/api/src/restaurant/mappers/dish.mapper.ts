@@ -11,7 +11,8 @@ export function mapBackendDishToFrontend(dto: BackendDishDTO): Dish {
     restaurantId: dto.restaurant?.id ? String(dto.restaurant.id) : '',
     menuCategoryId: dto.category?.id ? String(dto.category.id) : '',
     availableQuantity: dto.availabilityQuantity || 0,
-    isAvailable: dto.availabilityQuantity > 0,
+    cookableQuantity: dto.cookableQuantity,
+    isAvailable: dto.availabilityQuantity > 0 && dto.cookableQuantity !== 0,
     optionGroups: dto.menuOptionGroups?.map(g => ({
       id: String(g.id),
       title: g.name,

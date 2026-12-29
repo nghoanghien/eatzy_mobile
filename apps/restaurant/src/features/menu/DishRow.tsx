@@ -18,13 +18,17 @@ interface DishRowProps {
 
 /** The dish card of the web on a phone. */
 export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
-  const isOut = dish.availabilityQuantity <= 0;
+  // The store may still want to sell it while the kitchen has nothing left to cook it from
+  const noIngredients = dish.availabilityQuantity > 0 && dish.cookableQuantity === 0;
+  const isOut = dish.availabilityQuantity <= 0 || noIngredients;
+  const quantity = Math.min(dish.availabilityQuantity, dish.cookableQuantity ?? Infinity);
+  const outText = noIngredients ? "Out of ingredients" : "Out of stock";
   const dim = isOut ? "opacity-60" : "";
   return (
     <Pressable
       onPress={() => onOpen(dish)}
       accessibilityRole="button"
-      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? ", out of stock" : ""}`}
+      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? `, ${outText.toLowerCase()}` : ""}`}
       className="active:scale-[0.98]"
       style={styles.row}
     >
@@ -42,7 +46,7 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
             <View className="absolute bottom-3 right-3 flex-row items-center gap-1 rounded-xl border border-white/5 bg-black/40 px-2 py-1">
               <Package size={12} color="rgba(255,255,255,0.8)" strokeWidth={2.5} />
               <Text className="text-[10px] font-semibold leading-[14px] text-white/80">
-                Quantity: {dish.availabilityQuantity}
+                Quantity: {quantity}
               </Text>
             </View>
           )}
@@ -69,7 +73,7 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
         </View>
       </View>
 
-      {isOut ? <OutOfStock /> : null}
+      {isOut ? <OutOfStock text={outText} /> : null}
 
       <View className="absolute bottom-3 right-3 flex-row gap-1.5" pointerEvents="box-none">
         <View pointerEvents="none" className={BUTTON} style={styles.button}>
@@ -93,7 +97,7 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
 const BUTTON = "h-9 w-9 items-center justify-center rounded-2xl bg-gray-100";
 
 /** Wrapped around the left edge of the card. */
-const OutOfStock = () => (
+const OutOfStock = ({ text }: { text: string }) => (
   <MotiView
     from={{ opacity: 0, translateX: -25 }}
     animate={{ opacity: 1, translateX: 0 }}
@@ -107,7 +111,7 @@ const OutOfStock = () => (
     >
       <Package size={14} color="#FFFFFF" strokeWidth={3} />
       <Text className="font-anton text-xs font-black uppercase leading-[18px] tracking-widest text-white">
-        Out of stock
+        {text}
       </Text>
     </View>
     <View style={styles.fold} />

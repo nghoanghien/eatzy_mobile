@@ -158,6 +158,8 @@ export type RestaurantMagazine = {
   distanceScore?: number;  // S_Gần (20%)
   qualityScore?: number;   // S_Ngon (10%)
   finalScore?: number;     // Total weighted score
+  totalOrders?: number | null; // Delivered orders
+  lowestPrice?: number | null; // Cheapest dish that can be ordered
 };
 
 
@@ -171,6 +173,8 @@ export type NearbyRestaurantsParams = {
   maxPrice?: number;
   page?: number;
   size?: number;
+  /** "field,asc" or "field,desc"; without it the server ranks for this customer. */
+  sort?: string;
 };
 
 export type RestaurantDetail = {

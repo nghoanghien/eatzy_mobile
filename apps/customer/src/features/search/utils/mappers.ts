@@ -72,6 +72,7 @@ export function mapMagazineToRestaurantWithMenu(
     reviewCount: (magazine.oneStarCount || 0) + (magazine.twoStarCount || 0) +
       (magazine.threeStarCount || 0) + (magazine.fourStarCount || 0) +
       (magazine.fiveStarCount || 0),
+    totalOrders: magazine.totalOrders ?? undefined,
   };
 
   // Stable pseudo-random layout selection (1-11) based on restaurant metadata and seed

@@ -150,7 +150,8 @@ function mapBackendMenuDish(dto: BackendMenuDishDTO, categoryId: string, restaur
     restaurantId,
     menuCategoryId: categoryId,
     availableQuantity: dto.availabilityQuantity || 0,
-    isAvailable: dto.availabilityQuantity > 0,
+    cookableQuantity: dto.cookableQuantity,
+    isAvailable: dto.availabilityQuantity > 0 && dto.cookableQuantity !== 0,
     optionGroups: dto.menuOptionGroups?.map(mapBackendMenuOptionGroup),
   };
 }

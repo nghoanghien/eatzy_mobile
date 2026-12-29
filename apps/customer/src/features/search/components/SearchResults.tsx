@@ -19,36 +19,12 @@ interface Props {
   onRefresh?: () => Promise<void>;
 }
 
-/** Client-side price filter + sort applied on top of the server page (same rules as web). */
+/** Client-side price filter applied on top of the server page (same rules as web). The server has sorted already. */
 function applyFilters(results: RestaurantWithMenu[], filters?: Props["filters"]) {
-  return results
-    .filter((item) => {
-      if (filters && (filters.minPrice > 0 || filters.maxPrice < 500000)) {
-        const min = filters.minPrice || 0;
-        const max = filters.maxPrice || Infinity;
-        const dishes = item.dishes || [];
-        if (dishes.length === 0) return true;
-        return dishes.some((d) => d.price >= min && d.price <= max);
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      switch (filters?.sort || "recommended") {
-        case "rating":
-          return (b.restaurant.rating || 0) - (a.restaurant.rating || 0);
-        case "cheapest": {
-          const minA = a.dishes?.length ? Math.min(...a.dishes.map((d) => d.price)) : 999999;
-          const minB = b.dishes?.length ? Math.min(...b.dishes.map((d) => d.price)) : 999999;
-          return minA - minB;
-        }
-        case "bestseller":
-          return (b.restaurant.totalOrders || 0) - (a.restaurant.totalOrders || 0);
-        case "nearest":
-          return (a.distance || 999) - (b.distance || 999);
-        default:
-          return 0;
-      }
-    });
+  if (!filters || (filters.minPrice <= 0 && filters.maxPrice >= 500000)) return results;
+  const min = filters.minPrice || 0;
+  const max = filters.maxPrice || Infinity;
+  return results.filter(({ dishes }) => !dishes?.length || dishes.some((d) => d.price >= min && d.price <= max));
 }
 
 export default function SearchResults({

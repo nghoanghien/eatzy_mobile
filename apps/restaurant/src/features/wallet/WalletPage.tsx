@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ItemSheet, SlidePage, sileo, useIdleReady, useItemSheetHandle, useSlidePages } from "@repo/app-ui";
-import { ListPage, ManageWallet, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
+import { ListPage, ManageWallet, thousands, useFilters, useKeepFresh, useNavStore, vnd } from "@repo/app-ui/kit";
 import { Eye, EyeOff, Plus, Pressable, Wallet, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { restaurantApi, restaurantConfig } from "@/services/restaurant-api";
@@ -34,13 +33,7 @@ export function WalletPage() {
     meta: { persist: false, skipGlobalError: true },
   });
   const { refetch: refetchBalance } = balance;
-  const isKnown = balance.data !== undefined;
-  useFocusEffect(
-    useCallback(() => {
-      if (isKnown) void refetchBalance();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refetchBalance]),
-  );
+  useKeepFresh({ dataUpdatedAt: balance.dataUpdatedAt, pageCount: 1, refetch: refetchBalance });
 
   const { handle: details, open } = useItemSheetHandle<LedgerEntry>();
   const renderItem = useCallback(

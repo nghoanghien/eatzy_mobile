@@ -25,6 +25,14 @@ export interface SearchFilters {
   category: string | null;
 }
 
+/** The server sorts every restaurant around, not only those loaded so far. "recommended" is its own ranking. */
+const SERVER_SORT: Record<string, string | undefined> = {
+  cheapest: 'lowestPrice,asc',
+  bestseller: 'totalOrders,desc',
+  nearest: 'distance,asc',
+  rating: 'averageRating,desc',
+};
+
 // ======== Main Hook ========
 
 export function useSearch() {
@@ -71,6 +79,7 @@ export function useSearch() {
       typeId: filters.category ? Number(filters.category) : undefined,
       minPrice: filters.minPrice,
       maxPrice: filters.maxPrice,
+      sort: SERVER_SORT[filters.sort],
     } : null,
     {
       enabled: isSearchMode && !isLocationLoading,

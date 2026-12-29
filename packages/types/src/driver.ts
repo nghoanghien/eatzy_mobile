@@ -99,6 +99,8 @@ export interface DriverProfile {
   averageRating?: number;
   codLimit?: number;
   completedTrips?: number;
+  /** Off: an offer without an answer goes to another driver, and this one goes offline. */
+  autoAccept?: boolean | null;
 
   // National ID
   national_id_front?: string;

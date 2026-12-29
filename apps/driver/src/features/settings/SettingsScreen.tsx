@@ -2,7 +2,6 @@ import React, { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMMKVBoolean } from "react-native-mmkv";
 import { FadeUp, ShimmerBox, usePageSide } from "@repo/app-ui";
 import { Button, NAV_SPACE, SliderField, thousands, useNavOnScroll } from "@repo/app-ui/kit";
 import { useAppSettingsStore } from "@repo/store";
@@ -17,7 +16,6 @@ export function SettingsScreen() {
   const side = usePageSide(720, 16);
   const onScroll = useNavOnScroll();
   const settings = useAppSettingsStore();
-  const [isAuto = true, setIsAuto] = useMMKVBoolean("driver.auto-accept");
 
   return (
     <View className="flex-1 overflow-hidden bg-[#F7F7F7]">
@@ -34,13 +32,7 @@ export function SettingsScreen() {
         }}
       >
         <FadeUp delay={0}>
-          <Row
-            icon={Zap}
-            title="Auto-accept orders"
-            text="The system assigns new orders to you automatically"
-            value={isAuto}
-            onChange={setIsAuto}
-          />
+          <AutoAccept />
         </FadeUp>
         <FadeUp delay={80}>
           <CashLimit />
@@ -126,6 +118,32 @@ const Row = ({ value, onChange, ...title }: RowProps) => (
     />
   </Box>
 );
+
+/** What the server does with an offer that ran out. */
+function AutoAccept() {
+  const { profile, save } = useMyProfile();
+  // The switch moves at once; `null` again as soon as the server has answered
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const isAuto = wanted ?? profile?.autoAccept ?? true;
+  const change = (isOn: boolean) => {
+    if (!profile || wanted !== null) return;
+    setWanted(isOn);
+    void save({ autoAccept: isOn }, isOn ? "Auto-accept is on" : "Auto-accept is off").then(() => setWanted(null));
+  };
+  return (
+    <Row
+      icon={Zap}
+      title="Auto-accept orders"
+      text={
+        isAuto
+          ? "An offer without an answer in 30 seconds is accepted for you"
+          : "An offer without an answer in 30 seconds goes to another driver, and you go offline"
+      }
+      value={isAuto}
+      onChange={change}
+    />
+  );
+}
 
 /** Orders paid in cash above this amount go to other drivers. */
 function CashLimit() {

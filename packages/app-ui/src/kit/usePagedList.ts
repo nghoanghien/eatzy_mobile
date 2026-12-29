@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import type { IBackendRes, ResultPaginationDTO } from "@repo/types";
+import { useKeepFresh } from "./useKeepFresh";
 
 export interface ListParams {
   page: number;
@@ -36,7 +37,8 @@ export function usePagedList<T extends { id: number | string }>(
     enabled: isEnabled,
   });
 
-  const { data, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  const { data, dataUpdatedAt, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  useKeepFresh({ dataUpdatedAt, pageCount: data?.pages.length ?? 0, refetch, isEnabled });
   const rows = useMemo(() => {
     // A row that moved to the next page while scrolling comes twice
     const seen = new Set<T["id"]>();

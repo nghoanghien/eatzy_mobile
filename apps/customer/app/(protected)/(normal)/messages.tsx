@@ -1,6 +1,8 @@
 import React from "react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { MessagesScreen } from "@repo/app-ui/chat";
+import { useInboxNotices } from "@repo/app-ui/inbox";
+import { useCustomerInbox } from "@/features/inbox/useCustomerInbox";
 import { pendingOpenOrder } from "@/features/orders/components/CurrentOrdersDrawer";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useGoBack } from "@/hooks/useGoBack";
@@ -20,15 +22,28 @@ export default function MessagesPage() {
     goBack();
   };
 
+  const inbox = useCustomerInbox();
+  const notices = useInboxNotices(inbox, ({ notification: { orderId: id } }) => {
+    if (!id) return;
+    const isActive = orders.some((order) => order.id === id);
+    if (isActive) {
+      pendingOpenOrder.id = id;
+      setReopenOrders(true);
+    }
+    goBack();
+    if (!isActive) requestAnimationFrame(() => router.navigate("/order-history"));
+  });
+
   return (
     <MessagesScreen
       orders={orders}
       isLoading={isLoading}
       isError={isError}
-      onRefresh={refresh}
+      onRefresh={() => Promise.all([refresh(), inbox.refresh()])}
       onBack={goBack}
       orderId={Number(orderId) || undefined}
       onLeaveChat={leaveChat}
+      notices={notices}
     />
   );
 }

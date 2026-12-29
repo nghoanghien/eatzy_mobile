@@ -105,6 +105,9 @@ export const restaurantApi = {
     if (params.size !== undefined) {
       queryParams.append('size', params.size.toString());
     }
+    if (params.sort) {
+      queryParams.append('sort', params.sort);
+    }
 
     return http.get<IBackendRes<ResultPaginationDTO<RestaurantMagazine[]>>>(
       `/api/v1/restaurants/nearby?${queryParams.toString()}`

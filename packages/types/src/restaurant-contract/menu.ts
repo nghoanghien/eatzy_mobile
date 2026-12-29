@@ -41,6 +41,8 @@ export type DishDto = {
   price: number;
   imageUrl: string;
   availabilityQuantity: number;
+  /** Portions the ingredients in stock still allow; missing when the store does not keep them. */
+  cookableQuantity?: number;
   restaurant?: { id: number };
   category?: { id: number; name: string };
   menuOptionGroupCount?: number;
@@ -214,6 +216,7 @@ export const decodeMenuDish: Decoder<DishDto> = (value) => {
     ) ||
     !finite(value.price) ||
     !integer(value.availabilityQuantity) ||
+    !(value.cookableQuantity === undefined || integer(value.cookableQuantity)) ||
     !(
       value.menuOptionGroupCount === undefined ||
       integer(value.menuOptionGroupCount)

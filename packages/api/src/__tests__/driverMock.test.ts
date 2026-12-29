@@ -64,6 +64,19 @@ test("a skipped offer is followed by another, and no answer counts as a yes", ()
   assert.equal(current().orderStatus, "DRIVER_ASSIGNED");
 });
 
+test("without auto-accept an offer that ran out is gone, and the driver is offline", () => {
+  const { ask, wait, current } = start();
+  const { id, autoAccept } = ask("/driver-profiles/my-profile");
+  assert.equal(autoAccept, true);
+  ask("/driver-profiles", "PUT", { id, autoAccept: false });
+  ask("/driver-profiles/go-online", "POST");
+  wait(10);
+  assert.ok(current());
+  wait(31);
+  assert.equal(current(), undefined);
+  assert.equal(ask("/driver-profiles/my-profile/status").status, "OFFLINE");
+});
+
 test("the wallet never goes below zero and the history can be searched", () => {
   const { ask } = start();
   const { result, meta } = ask("/wallet-transactions/my-transactions", "GET", undefined, { size: 200 });

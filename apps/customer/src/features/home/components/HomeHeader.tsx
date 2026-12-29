@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Search, ShoppingCart, Pressable } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
+import { useCustomerInbox } from "@/features/inbox/useCustomerInbox";
 import { useUnreadMessageCount } from "@repo/app-ui/chat";
 
 interface HomeHeaderProps {
@@ -28,7 +29,7 @@ interface HomeHeaderProps {
 const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
 
 /**
- * Floating top bar: messages bell · my.Eatzy logo · search · cart.
+ * Floating top bar: bell for messages and notifications · my.Eatzy logo · search · cart.
  * Mobile branch of the web `HomeHeader` (the menu button is replaced by the bell on phones).
  */
 function HomeHeader({
@@ -43,7 +44,7 @@ function HomeHeader({
   isAway = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
-  const unreadCount = useUnreadMessageCount();
+  const unreadCount = useCustomerInbox().unread + useUnreadMessageCount();
   const isLight = hideSearchIcon;
   const shown = useTabShown(tab, isCovered);
   const hiddenBy = useHeaderShift(300);
@@ -90,7 +91,7 @@ function HomeHeader({
                 animate={{ scale: 1, opacity: 1 }}
                 className={`${BADGE} -top-[2px] -left-[2px] border-white`}
               >
-                <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
+                <Text className="text-black text-[10px] font-black">{unreadCount > 99 ? "99+" : unreadCount}</Text>
               </MotiView>
             )}
           </Pressable>

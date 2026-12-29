@@ -83,6 +83,7 @@ export function useSearchRestaurants(
     typeId: params.typeId,
     minPrice: params.minPrice,
     maxPrice: params.maxPrice,
+    sort: params.sort,
   } : null;
 
   // Main infinite query

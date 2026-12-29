@@ -1,9 +1,11 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { orderApi } from "@repo/api";
 import { isChatOpen } from "@repo/app-ui/chat";
+import { INBOX_KEY } from "@repo/app-ui/inbox";
 import { useOpenedOrder, useSocketOrderLive, type LiveRole } from "@repo/app-ui/order-live";
+import { useOrderNotifications } from "@repo/socket";
 import type { OrderResponse } from "@repo/types";
 import { useUIStore } from "@/store/uiStore";
 import { pendingOpenOrder } from "../components/CurrentOrdersDrawer";
@@ -34,6 +36,8 @@ export function CustomerLive() {
   const role = useMemo(() => makeRole(client), [client]);
   const { orders } = useCurrentOrders();
   useSocketOrderLive(role, { trigger: orders, isToldInFront: true });
+  // The server keeps each notification before it sends it
+  useOrderNotifications(useCallback(() => void client.invalidateQueries({ queryKey: INBOX_KEY }), [client]));
   useOpenedOrder((what, orderId) => {
     if (what === "chat") {
       if (!isChatOpen(orderId)) router.push({ pathname: "/messages", params: { orderId: String(orderId) } });

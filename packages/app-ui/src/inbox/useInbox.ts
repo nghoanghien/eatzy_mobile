@@ -1,16 +1,23 @@
 import { useMemo } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationApi } from "@repo/api";
+import type { InboxPage } from "@repo/types/restaurant-contract/notifications";
 
-export const INBOX_KEY = ["auth", "driver-inbox"] as const;
+/** Nothing below `auth` is written to the phone's storage. */
+export const INBOX_KEY = ["auth", "inbox"] as const;
+const EMPTY: InboxPage = { items: [], nextBeforeId: null, hasMore: false };
 
+/** What Eatzy has told whoever is signed in, newest first. */
 export function useInbox() {
   const client = useQueryClient();
   const query = useInfiniteQuery({
     queryKey: INBOX_KEY,
     initialPageParam: undefined as number | undefined,
-    queryFn: async ({ pageParam }) =>
-      (await notificationApi.list(pageParam)).data ?? { items: [], nextBeforeId: null, hasMore: false },
+    queryFn: async ({ pageParam }) => {
+      const { data } = await notificationApi.list(pageParam);
+      // The sample data of some apps has no inbox
+      return Array.isArray(data?.items) ? data : EMPTY;
+    },
     getNextPageParam: (page) => (page.hasMore ? (page.nextBeforeId ?? undefined) : undefined),
     refetchInterval: 30_000,
     meta: { skipGlobalError: true },
@@ -28,3 +35,4 @@ export function useInbox() {
     refresh: () => client.invalidateQueries({ queryKey: INBOX_KEY }),
   };
 }
+export type Inbox = ReturnType<typeof useInbox>;

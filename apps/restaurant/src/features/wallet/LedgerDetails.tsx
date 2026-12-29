@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { AppModal, EmptyState, ShimmerBox, TransactionInfo, useIsTablet } from "@repo/app-ui";
-import { RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
+import { Filled, RoundButton, SheetHeader, type SheetState } from "@repo/app-ui/kit";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Ban, ChevronLeft, MotiView, Pressable, X } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
@@ -123,11 +123,14 @@ export function LedgerDetails({ sheet, row }: LedgerDetailsProps) {
           <SheetHeader title="Transaction details" onClose={sheet.close} />
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             <View className="px-4 pb-8 pt-6">
-              <TransactionInfo
-                transaction={row as WalletTransactionResponse}
-                typeName={typeOf(row.transactionType)}
-                onViewOrder={() => setIsOrder(true)}
-              />
+              {/* The sheet comes at the tap, whichever transaction was in it before */}
+              <Filled contentKey={sheet.contentKey}>
+                <TransactionInfo
+                  transaction={row as WalletTransactionResponse}
+                  typeName={typeOf(row.transactionType)}
+                  onViewOrder={() => setIsOrder(true)}
+                />
+              </Filled>
             </View>
           </ScrollView>
         </MotiView>

@@ -174,7 +174,7 @@ export function WalletPage() {
           }
         />
       ) : null}
-      <ItemSheet handle={details} first={list.rows[0]} delay={6000}>
+      <ItemSheet handle={details} first={list.rows[0]} delay={1500} isInstant={!isTablet}>
         {(sheet) => <LedgerDetails sheet={sheet} row={sheet.item} />}
       </ItemSheet>
     </View>

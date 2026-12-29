@@ -558,13 +558,24 @@ class MockDatabase {
     };
   }
 
-  getNearbyRestaurants(params?: { latitude?: number; longitude?: number; typeId?: number; page?: number; size?: number }): ResultPaginationDTO<any[]> {
+  getNearbyRestaurants(params?: { latitude?: number; longitude?: number; typeId?: number; page?: number; size?: number; sort?: string }): ResultPaginationDTO<any[]> {
     const page = params?.page || 1;
     const size = params?.size || 10;
     let list = [...this.restaurants];
 
     if (params?.typeId) {
       list = list.filter((r) => r.category.id === String(params.typeId));
+    }
+    const [sortBy, direction] = params?.sort?.split(",") ?? [];
+    if (sortBy) {
+      const lowestPrice = (id: number | string) =>
+        Math.min(...this.dishes.filter((d) => d.restaurantId === String(id)).map((d) => d.price));
+      const valueOf = (r: (typeof list)[number]): number =>
+        sortBy === "lowestPrice" ? lowestPrice(r.id)
+        : sortBy === "totalOrders" ? this.orders.filter((o) => o.restaurantId === String(r.id)).length
+        : sortBy === "averageRating" ? (r.rating ?? 0)
+        : 0;
+      list.sort((a, b) => (valueOf(a) - valueOf(b) || 0) * (direction === "desc" ? -1 : 1));
     }
 
     const total = list.length;

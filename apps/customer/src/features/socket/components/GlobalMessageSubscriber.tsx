@@ -1,6 +1,7 @@
 import { useMMKVBoolean } from "react-native-mmkv";
 import { sileo } from "@repo/app-ui";
 import { openMessages, useChatFeed } from "@repo/app-ui/chat";
+import { notifyAway } from "@repo/app-ui/order-live";
 import { playUiSound } from "@repo/ui";
 import { MESSAGES_KEY } from "../messagesKey";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
@@ -11,6 +12,13 @@ export function GlobalMessageSubscriber() {
   const [isWanted = true] = useMMKVBoolean(MESSAGES_KEY);
   useChatFeed(orders, (message, order) => {
     if (!isWanted) return;
+    const isTold = notifyAway({
+      id: `chat-${message.orderId}`,
+      title: message.senderName || "Tài xế",
+      body: message.message,
+      url: `eatzy-customer://home?chat=${message.orderId}`,
+    });
+    if (isTold) return;
     playUiSound("received");
     sileo.success({
       actionType: "chat_message",

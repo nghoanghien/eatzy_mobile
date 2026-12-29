@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { FlatList, Text, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Text, TextInput, View } from "react-native";
 import { AppModal } from "@repo/app-ui";
 import { Labelled, SheetHeader } from "@repo/app-ui/kit";
 import { Check, ChevronDown, Pressable, Search, useOverlayState } from "@repo/ui";
@@ -29,6 +29,7 @@ export function SelectField({ label, value, options, placeholder, onChange, isRe
   const shown = useMemo(() => options.filter((option) => plain(option).includes(plain(text.trim()))), [options, text]);
   const close = () => sheet.setIsOpen(false);
   const open = () => {
+    Keyboard.dismiss();
     setText("");
     sheet.setIsOpen(true);
   };

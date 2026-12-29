@@ -1,7 +1,16 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { personPhoto } from "@repo/lib";
-import { ChevronRight, ImageWithFallback, MotiView, Pressable, ShieldCheck, type LucideIcon } from "@repo/ui";
+import {
+  Camera,
+  ChevronRight,
+  ImageWithFallback,
+  LoadingSpinner,
+  MotiView,
+  Pressable,
+  ShieldCheck,
+  type LucideIcon,
+} from "@repo/ui";
 
 interface ProfileCardProps {
   name: string;
@@ -12,10 +21,13 @@ interface ProfileCardProps {
   gender?: string | null;
   /** Instead of the photo. */
   picture?: React.ReactNode;
+  /** To choose another photo: the badge becomes a button. */
+  onChangePhoto?: () => void;
+  isSending?: boolean;
 }
 
 /** Avatar + name + email summary card at the top of the Profile tab. */
-export function ProfileCard({ name, note, photo, gender, picture }: ProfileCardProps) {
+export function ProfileCard({ name, note, photo, gender, picture, onChangePhoto, isSending }: ProfileCardProps) {
   return (
     <View className="bg-white rounded-[32px]" style={{ boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}>
       <View
@@ -38,9 +50,26 @@ export function ProfileCard({ name, note, photo, gender, picture }: ProfileCardP
               />
             )}
           </View>
-          <View className="absolute -bottom-1 -right-1 w-7 h-7 bg-lime-500 rounded-xl border-4 border-white items-center justify-center">
-            <ShieldCheck size={12} color="#fff" strokeWidth={3} />
-          </View>
+          {onChangePhoto ? (
+            <Pressable
+              onPress={onChangePhoto}
+              disabled={isSending}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              className="absolute -bottom-1 -right-1 w-9 h-9 bg-lime-500 rounded-xl border-4 border-white items-center justify-center active:scale-90"
+            >
+              {isSending ? (
+                <LoadingSpinner size={14} color="#fff" />
+              ) : (
+                <Camera size={14} color="#fff" strokeWidth={2.5} />
+              )}
+            </Pressable>
+          ) : (
+            <View className="absolute -bottom-1 -right-1 w-7 h-7 bg-lime-500 rounded-xl border-4 border-white items-center justify-center">
+              <ShieldCheck size={12} color="#fff" strokeWidth={3} />
+            </View>
+          )}
         </View>
         <View className="flex-1 min-w-0">
           <Text numberOfLines={1} className="text-xl font-anton font-bold text-[#1A1A1A] mb-1">

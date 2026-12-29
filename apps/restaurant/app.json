@@ -4,6 +4,8 @@
     "slug": "eatzy-restaurant",
     "scheme": "eatzy-restaurant",
     "plugins": [
+      "../../packages/app-ui/plugins/withXcodeFixes.cjs",
+      "../../packages/app-ui/plugins/withLiveOrder.cjs",
       "./plugins/withAndroidCmakePaths.cjs",
       "../../packages/app-ui/plugins/withTabletRotation.cjs",
       [
@@ -15,7 +17,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Eatzy Restaurant to use your location to set the address of the store."
+          "locationWhenInUsePermission": "Allow Eatzy Restaurant to use your location to set the address of the store, and to keep the card with your orders on the lock screen up to date."
         }
       ],
       [

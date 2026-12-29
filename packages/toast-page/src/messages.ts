@@ -30,7 +30,16 @@ export interface PageToast {
   duration?: number | null;
 }
 
+/** The black pill at the top of an iPhone. */
+export interface Island {
+  y: number;
+  width: number;
+  height: number;
+}
+
 export type ToPage =
+  /** From now on the toasts come out of it. Only then: everywhere else they stay those of the web app. */
+  | { type: "island"; island: Island }
   | { type: "show"; id: number; kind: ToastKind; toast: PageToast }
   | { type: "clear" }
   /** A finger on the toast: the page itself is never touched, it lies over the whole width of the app. */

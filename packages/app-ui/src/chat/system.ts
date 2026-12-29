@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
 import { notificationApi } from "@repo/api";
 import { titleOf } from "../inbox/titles";
-import { useInbox } from "../inbox/useInbox";
+import type { Inbox } from "../inbox/useInbox";
 import type { ChatSession } from "./types";
 
 /** What Eatzy itself has to say, as one conversation that nobody can answer. */
@@ -44,8 +44,8 @@ export function sessionOf(feed: SystemFeed | undefined): ChatSession | null {
 }
 
 /** For the page with the messages of an app. */
-export function useSystemFeed(onOpenOrder?: (orderId: number) => void): SystemFeed {
-  const { items, unread, hasNextPage, isFetchingNextPage, fetchNextPage, refresh } = useInbox();
+export function useSystemFeed(inbox: Inbox, onOpenOrder?: (orderId: number) => void): SystemFeed {
+  const { items, unread, hasNextPage, isFetchingNextPage, fetchNextPage, refresh } = inbox;
   return useMemo(
     () => ({
       items,

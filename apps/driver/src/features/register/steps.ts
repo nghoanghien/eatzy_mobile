@@ -1,6 +1,7 @@
 import { BadgeCheck, Bike, FileText, FileWarning, IdCard, User, Wallet, type LucideIcon } from "@repo/ui";
 import { atLeast, type FormField, type FormValues } from "@/shared/form/fields";
 import { VN_BANKS, VN_PROVINCES } from "@/shared/form/vn";
+import { ageOf, dayOf } from "./application";
 
 export interface RegisterStep {
   id: string;
@@ -33,7 +34,21 @@ export const STEPS: readonly RegisterStep[] = [
         autoCapitalize: "words",
         check: atLeast(2, "Enter your full name"),
       },
-      { kind: "date", id: "dob", label: "Date of birth" },
+      {
+        kind: "text",
+        id: "phone",
+        label: "Phone number",
+        placeholder: "0901234567",
+        keyboardType: "phone-pad",
+        maxLength: 12,
+        check: (value) => (/^(0|\+84)\d{9}$/.test(value) ? undefined : "Enter a phone number, such as 0901234567"),
+      },
+      {
+        kind: "date",
+        id: "dob",
+        label: "Date of birth",
+        check: (value) => (ageOf(value) >= 18 ? undefined : "A driver is at least 18 years old"),
+      },
       {
         kind: "choice",
         id: "gender",
@@ -104,7 +119,14 @@ export const STEPS: readonly RegisterStep[] = [
         check: atLeast(6, "This number is too short"),
       },
       { kind: "choice", id: "licenseClass", label: "Class", options: options({ A1: "A1", A2: "A2" }) },
-      { kind: "date", id: "licenseIssued", label: "Issue date" },
+      {
+        kind: "date",
+        id: "licenseExpiry",
+        label: "Valid until",
+        yearsAhead: 20,
+        isOptional: true,
+        hint: "Leave it empty when the license has no end date.",
+      },
       {
         kind: "photo",
         id: "licensePhoto",
@@ -158,7 +180,12 @@ export const STEPS: readonly RegisterStep[] = [
         autoCapitalize: "characters",
         check: atLeast(6, "This number is too short"),
       },
-      { kind: "date", id: "recordIssued", label: "Issue date" },
+      {
+        kind: "date",
+        id: "recordIssued",
+        label: "Issue date",
+        check: (value) => (value <= dayOf(new Date()) ? undefined : "This day has not come yet"),
+      },
       { kind: "photo", id: "recordPhoto", label: "Photo of the certificate", ratio: 3 / 4 },
     ],
   },
@@ -201,7 +228,7 @@ export const STEPS: readonly RegisterStep[] = [
         label: "Bank statement or card",
         ratio: DOCUMENT,
         isOptional: true,
-        hint: "Optional, but it gets you paid faster.",
+        hint: "Optional. It helps us to check the account.",
       },
     ],
   },

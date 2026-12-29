@@ -6,6 +6,9 @@ import { LoopView, useIsTablet } from "@repo/app-ui";
 
 const EASE_IN_OUT = Easing.bezier(0.42, 0, 0.58, 1);
 
+/** From the bottom edge of the menu bar to a little above it. */
+const ABOVE_MENU = 94;
+
 interface Props {
   onPress: () => void;
 }
@@ -13,7 +16,9 @@ interface Props {
 function FloatingScrollTrigger({ onPress }: Props) {
   const insets = useSafeAreaInsets();
   // Nothing at the bottom of a tablet to stay clear of
-  const place = useIsTablet() ? { bottom: insets.bottom + 28, right: 28 } : { bottom: 112, right: 12 };
+  const place = useIsTablet()
+    ? { bottom: insets.bottom + 28, right: 28 }
+    : { bottom: Math.max(insets.bottom, 8) + ABOVE_MENU, right: 12 };
   return (
     <MotiView
       from={{ opacity: 0, translateY: 50 }}

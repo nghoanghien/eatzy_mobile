@@ -147,6 +147,14 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     }
   }, [orders, activeOrderId]);
 
+  // Over while it was being looked at, and it was the last one
+  const wasShown = useRef(false);
+  const isShown = view === "DETAIL" && !!activeOrder;
+  useEffect(() => {
+    if (view === "DETAIL" && !isShown && !isLoading && wasShown.current) show("LIST");
+    if (isShown || view === "LIST") wasShown.current = isShown;
+  }, [isLoading, isShown, show, view]);
+
   // Opening: refresh, and honour an order that was just placed or deep-linked. A drawer jumps straight to the only order
   const isAsked = useRef(false);
   useEffect(() => {

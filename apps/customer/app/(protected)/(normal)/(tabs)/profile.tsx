@@ -27,6 +27,7 @@ import WalletManageView from "@/features/profile/components/sections/WalletManag
 import { mockCustomerProfile } from "@/features/profile/data/mockProfileData";
 import { useCustomerAddresses } from "@/features/profile/hooks/useCustomerAddresses";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
+import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
 import { useCustomerWalletTransactions } from "@/features/profile/hooks/useCustomerWalletTransactions";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
@@ -67,6 +68,7 @@ function ProfilePage() {
   const { hide } = useLoading();
   const { user, refreshUser } = useAuth();
   const { profile, refresh: refreshProfile } = useCustomerProfile();
+  const { changePhoto, isSending } = useProfilePhoto();
   const { refresh: refreshAddresses } = useCustomerAddresses();
   const { refresh: refreshWallet } = useCustomerWalletTransactions();
   const handleLogout = useConfirmLogout();
@@ -153,6 +155,8 @@ function ProfilePage() {
       note={displayProfile.email || "No email yet"}
       photo={displayProfile.profilePhoto}
       gender={displayProfile.gender}
+      onChangePhoto={changePhoto}
+      isSending={isSending}
     />
   );
 

@@ -1,0 +1,11 @@
+{
+  "name": "live-order",
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["LiveOrderModule"],
+    "appDelegateSubscribers": ["LiveOrderAppDelegate"]
+  },
+  "android": {
+    "modules": ["com.eatzy.liveorder.LiveOrderModule"]
+  }
+}

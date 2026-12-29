@@ -103,7 +103,10 @@ Không chắc thì cứ thêm, chỉ lâu hơn chứ không hại gì: `android/
   chỉ để thử trong nhóm, **chưa dùng để đưa lên Google Play được**.
 - **Expo Go không chạy được** các app này, vì có thư viện native riêng (MMKV, Mapbox, tiếng bấm, kính mờ).
 
-- **Quán hay món hiện nền đen my.Eatzy** là do server chưa có ảnh cho quán, món đó, không phải app lỗi.
+- **Quán hay món hiện nền đen my.Eatzy** là do server chưa có ảnh cho quán, món đó, không phải app lỗi. Chủ quán tự
+  đổi được: ảnh bìa ở tab **Store**, ảnh món ở tab **Menu**.
+- **Đổi ảnh, quên hoặc đổi mật khẩu, tự đăng ký tài xế** cần server có các API này (bảng API trong
+  `docs/FRONTEND_MOBILE_HANDOFF.md` của `eatzy_microservices`). App mới nối vào server cũ thì các nút đó báo lỗi.
 
 ## 6. Lệnh build làm gì
 
@@ -154,13 +157,13 @@ hoặc Chrome có sẵn trên máy), rồi build với `--clean`.
 
 ## 10. iPhone
 
-Bản iOS **chưa có ai build thử**. Phải có máy Mac và Xcode; Windows không build được.
+Cần máy Mac và Xcode; Windows không build được.
 
 ```bash
 pnpm install
-cd apps/customer
-npx expo prebuild --platform ios
-npx expo run:ios --configuration Release --device
+pnpm release:ios all --simulator   # máy ảo
+pnpm release:ios customer          # iPhone đang cắm cáp
 ```
 
-Khi có người build, nhờ kiểm giúp tiếng bấm (`packages/app-ui/modules/ui-sound/ios`), chuông đơn mới, bản đồ và hiệu ứng kính mờ.
+Cách cài lên iPhone, giới hạn của Apple ID miễn phí và kịch bản demo thông báo, Live Activity, Dynamic Island:
+[IPHONE_DEMO.md](IPHONE_DEMO.md).

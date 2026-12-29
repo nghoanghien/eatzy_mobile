@@ -7,3 +7,5 @@ patchedDependencies:
   react-native-css-interop@0.2.7: patches/react-native-css-interop@0.2.7.patch
   react-native-reanimated@3.16.7: patches/react-native-reanimated@3.16.7.patch
   react-native-svg@15.8.0: patches/react-native-svg@15.8.0.patch
+  react-native-webview@13.12.5: patches/react-native-webview@13.12.5.patch
+  react-native@0.76.7: patches/react-native@0.76.7.patch

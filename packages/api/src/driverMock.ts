@@ -9,7 +9,7 @@ import type {
 } from "@repo/types";
 import { answer, documentsOf, find, nextId, pageOf, queryOf, refuse, sent, type Data, type Params } from "./mockTools";
 
-/** Time to answer an offer; the backend takes no answer for a yes. */
+/** Time to answer an offer. Then it is accepted, or it goes to another driver when auto-accept is off. */
 const OFFER_MS = 30_000;
 /** From going online to the first offer. */
 const FIRST_OFFER_MS = 9_000;
@@ -44,6 +44,7 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
     status: "OFFLINE",
     codLimit: 2_000_000,
     completedTrips: 128,
+    autoAccept: true,
     averageRating: 4.9,
     bank_account_holder: "LE HOANG PHUC",
     kycEligible: true,
@@ -210,8 +211,11 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
       count += 1;
       return;
     }
-    if (live?.driverOfferExpiresAt && now >= Date.parse(live.driverOfferExpiresAt)) accept();
-    else if (live?.orderStatus === "DRIVER_ASSIGNED" && now >= readyAt) live = { ...live, orderStatus: "READY" };
+    if (live?.driverOfferExpiresAt && now >= Date.parse(live.driverOfferExpiresAt)) {
+      if (driver.autoAccept !== false) return accept();
+      free();
+      driver.status = "OFFLINE";
+    } else if (live?.orderStatus === "DRIVER_ASSIGNED" && now >= readyAt) live = { ...live, orderStatus: "READY" };
   };
 
   const ordersOf = () => (live ? [live, ...history] : history);

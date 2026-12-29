@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "@repo/ui";
 import { DrawnWhenSeen, useIdleReady, useIsTablet } from "@repo/app-ui";
-import { useUnreadMessageCount } from "@repo/app-ui/chat";
+import { useUnreadCount } from "@/features/inbox/useCustomerInbox";
 import { useFlyTarget } from "@/components/fly/flyToCart";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { DeliveryLocationButton } from "@/features/location";
@@ -139,7 +139,7 @@ const Bar = React.memo(function Bar({ look }: { look: HeaderLook }) {
   } = useContext(BarActionsContext);
   const isMenuAway = useUIStore((s) => s.isMenuButtonAway);
   const { activeOrdersCount } = useCurrentOrders();
-  const unreadCount = useUnreadMessageCount();
+  const unreadCount = useUnreadCount();
   /** Over the photo of Home. */
   const isDark = look === "home";
   const isCover = look === "restaurant" || look === "messages";

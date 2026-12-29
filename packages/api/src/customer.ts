@@ -15,6 +15,7 @@ function customerProfileWrite({ date_of_birth, hometown, user }: CustomerProfile
       phoneNumber: user.phoneNumber && user.phoneNumber !== "No data" ? user.phoneNumber : undefined,
       gender: user.gender || undefined,
       address: user.address,
+      avatar: user.avatar,
     },
   };
 }

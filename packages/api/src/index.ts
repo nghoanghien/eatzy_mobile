@@ -14,13 +14,14 @@ export {
 export { SAMPLE_DRIVER_PLACE } from "./driverMock";
 export { getCurrentAppRole, setAppRole, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
+export { newPasswordIssues, passwordMessage, type PasswordLanguage, type PasswordResetApi } from "./password";
 export { SAMPLE_OTP, sampleSocket } from "./mockAdapter";
 export { cartApi } from "./cart";
 export { voucherApi } from "./voucher";
 export { toVoucherWriteRequest, type VoucherFormInput } from "./voucher-write";
 export { driverKycFields, makeDriverKycSubmission, isConflict, makeDriverProfilePatch } from "./driver-kyc";
 export { favoriteApi } from "./favorite";
-export { driverApi } from "./driver";
+export { driverApi, type DriverApplication } from "./driver";
 export { notificationApi } from "./notification";
 export { reportApi } from "./report";
 export { systemConfigApi } from "./system-config";

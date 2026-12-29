@@ -6,11 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
 import { BackdropBlur, OnTab, RAIL_SPACE, useIsTablet, useSide } from "@repo/app-ui";
 import { openMessages, useUnreadMessageCount } from "@repo/app-ui/chat";
+import { useInbox } from "@repo/app-ui/inbox";
 import { useCurrentTab, useNavStore, vnd } from "@repo/app-ui/kit";
 import { useAuthStore } from "@repo/store";
 import { BellRing, Pressable } from "@repo/ui";
 import { useHomeStore } from "@/features/home/homeStore";
-import { useInbox } from "@repo/app-ui/inbox";
 import type { TabId } from "./tabs";
 
 /** Below the status bar. */

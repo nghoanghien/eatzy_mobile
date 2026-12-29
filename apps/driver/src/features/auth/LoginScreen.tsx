@@ -2,7 +2,7 @@ import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
-import { AuthButton, AuthField, AuthSheetHeader, sileo, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, AuthSheetHeader, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
 import { AuthHero } from "./AuthHero";
@@ -22,12 +22,6 @@ const getIssues = (values: { email: string; password: string }) =>
 /** Opens the sample data. */
 const SAMPLE = { email: "driver@eatzy.vn", password: "eatzy123" };
 
-/** The server has no way yet to apply or to get a new password: only the sample data goes through these steps. */
-const openSteps = (page: "/register" | "/forgot-password", instead: string) => {
-  if (isMockModeEnabled()) router.push(page);
-  else sileo.info({ title: "Not in the app yet", description: instead });
-};
-
 export function LoginScreen() {
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
@@ -43,12 +37,7 @@ export function LoginScreen() {
 
   return (
     <AuthHero>
-      <AuthSheetHeader
-        slogan={SLOGAN}
-        action="Join us"
-        onAction={() => openSteps("/register", "Call driver support on 1900 1234 to apply.")}
-        className=""
-      />
+      <AuthSheetHeader slogan={SLOGAN} action="Join us" onAction={() => router.push("/register")} className="" />
       <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
       {error ? (
@@ -89,7 +78,7 @@ export function LoginScreen() {
         />
       </View>
       <Pressable
-        onPress={() => openSteps("/forgot-password", "Call driver support on 1900 1234 to get a new password.")}
+        onPress={() => router.push("/forgot-password")}
         hitSlop={12}
         accessibilityRole="button"
         className="mt-3 flex-row items-center gap-1 self-end px-4 active:opacity-60"

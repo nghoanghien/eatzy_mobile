@@ -39,6 +39,8 @@ export type Dish = {
   restaurantId: string;
   menuCategoryId: string;
   availableQuantity: number;
+  /** Portions the ingredients in stock still allow; empty when the store does not keep them. */
+  cookableQuantity?: number | null;
   isAvailable?: boolean;
   rating?: number;
   optionGroups?: OptionGroup[];

@@ -181,10 +181,9 @@ const reviewsOf = (store: RestaurantDto) =>
 function useCoverPhoto(onSave: CoverProps["onSave"]) {
   const [isSending, setIsSending] = useState(false);
   const change = async () => {
-    const picked = await pickImage(16 / 9);
-    if (!picked) return;
-    setIsSending(true);
     try {
+      const picked = await pickImage(16 / 9, () => setIsSending(true));
+      if (!picked) return;
       await onSave({ coverImageUrl: await uploadPicture(picked, "restaurants") });
       sileo.success({ title: "Cover photo changed", description: "Customers can see it now." });
     } catch (error) {

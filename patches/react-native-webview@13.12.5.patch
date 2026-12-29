@@ -1,0 +1,17 @@
+diff --git a/apple/RNCWebViewImpl.m b/apple/RNCWebViewImpl.m
+index 9726fd388518f1c8fe4aa566b94e65e9c806080d..8e3699ea5757d87fe425e79ba4fcdedec98a3fe0 100644
+--- a/apple/RNCWebViewImpl.m
++++ b/apple/RNCWebViewImpl.m
+@@ -529,6 +529,12 @@ - (void)didMoveToWindow
+     _webView.scrollView.showsVerticalScrollIndicator = _showsVerticalScrollIndicator;
+     _webView.scrollView.directionalLockEnabled = _directionalLockEnabled;
+ #endif // !TARGET_OS_OSX
++#if !TARGET_OS_OSX && defined(__IPHONE_26_0)
++    // Eatzy: iOS 26 blurs what a scroll view shows under the clock, and so the toasts that come out of the island
++    if (@available(iOS 26.0, *)) {
++      _webView.scrollView.topEdgeEffect.hidden = YES;
++    }
++#endif
+     _webView.allowsLinkPreview = _allowsLinkPreview;
+     [_webView addObserver:self forKeyPath:@"estimatedProgress" options:NSKeyValueObservingOptionOld | NSKeyValueObservingOptionNew context:nil];
+     _webView.allowsBackForwardNavigationGestures = _allowsBackForwardNavigationGestures;

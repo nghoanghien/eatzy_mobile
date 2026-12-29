@@ -2,12 +2,13 @@ import React from "react";
 import { Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Pressable } from "@repo/ui";
-import { openMessages, useUnreadMessageCount } from "@repo/app-ui/chat";
+import { openMessages } from "@repo/app-ui/chat";
+import { useUnreadCount } from "@/features/inbox/useCustomerInbox";
 
 /** The messages, at the bottom left of Home on a tablet. */
 export function HomeBell() {
   const insets = useSafeAreaInsets();
-  const unreadCount = useUnreadMessageCount();
+  const unreadCount = useUnreadCount();
   return (
     <MotiView
       from={{ opacity: 0, scale: 0.8 }}

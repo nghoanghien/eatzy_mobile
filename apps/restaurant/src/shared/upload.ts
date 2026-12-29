@@ -10,7 +10,7 @@ export async function uploadPicture(uri: string, folder: string): Promise<string
     // Not every server has a place for files
     if ((error as { status?: unknown } | null)?.status === 404)
       throw new RestaurantApiError(
-        "This server cannot store photos yet. Leave the photo as it was and save again.",
+        "This server cannot store photos. Leave the photo as it was and save again.",
         404,
       );
     throw error;

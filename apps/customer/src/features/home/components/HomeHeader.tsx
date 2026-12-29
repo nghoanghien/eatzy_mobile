@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BellRing, Glass, MotiView, Search, ShoppingCart, Pressable } from "@repo/ui";
 import { useCart } from "@/features/cart/hooks/useCart";
-import { useUnreadMessageCount } from "@repo/app-ui/chat";
+import { useUnreadCount } from "@/features/inbox/useCustomerInbox";
 
 interface HomeHeaderProps {
   onSearchPress?: () => void;
@@ -30,7 +30,7 @@ const FADE = { inputRange: [0, 0.75, 1], outputRange: [1, 0, 0] };
 const BADGE = "absolute min-w-[18px] h-[18px] px-1 rounded-full bg-primary items-center justify-center border";
 
 /**
- * Floating top bar: messages bell · my.Eatzy logo · search · cart.
+ * Floating top bar: bell for messages and notifications · my.Eatzy logo · search · cart.
  * Mobile branch of the web `HomeHeader` (the menu button is replaced by the bell on phones).
  */
 function HomeHeader({
@@ -45,7 +45,7 @@ function HomeHeader({
   isAway = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
-  const unreadCount = useUnreadMessageCount();
+  const unreadCount = useUnreadCount();
   const isLight = hideSearchIcon;
   const shown = useTabShown(tab, isCovered);
   const hiddenBy = useHeaderShift(300);
@@ -85,22 +85,21 @@ function HomeHeader({
         {/* Left: bell + logo */}
         <View className="flex-row items-center gap-2">
           <Pressable onPress={onMessagesPress} className="active:scale-95">
-            <Glass
-              className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}
-            >
+            <Glass className={`w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center ${buttonClass}`}>
               <MotiView from={{ rotate: "-90deg", opacity: 0 }} animate={{ rotate: "0deg", opacity: 1 }}>
                 <BellRing size={20} strokeWidth={2.3} color={iconColor} />
               </MotiView>
-              {unreadCount > 0 && (
-                <MotiView
-                  from={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className={`${BADGE} -top-[3px] -left-[3px] border-white`}
-                >
-                  <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
-                </MotiView>
-              )}
             </Glass>
+            {/* Outside of the glass, which cuts off what hangs over its edge */}
+            {unreadCount > 0 && (
+              <MotiView
+                from={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className={`${BADGE} -top-[2px] -left-[2px] border-white`}
+              >
+                <Text className="text-black text-[10px] font-black">{unreadCount > 99 ? "99+" : unreadCount}</Text>
+              </MotiView>
+            )}
           </Pressable>
 
           <MotiView
@@ -185,7 +184,7 @@ function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor
   return (
     // Web: the button widens (`px-3 w-auto`) once there is something in the cart
     <Glass
-      className={`relative h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${cartCount > 0 ? "px-3" : "w-10"} ${buttonClass}`}
+      className={`h-10 rounded-2xl backdrop-blur-md items-center justify-center ${cartCount > 0 ? "px-3" : "w-10"} ${buttonClass}`}
     >
       <MotiView animate={{ scale: pulse ? 1.15 : 1 }} transition={{ type: "timing", duration: 150 }}>
         <ShoppingCart size={20} strokeWidth={2.3} color={iconColor} />

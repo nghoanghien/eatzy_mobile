@@ -1,15 +1,9 @@
 import React, { memo, useMemo } from "react";
 import { StatusBar } from "expo-status-bar";
 import { useIsTablet } from "@repo/app-ui";
-import {
-  MessagesLayer,
-  MessagesScreen,
-  closeMessages,
-  openMessages,
-  useMessagesStore,
-  useSystemFeed,
-} from "@repo/app-ui/chat";
+import { MessagesLayer, MessagesScreen, closeMessages, openMessages, useMessagesStore } from "@repo/app-ui/chat";
 import { BarActionsContext, type BarActions } from "@/features/navigation/barActions";
+import { useCustomerFeed } from "@/features/inbox/useCustomerInbox";
 import { PageHeader } from "@/features/navigation/components/TabletHeader";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { useUIStore } from "@/store/uiStore";
@@ -29,7 +23,7 @@ function Screen() {
   const isOpen = useMessagesStore((s) => s.isOpen);
   const orderId = useMessagesStore((s) => s.orderId);
   const { orders, isLoading, isError, refresh } = useCurrentOrders();
-  const system = useSystemFeed();
+  const system = useCustomerFeed(orders);
   return (
     <>
       <MessagesScreen

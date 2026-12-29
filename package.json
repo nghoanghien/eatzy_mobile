@@ -10,6 +10,7 @@
     "dev:mobile": "turbo run dev --filter=customer --filter=driver --filter=restaurant",
     "dev:admin": "turbo run dev --filter=super-admin",
     "release:android": "node scripts/build-release.mjs",
+    "release:ios": "node scripts/build-ios.mjs",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
     "test": "turbo run test",

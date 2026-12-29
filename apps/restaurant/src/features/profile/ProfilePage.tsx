@@ -3,6 +3,7 @@ import { BackHandler, Linking, ScrollView, Switch, Text, View } from "react-nati
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  ChangePassword,
   FadeUp,
   ProfileCard,
   ProfileHeading,
@@ -18,6 +19,7 @@ import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit
 import { useAppSettingsStore } from "@repo/store";
 import {
   HelpCircle,
+  Lock,
   LogOut,
   Mail,
   MotiView,
@@ -32,10 +34,11 @@ import {
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { useLogout } from "@/features/auth/session";
+import { restaurantApi } from "@/services/restaurant-api";
 
 const INK = "#4B5563";
 const SUPPORT = { email: "merchant-support@eatzy.com", hotline: "1900 8888" };
-const SUB_PAGES = ["personal", "help"] as const;
+const SUB_PAGES = ["personal", "password", "help"] as const;
 type SubPage = (typeof SUB_PAGES)[number];
 
 /** The same page as in the other apps, with what a store has of it. */
@@ -112,6 +115,11 @@ export function ProfilePage() {
               label="Personal Info"
               onPress={() => show("personal")}
             />
+            <ProfileMenuItem
+              icon={<Lock size={20} color={INK} />}
+              label="Change password"
+              onPress={() => show("password")}
+            />
           </View>
         </FadeUp>
 
@@ -176,6 +184,12 @@ export function ProfilePage() {
               </View>
             ))}
           </View>
+        </ProfileSubPage>
+      </SlidePage>
+
+      <SlidePage away={awayOf("password")} isOpen={openSub === "password"} isPrepared={isPrepared}>
+        <ProfileSubPage title="Change Password" backLabel="Back" onBack={() => show(null)}>
+          <ChangePassword change={restaurantApi.auth.changePassword} onDone={() => show(null)} />
         </ProfileSubPage>
       </SlidePage>
 

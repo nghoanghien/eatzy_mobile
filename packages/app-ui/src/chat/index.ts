@@ -2,5 +2,5 @@
 export * from "./MessagesScreen";
 export { MessagesLayer, closeMessages, openMessages, useMessagesStore } from "./MessagesLayer";
 export { useSystemFeed, type SystemFeed } from "./system";
-export { useChatFeed, useOrderChatCount, useUnreadMessageCount } from "./feed";
+export { isChatOpen, useChatFeed, useOrderChatCount, useUnreadMessageCount } from "./feed";
 export { configureChat } from "./host";

@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { Card, InfoRow } from "@repo/app-ui/kit";
-import { Bike, Check, Landmark, MapPin, Pressable, User } from "@repo/ui";
+import { Bike, Check, Landmark, MapPin, Phone, Pressable, User } from "@repo/ui";
 import type { FormValues } from "@/shared/form/fields";
 
 const TERMS = [
@@ -30,6 +30,7 @@ export function TermsStep({ values, onChange }: TermsStepProps) {
     <>
       <Card title="Your application">
         <InfoRow icon={User} label="Name" value={values.fullName} />
+        <InfoRow icon={Phone} label="Phone number" value={values.phone} />
         <InfoRow icon={MapPin} label="Address" value={`${values.address}, ${values.city}`} />
         <InfoRow icon={Bike} label="Vehicle" value={`${values.brand} ${values.model} · ${values.plate}`} />
         <InfoRow icon={Landmark} label="Payout to" value={`${values.bankName} · ${values.accountNumber}`} />

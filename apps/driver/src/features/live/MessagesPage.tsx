@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { MessagesLayer, MessagesScreen, closeMessages, useMessagesStore, useSystemFeed } from "@repo/app-ui/chat";
+import { useInbox } from "@repo/app-ui/inbox";
 import { openTab } from "@/features/navigation/openTab";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";
 
@@ -24,7 +25,7 @@ function Messages({ orderId, isAway, onLeave }: MessagesProps) {
     },
     [activeId, onLeave],
   );
-  const system = useSystemFeed(openOrder);
+  const system = useSystemFeed(useInbox(), openOrder);
 
   return (
     <MessagesScreen

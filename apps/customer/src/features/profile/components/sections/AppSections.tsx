@@ -1,7 +1,8 @@
-import React, { type ReactNode } from "react";
+import React, { useState, type ReactNode } from "react";
 import { Linking, Switch, Text, View } from "react-native";
 import { useMMKVBoolean } from "react-native-mmkv";
-import { ProfileHeading, ProfileMenuItem, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
+import { authApi } from "@repo/api";
+import { ChangePassword, ProfileHeading, ProfileMenuItem, ProfileSubPage, type SubPageShell } from "@repo/app-ui";
 import { useAppSettingsStore } from "@repo/store";
 import {
   Info,
@@ -77,7 +78,7 @@ const Note = ({ icon: Icon, children }: { icon: LucideIcon; children: string }) 
   </View>
 );
 
-/** Profile → Notification Settings. Only what the app does: it gets nothing while it is closed. */
+/** Profile → Notification Settings. Only what the app does. */
 export function NotificationSection({ shell }: SectionProps) {
   const { soundEnabled, setSoundEnabled, hapticsEnabled, setHapticsEnabled } = useAppSettingsStore();
   const [hasMessages = true, setHasMessages] = useMMKVBoolean(MESSAGES_KEY);
@@ -104,7 +105,7 @@ export function NotificationSection({ shell }: SectionProps) {
           <SwitchRow
             icon={MessageCircle}
             label="Driver messages"
-            note="Shown while the app is open"
+            note="Shown when your driver writes to you"
             value={hasMessages}
             onChange={setHasMessages}
           />
@@ -117,6 +118,7 @@ export function NotificationSection({ shell }: SectionProps) {
 
 /** Profile → Security & Privacy. */
 export function SecuritySection({ shell }: SectionProps) {
+  const [isChanging, setIsChanging] = useState(false);
   return (
     <ProfileSubPage {...shell}>
       <View className="mt-4 gap-6">
@@ -127,7 +129,15 @@ export function SecuritySection({ shell }: SectionProps) {
             note="Choose when the app may use it"
             onPress={() => void Linking.openSettings()}
           />
-          <Row icon={Lock} label="Change password" note={`Call ${SUPPORT_PHONE}`} onPress={callSupport} />
+          <Row
+            icon={Lock}
+            label="Change password"
+            note="With your current password"
+            onPress={() => setIsChanging((isOpen) => !isOpen)}
+          />
+          {isChanging ? (
+            <ChangePassword change={authApi.changePassword} onDone={() => setIsChanging(false)} language="vi" />
+          ) : null}
         </View>
         <Note icon={ShieldCheck}>
           Restaurants and drivers only see your name, your phone number and the address of the order they bring you.

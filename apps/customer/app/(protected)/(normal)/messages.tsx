@@ -1,6 +1,7 @@
 import React from "react";
 import { useLocalSearchParams } from "expo-router";
-import { MessagesScreen, useSystemFeed } from "@repo/app-ui/chat";
+import { MessagesScreen } from "@repo/app-ui/chat";
+import { useCustomerFeed } from "@/features/inbox/useCustomerInbox";
 import { HEADER_SIDES } from "@/features/messages/Messages";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 import { PageHeader } from "@/features/navigation/components/TabletHeader";
@@ -11,7 +12,7 @@ export default function MessagesPage() {
   const goBack = useGoBack();
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const { orders, isLoading, isError, refresh } = useCurrentOrders();
-  const system = useSystemFeed();
+  const system = useCustomerFeed(orders);
 
   return (
     <>

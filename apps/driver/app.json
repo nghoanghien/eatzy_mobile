@@ -4,6 +4,8 @@
     "slug": "eatzy-driver",
     "scheme": "eatzy-driver",
     "plugins": [
+      "../../packages/app-ui/plugins/withXcodeFixes.cjs",
+      "../../packages/app-ui/plugins/withLiveOrder.cjs",
       "./plugins/withAndroidCmakePaths.cjs",
       "../../packages/app-ui/plugins/withTabletRotation.cjs",
       [
@@ -15,7 +17,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Eatzy Driver to use your location to find orders near you and show you the way.",
+          "locationWhenInUsePermission": "Allow Eatzy Driver to use your location to find orders near you, show you the way and keep the card on the lock screen up to date.",
           "locationAlwaysAndWhenInUsePermission": "Allow Eatzy Driver to share your location with the customer during a delivery, also while the screen is off or another map is open.",
           "locationAlwaysPermission": "Allow Eatzy Driver to use your location in the background, so that customers can follow their order and you get the orders nearest to you.",
           "isIosBackgroundLocationEnabled": true,

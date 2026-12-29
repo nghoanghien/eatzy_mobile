@@ -1,0 +1,56 @@
+diff --git a/Libraries/Components/Switch/Switch.js b/Libraries/Components/Switch/Switch.js
+index eb0f18521e47c8e1c26daad5b7bae360786ff1d3..19399a6f19426baa511c922a30ad0f0f5a763ae3 100644
+--- a/Libraries/Components/Switch/Switch.js
++++ b/Libraries/Components/Switch/Switch.js
+@@ -222,7 +222,8 @@ const SwitchWithForwardedRef: React.AbstractComponent<
+       disabled,
+       onTintColor: trackColorForTrue,
+       style: StyleSheet.compose(
+-        {height: 31, width: 51},
++        // iOS 26 draws a wider one, which would hang over the edge
++        parseInt(Platform.Version, 10) >= 26 ? {height: 28, width: 63} : {height: 31, width: 51},
+         StyleSheet.compose(
+           style,
+           ios_backgroundColor == null
+diff --git a/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm b/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm
+index a67786fb6500f9ac679413a69b474a322deaa373..866b1064f2a7eefe7893d77865d350cf0432c3a6 100644
+--- a/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm
++++ b/React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm
+@@ -815,7 +815,8 @@ - (void)invalidateLayer
+     layer.backgroundColor = nil;
+     if (!_backgroundColorLayer) {
+       _backgroundColorLayer = [CALayer layer];
+-      _backgroundColorLayer.frame = CGRectMake(0, 0, self.frame.size.width, self.frame.size.height);
++      // Not of `self.frame`, which is smaller while the view is scaled down
++      _backgroundColorLayer.frame = CGRectMake(0, 0, self.layer.bounds.size.width, self.layer.bounds.size.height);
+       _backgroundColorLayer.zPosition = BACKGROUND_COLOR_ZPOSITION;
+       [self.layer addSublayer:_backgroundColorLayer];
+     }
+diff --git a/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm b/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
+index 2678b19..d8143c3 100644
+--- a/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
++++ b/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.mm
+@@ -346,6 +346,11 @@ id convertJSIValueToObjCObject(jsi::Runtime &runtime, const jsi::Value &value, s
+     @try {
+       [inv invokeWithTarget:strongModule];
+     } @catch (NSException *exception) {
++      // Without a caller to tell, and not on the JS thread: touching the runtime here crashes the app
++      if (!isSync) {
++        NSLog(@"%s.%s failed: %@", moduleName, methodNameStr.c_str(), exception);
++        return;
++      }
+       throw convertNSExceptionToJSError(runtime, exception);
+     } @finally {
+       [retainedObjectsForInvocation removeAllObjects];
+@@ -409,6 +414,11 @@ SystraceSection s(
+     @try {
+       [inv invokeWithTarget:strongModule];
+     } @catch (NSException *exception) {
++      // Without a caller to tell, and not on the JS thread: touching the runtime here crashes the app
++      if (!shouldVoidMethodsExecuteSync_) {
++        NSLog(@"%s.%s failed: %@", moduleName, methodNameStr.c_str(), exception);
++        return;
++      }
+       throw convertNSExceptionToJSError(runtime, exception);
+     } @finally {
+       [retainedObjectsForInvocation removeAllObjects];

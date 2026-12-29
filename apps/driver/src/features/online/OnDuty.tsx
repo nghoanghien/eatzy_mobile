@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { INBOX_KEY } from "@repo/app-ui/inbox";
 import { useNavStore } from "@repo/app-ui/kit";
 import { SCREEN_AWAKE_TAGS, useScreenAwake } from "@repo/hooks";
 import { useDriverLocationUpdate, useOrderNotifications } from "@repo/socket";
 import { useDriverStore } from "@repo/store";
 import { home } from "@/features/home/homeStore";
-import { INBOX_KEY } from "@repo/app-ui/inbox";
 import { openTab } from "@/features/navigation/openTab";
 import { OfferPopup } from "@/features/orders/OfferPopup";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";
+import { useUnanswered } from "@/features/orders/useUnanswered";
 import { LocationSheet } from "./LocationSheet";
 import { useDriverPosition, useFollowPosition } from "./driverPosition";
 import { useBackgroundLocation } from "./useBackgroundLocation";
@@ -40,6 +41,11 @@ export function OnDuty() {
     void client.invalidateQueries({ queryKey: INBOX_KEY });
   }, [client, refresh]);
   useOrderNotifications(onNews);
+  const forgetOffer = useUnanswered(offer, isOnline, onNews);
+  const onAnswered = useCallback(() => {
+    forgetOffer();
+    return refresh();
+  }, [forgetOffer, refresh]);
 
   // An order takes over the first page, and the bar makes room for it
   const holdNav = useNavStore((s) => s.holdNav);
@@ -58,7 +64,7 @@ export function OnDuty() {
 
   return (
     <>
-      <OfferPopup offer={offer} onAnswered={refresh} />
+      <OfferPopup offer={offer} onAnswered={onAnswered} />
       <LocationSheet
         isOpen={location.isExplaining}
         isBlocked={location.isBlocked}

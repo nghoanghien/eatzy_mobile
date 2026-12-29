@@ -15,7 +15,7 @@
     "web": "expo start --web",
     "dev": "expo start --dev-client --port 8083 -c",
     "check-types": "tsc --noEmit",
-    "test": "tsx --test src/services/restaurant-api/__tests__/*.test.ts",
+    "test": "tsx --test src/services/restaurant-api/__tests__/*.test.ts src/features/live/__tests__/*.test.ts",
     "verify": "node scripts/verify.cjs",
     "compare:web": "tsx scripts/compare-web-contract.ts"
   },
@@ -46,6 +46,7 @@
     "expo-file-system": "~18.0.12",
     "expo-haptics": "~14.0.1",
     "expo-image": "~2.0.7",
+    "expo-image-manipulator": "~13.0.6",
     "expo-image-picker": "~16.0.6",
     "expo-keep-awake": "~14.0.3",
     "expo-linear-gradient": "~14.0.2",

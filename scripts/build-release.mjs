@@ -7,13 +7,11 @@
 //   --arch=x86_64  for an emulator (phones: arm64-v8a, the default)
 // Everything is explained in docs/BUILD_RELEASE.md.
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
+import { IS_WINDOWS, ROOT, forgetOldEnv, readPublicEnv, run, say, stop } from "./release-shared.mjs";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
-const IS_WINDOWS = process.platform === "win32";
 /** `cx`: folder of the C++ build inside node_modules. Short, as Windows allows 260 characters for a path. */
 const APPS = {
   customer: { id: "com.eatzy.customer", cx: ".cx", demo: "Demo Customer" },
@@ -29,37 +27,6 @@ const DEMO_ENV = {
   EXPO_PUBLIC_API_URL: "https://demo.invalid",
   EXPO_PUBLIC_WS_URL: "wss://demo.invalid",
 };
-
-const say = (text) => console.log(`\n▶ ${text}`);
-function stop(text) {
-  console.error(`\n✖ ${text}\n  Xem docs/BUILD_RELEASE.md\n`);
-  process.exit(1);
-}
-
-function run(command, args, options = {}) {
-  // A .bat file needs the shell, which in turn needs quotes around what has spaces
-  const shell = /\.(bat|cmd)$/i.test(command);
-  const quote = (text) => (/[\s&()=]/.test(text) ? `"${text}"` : text);
-  // One line of text for the shell: Node warns about a list of arguments there
-  if (shell) return spawnSync([command, ...args].map(quote).join(" "), { stdio: "inherit", shell, ...options });
-  return spawnSync(command, args, { stdio: "inherit", ...options });
-}
-
-/** The public settings of `.env`, which Metro writes into the app. */
-function readPublicEnv() {
-  const file = path.join(ROOT, ".env");
-  if (!existsSync(file)) stop("Chưa có file .env ở thư mục gốc. Chép từ .env.example rồi điền mã Mapbox.");
-  const env = {};
-  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
-    const [, name, value] = line.match(/^\s*(EXPO_PUBLIC_[A-Z_]+)\s*=\s*(.*?)\s*$/) ?? [];
-    if (name) env[name] = value.replace(/^(["'])(.*)\1$/, "$2");
-  }
-  if (!env.EXPO_PUBLIC_API_URL) stop("Thiếu EXPO_PUBLIC_API_URL trong .env.");
-  if (env.EXPO_PUBLIC_ENABLE_MOCK === "true") stop("EXPO_PUBLIC_ENABLE_MOCK trong .env phải là false cho bản release.");
-  if (!/^pk\.[\w-]{20,}\.[\w-]{10,}$/.test(env.EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN ?? ""))
-    stop("EXPO_PUBLIC_MAPBOX_PUBLIC_TOKEN trong .env chưa phải mã thật (pk.…), bản đồ và tìm địa chỉ sẽ không chạy.");
-  return env;
-}
 
 function javaVersion(home) {
   const java = path.join(home, "bin", IS_WINDOWS ? "java.exe" : "java");
@@ -91,15 +58,6 @@ function findSdk() {
     (folder) => folder && existsSync(folder),
   );
   return sdk ?? stop("Không thấy Android SDK. Cài Android Studio hoặc đặt biến ANDROID_HOME.");
-}
-
-/** Metro keeps what it once made of `.env`: a changed setting has to throw that away. */
-function forgetOldEnv(env, isDemo) {
-  const note = isDemo ? path.join(DEMO, "env") : path.join(ROOT, "node_modules", ".eatzy-release-env");
-  const hash = createHash("sha256").update(JSON.stringify(env)).digest("hex");
-  if (existsSync(note) && readFileSync(note, "utf8") === hash) return;
-  rmSync(path.join(isDemo ? path.join(DEMO, "tmp") : tmpdir(), "metro-cache"), { recursive: true, force: true });
-  writeFileSync(note, hash);
 }
 
 /** Another id and another name than the real app, for Gradle. */
@@ -211,7 +169,7 @@ if (IS_WINDOWS && ROOT.length > 45)
   );
 
 const isDemo = flags.includes("--demo");
-const publicEnv = { ...readPublicEnv(), ...(isDemo ? DEMO_ENV : {}) };
+const publicEnv = { ...readPublicEnv({ isSample: isDemo }), ...(isDemo ? DEMO_ENV : {}) };
 if (isDemo) mkdirSync(path.join(DEMO, "tmp"), { recursive: true });
 const sdk = findSdk();
 const env = {
@@ -226,7 +184,7 @@ const env = {
   CI: "1",
   ...(isDemo ? { TEMP: path.join(DEMO, "tmp"), TMP: path.join(DEMO, "tmp"), TMPDIR: path.join(DEMO, "tmp") } : {}),
 };
-forgetOldEnv(publicEnv, isDemo);
+forgetOldEnv(publicEnv, isDemo ? DEMO : undefined);
 const arch = flags.find((flag) => flag.startsWith("--arch="))?.slice("--arch=".length) ?? "arm64-v8a";
 for (const app of apps) {
   const apk = build(app, { env, arch, isClean: flags.includes("--clean"), isDemo });

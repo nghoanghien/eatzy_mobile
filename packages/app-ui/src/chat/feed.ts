@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { create } from "zustand";
 import { chatApi } from "@repo/api";
 import { useSocket, type ChatMessageNotification } from "@repo/socket";
@@ -39,6 +40,9 @@ export function markChatAsRead(orderId: number) {
 
 export const setActiveChat = (orderId: number | null) => useChatFeedStore.setState({ activeOrderId: orderId });
 
+/** Whether this conversation is the page that is open, also behind the lock screen. */
+export const isChatOpen = (orderId: number) => useChatFeedStore.getState().activeOrderId === orderId;
+
 /**
  * Follows the chats of all active orders, for the counts on the buttons and the last lines in the list. Mounted once;
  * everything on screen reads the result. `onMessage` gets what comes in while its conversation is not on screen.
@@ -68,7 +72,7 @@ export function useChatFeed(
       chatApi
         .getUnreadCount(id, userId)
         .then(({ data }) => {
-          const isOpen = useChatFeedStore.getState().activeOrderId === id;
+          const isOpen = isChatOpen(id);
           if (isCurrent && typeof data === "number") setUnread(id, () => (isOpen ? 0 : data));
         })
         .catch(() => {});
@@ -92,8 +96,11 @@ export function useChatFeed(
       return subscribe<ChatMessageNotification>(`/user/queue/chat/order/${id}`, (message) => {
         if (!message?.message) return;
         noteLastMessage(id, message.message, message.timestamp);
-        if (message.senderType === chatHost().role || useChatFeedStore.getState().activeOrderId === id) return;
-        setUnread(id, (now) => now + 1);
+        if (message.senderType === chatHost().role) return;
+        const isOpen = isChatOpen(id);
+        if (isOpen && AppState.currentState === "active") return;
+        // An open conversation counts for itself what comes in behind the lock screen
+        if (!isOpen) setUnread(id, (now) => now + 1);
         latest.current.onMessage?.(
           message,
           latest.current.orders.find((order) => order.id === id),

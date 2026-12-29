@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import { BackHandler, ScrollView, Switch, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { authApi } from "@repo/api";
 import {
+  ChangePassword,
   FadeUp,
   ProfileCard,
   ProfileHeading,
@@ -15,13 +17,14 @@ import {
   useSlidePages,
 } from "@repo/app-ui";
 import { useAppSettingsStore, useAuthStore } from "@repo/store";
-import { LogOut, Mail, MotiView, ShieldCheck, User, Vibrate, Volume2, useSwipeConfirmation } from "@repo/ui";
+import { Lock, LogOut, Mail, MotiView, ShieldCheck, User, Vibrate, Volume2, useSwipeConfirmation } from "@repo/ui";
 import { Avatar, NAV_SPACE, useNavOnScroll, useNavStore } from "@repo/app-ui/kit";
 import { useLogout } from "@/features/auth/session";
 
 const ROLE = "Super Admin";
 const INK = "#4B5563";
-const SUB_PAGES = ["personal"] as const;
+const SUB_PAGES = ["personal", "password"] as const;
+type SubPage = (typeof SUB_PAGES)[number];
 
 /** The same page as in the customer app, with what an administrator has of it. */
 export function ProfileScreen() {
@@ -33,21 +36,21 @@ export function ProfileScreen() {
   const logout = useLogout();
   const { confirm } = useSwipeConfirmation();
 
-  const [isPersonalOpen, setIsPersonalOpen] = useState(false);
+  const [openSub, setOpenSub] = useState<SubPage | null>(null);
   const isPrepared = useIdleReady(1200);
   const { open: slideTo, awayOf } = useSlidePages(SUB_PAGES);
-  const showPersonal = (isOpen: boolean) => {
-    slideTo(isOpen ? ["personal"] : []);
+  const show = (page: SubPage | null) => {
+    slideTo(page ? [page] : []);
     // The bar leaves together with the page that comes in
     requestAnimationFrame(() => {
-      useNavStore.getState().setNavVisible(!isOpen);
-      setIsPersonalOpen(isOpen);
+      useNavStore.getState().setNavVisible(!page);
+      setOpenSub(page);
     });
   };
   useEffect(() => {
-    if (!isPersonalOpen) return;
+    if (!openSub) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      showPersonal(false);
+      show(null);
       return true;
     });
     return () => back.remove();
@@ -94,7 +97,12 @@ export function ProfileScreen() {
             <ProfileMenuItem
               icon={<User size={20} color={INK} />}
               label="Personal Info"
-              onPress={() => showPersonal(true)}
+              onPress={() => show("personal")}
+            />
+            <ProfileMenuItem
+              icon={<Lock size={20} color={INK} />}
+              label="Change password"
+              onPress={() => show("password")}
             />
           </View>
         </FadeUp>
@@ -134,8 +142,8 @@ export function ProfileScreen() {
         </FadeUp>
       </ScrollView>
 
-      <SlidePage away={awayOf("personal")} isOpen={isPersonalOpen} isPrepared={isPrepared}>
-        <ProfileSubPage title="Personal Info" backLabel="Back" onBack={() => showPersonal(false)}>
+      <SlidePage away={awayOf("personal")} isOpen={openSub === "personal"} isPrepared={isPrepared}>
+        <ProfileSubPage title="Personal Info" backLabel="Back" onBack={() => show(null)}>
           <View className="mt-6 gap-5 px-1">
             {[
               { label: "Full name", icon: User, text: user?.name },
@@ -148,6 +156,11 @@ export function ProfileScreen() {
               </View>
             ))}
           </View>
+        </ProfileSubPage>
+      </SlidePage>
+      <SlidePage away={awayOf("password")} isOpen={openSub === "password"} isPrepared={isPrepared}>
+        <ProfileSubPage title="Change Password" backLabel="Back" onBack={() => show(null)}>
+          <ChangePassword change={authApi.changePassword} onDone={() => show(null)} />
         </ProfileSubPage>
       </SlidePage>
     </View>

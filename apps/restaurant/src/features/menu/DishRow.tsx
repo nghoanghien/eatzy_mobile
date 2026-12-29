@@ -93,12 +93,15 @@ interface DishRowProps {
 }
 
 export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRowProps) {
-  const isOut = dish.availabilityQuantity <= 0;
+  // The store may still want to sell it while the kitchen has nothing left to cook it from
+  const noIngredients = dish.availabilityQuantity > 0 && dish.cookableQuantity === 0;
+  const quantity = Math.min(dish.availabilityQuantity, dish.cookableQuantity ?? Infinity);
+  const outText = noIngredients ? "Out of ingredients" : quantity <= 0 ? "Out of stock" : undefined;
   return (
     <Pressable
       onPress={() => onOpen(dish)}
       accessibilityRole="button"
-      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${isOut ? ", out of stock" : ""}`}
+      accessibilityLabel={`${dish.name}, ${vnd(dish.price)}${outText ? `, ${outText.toLowerCase()}` : ""}`}
       className="active:scale-[0.98]"
       style={styles.row}
     >
@@ -107,8 +110,8 @@ export const DishRow = memo(function DishRow({ dish, onOpen, onDelete }: DishRow
         name={dish.name}
         note={dish.description || "No description yet"}
         price={dish.price}
-        chip={`Quantity: ${dish.availabilityQuantity}`}
-        outText={isOut ? "Out of stock" : undefined}
+        chip={`Quantity: ${quantity}`}
+        outText={outText}
       />
       <View className="absolute bottom-3 right-3 flex-row gap-1.5" pointerEvents="box-none">
         <EditMark />

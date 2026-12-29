@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ItemSheet,
@@ -11,7 +10,16 @@ import {
   useItemSheetHandle,
   useSlidePages,
 } from "@repo/app-ui";
-import { ListPage, ManageWallet, closable, thousands, useFilters, useNavStore, vnd } from "@repo/app-ui/kit";
+import {
+  ListPage,
+  ManageWallet,
+  closable,
+  thousands,
+  useFilters,
+  useKeepFresh,
+  useNavStore,
+  vnd,
+} from "@repo/app-ui/kit";
 import { Eye, EyeOff, Plus, Pressable, Wallet, useOverlayState, useSwipeConfirmation } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
 import { restaurantApi, restaurantConfig } from "@/services/restaurant-api";
@@ -44,16 +52,10 @@ export function WalletPage() {
     meta: { persist: false, skipGlobalError: true },
   });
   const { refetch: refetchBalance } = balance;
-  const isKnown = balance.data !== undefined;
+  useKeepFresh({ dataUpdatedAt: balance.dataUpdatedAt, pageCount: 1, refetch: refetchBalance });
   const isTablet = useIsTablet();
   const info = useOverlayState();
   const isInfoPrepared = useIdleReady(1500);
-  useFocusEffect(
-    useCallback(() => {
-      if (isKnown) void refetchBalance();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refetchBalance]),
-  );
 
   const { handle: details, open } = useItemSheetHandle<LedgerEntry>();
   const renderItem = useCallback(
@@ -100,7 +102,7 @@ export function WalletPage() {
 
   const openInfo = () => {
     info.setIsOpen(true);
-    if (isKnown) void refetchBalance();
+    if (balance.data !== undefined) void refetchBalance();
   };
   const card = (
     <BalanceCard
@@ -165,7 +167,7 @@ export function WalletPage() {
             { label: "Transfer fee", value: "No fee" },
           ]}
           onWithdraw={
-            isKnown
+            balance.data !== undefined
               ? () => {
                   info.setIsOpen(false);
                   showWithdrawal(true);

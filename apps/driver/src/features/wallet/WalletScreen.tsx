@@ -97,7 +97,7 @@ export function WalletScreen() {
     setFlow(next);
   }, []);
 
-  const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 6000);
+  const details = useItemSheet<WalletTransactionResponse>(list.rows[0], 1500, { isInstant: true });
   const { open } = details;
 
   const [isManaging, setIsManaging] = useState(false);

@@ -9,7 +9,7 @@ export interface UploadableFile {
 }
 
 /** Not every server has a place for files. */
-export const NO_UPLOADS = "This server cannot store photos yet. Leave the photo as it was and save again.";
+export const NO_UPLOADS = "This server cannot store photos. Leave the photo as it was and save again.";
 
 export const fileApi = {
   uploadFile: (file: File | UploadableFile, folder: string = "general") => {

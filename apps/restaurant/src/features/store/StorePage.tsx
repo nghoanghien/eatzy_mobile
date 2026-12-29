@@ -166,10 +166,9 @@ function Cover({ store, isSaving, onSave }: CoverProps) {
     (store.fiveStarCount ?? 0);
 
   const change = async () => {
-    const picked = await pickImage(16 / 9);
-    if (!picked) return;
-    setIsSending(true);
     try {
+      const picked = await pickImage(16 / 9, () => setIsSending(true));
+      if (!picked) return;
       await onSave({ coverImageUrl: await uploadPicture(picked, "restaurants") });
       sileo.success({ title: "Cover photo changed", description: "Customers can see it now." });
     } catch (error) {

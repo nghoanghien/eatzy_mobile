@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 interface FormIssue {
   path: (string | number)[];
@@ -14,12 +14,14 @@ export function useAuthForm<T extends Record<string, string>>(
   getIssues: (values: T) => FormIssue[] | undefined,
 ) {
   const [values, setValues] = useState(initial);
+  const latest = useRef(initial);
   const [touched, setTouched] = useState<Partial<Record<keyof T, boolean>>>({});
 
   const touch = useCallback((name: keyof T) => setTouched((t) => (t[name] ? t : { ...t, [name]: true })), []);
   const setValue = useCallback(
     (name: keyof T, value: string) => {
-      setValues((v) => ({ ...v, [name]: value }));
+      latest.current = { ...latest.current, [name]: value };
+      setValues(latest.current);
       touch(name);
     },
     [touch],
@@ -34,5 +36,11 @@ export function useAuthForm<T extends Record<string, string>>(
     error: touched[name] ? issues.find((i) => i.path[0] === name)?.message : undefined,
   });
 
-  return { values, setValue, touch, field, isValid: issues.length === 0 };
+  /**
+   * For the "done" key of the keyboard: on a slow phone it comes before the last letters are drawn, and what was
+   * drawn last lacks them.
+   */
+  const read = () => ({ values: latest.current, isValid: !getIssues(latest.current)?.length });
+
+  return { read, values, setValue, touch, field, isValid: issues.length === 0 };
 }

@@ -9,6 +9,7 @@ import { useMobileExitGuard } from "@repo/hooks";
 import { useAuthStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { HomeOverlay } from "@/features/home/HomeOverlay";
+import { DriverLive } from "@/features/live/DriverLive";
 import { MessageAlerts } from "@/features/live/MessageAlerts";
 import { openTab } from "@/features/navigation/openTab";
 import { FIRST_TAB, TABS, type TabId } from "@/features/navigation/tabs";
@@ -38,6 +39,7 @@ export default function ProtectedLayout() {
         <ExitGuard isOnTabs={isOnTabs} />
         <MessageAlerts />
         <OnDuty />
+        <DriverLive />
         <OverlayBackground>
           <BackdropSource>
             <Slot />

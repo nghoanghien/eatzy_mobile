@@ -100,7 +100,15 @@ class SessionChangedError extends Error {
 const usesOwnCredentials = (url = "") => {
   const path = url.split("?")[0] ?? "";
   return (
-    ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh"].includes(path) ||
+    [
+      "/api/v1/auth/login",
+      "/api/v1/auth/register",
+      "/api/v1/auth/register/driver",
+      "/api/v1/auth/refresh",
+      "/api/v1/auth/password/forgot",
+      "/api/v1/auth/password/check",
+      "/api/v1/auth/password/reset",
+    ].includes(path) ||
     path.startsWith("/api/v1/email/")
   );
 };

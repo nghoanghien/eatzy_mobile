@@ -91,6 +91,23 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
     return wrapRes(null, "Đăng xuất thành công");
   }
 
+  if (cleanUrl.endsWith("/auth/register/driver")) {
+    return wrapRes({ id: 1, email: data?.email });
+  }
+
+  if (cleanUrl.endsWith("/auth/password/check") || cleanUrl.endsWith("/auth/password/reset")) {
+    if (data?.code !== SAMPLE_OTP) throw { statusCode: 400, message: "That code is not right" };
+    return wrapRes(null);
+  }
+
+  if (cleanUrl.endsWith("/auth/password/forgot")) {
+    return wrapRes({ resendAfterSeconds: 60 });
+  }
+
+  if (cleanUrl.endsWith("/auth/password/change")) {
+    return wrapRes(null);
+  }
+
   if (cleanUrl.endsWith("/auth/register")) {
     return wrapRes({ id: 1, name: data?.name, email: data?.email });
   }

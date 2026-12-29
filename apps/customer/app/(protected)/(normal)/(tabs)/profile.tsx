@@ -14,11 +14,14 @@ import {
   useLoading,
   useSwipeConfirmation,
 } from "@repo/ui";
+import { authApi } from "@repo/api";
 import {
+  ChangePassword,
   FadeUp,
   ProfileCard,
   ProfileHeading,
   ProfileMenuItem,
+  ProfileSubPage,
   PullToRefresh,
   SlidePage,
   useSlidePages,
@@ -33,19 +36,21 @@ import WalletManageView from "@/features/profile/components/sections/WalletManag
 import { mockCustomerProfile } from "@/features/profile/data/mockProfileData";
 import { useCustomerAddresses } from "@/features/profile/hooks/useCustomerAddresses";
 import { useCustomerProfile } from "@/features/profile/hooks/useCustomerProfile";
+import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
 import { useCustomerWalletTransactions } from "@/features/profile/hooks/useCustomerWalletTransactions";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
 import { useUIStore } from "@/store/uiStore";
 
-type MobileSection = "personal" | "addresses" | "payment";
+type MobileSection = "personal" | "addresses" | "payment" | "security";
 type WalletView = "main" | "topup" | "withdraw";
 
-const SUB_PAGES = ["personal", "addresses", "payment", "topup", "withdraw"] as const;
+const SUB_PAGES = ["personal", "addresses", "payment", "security", "topup", "withdraw"] as const;
 
 const SECTION_META: Record<MobileSection, { title: string; subtitle: string }> = {
   personal: { title: "PERSONAL INFO", subtitle: "Manage your biography and profile" },
   addresses: { title: "SAVED ADDRESSES", subtitle: "Your delivery locations" },
   payment: { title: "WALLET & PAYMENT", subtitle: "Manage your balance and transactions" },
+  security: { title: "PASSWORD", subtitle: "Choose a new password" },
 };
 
 function ProfilePage() {
@@ -54,6 +59,7 @@ function ProfilePage() {
   const { show, hide } = useLoading();
   const { user, refreshUser } = useAuth();
   const { profile, refresh: refreshProfile } = useCustomerProfile();
+  const { changePhoto, isSending } = useProfilePhoto();
   const { refresh: refreshAddresses } = useCustomerAddresses();
   const { refresh: refreshWallet } = useCustomerWalletTransactions();
   const { handleLogout: performLogout } = useLogout();
@@ -159,6 +165,8 @@ function ProfilePage() {
             note={displayProfile.email || "No email yet"}
             photo={displayProfile.profilePhoto}
             gender={displayProfile.gender}
+            onChangePhoto={changePhoto}
+            isSending={isSending}
           />
         </MotiView>
 
@@ -190,7 +198,12 @@ function ProfilePage() {
           <ProfileHeading>App</ProfileHeading>
           <View className="gap-1">
             <ProfileMenuItem icon={<Bell size={20} color="#4B5563" />} label="Notification Settings" />
-            <ProfileMenuItem icon={<ShieldCheck size={20} color="#4B5563" />} label="Security & Privacy" />
+            <ProfileMenuItem
+              icon={<ShieldCheck size={20} color="#4B5563" />}
+              label="Security & Privacy"
+              subLabel="Change password"
+              onPress={() => openSection("security")}
+            />
             <ProfileMenuItem icon={<HelpCircle size={20} color="#4B5563" />} label="Help Center" />
           </View>
         </FadeUp>
@@ -218,6 +231,11 @@ function ProfilePage() {
           shell={shellOf("payment")}
           onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
         />
+      </SlidePage>
+      <SlidePage away={awayOf("security")} isOpen={section === "security"} isPrepared={isPrepared}>
+        <ProfileSubPage {...SECTION_META.security} onBack={() => openSection(null)}>
+          <ChangePassword change={authApi.changePassword} onDone={() => openSection(null)} language="vi" />
+        </ProfileSubPage>
       </SlidePage>
       {(["topup", "withdraw"] as const).map((view) => (
         <SlidePage

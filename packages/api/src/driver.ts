@@ -1,4 +1,5 @@
 import { http } from "./http";
+import type { driverKycFields } from "./driver-kyc";
 import {
   IBackendRes,
   DriverProfile,
@@ -8,6 +9,11 @@ import {
   DriverKycRevision,
   SubmitDriverKycRevision,
 } from "../../types/src";
+
+/** What somebody sends in to become a driver. The states of the review are not theirs to send. */
+export type DriverApplication = Partial<Record<(typeof driverKycFields)[number], string | number>> & {
+  user: { id: number; name: string; phoneNumber: string; address: string; gender?: string; age?: number };
+};
 
 export const driverApi = {
   // Go online
@@ -42,6 +48,11 @@ export const driverApi = {
 
   // Admin: Create driver profile
   createDriverProfile: (data: CreateDriverProfileDto) => {
+    return http.post<IBackendRes<DriverProfile>>("/api/v1/driver-profiles", data) as unknown as Promise<IBackendRes<DriverProfile>>;
+  },
+
+  // Driver: Apply, with the documents and the driver's own details
+  apply: (data: DriverApplication) => {
     return http.post<IBackendRes<DriverProfile>>("/api/v1/driver-profiles", data) as unknown as Promise<IBackendRes<DriverProfile>>;
   },
 

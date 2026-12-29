@@ -23,10 +23,7 @@ export function MobileLoginDrawer() {
     void handleLogin(form.values.email, form.values.password, () => animateExit(() => router.replace("/home")));
   };
 
-  const recover = () => {
-    if (isMockModeEnabled()) return animateExit(() => router.replace("/(public)/forgot-password"));
-    sileo.info({ title: "Chưa có trong ứng dụng", description: "Gọi tổng đài Eatzy để được cấp lại mật khẩu." });
-  };
+  const recover = () => animateExit(() => router.replace("/(public)/forgot-password"));
 
   const fillSample = () => {
     form.setValue("email", DEMO_CREDENTIALS.customer.email);

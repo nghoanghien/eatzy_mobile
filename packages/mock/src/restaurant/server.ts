@@ -392,6 +392,16 @@ export class RestaurantMockServer {
         return response;
       }
 
+      const recovery = /^\/api\/v1\/auth\/password\/(forgot|check|reset)$/.exec(
+        url.pathname,
+      )?.[1];
+      if (recovery && request.method === "POST") {
+        const code = isRecord(request.body) ? request.body.code : undefined;
+        if (recovery !== "forgot" && code !== "123456")
+          throw new RestaurantApiError("That code is not right", 400);
+        return this.reply(200, null);
+      }
+
       const token = authorization?.startsWith("Bearer ")
         ? authorization.slice(7)
         : undefined;
@@ -406,6 +416,11 @@ export class RestaurantMockServer {
 
       if (url.pathname === "/api/v1/auth/account" && request.method === "GET")
         return this.reply(200, { user: account.user });
+      if (
+        url.pathname === "/api/v1/auth/password/change" &&
+        request.method === "POST"
+      )
+        return this.reply(200, null);
       if (url.pathname === "/api/v1/auth/logout" && request.method === "POST") {
         this.sessions.delete(session.userId);
         // Provisional web wrapper-compatible success. Backend success status

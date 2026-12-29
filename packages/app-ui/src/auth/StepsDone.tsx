@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { AuthButton } from "@repo/app-ui";
 import { CheckCircle, MotiView } from "@repo/ui";
+import { AuthButton } from "./AuthParts";
 
 interface StepsDoneProps {
   title: string;
@@ -10,6 +10,7 @@ interface StepsDoneProps {
   onPress: () => void;
 }
 
+/** The last step of a sheet, or of a part of it. */
 export function StepsDone({ title, subtitle, buttonLabel, onPress }: StepsDoneProps) {
   return (
     <MotiView

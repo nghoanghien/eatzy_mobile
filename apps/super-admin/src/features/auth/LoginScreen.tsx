@@ -1,10 +1,21 @@
 import React, { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
 import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
-import { AlertCircle, DottedText, Key, KeyboardAwareScreen, MotiView, Pressable, Shield, ShieldCheck } from "@repo/ui";
+import {
+  AlertCircle,
+  ChevronRight,
+  DottedText,
+  Key,
+  KeyboardAwareScreen,
+  MotiView,
+  Pressable,
+  Shield,
+  ShieldCheck,
+} from "@repo/ui";
 import { useLogin } from "./session";
 
 const WRONG: Record<string, string> = {
@@ -107,6 +118,15 @@ export function LoginScreen() {
                 {...form.field("password")}
               />
             </View>
+            <Pressable
+              onPress={() => router.push("/forgot-password")}
+              hitSlop={12}
+              accessibilityRole="button"
+              className="mt-3 flex-row items-center gap-1 self-end px-4 active:opacity-60"
+            >
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Forgot password</Text>
+              <ChevronRight size={12} color="#9CA3AF" strokeWidth={3} />
+            </Pressable>
             <View className="gap-6 pt-7">
               <AuthButton
                 label="Open admin"

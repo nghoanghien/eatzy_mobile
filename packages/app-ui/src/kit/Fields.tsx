@@ -1,12 +1,23 @@
 import React, { useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { DatePickerPopover, FocusRing, type Anchor } from "..";
+import { getErrorMessage } from "@repo/lib";
+import { DatePickerPopover, FocusRing, sileo, type Anchor } from "..";
 import {
   CalendarDays,
   ImagePlus,
   ImageWithFallback,
+  LoadingSpinner,
   Minus,
   Plus,
   Pressable,
@@ -322,7 +333,10 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
     <Labelled {...rest}>
       <View ref={box} collapsable={false}>
         <Pressable
-          onPress={() => box.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }))}
+          onPress={() => {
+            Keyboard.dismiss();
+            box.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
+          }}
           accessibilityRole="button"
           accessibilityLabel={rest.label}
           className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-200 bg-white px-5"
@@ -427,20 +441,30 @@ interface ImageFieldProps extends LabelledProps {
 
 /** A picture from the phone. It is uploaded when the form is saved. */
 export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProps) {
+  const [isPreparing, setIsPreparing] = useState(false);
   const pick = async () => {
-    const picked = await pickImage(ratio);
-    if (picked) onChange(picked);
+    try {
+      const picked = await pickImage(ratio, () => setIsPreparing(true));
+      if (picked) onChange(picked);
+    } catch (error) {
+      sileo.error({ title: "Could not open the photo", description: getErrorMessage(error) });
+    } finally {
+      setIsPreparing(false);
+    }
   };
   return (
     <Labelled {...rest}>
       <Pressable
         onPress={() => void pick()}
+        disabled={isPreparing}
         accessibilityRole="button"
         accessibilityLabel={`${uri ? "Change" : "Choose"} ${rest.label}`}
         className="w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-gray-300 bg-white active:scale-[0.98]"
         style={{ aspectRatio: ratio }}
       >
-        {uri ? (
+        {isPreparing ? (
+          <LoadingSpinner size={24} color="#9CA3AF" />
+        ) : uri ? (
           <>
             <ImageWithFallback source={uri} placeholderMode="horizontal" containerClassName="w-full h-full" />
             <View className="absolute bottom-2 right-2 h-9 w-9 items-center justify-center rounded-xl bg-black/60">

@@ -9,6 +9,7 @@ import { useAppSettingsStore } from "@repo/store";
 import { OverlayBackground, OverlayHost } from "@repo/ui";
 import { useRestaurantIdentity } from "@/features/auth/hooks/useRestaurantIdentity";
 import { useRestaurantSession } from "@/features/auth/hooks/useRestaurantSession";
+import { RestaurantLive } from "@/features/live/RestaurantLive";
 import { FIRST_TAB, TABS } from "@/features/navigation/tabs";
 import { InboxSheet } from "@/features/notifications/InboxSheet";
 import { RestaurantSyncBoundary } from "@/features/sync/RestaurantSyncBoundary";
@@ -43,6 +44,7 @@ export default function ProtectedLayout() {
       <View className="flex-1 bg-[#F7F7F7]">
         <StatusBar style="dark" />
         <KeepAwake />
+        <RestaurantLive />
         <ExitGuard />
         <OverlayBackground>
           <BackdropSource>

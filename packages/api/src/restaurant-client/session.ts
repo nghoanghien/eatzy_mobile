@@ -238,7 +238,8 @@ export class RestaurantSession {
     }
     if (
       request.path.startsWith("/api/v1/auth/") &&
-      request.path !== "/api/v1/auth/account"
+      request.path !== "/api/v1/auth/account" &&
+      request.path !== "/api/v1/auth/password/change"
     ) {
       throw new RestaurantApiError(
         "This address can only be used by the session itself.",
@@ -275,6 +276,35 @@ export class RestaurantSession {
     if (request.signal?.aborted) throw cancelled();
     return unwrap(response, request.decode);
   }
+
+  /** A forgotten password: by the email address and a code, without a session. */
+  private async recover(
+    step: "forgot" | "check" | "reset",
+    body: Record<string, string>,
+  ): Promise<void> {
+    const { epoch } = this.snapshot;
+    unwrap(
+      await this.send(
+        { method: "POST", path: `/api/v1/auth/password/${step}`, body },
+        epoch,
+      ),
+      () => undefined,
+    );
+  }
+  forgotPassword = (email: string) => this.recover("forgot", { email });
+  checkPasswordCode = (email: string, code: string) =>
+    this.recover("check", { email, code });
+  resetPassword = (email: string, code: string, newPassword: string) =>
+    this.recover("reset", { email, code, newPassword });
+
+  /** The session goes on with the new password. */
+  changePassword = (currentPassword: string, newPassword: string) =>
+    this.request({
+      method: "POST",
+      path: "/api/v1/auth/password/change",
+      body: { currentPassword, newPassword },
+      decode: () => undefined,
+    });
 
   async account(signal?: AbortSignal): Promise<AccountResult> {
     const result = await this.request({

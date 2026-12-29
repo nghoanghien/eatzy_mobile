@@ -3,49 +3,32 @@ import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { AuthSheetHeader } from "@repo/app-ui";
-import { Button, Card } from "@repo/app-ui/kit";
+import { driverApi } from "@repo/api";
+import { sileo } from "@repo/app-ui";
+import { Button, Card, isOnPhone, uploadImage } from "@repo/app-ui/kit";
+import { getErrorMessage } from "@repo/lib";
+import { useAuthStore } from "@repo/store";
 import { ArrowLeft, ChevronRight, KeyboardAwareScreen, MotiView, Pressable, useSwipeConfirmation } from "@repo/ui";
-import { AuthHero } from "@/features/auth/AuthHero";
-import { EmailCodeSteps } from "@/features/auth/EmailCodeSteps";
-import { SLOGAN } from "@/features/auth/LoginScreen";
-import { StepsDone } from "@/features/auth/StepsDone";
-import { useEmailCode, wait } from "@/features/auth/useEmailCode";
+import { useLogout } from "@/features/auth/session";
 import { FormFields } from "@/shared/form/FormFields";
 import { issuesOf, type FormValues } from "@/shared/form/fields";
+import { AccountSteps } from "./AccountSteps";
+import { applicationOf } from "./application";
 import { START, STEPS } from "./steps";
 import { StepBar } from "./StepBar";
 import { TermsStep, isAgreed } from "./TermsStep";
 
-/** To become a driver: first the email address, then the documents step by step. */
+/** To become a driver: first an account, then the documents step by step. */
 export function RegisterScreen() {
-  const [part, setPart] = useState<"email" | "verified" | "form">("email");
-  const flow = useEmailCode(() => setPart("verified"));
-  if (part === "form") return <Application />;
-  return (
-    <AuthHero>
-      <AuthSheetHeader
-        slogan={SLOGAN}
-        action={part === "email" ? "Log in" : undefined}
-        onAction={() => router.back()}
-      />
-      {part === "email" ? (
-        <EmailCodeSteps flow={flow} title="Become a Partner" subtitle="We'll send a code to your email address." />
-      ) : (
-        <StepsDone
-          title="Access Granted"
-          subtitle="Next we need a few documents. Have your ID, license and vehicle papers at hand."
-          buttonLabel="Start My Application"
-          onPress={() => setPart("form")}
-        />
-      )}
-    </AuthHero>
-  );
+  // Who has an account and has not applied yet goes on with the documents
+  const [isInside, setIsInside] = useState(() => useAuthStore.getState().isAuthenticated);
+  return isInside ? <Application /> : <AccountSteps onReady={() => setIsInside(true)} />;
 }
 
 function Application() {
   const insets = useSafeAreaInsets();
   const { confirm } = useSwipeConfirmation();
+  const logout = useLogout();
   const [index, setIndex] = useState(0);
   const [reached, setReached] = useState(0);
   const [values, setValues] = useState<FormValues>(START);
@@ -61,11 +44,30 @@ function Application() {
     if (index > 0) return setIndex(index - 1);
     confirm({
       title: "Leave the application?",
-      description: "What you filled in so far will be lost.",
+      description: "What you filled in so far will be lost. Your account stays.",
       confirmText: "Slide to leave",
       type: "warning",
-      onConfirm: () => router.back(),
+      onConfirm: logout,
     });
+  };
+  /** The photos first. Those that arrived are not sent again when somebody has to try once more. */
+  const send = async () => {
+    const { user, setUser } = useAuthStore.getState();
+    if (!user) throw new Error("Please log in again.");
+    const photos = Object.entries(values).filter(([, value]) => isOnPhone(value));
+    const sent = await Promise.allSettled(
+      photos.map(async ([id, uri]) => [id, (await uploadImage(uri, "driver")) ?? ""] as const),
+    );
+    const complete = {
+      ...values,
+      ...Object.fromEntries(sent.flatMap((photo) => (photo.status === "fulfilled" ? [photo.value] : []))),
+    };
+    setValues(complete);
+    const failure = sent.find((photo) => photo.status === "rejected");
+    if (failure) throw failure.reason;
+    const application = applicationOf(Number(user.id), complete);
+    await driverApi.apply(application);
+    setUser({ ...user, name: application.user.name });
   };
   const next = async () => {
     if (!isLast) {
@@ -74,8 +76,17 @@ function Application() {
       return;
     }
     setIsSending(true);
-    await wait(1800);
-    router.replace("/pending-review");
+    try {
+      await send();
+      router.replace("/pending-review");
+    } catch (error) {
+      // Sent before, and only the answer was lost
+      if (/already exists/i.test(String((error as { message?: unknown } | null)?.message)))
+        return router.replace("/pending-review");
+      sileo.error({ title: "Could not send your application", description: getErrorMessage(error) });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const latestBack = useRef(back);

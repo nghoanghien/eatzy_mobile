@@ -31,12 +31,12 @@ export const useCustomerProfile = () => {
     mutationFn: (input: CustomerProfileInput) =>
       data === null ? createCustomerProfile(input) : updateCustomerProfile(input),
     meta: { skipGlobalError: true },
-    onSuccess: () => {
+    onSuccess: (_answer, input) => {
       sileo.success({
         actionType: "profile_update_success",
         title: "Update Successful",
         description: "Your personal info has been saved.",
-        avatarUrl: data?.user?.avatar
+        avatarUrl: input.user?.avatar ?? data?.user?.avatar
       });
       void queryClient.invalidateQueries({ queryKey: ["customer", "profile", "me"] });
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });

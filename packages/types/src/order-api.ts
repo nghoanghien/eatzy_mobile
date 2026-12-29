@@ -130,7 +130,7 @@ export type OrderStatusType =
   | 'CANCELLED';
 
 // ======== Payment Method Enum ========
-export type PaymentMethodType = 'COD' | 'VNPAY';
+export type PaymentMethodType = 'COD' | 'VNPAY' | 'SEPAY';
 
 // ======== Payment Status Enum ========
 export type PaymentStatusType = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
@@ -159,7 +159,7 @@ export interface OrderHistoryItem {
   customerName: string;
   customerPhone?: string;
   totalAmount: number;
-  paymentMethod: 'cash' | 'vnpay' | 'wallet' | 'COD' | 'VNPAY';
+  paymentMethod: 'cash' | 'vnpay' | 'wallet' | 'COD' | 'VNPAY' | 'SEPAY';
   status: 'completed' | 'cancelled' | 'refunded' | 'DELIVERED' | 'CANCELLED' | 'REJECTED';
   itemsCount: number;
   items: { name: string; quantity: number; price: number }[];

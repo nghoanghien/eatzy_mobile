@@ -7,6 +7,7 @@ export * from './driver';
 export * from './restaurant';
 export * from './order';
 export * from './order-api';
+export * from './bank-transfer';
 export * from './menu';
 export * from './system-parameter';
 export * from './cart';

@@ -1,0 +1,10 @@
+{
+  "name": "photo-saver",
+  "platforms": ["ios", "android"],
+  "ios": {
+    "modules": ["PhotoSaverModule"]
+  },
+  "android": {
+    "modules": ["com.eatzy.photosaver.PhotoSaverModule"]
+  }
+}

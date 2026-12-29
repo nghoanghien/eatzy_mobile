@@ -69,7 +69,7 @@ export type AddressFormData = z.infer<typeof addressSchema>;
  */
 export const checkoutSchema = z.object({
   addressId: z.number().positive("Vui lòng chọn địa chỉ giao hàng"),
-  paymentMethod: z.enum(["COD", "WALLET", "VNPAY", "MOMO", "ZALOPAY"]),
+  paymentMethod: z.enum(["COD", "WALLET", "VNPAY", "SEPAY", "MOMO", "ZALOPAY"]),
   voucherCode: z.string().optional(),
   note: z.string().max(255, "Ghi chú không quá 255 ký tự").optional(),
 });

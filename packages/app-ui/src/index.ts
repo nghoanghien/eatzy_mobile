@@ -60,4 +60,5 @@ export * from "./toast/channel";
 export * from "./toast/sileo";
 export * from "./toast/Toaster";
 export * from "../modules/backdrop-blur";
+export * from "../modules/photo-saver";
 export * from "../modules/ui-sound";

@@ -21,6 +21,7 @@ export const PAYMENT_METHOD_MAP: Record<string, string> = {
   COD: "Tiền mặt khi nhận hàng",
   WALLET: "Ví Eatzy Pay",
   VNPAY: "VNPay QR",
+  SEPAY: "Bank transfer",
   MOMO: "Ví MoMo",
   ZALOPAY: "ZaloPay",
 };

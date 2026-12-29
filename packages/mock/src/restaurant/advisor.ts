@@ -11,34 +11,38 @@ const ACTIONS = [
     key: "purchase:1",
     category: "PURCHASING",
     priority: 1,
-    title: "Đặt thêm sườn cốt lết trước 16:00",
-    detail: "Còn khoảng 0,4 ngày hàng. Nếu không đặt hôm nay, trưa mai có thể hết món Cơm tấm sườn bì chả.",
-    suggestions: ["Đặt 12.000 g từ Thịt sạch Minh Phú", "Ước tính 1.620.000đ"],
-    checks: ["Đếm lại tủ mát, số trên máy có thể lệch so với thực tế"],
+    title: "Order more Sườn cốt lết before 16:00",
+    detail: "About 0.4 days are left. If you do not order today, Cơm tấm sườn bì chả may run out by noon tomorrow.",
+    suggestions: ["Order 12,000 g from Thịt sạch Minh Phú", "About 1.620.000đ"],
+    checks: ["Count the fridge again, the number here may be off"],
   },
   {
     key: "review:SAUCE_SPILL",
     category: "REVIEW",
     priority: 2,
-    title: "Khách phàn nàn sốt đổ nhiều hơn bình thường",
-    detail: "7 trong 38 đánh giá gần đây nhắc tới sốt đổ, gấp 3 lần mức trước đó.",
-    suggestions: ["Kiểm tra lô hộp mới, nắp có khớp không", "Đóng sốt riêng trong hộp nhỏ", "Dán thêm tem niêm phong"],
-    checks: ["Hộp hiện dùng có đổi nhà cung cấp gần đây?"],
+    title: "More complaints about spilled sauce than usual",
+    detail: "7 of the last 38 reviews mention spilled sauce, three times as many as before.",
+    suggestions: [
+      "Check the new batch of boxes: do the lids fit?",
+      "Pack the sauce in a small box of its own",
+      "Add a seal when you pack",
+    ],
+    checks: ["Did the boxes come from a new supplier lately?"],
   },
   {
     key: "hours:sun",
     category: "HOURS",
     priority: 3,
-    title: "Thử mở cửa trưa chủ nhật",
-    detail: "Mỗi tuần có khoảng 210 lượt xem lúc quán đóng cửa, ước tính bỏ lỡ 18 đơn.",
-    suggestions: ["Mở thử 10:00–14:00 trong hai tuần"],
+    title: "Try opening at noon on Sunday",
+    detail: "About 210 visits a week come while you are closed, an estimated 18 missed orders.",
+    suggestions: ["Open 10:00–14:00 for two weeks and measure again"],
   },
   {
     key: "menu:14",
     category: "MENU",
     priority: 4,
-    title: "Đưa Gà sốt cay lên đầu thực đơn",
-    detail: "Món lãi 35.200đ một phần nhưng ít người gọi.",
+    title: "Move Gà sốt cay to the top of the menu",
+    detail: "It earns 35.200đ a portion, but few people order it.",
   },
 ];
 
@@ -50,10 +54,10 @@ function briefingOf(owner: number, asOf: string) {
     restaurant_name: `Bếp Mẫu ${owner === 1 ? "A" : "B"}`,
     as_of: asOf,
     generated_at: `${asOf}T06:05:00+07:00`,
-    headline: "Hôm nay dự kiến đông hơn 18%, ưu tiên nhập sườn trước 16 giờ",
-    weather: "Mưa rào buổi chiều, 25–31°C",
+    headline: "About 18% busier today, order ribs before 16:00 first",
+    weather: "Showers in the afternoon, 25–31°C",
     narration:
-      "Trời mưa buổi chiều thường kéo thêm đơn giao. Món Cơm tấm sườn bì chả bán mạnh nhất nhưng sườn chỉ còn đủ cho trưa nay, nên đặt hàng trước 16 giờ.",
+      "Rain in the afternoon usually brings more delivery orders. Cơm tấm sườn bì chả sells best, but the ribs only last until noon, so order more before 16:00.",
     prep: [
       { ...dish(11), q10: 31, q50: 42, q90: 55, recommended_qty: 47, baseline_qty: 40, exp_profit_gain: 86000 },
       { ...dish(12), q10: 18, q50: 25, q90: 34, recommended_qty: 28, baseline_qty: 30, exp_profit_gain: 24000 },
@@ -138,7 +142,7 @@ function briefingOf(owner: number, asOf: string) {
       alerts: [
         {
           code: "SAUCE_SPILL",
-          label: "Sốt đổ, bao bì không kín",
+          label: "Spilled sauce, leaking boxes",
           severity: "high",
           recent_rate: 0.184,
           baseline_rate: 0.061,
@@ -193,7 +197,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.31,
           contribution_margin: 19800,
           cls: "Plowhorse",
-          tip: "Bán chạy nhưng lãi mỏng: giảm giá vốn hoặc tăng giá nhẹ",
+          tip: "Sells well but earns little: lower its cost, or raise the price a little",
         },
         {
           ...dish(12),
@@ -201,7 +205,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.2,
           contribution_margin: 29600,
           cls: "Star",
-          tip: "Giữ chất lượng, đặt vị trí nổi bật",
+          tip: "Keep the quality, and give it a prominent place",
         },
         {
           ...dish(13),
@@ -209,7 +213,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.16,
           contribution_margin: 36000,
           cls: "Star",
-          tip: "Giữ chất lượng, đặt vị trí nổi bật",
+          tip: "Keep the quality, and give it a prominent place",
         },
         {
           ...dish(21),
@@ -217,7 +221,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.15,
           contribution_margin: 23100,
           cls: "Plowhorse",
-          tip: "Bán chạy nhưng lãi mỏng: ghép vào combo",
+          tip: "Sells well but earns little: put it in a combo",
         },
         {
           ...dish(14),
@@ -225,7 +229,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.06,
           contribution_margin: 35200,
           cls: "Puzzle",
-          tip: "Lãi cao nhưng ít người gọi: đưa lên đầu menu, ghép combo",
+          tip: "Earns well but few order it: move it to the top of the menu, or put it in a combo",
         },
         {
           ...dish(2),
@@ -233,7 +237,7 @@ function briefingOf(owner: number, asOf: string) {
           mix: 0.03,
           contribution_margin: 17000,
           cls: "Dog",
-          tip: "Lãi thấp, ít người gọi: cân nhắc bỏ hoặc thay món",
+          tip: "Earns little and few order it: think about dropping or replacing it",
         },
       ],
     },
@@ -248,37 +252,37 @@ function briefingOf(owner: number, asOf: string) {
         { dow: 4, hour: 22, views_per_week: 48, est_orders_per_week: 3.9, est_profit_per_week: 102000 },
       ],
       low_hours: [{ hour: 16, avg_gross_profit: 21000, staff_cost_per_hour: 64000 }],
-      assumptions: "Ước lượng nhu cầu bỏ lỡ = lượt xem lúc đóng cửa × tỉ lệ chuyển đổi cùng giờ lúc mở.",
+      assumptions: "Missed demand = visits while closed × the share of visits that order at that time when open.",
     },
     variance: [{ ingredient_id: item(1), name: "Sườn cốt lết", avg_rate_last2: 0.09, baseline_rate: 0.03 }],
-    data_notes: ["Món Cơm chay chưa có giá vốn nên tạm tính 35% giá bán."],
+    data_notes: ["Cơm chay has no cost yet, so 35% of its price is used."],
   };
 }
 
 const ANSWERS = [
   {
-    asks: /chuẩn bị|bao nhiêu phần|dự báo|bán/i,
+    asks: /prepare|portion|forecast|sell/i,
     intent: "forecast",
     tool: "demand_forecast",
-    text: "Hôm nay nên chuẩn bị:\n- **Cơm tấm sườn bì chả**: 47 phần [demand_forecast]\n- **Bún thịt nướng**: 28 phần\n- **Phở bò tái**: 23 phần\nTrời mưa buổi chiều nên đơn giao thường tăng.",
+    text: "Prepare today:\n- **Cơm tấm sườn bì chả**: 47 portions [demand_forecast]\n- **Bún thịt nướng**: 28 portions\n- **Phở bò tái**: 23 portions\nIt rains in the afternoon, which usually brings more orders.",
   },
   {
-    asks: /phàn nàn|đánh giá|khách/i,
+    asks: /complain|review|customer/i,
     intent: "reviews",
     tool: "review_alerts",
-    text: "Khách nhắc nhiều nhất tới **sốt đổ** (7 trên 38 đánh giá gần đây) [review_alerts], sau đó là giao trễ giờ trưa (5 lần). Nên đóng sốt riêng và dán kín nắp trước.",
+    text: "Customers mention **spilled sauce** the most (7 of the last 38 reviews) [review_alerts], then late deliveries at noon (5 times). Pack the sauce on its own and seal the lid first.",
   },
   {
-    asks: /nguyên liệu|kho|hết|nhập/i,
+    asks: /ingredient|stock|run(ning)? out|buy/i,
     intent: "inventory",
     tool: "inventory_plan",
-    text: "Hai thứ cần đặt ngay:\n- Sườn cốt lết: còn 1.800 g, đủ khoảng 0,2 ngày [inventory_plan]\n- Hộp giấy 2 ngăn: đã hết",
+    text: "Order these two now:\n- Sườn cốt lết: 1,800 g left, about 0.2 days [inventory_plan]\n- Hộp giấy 2 ngăn: none left",
   },
 ];
 const OTHER_ANSWER = {
   intent: "metrics",
   tool: "revenue_orders",
-  text: "Tuần này quán có 312 đơn, doanh thu 18.640.000đ, tăng 7% so với tuần trước [revenue_orders]. Việc nên làm nhất là nhập thêm sườn để không hết món bán chạy.",
+  text: "This week you have 312 orders and 18.640.000đ of revenue, 7% more than last week [revenue_orders]. The best thing to do now is to buy more ribs, so that your best seller does not run out.",
 };
 
 /** The advice service: plain JSON, and always for the store of the token. */
@@ -315,20 +319,20 @@ export class MockAdvisor {
     const decision = /^POST \/actions\/([1-9]\d*)\/decision$/.exec(what);
     if (decision) {
       const row = this.of(owner).find(({ id }) => id === Number(decision[1]));
-      if (!row) throw new RestaurantApiError("Không có đề xuất này", 404);
+      if (!row) throw new RestaurantApiError("This advice does not exist", 404);
       if (!isRecord(body) || !STATUSES.includes(String(body.status)))
-        throw new RestaurantApiError("Trạng thái không hợp lệ", 422);
+        throw new RestaurantApiError("The status is not valid", 422);
       row.status = String(body.status);
       return { body: { id: row.id, status: row.status } };
     }
     if (what === "POST /chat" || what === "POST /chat/llm") {
       if (!isRecord(body) || typeof body.message !== "string" || !body.message.trim() || body.message.length > 1000)
-        throw new RestaurantApiError("Câu hỏi không hợp lệ", 422);
+        throw new RestaurantApiError("The question is not valid", 422);
       const { message, mode } = body;
       const answer = ANSWERS.find(({ asks }) => asks.test(message)) ?? OTHER_ANSWER;
       if (what === "POST /chat")
         return { body: { answer: answer.text, intent: answer.intent, sources: [answer.intent] } };
-      if (mode !== "single" && mode !== "multi") throw new RestaurantApiError("Cách trả lời không hợp lệ", 422);
+      if (mode !== "single" && mode !== "multi") throw new RestaurantApiError("The way to answer is not valid", 422);
       return {
         body: {
           answer: answer.text,

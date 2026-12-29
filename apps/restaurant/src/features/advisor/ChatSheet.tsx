@@ -21,10 +21,10 @@ const HINTS: Record<ChatMode, string> = {
 
 /** In the language of the answers. */
 const EXAMPLES = [
-  "Hôm nay nên chuẩn bị bao nhiêu phần?",
-  "Khách đang phàn nàn điều gì?",
-  "Nguyên liệu nào sắp hết?",
-  "Tuần này doanh thu thế nào và nên làm gì?",
+  "How many portions should we prepare today?",
+  "What are customers complaining about?",
+  "Which ingredients are running out?",
+  "How is revenue this week, and what should we do?",
 ];
 
 const EXPERTS: Record<string, string> = {

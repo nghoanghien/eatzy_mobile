@@ -16,7 +16,7 @@ export interface DisplayTextFix {
 
 /**
  * CSS chia đều phần line-height hụt lên trên và dưới, chữ tràn ra ngoài dòng vẫn được vẽ.
- * Android thì trừ hết vào phía trên rồi cắt theo khung TextView, nên "CƠM TẤM" mất dấu và chữ bị
+ * Android và iOS thì trừ hết vào phía trên rồi cắt theo khung của Text, nên "CƠM TẤM" mất dấu và chữ bị
  * nhích lên. Hàm này tính padding/margin để kích thước layout không đổi mà chữ nằm và hiện như web.
  */
 export function getDisplayTextFix(fontSize: number, lineHeight?: number): DisplayTextFix | null {

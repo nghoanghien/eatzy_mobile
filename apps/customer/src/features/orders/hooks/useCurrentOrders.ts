@@ -15,6 +15,20 @@ const ACTIVE_ORDER_STATUSES = [
   "ARRIVED",
 ];
 
+// Filter format: orderStatus~'PENDING' or orderStatus~'PLACED' etc.
+const ACTIVE_FILTER = ACTIVE_ORDER_STATUSES.map((s) => `orderStatus~'${s}'`).join(" or ");
+
+/** The orders on their way. Throws when the server does not answer. */
+export async function fetchCurrentOrders(): Promise<OrderResponse[]> {
+  const response = await orderApi.getMyCustomerOrders({
+    filter: ACTIVE_FILTER,
+    size: 50, // Get up to 50 active orders
+  });
+  return (response.statusCode === 200 && response.data?.result) || [];
+}
+
+export const CURRENT_KEY = ["orders", "current", "my"] as const;
+
 /** The same list every time, so that nothing renders for it. */
 const NO_ORDERS: OrderResponse[] = [];
 
@@ -51,10 +65,6 @@ export function useCurrentOrders(options: UseCurrentOrdersOptions = {}): UseCurr
   const queryClient = useQueryClient();
   const isLoggedIn = !!user?.id;
 
-  // Build filter for active statuses using Spring Filter syntax
-  // Filter format: orderStatus~'PENDING' or orderStatus~'PLACED' etc.
-  const statusFilter = ACTIVE_ORDER_STATUSES.map(s => `orderStatus~'${s}'`).join(' or ');
-
   // Polling configuration based on drawer state
   // When drawer is open: poll every 5s for real-time feel
   // When drawer is closed: poll every 60s for background updates
@@ -62,18 +72,8 @@ export function useCurrentOrders(options: UseCurrentOrdersOptions = {}): UseCurr
   const staleTime = isDrawerOpen ? 0 : 30 * 1000;
 
   const query = useQuery({
-    queryKey: ["orders", "current", "my"],
-    queryFn: async () => {
-      const response = await orderApi.getMyCustomerOrders({
-        filter: statusFilter,
-        size: 50, // Get up to 50 active orders
-      });
-
-      if (response.statusCode === 200 && response.data) {
-        return response.data.result || [];
-      }
-      return [];
-    },
+    queryKey: CURRENT_KEY,
+    queryFn: fetchCurrentOrders,
     enabled: isLoggedIn,
     staleTime: staleTime,
     refetchInterval: pollingInterval,
@@ -82,7 +82,7 @@ export function useCurrentOrders(options: UseCurrentOrdersOptions = {}): UseCurr
   const orders = query.data ?? NO_ORDERS;
 
   const refresh = useCallback(async () => {
-    await queryClient.resetQueries({ queryKey: ["orders", "current", "my"] });
+    await queryClient.resetQueries({ queryKey: CURRENT_KEY });
 
   }, [queryClient]);
 

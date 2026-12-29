@@ -111,6 +111,12 @@ function CurrentOrdersDrawer({ open, onClose }: { open: boolean; onClose: () => 
     }
   }, [orders, activeOrderId]);
 
+  // Over while it was being looked at, and it was the last one
+  const isOver = view === "DETAIL" && !activeOrder && !isLoading;
+  useEffect(() => {
+    if (isOver) setView("LIST");
+  }, [isOver]);
+
   // Opening: refresh, honour an order that was just placed or deep-linked, or jump straight to the only order
   const isAsked = useRef(false);
   const [isDirect, setIsDirect] = useState(false);

@@ -4,6 +4,7 @@
     "slug": "eatzy-super-admin",
     "scheme": "eatzy-super-admin",
     "plugins": [
+      "../../packages/app-ui/plugins/withXcodeFixes.cjs",
       [
         "expo-router",
         {
@@ -24,6 +25,7 @@
       ]
     ],
     "version": "1.0.0",
+    "icon": "../../packages/ui/src/assets/icons/super-admin.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -37,6 +39,7 @@
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "../../packages/ui/src/assets/icons/foreground-white.png",
         "backgroundColor": "#1A1A1A"
       },
       "package": "com.eatzy.superadmin",

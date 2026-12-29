@@ -78,22 +78,21 @@ function HomeHeader({
         {/* Left: bell + logo */}
         <View className="flex-row items-center gap-2">
           <Pressable onPress={onMessagesPress} className="active:scale-95">
-            <Glass
-              className={`relative w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${buttonClass}`}
-            >
+            <Glass className={`w-10 h-10 rounded-2xl backdrop-blur-md items-center justify-center ${buttonClass}`}>
               <MotiView from={{ rotate: "-90deg", opacity: 0 }} animate={{ rotate: "0deg", opacity: 1 }}>
                 <BellRing size={20} strokeWidth={2.3} color={iconColor} />
               </MotiView>
-              {unreadCount > 0 && (
-                <MotiView
-                  from={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className={`${BADGE} -top-[3px] -left-[3px] border-white`}
-                >
-                  <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
-                </MotiView>
-              )}
             </Glass>
+            {/* Outside of the glass, which cuts off what hangs over its edge */}
+            {unreadCount > 0 && (
+              <MotiView
+                from={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className={`${BADGE} -top-[2px] -left-[2px] border-white`}
+              >
+                <Text className="text-black text-[10px] font-black">{unreadCount}</Text>
+              </MotiView>
+            )}
           </Pressable>
 
           <MotiView
@@ -183,7 +182,7 @@ function CartButton({ buttonClass, iconColor }: { buttonClass: string; iconColor
   return (
     // Web: the button widens (`px-3 w-auto`) once there is something in the cart
     <Glass
-      className={`relative h-10 rounded-2xl backdrop-blur-md items-center justify-center overflow-visible ${cartCount > 0 ? "px-3" : "w-10"} ${buttonClass}`}
+      className={`h-10 rounded-2xl backdrop-blur-md items-center justify-center ${cartCount > 0 ? "px-3" : "w-10"} ${buttonClass}`}
     >
       <MotiView animate={{ scale: pulse ? 1.15 : 1 }} transition={{ type: "timing", duration: 150 }}>
         <ShoppingCart size={20} strokeWidth={2.3} color={iconColor} />

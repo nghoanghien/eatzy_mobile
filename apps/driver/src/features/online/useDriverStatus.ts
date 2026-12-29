@@ -9,6 +9,7 @@ export const STATUS_KEY = ["driver-status", "my-status"] as const;
 /** The place takes another way than the call that follows it. */
 const PLACE_MS = 700;
 const ONLINE = ["AVAILABLE", "UNAVAILABLE", "BUSY"];
+export const isOnlineStatus = (status?: string) => !!status && ONLINE.includes(status);
 
 /** Whether the driver takes orders at the moment, and the way to change that. */
 export function useDriverStatus() {
@@ -20,7 +21,7 @@ export function useDriverStatus() {
     staleTime: 60_000,
     meta: { skipGlobalError: true },
   });
-  const isOnline = !!status && ONLINE.includes(status);
+  const isOnline = isOnlineStatus(status);
 
   const { mutateAsync, isPending: isSwitching } = useMutation({
     mutationFn: async (wantsOnline: boolean) => {

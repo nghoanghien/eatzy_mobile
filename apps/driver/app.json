@@ -4,6 +4,8 @@
     "slug": "eatzy-driver",
     "scheme": "eatzy-driver",
     "plugins": [
+      "../../packages/app-ui/plugins/withXcodeFixes.cjs",
+      "../../packages/app-ui/plugins/withLiveOrder.cjs",
       "./plugins/withAndroidCmakePaths.cjs",
       [
         "expo-router",
@@ -36,6 +38,7 @@
       ]
     ],
     "version": "1.0.0",
+    "icon": "../../packages/ui/src/assets/icons/driver.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -53,7 +56,8 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#84CC16"
+        "foregroundImage": "../../packages/ui/src/assets/icons/foreground-green.png",
+        "backgroundColor": "#0B0C0E"
       },
       "package": "com.eatzy.driver",
       "backgroundColor": "#0B0C0E",

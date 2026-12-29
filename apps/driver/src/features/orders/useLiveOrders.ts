@@ -9,6 +9,10 @@ import { LIVE_FILTER, sortOut } from "./driverOrder";
 export const LIVE_KEY = ["order-offers", "my-offers"] as const;
 const NONE: OrderResponse[] = [];
 
+/** Throws when the server does not answer. */
+export const fetchLiveOrders = async () =>
+  (await orderApi.getMyDriverOrders({ filter: LIVE_FILTER, page: 1, size: 20 })).data?.result ?? [];
+
 /** The order on offer and the one being driven. The live connection tells of a change; asking again is the safety net. */
 export function useLiveOrders() {
   const client = useQueryClient();
@@ -16,8 +20,7 @@ export function useLiveOrders() {
   const { connected } = useSocket();
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: LIVE_KEY,
-    queryFn: async () =>
-      (await orderApi.getMyDriverOrders({ filter: LIVE_FILTER, page: 1, size: 20 })).data?.result ?? [],
+    queryFn: fetchLiveOrders,
     enabled: isOnline,
     refetchInterval: isMockModeEnabled() ? 1_500 : connected ? 30_000 : 5_000,
     meta: { skipGlobalError: true },

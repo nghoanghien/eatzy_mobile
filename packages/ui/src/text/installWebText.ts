@@ -55,7 +55,7 @@ function resolveTextStyle(style: unknown): unknown {
   // Text có nền/viền riêng: thêm padding sẽ làm khung to ra, nên giữ nguyên.
   const hasBox = flat.backgroundColor != null || isNumber(flat.borderWidth);
   const hasAutoMargin = [flat.marginTop, flat.marginBottom, flat.marginVertical, flat.margin].some((m) => typeof m === "string");
-  if (Platform.OS !== "android" || hasBox || hasAutoMargin || !flat.fontFamily?.startsWith("Antonio")) return base;
+  if (Platform.OS === "web" || hasBox || hasAutoMargin || !flat.fontFamily?.startsWith("Antonio")) return base;
 
   const fix = getDisplayTextFix(flat.fontSize ?? 14, flat.lineHeight);
   if (!fix) return base;

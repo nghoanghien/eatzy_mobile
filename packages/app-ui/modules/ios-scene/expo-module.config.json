@@ -1,0 +1,7 @@
+{
+  "name": "ios-scene",
+  "platforms": ["ios"],
+  "ios": {
+    "modules": ["IosSceneModule"]
+  }
+}

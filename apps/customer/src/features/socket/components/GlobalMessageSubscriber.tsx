@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { sileo } from "@repo/app-ui";
 import { useChatFeed } from "@repo/app-ui/chat";
+import { notifyAway } from "@repo/app-ui/order-live";
 import { playUiSound } from "@repo/ui";
 import { useCurrentOrders } from "@/features/orders/hooks/useCurrentOrders";
 
@@ -9,6 +10,13 @@ export function GlobalMessageSubscriber() {
   const router = useRouter();
   const { orders } = useCurrentOrders();
   useChatFeed(orders, (message, order) => {
+    const isTold = notifyAway({
+      id: `chat-${message.orderId}`,
+      title: message.senderName || "Tài xế",
+      body: message.message,
+      url: `eatzy-customer://home?chat=${message.orderId}`,
+    });
+    if (isTold) return;
     playUiSound("received");
     sileo.success({
       actionType: "chat_message",

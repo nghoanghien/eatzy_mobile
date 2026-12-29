@@ -1,7 +1,9 @@
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { sileo, Toaster } from "sileo";
+import { IslandToaster, islandToast } from "./IslandToast";
 import { renderCustomDescription, type ExtendedToastOptions } from "./ToastRenderer";
-import type { Area, FromPage, PageToast, ToastKind, ToPage } from "./messages";
+import type { Area, FromPage, Island, PageToast, ToastKind, ToPage } from "./messages";
 
 declare global {
   interface Window {
@@ -20,16 +22,34 @@ const FIXED_TITLES: Partial<Record<`${ToastKind}:${string}`, string>> = {
   "error:store_closed": "Nhà hàng tạm đóng cửa",
 };
 
+/** What `ToastRenderer` draws for these does not say what happened: the pill above it does, which an island has not. */
+const NEEDS_TITLE = new Set<string | undefined>(["cart_add", "order_place"]);
+
+let island: Island | null = null;
+
 function show(id: number, kind: ToastKind, toast: PageToast) {
   const options: ExtendedToastOptions = {
     ...toast,
     onViewOrder: () => post({ type: "press", id, action: "viewOrder" }),
     onReply: () => post({ type: "press", id, action: "reply" }),
   };
-  sileo[kind]({
-    ...toast,
-    title: FIXED_TITLES[`${kind}:${toast.actionType}`] ?? toast.title,
-    description: (kind === "info" ? null : renderCustomDescription(options)) || toast.description,
+  const title = FIXED_TITLES[`${kind}:${toast.actionType}`] ?? toast.title;
+  const body = kind === "info" ? null : renderCustomDescription(options);
+  if (!island) return void sileo[kind]({ ...toast, title, description: body || toast.description });
+  islandToast.show({
+    id,
+    kind,
+    title,
+    description: toast.description,
+    duration: toast.duration,
+    body: body && (
+      <>
+        {NEEDS_TITLE.has(toast.actionType) ? (
+          <div className="pb-1 text-left text-[13px] font-bold text-primary">{title}</div>
+        ) : null}
+        {body}
+      </>
+    ),
   });
 }
 
@@ -40,11 +60,11 @@ let watch: number | undefined;
 let lastReport = "";
 
 function reportArea() {
-  const toasts = [...document.querySelectorAll<HTMLElement>("[data-sileo-toast]")];
+  const toasts = [...document.querySelectorAll<HTMLElement>("[data-sileo-toast],[data-island]")];
   const current = toasts.find((el) => el.dataset.exiting !== "true");
   let area: Area | null = null;
   if (current) {
-    const isOpen = current.dataset.expanded === "true";
+    const isOpen = !!island || current.dataset.expanded === "true";
     // Closed, only the pill counts: the buttons of the app next to it stay free
     const shown = (!isOpen && current.querySelector("[data-sileo-header]")) || current;
     const { x, y, width, height } = shown.getBoundingClientRect();
@@ -126,6 +146,7 @@ const dismiss = () => sileo.dismiss("sileo-default");
 function clear() {
   leave();
   sileo.clear();
+  islandToast.clear();
 }
 
 function touch(phase: "down" | "move" | "up" | "cancel", x: number, y: number) {
@@ -154,7 +175,11 @@ function touch(phase: "down" | "move" | "up" | "cancel", x: number, y: number) {
 }
 
 window.receive = (message) => {
-  if (message.type === "show") {
+  if (message.type === "island") {
+    island = message.island;
+    // At once: a toast may come right behind it
+    flushSync(draw);
+  } else if (message.type === "show") {
     leave();
     isLasting = message.toast.duration === null;
     show(message.id, message.kind, message.toast);
@@ -162,16 +187,19 @@ window.receive = (message) => {
   } else if (message.type === "clear") {
     clear();
   } else {
-    touch(message.phase, message.x, message.y);
+    (island ? islandToast.touch : touch)(message.phase, message.x, message.y);
   }
 };
 
-createRoot(document.getElementById("root")!).render(
-  <>
-    <Toaster position="top-center" theme="light" />
-    {/* The buttons in `ToastRenderer` look for this one */}
-    <button data-sileo-clear hidden onClick={clear} />
-  </>,
-);
+const root = createRoot(document.getElementById("root")!);
+const draw = () =>
+  root.render(
+    <>
+      {island ? <IslandToaster island={island} /> : <Toaster position="top-center" theme="light" />}
+      {/* The buttons in `ToastRenderer` look for this one */}
+      <button data-sileo-clear hidden onClick={clear} />
+    </>,
+  );
+draw();
 
 void document.fonts.ready.then(() => post({ type: "ready" }));

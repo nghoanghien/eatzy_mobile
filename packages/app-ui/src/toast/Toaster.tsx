@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, View, type GestureResponderEvent } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import WebView, { type WebViewMessageEvent } from "react-native-webview";
-import { pageHtml, type Area, type FromPage, type ToPage } from "@repo/toast-page";
+import { pageHtml, type Area, type FromPage, type Island, type ToPage } from "@repo/toast-page";
 import { toastChannel, type ToastRequest } from "./channel";
 
 /** Room for the highest toast. */
@@ -13,11 +13,23 @@ const START_MS = 600;
 const SOURCE = { html: pageHtml, baseUrl: "https://localhost/" };
 
 /**
+ * Where the Dynamic Island is, on the iPhones that have one: their safe area is higher than under a notch (50 at most),
+ * and ends as far below the island on all of them. As narrow as the smallest, so that a toast can hide behind it.
+ */
+function findIsland(top: number): Island | null {
+  return Platform.OS === "ios" && !Platform.isPad && top >= 59 ? { y: top - 48, width: 95, height: 37 } : null;
+}
+
+/**
  * The toasts of the web app themselves (`sileo`), in a see-through browser view over the app. It takes no touches:
  * they go to the app, except for those on the toast, which are passed on to the page. Mount once, above everything.
+ * On an iPhone with a Dynamic Island they come out of it.
  */
 export function Toaster() {
   const insets = useSafeAreaInsets();
+  const island = useMemo(() => findIsland(insets.top), [insets.top]);
+  /** Where the page begins: from the very top when it draws around the island. */
+  const top = island ? 0 : insets.top;
   const web = useRef<WebView>(null);
   const shown = useRef<ToastRequest | null>(null);
   const [isStarted, setIsStarted] = useState(false);
@@ -38,13 +50,14 @@ export function Toaster() {
 
   useEffect(() => {
     if (!isReady) return;
+    if (island) send({ type: "island", island });
     return toastChannel.connect((request) => {
       shown.current = request;
       if (!request) return send({ type: "clear" });
       setIsEmpty(false);
       send({ type: "show", id: request.id, kind: request.kind, toast: request.toast });
     });
-  }, [isReady, send]);
+  }, [island, isReady, send]);
 
   const handleMessage = useCallback((e: WebViewMessageEvent) => {
     const message = JSON.parse(e.nativeEvent.data) as FromPage;
@@ -67,12 +80,12 @@ export function Toaster() {
   }, []);
 
   const pass = (phase: "down" | "move" | "up" | "cancel") => (e: GestureResponderEvent) =>
-    send({ type: "touch", phase, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY - insets.top });
+    send({ type: "touch", phase, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY - top });
 
   if (!isStarted) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { top: insets.top }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { top, height: PAGE_HEIGHT + insets.top - top }]}>
       {/* Not drawn at all without a toast */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: isEmpty ? 0 : 1 }]}>
         <Page key={life} ref={web} onMessage={handleMessage} onLost={restart} />
@@ -120,6 +133,6 @@ const Page = React.memo(
 const ORIGINS = ["*"];
 
 const styles = StyleSheet.create({
-  layer: { position: "absolute", left: 0, right: 0, height: PAGE_HEIGHT, zIndex: 99999, elevation: 99999 },
+  layer: { position: "absolute", left: 0, right: 0, zIndex: 99999, elevation: 99999 },
   page: { flex: 1, backgroundColor: "transparent" },
 });

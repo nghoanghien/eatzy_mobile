@@ -4,6 +4,8 @@
     "slug": "eatzy-restaurant",
     "scheme": "eatzy-restaurant",
     "plugins": [
+      "../../packages/app-ui/plugins/withXcodeFixes.cjs",
+      "../../packages/app-ui/plugins/withLiveOrder.cjs",
       "./plugins/withAndroidCmakePaths.cjs",
       [
         "expo-router",
@@ -31,6 +33,7 @@
       ]
     ],
     "version": "1.0.0",
+    "icon": "../../packages/ui/src/assets/icons/restaurant.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -45,7 +48,8 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#84CC16"
+        "foregroundImage": "../../packages/ui/src/assets/icons/foreground-green.png",
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.eatzy.restaurant",
       "backgroundColor": "#0B0C0E",

@@ -10,7 +10,7 @@ import { cancelled } from "../../../services/restaurant-api/errors";
 import type { OrderCounts } from "../types/order.types";
 
 /** The orders that are still in the store, or on their way out of it. The others are in the history. */
-const IN_KITCHEN = ["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY"]
+export const IN_KITCHEN = ["PENDING", "PREPARING", "DRIVER_ASSIGNED", "READY"]
   .map((status) => `orderStatus~'${status}'`)
   .join(" or ");
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { Dish } from "@repo/types";
 import { formatVnd } from "@repo/lib";
 import { ImageWithFallback, Minus, Plus, Pressable } from "@repo/ui";
@@ -21,11 +21,10 @@ interface DishCardProps {
   onAdd: () => void;
   onRemove: () => void;
   onPress: () => void;
-  isLoading?: boolean;
 }
 
 /** Portrait dish tile: photo, gradient, price chip and add / stepper controls. */
-export default function DishCard({ dish, width, count, onAdd, onRemove, onPress, isLoading }: DishCardProps) {
+export default function DishCard({ dish, width, count, onAdd, onRemove, onPress }: DishCardProps) {
   const isTablet = useIsTablet();
   // Not the narrow ones of a tablet that stands
   const isLarge = isTablet && width >= 200;
@@ -113,16 +112,10 @@ export default function DishCard({ dish, width, count, onAdd, onRemove, onPress,
                 className={`flex-row items-center rounded-full border border-white/10 bg-black/40 ${isLarge ? "gap-2 p-1" : "gap-1 p-0.5"}`}
               >
                 <Pressable
-                  disabled={isLoading}
                   onPress={onRemove}
                   className={`${step} rounded-full bg-white/10 items-center justify-center`}
-                  style={{ opacity: isLoading ? 0.5 : 1 }}
                 >
-                  {isLoading ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <Minus size={isLarge ? 16 : 12} color="#fff" />
-                  )}
+                  <Minus size={isLarge ? 16 : 12} color="#fff" />
                 </Pressable>
                 <Text
                   className={`font-black text-white text-center font-anton ${isLarge ? "min-w-[20px] text-sm" : "min-w-[16px] text-xs"}`}

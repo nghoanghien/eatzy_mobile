@@ -1,11 +1,23 @@
+import { AppState } from "react-native";
 import { playCountSound } from "@repo/ui";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cartApi } from '@repo/api';
+import { getErrorMessage } from '@repo/lib';
 import type { Cart, CartItem, AddToCartRequest } from '@repo/types';
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useSyncExternalStore } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { sileo } from "@repo/app-ui";
+import { createCartEdits, withEdits, type Edits } from '../utils/cartEdits';
 import { addCartItem, toRequestItems } from '../utils/cartItems';
+
+/** Without a tap for so long, the numbers are sent to the server. */
+const QUIET_MS = 600;
+const cartEdits = createCartEdits(QUIET_MS);
+// Nothing runs any more once the app is in the background
+AppState.addEventListener("change", (state) => {
+  if (state !== "active") void cartEdits.flushAll();
+});
+const useCartEdits = () => useSyncExternalStore(cartEdits.subscribe, cartEdits.get);
 
 // ======== Query Keys ========
 
@@ -47,13 +59,12 @@ export interface UseRestaurantCartResult {
   totalItems: number;
   totalPrice: number;
   // Actions
-  addToCart: (dishId: number, quantity: number, options?: { id: number }[]) => Promise<Cart | null>;
-  updateItemQuantity: (itemId: number, quantity: number) => Promise<Cart | null>;
-  removeItem: (itemId: number) => Promise<Cart | null>;
+  /** Shown at once, and sent together with the taps that follow. Nothing left takes the dish out. */
+  changeQuantity: (item: CartItem, by: number) => void;
+  /** Sends what is still waiting. */
+  saveCart: () => Promise<void>;
   clearCart: () => Promise<void>;
   // Mutation states
-  isAddingToCart: boolean;
-  isUpdating: boolean;
   isClearing: boolean;
 }
 
@@ -75,7 +86,11 @@ export function useCart(): UseCartResult {
     staleTime: 30 * 1000, // 30 seconds
   });
 
-  const carts = query.data || [];
+  const edits = useCartEdits();
+  const carts = useMemo(
+    () => (query.data ?? []).map((cart) => ({ ...cart, cartItems: withEdits(cart.cartItems, edits[cart.restaurant.id]) })),
+    [query.data, edits],
+  );
 
   const totalItems = useMemo(() => {
     return carts.reduce((sum, cart) => {
@@ -174,7 +189,8 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
   });
 
   const cart = query.data || null;
-  const cartItems = cart?.cartItems || [];
+  const edits = useCartEdits()[restaurantId ?? 0];
+  const cartItems = useMemo(() => withEdits(cart?.cartItems ?? [], edits), [cart, edits]);
 
   // Computed values
   const totalItems = useMemo(() => {
@@ -185,11 +201,98 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
     return cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
   }, [cartItems]);
 
-  // Add to cart mutation
-  const addToCartMutation = useMutation({
+  const customerId = Number(user?.id);
+  const save = useCallback(
+    async (changes: Edits) => {
+      if (!restaurantId) return;
+      const key = cartKeys.forRestaurant(restaurantId);
+      const saved = queryClient.getQueryData<Cart | null>(key);
+      if (!saved) return;
+      const next = { ...saved, cartItems: withEdits(saved.cartItems, changes) };
+      try {
+        const response = await cartApi.saveOrUpdateCart({
+          customer: { id: customerId },
+          restaurant: { id: restaurantId },
+          cartItems: toRequestItems(next.cartItems),
+        });
+        if (response.statusCode !== 200) throw new Error(response.message || 'Unable to update cart');
+        queryClient.setQueryData(key, next);
+      } catch (error) {
+        sileo.error({ title: "Could not update your cart", description: getErrorMessage(error) });
+      }
+      await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+    },
+    [customerId, queryClient, restaurantId],
+  );
+
+  // Clear cart mutation
+  const clearCartMutation = useMutation({
+    mutationFn: async () => {
+      if (!cart || !restaurantId) return;
+      // Sent later, it would bring the cart back
+      await cartEdits.flush(restaurantId);
+      const response = await cartApi.deleteCart(cart.id);
+      if (response.statusCode !== 200) {
+        throw new Error(response.message || 'Unable to delete cart');
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: cartKeys.all });
+    },
+    onError: (error: Error) => {
+      sileo.error({ title: "Error", description: `${error.message}` });
+    },
+  });
+
+  // Action functions
+  const changeQuantity = useCallback((item: CartItem, by: number) => {
+    if (!restaurantId) return;
+    // Not only what is on the screen: the next tap may come before the last one is drawn
+    const quantity = Math.max(0, (cartEdits.get()[restaurantId]?.[item.id] ?? item.quantity) + by);
+    playCountSound(quantity);
+    cartEdits.set(restaurantId, item.id, quantity, save);
+  }, [restaurantId, save]);
+
+  const saveCart = useCallback(async () => {
+    if (restaurantId) await cartEdits.flush(restaurantId);
+  }, [restaurantId]);
+
+  const clearCart = useCallback(async () => {
+    try {
+      await clearCartMutation.mutateAsync();
+    } catch {
+      // Error handled in mutation
+    }
+  }, [clearCartMutation]);
+
+  return {
+    cart,
+    cartItems,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+    totalItems,
+    totalPrice,
+    changeQuantity,
+    saveCart,
+    clearCart,
+    isClearing: clearCartMutation.isPending,
+  };
+}
+
+// ======== Hook: Add a Dish ========
+
+/** For a page that does not show the cart, and so is not drawn again with each change of it. */
+export function useAddToCart(restaurantId: number | null) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
     mutationFn: async ({ dishId, quantity, options }: { dishId: number; quantity: number; options?: { id: number }[] }) => {
       if (!user || !restaurantId) throw new Error('Missing user or restaurant');
-
+      await cartEdits.flush(restaurantId);
+      const cart = queryClient.getQueryData<Cart | null>(cartKeys.forRestaurant(restaurantId));
+      const cartItems = withEdits(cart?.cartItems ?? [], cartEdits.get()[restaurantId]);
       const request: AddToCartRequest = {
         customer: { id: Number(user.id) },
         restaurant: { id: restaurantId },
@@ -210,97 +313,11 @@ export function useRestaurantCart(restaurantId: number | null): UseRestaurantCar
     },
   });
 
-  // Update item quantity mutation
-  const updateQuantityMutation = useMutation({
-    mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
-      if (!user || !restaurantId || !cart) throw new Error('Missing data');
-
-      const updatedItems = toRequestItems(cartItems)
-        .map(item => (item.id === itemId ? { ...item, quantity } : item))
-        .filter(item => item.quantity > 0); // Remove items with 0 quantity
-
-      const request: AddToCartRequest = {
-        customer: { id: Number(user.id) },
-        restaurant: { id: restaurantId },
-        cartItems: updatedItems,
-      };
-
-      const response = await cartApi.saveOrUpdateCart(request);
-      if (response.statusCode !== 200) {
-        throw new Error(response.message || 'Unable to update cart');
-      }
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: cartKeys.all });
-    },
-    onError: (error: Error) => {
-      sileo.error({ title: "Error", description: error.message });
-    },
-  });
-
-  // Clear cart mutation
-  const clearCartMutation = useMutation({
-    mutationFn: async () => {
-      if (!cart) return;
-      const response = await cartApi.deleteCart(cart.id);
-      if (response.statusCode !== 200) {
-        throw new Error(response.message || 'Unable to delete cart');
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: cartKeys.all });
-    },
-    onError: (error: Error) => {
-      sileo.error({ title: "Error", description: `${error.message}` });
-    },
-  });
-
-  // Action functions
-  const addToCart = useCallback(async (dishId: number, quantity: number, options?: { id: number }[]) => {
+  return useCallback(async (dishId: number, quantity: number, options?: { id: number }[]) => {
     try {
-      return await addToCartMutation.mutateAsync({ dishId, quantity, options }) || null;
+      return await mutateAsync({ dishId, quantity, options }) || null;
     } catch {
       return null;
     }
-  }, [addToCartMutation]);
-
-  const updateItemQuantity = useCallback(async (itemId: number, quantity: number) => {
-    playCountSound(quantity);
-    try {
-      return await updateQuantityMutation.mutateAsync({ itemId, quantity }) || null;
-    } catch {
-      return null;
-    }
-  }, [updateQuantityMutation]);
-
-  const removeItem = useCallback(async (itemId: number) => {
-    return updateItemQuantity(itemId, 0);
-  }, [updateItemQuantity]);
-
-  const clearCart = useCallback(async () => {
-    try {
-      await clearCartMutation.mutateAsync();
-    } catch {
-      // Error handled in mutation
-    }
-  }, [clearCartMutation]);
-
-  return {
-    cart,
-    cartItems,
-    isLoading: query.isLoading,
-    isError: query.isError,
-    error: query.error,
-    refetch: query.refetch,
-    totalItems,
-    totalPrice,
-    addToCart,
-    updateItemQuantity,
-    removeItem,
-    clearCart,
-    isAddingToCart: addToCartMutation.isPending,
-    isUpdating: updateQuantityMutation.isPending,
-    isClearing: clearCartMutation.isPending,
-  };
+  }, [mutateAsync]);
 }

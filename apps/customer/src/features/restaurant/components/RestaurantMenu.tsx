@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { memo, useDeferredValue, useState } from "react";
 import { Text, View } from "react-native";
 import Animated, {
   runOnJS,
@@ -11,6 +11,7 @@ import Animated, {
 import { useIsTablet, usePageWidth } from "@repo/app-ui";
 import type { CartItem, Dish, MenuCategory } from "@repo/types";
 import { CheckCircle2, Pressable } from "@repo/ui";
+import { useRestaurantCart } from "@/features/cart/hooks/useCart";
 import DishCard from "./DishCard";
 import { useWideRestaurant } from "./WideRestaurant";
 
@@ -97,25 +98,31 @@ export function RestaurantCategoryTabs({
 interface RestaurantMenuProps {
   categories: MenuCategory[];
   allDishes: Dish[];
-  cartItems: CartItem[];
-  isUpdating: boolean;
+  restaurantId: number | null;
   onDishPress: (dish: Dish) => void;
-  updateItemQuantity: (id: number, quantity: number) => Promise<unknown>;
-  removeItem: (id: number) => Promise<unknown>;
   onSectionLayout: (categoryId: string, y: number) => void;
 }
 
+export function RestaurantMenu({ restaurantId, ...props }: RestaurantMenuProps) {
+  const { cartItems, changeQuantity } = useRestaurantCart(restaurantId);
+  // The cart itself comes first: there are many dishes, and somebody may be tapping fast
+  return <MenuGrid {...props} cartItems={useDeferredValue(cartItems)} changeQuantity={changeQuantity} />;
+}
+
+interface MenuGridProps extends Omit<RestaurantMenuProps, "restaurantId"> {
+  cartItems: CartItem[];
+  changeQuantity: (item: CartItem, by: number) => void;
+}
+
 /** Category sections with a grid of dish cards, two in a row on a phone and three on a tablet. */
-export function RestaurantMenu({
+const MenuGrid = memo(function MenuGrid({
   categories,
   allDishes,
   cartItems,
-  isUpdating,
   onDishPress,
-  updateItemQuantity,
-  removeItem,
+  changeQuantity,
   onSectionLayout,
-}: RestaurantMenuProps) {
+}: MenuGridProps) {
   const isTablet = useIsTablet();
   const pageWidth = usePageWidth();
   const wide = useWideRestaurant();
@@ -151,14 +158,9 @@ export function RestaurantMenu({
                       dish={d}
                       width={cardWidth}
                       count={getDishCount(d.id)}
-                      isLoading={isUpdating}
                       onAdd={() => onDishPress(d)}
                       onPress={() => onDishPress(d)}
-                      onRemove={async () => {
-                        if (!cartItem) return;
-                        if (cartItem.quantity <= 1) await removeItem(cartItem.id);
-                        else await updateItemQuantity(cartItem.id, cartItem.quantity - 1);
-                      }}
+                      onRemove={() => cartItem && changeQuantity(cartItem, -1)}
                     />
                   </View>
                 );
@@ -178,4 +180,4 @@ export function RestaurantMenu({
       </View>
     </View>
   );
-}
+});

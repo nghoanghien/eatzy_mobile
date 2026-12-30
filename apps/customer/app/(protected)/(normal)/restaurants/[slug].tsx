@@ -14,7 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Dish, MenuCategory } from "@repo/types";
 import { ArrowLeft, ChevronLeft, MotiView, Store, useLoading, Pressable, useOverlayState, playUiSound } from "@repo/ui";
-import { useRestaurantCart } from "@/features/cart/hooks/useCart";
+import { useAddToCart } from "@/features/cart/hooks/useCart";
 import DishCustomizeDrawer, {
   type DishCustomizeHandle,
   type DishCustomizePayload,
@@ -111,7 +111,7 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
   }, [hide, isLoading]);
 
   const numericRestaurantId = restaurant ? Number(restaurant.id) : null;
-  const { addToCart, cartItems, updateItemQuantity, removeItem, isUpdating } = useRestaurantCart(numericRestaurantId);
+  const addToCart = useAddToCart(numericRestaurantId);
   const { isFavorite, toggleFavorite, isMutating } = useFavorites();
   const favorited = numericRestaurantId ? isFavorite(numericRestaurantId) : false;
 
@@ -266,11 +266,8 @@ function RestaurantDetail({ data }: { data: ReturnType<typeof useRestaurantWithM
       <RestaurantMenu
         categories={categories}
         allDishes={apiDishes}
-        cartItems={cartItems}
-        isUpdating={isUpdating}
+        restaurantId={numericRestaurantId}
         onDishPress={handleDishPress}
-        updateItemQuantity={updateItemQuantity}
-        removeItem={removeItem}
         onSectionLayout={(id, y) => {
           sectionY.current[id] = y;
           syncSectionTops();

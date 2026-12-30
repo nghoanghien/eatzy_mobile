@@ -6,15 +6,13 @@ import { ImageWithFallback, Minus, Plus, Trash, Pressable } from "@repo/ui";
 
 interface CartItemRowProps {
   item: CartItem;
-  disabled?: boolean;
   isFirst?: boolean;
   isLast?: boolean;
-  onIncrement: (itemId: number, quantity: number) => void;
-  onDecrement: (itemId: number, quantity: number) => void;
+  onChange: (item: CartItem, by: number) => void;
 }
 
 /** One cart line: thumbnail, name, chosen options and the quantity stepper. */
-export default function CartItemRow({ item, disabled, isFirst, isLast, onIncrement, onDecrement }: CartItemRowProps) {
+export default function CartItemRow({ item, isFirst, isLast, onChange }: CartItemRowProps) {
   const optionNames = Array.from(new Set((item.cartItemOptions ?? []).map((opt) => opt.menuOption.name)));
 
   return (
@@ -41,10 +39,8 @@ export default function CartItemRow({ item, disabled, isFirst, isLast, onIncreme
 
         <View className="flex-row items-center gap-2.5">
           <Pressable
-            onPress={() => onDecrement(item.id, item.quantity)}
-            disabled={disabled}
+            onPress={() => onChange(item, -1)}
             className="w-7 h-7 rounded-xl bg-gray-100 items-center justify-center active:scale-90"
-            style={{ opacity: disabled ? 0.5 : 1 }}
           >
             {item.quantity === 1 ? (
               <Trash size={14} color="#9CA3AF" strokeWidth={2.5} />
@@ -54,10 +50,8 @@ export default function CartItemRow({ item, disabled, isFirst, isLast, onIncreme
           </Pressable>
           <Text className="font-anton font-semibold text-sm min-w-[20px] text-center">{item.quantity}</Text>
           <Pressable
-            onPress={() => onIncrement(item.id, item.quantity)}
-            disabled={disabled}
+            onPress={() => onChange(item, 1)}
             className="w-7 h-7 rounded-xl bg-primary items-center justify-center active:scale-90"
-            style={{ opacity: disabled ? 0.5 : 1 }}
           >
             <Plus size={14} color="#154D1B" strokeWidth={3} />
           </Pressable>

@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useRef } from "react";
 import { useIdleReady, useIsFilled, useIsTablet } from "@repo/app-ui";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatVnd } from "@repo/lib";
@@ -135,14 +135,9 @@ const CartSheetContent = memo(function CartSheetContent({
   restaurantId: number;
   onCheckout: () => void;
 }) {
-  const { cartItems, totalPrice, updateItemQuantity, removeItem, isUpdating } = useRestaurantCart(restaurantId);
+  const { cartItems, totalPrice, changeQuantity } = useRestaurantCart(restaurantId);
   // Opened before it could be built ahead: the sheet comes first
   const isFilled = useIsFilled();
-
-  const handleDecrement = async (itemId: number, qty: number) => {
-    if (qty <= 1) await removeItem(itemId);
-    else await updateItemQuantity(itemId, qty - 1);
-  };
 
   return (
     <>
@@ -158,9 +153,7 @@ const CartSheetContent = memo(function CartSheetContent({
                 item={item}
                 isFirst={idx === 0}
                 isLast={idx === cartItems.length - 1}
-                disabled={isUpdating}
-                onIncrement={(id, q) => void updateItemQuantity(id, q + 1)}
-                onDecrement={(id, q) => void handleDecrement(id, q)}
+                onChange={changeQuantity}
               />
             </View>
           ))
@@ -183,18 +176,15 @@ const CartSheetContent = memo(function CartSheetContent({
           </View>
           <Pressable
             onPress={onCheckout}
-            disabled={cartItems.length === 0 || isUpdating}
+            disabled={cartItems.length === 0}
             className="h-[56px] bg-primary rounded-full flex-row items-center justify-center gap-2.5 active:scale-[0.98]"
             style={{
               boxShadow: "0 12px 30px rgba(0,0,0,0.15)",
-              opacity: cartItems.length === 0 || isUpdating ? 0.6 : 1,
+              opacity: cartItems.length === 0 ? 0.6 : 1,
             }}
           >
-            {isUpdating && <ActivityIndicator color="#154D1B" />}
-            <Text className="text-lg font-anton font-black uppercase text-[#154D1B]">
-              {isUpdating ? "Updating..." : "Checkout"}
-            </Text>
-            {!isUpdating && <ChevronRight size={20} color="#154D1B" strokeWidth={3} />}
+            <Text className="text-lg font-anton font-black uppercase text-[#154D1B]">Checkout</Text>
+            <ChevronRight size={20} color="#154D1B" strokeWidth={3} />
           </Pressable>
         </View>
       </View>
@@ -208,7 +198,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
   const isTablet = useIsTablet();
   const router = useRouter();
   const numericId = typeof restaurantId === "string" ? Number(restaurantId) : restaurantId;
-  const { cartItems, totalItems, totalPrice, isLoading } = useRestaurantCart(numericId);
+  const { cartItems, totalItems, totalPrice, isLoading, saveCart } = useRestaurantCart(numericId);
   const setActiveRestaurant = useCartStore((s) => s.setActiveRestaurant);
   const { name, isOpen, setIsOpen: setSheet } = useOverlayState();
   const barName = `${name}-bar`;
@@ -222,6 +212,7 @@ export default function FloatingRestaurantCart({ restaurantId, restaurantName }:
   useMobileBackHandler(isOpen, () => setIsOpen(false));
 
   const handleCheckout = () => {
+    void saveCart();
     // At once, while the sheet goes down: checkout has its own placeholders
     setIsOpen(false);
     setActiveRestaurant(String(restaurantId));

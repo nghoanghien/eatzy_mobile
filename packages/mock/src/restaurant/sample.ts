@@ -34,7 +34,7 @@ export const SAMPLE_DISHES = [
     price: 60000,
     left: 26,
     about: "Nước dùng hầm xương 12 tiếng",
-    photo: photo("1582878826629-297527132b04"),
+    photo: photo("1582878826629-29b7ad1cdc43"),
   },
   {
     at: 14,

@@ -3,7 +3,19 @@ import { useQuery } from "@tanstack/react-query";
 import { restaurantApi } from "@repo/api";
 import { ItemSheet, useIsPageVisible, useItemSheetHandle } from "@repo/app-ui";
 import type { Restaurant } from "@repo/types";
-import { Check, Eye, Lock, LockOpen, Pencil, Plus, Store, Trash2, useSwipeConfirmation, X } from "@repo/ui";
+import {
+  Check,
+  Eye,
+  Lock,
+  LockOpen,
+  Pencil,
+  Plus,
+  Store,
+  Trash2,
+  useSwipeConfirmation,
+  UtensilsCrossed,
+  X,
+} from "@repo/ui";
 import {
   ActionSheet,
   type FilterGroup,
@@ -18,6 +30,7 @@ import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { STORE_OPTIONS } from "@/shared/labels";
 import { all, contains, either, oneOf } from "@/shared/query";
 import { useUIStore } from "@/store/uiStore";
+import { FoodTypesSheet } from "./FoodTypesSheet";
 import { RejectSheet } from "./RejectSheet";
 import { StoreCard } from "./StoreCard";
 import { StoreDetails } from "./StoreDetails";
@@ -28,6 +41,8 @@ import { NEW_STORE, type StoreRow, loadStores, lockedOwnerIds } from "./store";
 const GROUPS: FilterGroup[] = [{ id: "status", label: "Store status", options: STORE_OPTIONS }];
 
 const NO_ACTIONS: RowAction[] = [];
+/** That sheet is about none of the rows. */
+const TYPES = { id: 0 } as const;
 
 /** A locked store is one whose owner's account is locked. */
 const filterOf = (search: string, status: string[] = [], lockedOwners: number[] = []) =>
@@ -57,6 +72,7 @@ export function RestaurantsScreen() {
   const { handle: actionsSheet, open: openActions } = useItemSheetHandle<Restaurant>();
   const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<Restaurant>();
   const { handle: formSheet, open: openForm } = useItemSheetHandle<StoreRow>();
+  const { handle: typesSheet, open: openTypes } = useItemSheetHandle<{ id: 0 }>();
   const { handle: rejectSheet, open: openReject } = useItemSheetHandle<Restaurant>();
   /** The row as it is now, also after it was changed. */
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
@@ -167,7 +183,10 @@ export function RestaurantsScreen() {
         searchPlaceholder="Search store name"
         filters={filters}
         table={table}
-        actions={[{ icon: Plus, label: "Add Store", onPress: () => openForm(NEW_STORE), isMain: true }]}
+        actions={[
+          { icon: UtensilsCrossed, label: "Food types", onPress: () => openTypes(TYPES) },
+          { icon: Plus, label: "Add Store", onPress: () => openForm(NEW_STORE), isMain: true },
+        ]}
       />
       <ItemSheet handle={actionsSheet} first={list.rows[0]} delay={2500}>
         {(sheet) => {
@@ -200,6 +219,9 @@ export function RestaurantsScreen() {
             />
           ) : null
         }
+      </ItemSheet>
+      <ItemSheet handle={typesSheet} first={TYPES} delay={4500} isKeyed>
+        {(sheet, key) => (sheet.isPrepared || sheet.isInUse ? <FoodTypesSheet key={key} sheet={sheet} /> : null)}
       </ItemSheet>
       <ItemSheet handle={formSheet} first={NEW_STORE} delay={2000} isKeyed>
         {(sheet, formKey) =>

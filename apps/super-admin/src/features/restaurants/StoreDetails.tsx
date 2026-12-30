@@ -7,7 +7,6 @@ import {
   Building2,
   Check,
   Clock,
-  Globe,
   ImageWithFallback,
   Info,
   MapPin,
@@ -99,7 +98,11 @@ export function StoreDetails({ sheet, store, onEdit, onApprove, onReject }: Stor
           <Text className="text-[13px] font-medium text-gray-500">{store.address || "No address yet"}</Text>
           <View className="mt-3 flex-row flex-wrap gap-2">
             <Pill {...storeStatus(store.status)} />
-            <Pill label={store.restaurantTypes?.name || "Partner"} tone="blue" />
+            {store.foodTypes?.length ? (
+              store.foodTypes.map(({ id, name }) => <Pill key={id} label={name} tone="blue" />)
+            ) : (
+              <Pill label="No food type" />
+            )}
             {store.owner?.isActive === false ? <Pill label="Owner locked" tone="red" /> : null}
           </View>
         </View>
@@ -117,7 +120,6 @@ export function StoreDetails({ sheet, store, onEdit, onApprove, onReject }: Stor
         <InfoRow icon={MapPin} label="Location" value={store.address} canCopy />
         <InfoRow icon={Building2} label="Store owner" value={store.owner?.name} />
         <InfoRow icon={ShieldCheck} label="Account" value={<Pill {...accountState(store.owner?.isActive)} />} />
-        <InfoRow icon={Globe} label="Public page" value={store.slug ? `/restaurant/${store.slug}` : ""} canCopy />
       </Card>
 
       <Card title="About" icon={Info}>

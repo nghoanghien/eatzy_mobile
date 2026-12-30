@@ -1,5 +1,5 @@
 import { restaurantApi, userApi } from "@repo/api";
-import type { Restaurant, RestaurantOwner, RestaurantType } from "@repo/types";
+import type { Restaurant, RestaurantOwner, RestaurantType, UpdateRestaurantRequest } from "@repo/types";
 import type { ListParams } from "@/hooks/useAdminList";
 
 /** A store, or the empty one that a new store starts from. */
@@ -17,6 +17,17 @@ const accountsWhere = async (filter: string) =>
 
 export const lockedOwnerIds = async () => (await accountsWhere(`isActive:false and ${OWNERS}`)).map(({ id }) => id);
 
+/** The server sends a list, whatever the type of the app says. */
+const typesOf = (types?: RestaurantType | RestaurantType[] | null) =>
+  ([] as (RestaurantType | null | undefined)[]).concat(types).filter((type) => !!type);
+
+const idsOf = (types?: { id: number } | { id: number }[]) =>
+  ([] as ({ id: number } | undefined)[])
+    .concat(types)
+    .flatMap((type) => type?.id ?? [])
+    .sort((a, b) => a - b)
+    .join();
+
 /** The stores with their owners: the server keeps accounts elsewhere and gives only `ownerId`. */
 export async function loadStores(params: ListParams) {
   const answer = await restaurantApi.getAllRestaurants(params);
@@ -25,18 +36,16 @@ export async function loadStores(params: ListParams) {
   // A store without the name of its owner is better than no list
   const accounts = ids.length ? await accountsWhere(`id in [${ids.join(",")}]`).catch(() => []) : [];
   const owners = new Map(accounts.map(({ id, name, isActive }) => [id, { id, name, isActive }]));
-  const result = answer.data.result.map((store) => ({
-    ...store,
-    owner: owners.get(store.ownerId ?? 0),
-    // The server sends a list, of which the app shows the first
-    restaurantTypes: ([] as (RestaurantType | undefined)[]).concat(store.restaurantTypes)[0],
-  }));
+  const result = answer.data.result.map((store) => {
+    const foodTypes = typesOf(store.restaurantTypes);
+    return { ...store, owner: owners.get(store.ownerId ?? 0), foodTypes, restaurantTypes: foodTypes[0] };
+  });
   return { ...answer, data: { ...answer.data, result } };
 }
 
 /** What was asked for but did not change. The server leaves out some fields of a store without saying so. */
-export const notKept = (asked: Partial<Restaurant>, saved?: Partial<Restaurant> | null) =>
-  (
+export const notKept = (asked: UpdateRestaurantRequest, saved?: Partial<Restaurant> | null) => [
+  ...(
     [
       ["commissionRate", "commission"],
       ["avatarUrl", "logo"],
@@ -44,4 +53,8 @@ export const notKept = (asked: Partial<Restaurant>, saved?: Partial<Restaurant> 
     ] as const
   )
     .filter(([key]) => saved && String(asked[key] ?? "") !== String(saved[key] ?? ""))
-    .map(([, label]) => label);
+    .map(([, label]) => label),
+  ...(saved && asked.restaurantTypes && idsOf(asked.restaurantTypes) !== idsOf(saved.restaurantTypes)
+    ? ["food types"]
+    : []),
+];

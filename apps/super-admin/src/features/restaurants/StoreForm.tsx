@@ -3,12 +3,13 @@ import { Text, View } from "react-native";
 import { restaurantApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import type { Restaurant, RestaurantStatus } from "@repo/types";
-import { CircleDot, ImageIcon, ImageWithFallback, Info, Save } from "@repo/ui";
+import { CircleDot, ImageIcon, ImageWithFallback, Info, Save, UtensilsCrossed } from "@repo/ui";
 import {
   Avatar,
   Button,
   Card,
   ChoiceField,
+  ChoicesField,
   DecimalField,
   ImageField,
   Pill,
@@ -21,6 +22,7 @@ import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { uploadImage } from "@/shared/images";
 import { STORE_OPTIONS, storeStatus } from "@/shared/labels";
 import { tellIncomplete } from "@/shared/tell";
+import { useFoodTypes } from "./foodTypes";
 import { OWNERS, isStore, notKept, type StoreRow } from "./store";
 
 /** The centre of Ho Chi Minh City, until the partner sets the place on the map. */
@@ -43,6 +45,7 @@ const valuesOf = (store: StoreRow) =>
         coverImageUrl: store.coverImageUrl,
         latitude: store.latitude ?? DEFAULT_PLACE.latitude,
         longitude: store.longitude ?? DEFAULT_PLACE.longitude,
+        typeIds: (store.foodTypes ?? []).map(({ id }) => String(id)),
       }
     : {
         name: "",
@@ -54,6 +57,7 @@ const valuesOf = (store: StoreRow) =>
         avatarUrl: undefined,
         coverImageUrl: undefined,
         ...DEFAULT_PLACE,
+        typeIds: [] as string[],
       };
 
 type Values = ReturnType<typeof valuesOf>;
@@ -71,12 +75,13 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
   const [owner, setOwner] = useState<Account | null>(null);
   const [wasTried, setWasTried] = useState(false);
   const isNew = !isStore(store);
+  const { data: types } = useFoodTypes();
   const errors = { ...errorsOf(values), owner: isNew && !owner ? "Choose the owner of the store" : undefined };
   const isValid = !Object.values(errors).some(Boolean);
   const set = (change: Partial<Values>) => setValues((now) => ({ ...now, ...change }));
 
   const { run: save, isPending } = useAdminMutation(
-    async (form: Values) => {
+    async ({ typeIds, ...form }: Values) => {
       const [avatarUrl, coverImageUrl] = await Promise.all([
         uploadImage(form.avatarUrl, "restaurants"),
         uploadImage(form.coverImageUrl, "restaurants"),
@@ -88,6 +93,7 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
         contactPhone: form.contactPhone.trim(),
         avatarUrl,
         coverImageUrl,
+        restaurantTypes: typeIds.map((id) => ({ id: Number(id) })),
       };
       if (isNew) return restaurantApi.createRestaurant({ ...data, ownerId: owner?.id });
       const { data: saved } = await restaurantApi.updateRestaurant({ ...data, id: Number(store.id) });
@@ -156,6 +162,17 @@ export function StoreForm({ sheet, store }: { sheet: SheetState; store: StoreRow
           onChange={(status) => set({ status })}
         />
       </Card>
+      {types?.length ? (
+        <Card title="Food Types" icon={UtensilsCrossed}>
+          <ChoicesField
+            label="Customers find it under"
+            options={types.map(({ id, name }) => ({ value: String(id), label: name }))}
+            values={values.typeIds}
+            onChange={(typeIds) => set({ typeIds })}
+            hint={values.typeIds.length ? undefined : "Without one, the store is in no list on the Home page."}
+          />
+        </Card>
+      ) : null}
       <Card title="Basic Info" icon={Info}>
         <View className="gap-5">
           <TextField

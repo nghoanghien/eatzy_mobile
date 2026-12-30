@@ -225,3 +225,47 @@ describe("the admins of the sample data", () => {
     assert.throws(() => login("superadmin@eatzy.vn"), refused(401));
   });
 });
+
+describe("food types", () => {
+  it("adds, renames and deletes one, also in the stores", () => {
+    const { call } = start();
+    const before = call("/restaurant-types", "GET", undefined, { page: 0, size: 100 }).data.result;
+    const added = call("/restaurant-types", "POST", { name: "Gà Rán", slug: "ga-ran" }).data;
+    assert.throws(() => call("/restaurant-types", "POST", { name: "Gà rán", slug: "ga-ran" }), /already exists/);
+
+    const store = call("/restaurants?size=1").data.result[0];
+    const saved = call("/restaurants", "PUT", {
+      id: store.id,
+      restaurantTypes: [{ id: before[0].id }, { id: added.id }],
+    });
+    assert.deepEqual(saved.data.restaurantTypes, [
+      { id: before[0].id, name: before[0].name },
+      { id: added.id, name: "Gà Rán" },
+    ]);
+    assert.throws(() => call("/restaurants", "PUT", { id: store.id, restaurantTypes: [{ id: 999 }] }), /not found/);
+
+    call("/restaurant-types", "PUT", { id: added.id, name: "Gà giòn" });
+    assert.equal(call(`/restaurants/${store.id}`).data.restaurantTypes[1].name, "Gà giòn");
+    call(`/restaurant-types/${added.id}`, "DELETE");
+    assert.equal(call(`/restaurants/${store.id}`).data.restaurantTypes.length, 1);
+    assert.equal(call("/restaurant-types", "GET", undefined, { size: 100 }).data.result.length, before.length);
+  });
+});
+
+describe("bank transfers", () => {
+  const list = (call: ReturnType<typeof start>["call"], status?: string) =>
+    call("/payment/sepay/transfers", "GET", undefined, { status, page: 1, size: 50 }).data;
+  it("settles one once, and only what is known goes to a wallet", () => {
+    const { call } = start();
+    const [known] = list(call, "NEEDS_REVIEW").items;
+    const [unknown] = list(call, "UNMATCHED").items;
+    const { total } = list(call, "NEEDS_REVIEW");
+    const settle = (id: number, toWallet: boolean) =>
+      call(`/payment/sepay/transfers/${id}/resolve`, "POST", { toWallet, note: "Done" }).data;
+    assert.equal(settle(known.id, true).status, "RESOLVED");
+    assert.equal(list(call, "NEEDS_REVIEW").total, total - 1);
+    assert.throws(() => settle(known.id, true), /already settled/);
+    assert.throws(() => settle(unknown.id, true), /no customer/);
+    assert.equal(settle(unknown.id, false).note, "Done");
+  });
+});

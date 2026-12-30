@@ -3,6 +3,8 @@ import type {
   AdminArea,
   DriverKycRevision,
   DriverProfile,
+  FoodType,
+  IncomingTransfer,
   OrderResponse,
   Restaurant,
   ResCustomerProfileDTO,
@@ -135,6 +137,9 @@ export interface AdminSeed {
   transactions: WalletTransactionResponse[];
   vouchers: Voucher[];
   configs: SystemParameter[];
+  foodTypes: FoodType[];
+  /** The latest first. */
+  transfers: IncomingTransfer[];
 }
 
 const CONFIGS: [key: string, value: string, description: string][] = [
@@ -152,6 +157,15 @@ const CONFIGS: [key: string, value: string, description: string][] = [
   ["SUPPORT_HOTLINE", "1900 1234", "Support number shown in the apps"],
   ["MAINTENANCE_MODE", "false", "Stops all new orders during maintenance"],
 ];
+
+/** Behind the Home page: the cover of the first store of that type. */
+const FOOD_TYPES = [...new Set(STORES.map(([, type]) => type))].map((name, i): FoodType => ({
+  id: i + 1,
+  name,
+  slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  image: photo(STORES.find(([, type]) => type === name)![3], 1200),
+  displayOrder: i + 1,
+}));
 
 export function createAdminSeed(now = Date.now()): AdminSeed {
   // Always the same numbers, whatever the day
@@ -220,7 +234,7 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
       avatarUrl: photo(avatar, 200),
       coverImageUrl: photo(cover, 900),
       owner: { id: owner.id, name: owner.name, isActive: owner.isActive },
-      restaurantTypes: { id: (i % 9) + 1, name: type },
+      restaurantTypes: { id: FOOD_TYPES.find(({ name: known }) => known === type)!.id, name: type },
       createdAt: iso((30 + i * 17) * DAY),
     };
   });
@@ -628,5 +642,48 @@ export function createAdminSeed(now = Date.now()): AdminSeed {
     createdAt: iso((300 - i * 45) * DAY),
   }));
 
-  return { admins, users, restaurants, drivers, revisions, customers, orders, transactions, vouchers, configs };
+  // Some booked by themselves, some with another amount, and some that nobody knows
+  const transfers = Array.from({ length: 34 }, (_, i): IncomingTransfer => {
+    const order = orders[20 + i * 3]!;
+    const code = `EATZY${String(4_829_103 + i * 7_919).padStart(10, "0")}`;
+    const kind = i % 7 === 1 ? "UNMATCHED" : i % 6 === 2 ? "NEEDS_REVIEW" : "MATCHED";
+    const isTopUp = kind !== "UNMATCHED" && i % 4 === 0;
+    const price = isTopUp ? 200_000 : order.totalAmount;
+    const isKnown = kind !== "UNMATCHED";
+    const time = iso((i + 1) * 5 * HOUR);
+    return {
+      id: 900 - i,
+      amount: kind === "NEEDS_REVIEW" ? price - 10_000 : kind === "UNMATCHED" ? 50_000 + i * 15_000 : price,
+      content: isKnown ? `${code} chuyen tien` : i % 2 ? "NGUYEN VAN AN chuyen tien an trua" : null,
+      paymentCode: isKnown ? code : null,
+      referenceCode: `FT26${365 - Math.floor(i / 5)}${100_000 + i * 317}`,
+      orderId: isKnown && !isTopUp ? order.id : null,
+      topUpId: isTopUp ? 300 + i : null,
+      status: kind,
+      note:
+        kind === "MATCHED"
+          ? null
+          : kind === "UNMATCHED"
+            ? "Nothing waits for this code"
+            : `The ${isTopUp ? "top-up is of" : "order costs"} ${price} VND`,
+      transferredAt: time,
+      receivedAt: time,
+      resolvedAt: null,
+    };
+  });
+
+  return {
+    admins,
+    users,
+    restaurants,
+    drivers,
+    revisions,
+    customers,
+    orders,
+    transactions,
+    vouchers,
+    configs,
+    foodTypes: FOOD_TYPES.map((type) => ({ ...type })),
+    transfers,
+  };
 }

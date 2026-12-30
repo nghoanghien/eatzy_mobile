@@ -67,7 +67,7 @@ export function adminDashboard(db: AdminSeed, now = Date.now()): AdminDashboard 
         id: String(id),
         name: store?.name ?? `#${id}`,
         revenue,
-        type: store?.restaurantTypes?.name ?? "",
+        type: [store?.restaurantTypes ?? []].flat()[0]?.name ?? "",
         image: store?.avatarUrl ?? "",
       };
     });
@@ -262,6 +262,14 @@ export function createAdminMock(
       return isGet ? answer(find(db.restaurants, match[0])) : remove(db.restaurants, match[0]);
     }
     if (route === "/restaurants") {
+      // Only the ids are taken from what was sent
+      if (data.restaurantTypes) {
+        const ids = (data.restaurantTypes as Row[]).map(({ id }) => id);
+        data = {
+          ...data,
+          restaurantTypes: ids.map((id) => find(db.foodTypes, id)).map(({ id, name }) => ({ id, name })),
+        };
+      }
       if (isGet)
         return pageOf(
           db.restaurants.map(({ owner: _, ...store }) => store),
@@ -280,6 +288,45 @@ export function createAdminMock(
       } as (typeof db.restaurants)[number];
       db.restaurants.unshift(store);
       return answer(store);
+    }
+
+    // ---- Types of food
+    if ((match = at(/^\/restaurant-types\/(\d+)$/))) {
+      if (isGet) return answer(find(db.foodTypes, match[0]));
+      const id = Number(match[0]);
+      for (const store of db.restaurants as Data[])
+        store.restaurantTypes = [store.restaurantTypes ?? []].flat().filter((type: Row) => type.id !== id);
+      return remove(db.foodTypes, id);
+    }
+    if (route === "/restaurant-types") {
+      if (isGet) return pageOf(db.foodTypes, params);
+      const isUsed = db.foodTypes.some(({ id, slug }) => slug === data.slug && id !== data.id);
+      if (isUsed) refuse(400, `Restaurant type already exists with slug: ${data.slug}`);
+      if (method === "PUT") {
+        const type = Object.assign(find(db.foodTypes, data.id), sent(data));
+        for (const store of db.restaurants as Data[])
+          for (const own of [store.restaurantTypes ?? []].flat()) if (own.id === type.id) own.name = type.name;
+        return answer(type);
+      }
+      if (!data.slug) refuse(400, "Slug must contain 1 to 255 characters");
+      const type = { displayOrder: 0, ...sent(data), id: nextId(db.foodTypes) } as (typeof db.foodTypes)[number];
+      db.foodTypes.push(type);
+      return answer(type);
+    }
+
+    // ---- Bank transfers
+    if (route === "/payment/sepay/transfers") {
+      const { status, page = 1, size = 20 } = params as Params & { status?: string };
+      const found = db.transfers.filter((row) => !status || row.status === status);
+      const [at, most] = [Number(page), Number(size)];
+      return answer({ items: found.slice((at - 1) * most, at * most), total: found.length, page: at, size: most });
+    }
+    if ((match = at(/^\/payment\/sepay\/transfers\/(\d+)\/resolve$/))) {
+      const row = find(db.transfers, match[0]);
+      if (!["NEEDS_REVIEW", "UNMATCHED"].includes(row.status)) refuse(409, "Transfer is already settled");
+      if (data.toWallet && row.orderId === null && row.topUpId === null) refuse(400, "Transfer belongs to no customer");
+      const resolvedAt = new Date().toISOString();
+      return answer(Object.assign(row, { status: "RESOLVED", resolvedAt, note: data.note?.trim() || row.note }));
     }
 
     // ---- Wallets

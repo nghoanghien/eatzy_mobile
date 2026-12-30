@@ -4,16 +4,15 @@ import { router } from "expo-router";
 import { DottedText, ChevronRight, Key, MotiView, Pressable } from "@repo/ui";
 import { isMockModeEnabled } from "@repo/api";
 import { loginSchema } from "@repo/lib";
-import { sileo, useAuthForm, AuthButton, AuthField, AuthSheetHeader } from "@repo/app-ui";
+import { sileo, useAuthForm, useAuthSheet, AuthButton, AuthField, AuthSheetHeader } from "@repo/app-ui";
 import { DEMO_CREDENTIALS } from "../constants/authConstants";
-import { useAuthDrawer } from "../context/AuthDrawerContext";
 import { useCustomerAuth } from "../hooks/useCustomerAuth";
 
 const getIssues = (values: { email: string; password: string }) =>
   loginSchema.safeParse({ ...values, email: values.email.trim() }).error?.issues;
 
 export function MobileLoginDrawer() {
-  const { animateExit } = useAuthDrawer();
+  const { animateExit, goTo } = useAuthSheet();
   const { error: apiError, isLoading, handleLogin } = useCustomerAuth();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -23,7 +22,7 @@ export function MobileLoginDrawer() {
     void handleLogin(form.values.email, form.values.password, () => animateExit(() => router.replace("/home")));
   };
 
-  const recover = () => animateExit(() => router.replace("/(public)/forgot-password"));
+  const recover = () => goTo("/(public)/forgot-password");
 
   const fillSample = () => {
     form.setValue("email", DEMO_CREDENTIALS.customer.email);
@@ -33,11 +32,7 @@ export function MobileLoginDrawer() {
 
   return (
     <View>
-      <AuthSheetHeader
-        action="Sign up"
-        onAction={() => animateExit(() => router.replace("/(public)/register"))}
-        className="mb-12"
-      />
+      <AuthSheetHeader action="Sign up" onAction={() => goTo("/(public)/register")} className="mb-12" />
       <Text className="text-5xl leading-[48px] font-black text-gray-900 tracking-tighter mb-10">Log in</Text>
 
       {apiError ? (

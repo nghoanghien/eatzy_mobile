@@ -1,10 +1,8 @@
 import React from "react";
-import { router } from "expo-router";
 import { authApi } from "@repo/api";
-import { ForgotPassword } from "@repo/app-ui";
-import { useAuthDrawer } from "../context/AuthDrawerContext";
+import { ForgotPassword, useAuthSheet } from "@repo/app-ui";
 
 export function MobileForgotPasswordDrawer() {
-  const { animateExit } = useAuthDrawer();
-  return <ForgotPassword api={authApi} onLeave={() => animateExit(() => router.replace("/(public)/login"))} />;
+  const { goTo } = useAuthSheet();
+  return <ForgotPassword api={authApi} onLeave={() => goTo("/(public)/login")} />;
 }

@@ -1,9 +1,8 @@
 import React, { useRef } from "react";
-import { AuthButton, AuthField, AuthSheetHeader, AuthStep, OtpField, StepHeading } from "@repo/app-ui";
+import { AuthButton, AuthField, AuthSheetHeader, AuthStep, EmailCodeStep, StepHeading, StepsDone } from "@repo/app-ui";
 import { Text, TextInput, View } from "react-native";
-import { Key, Phone, Pressable, User } from "@repo/ui";
+import { Key, Phone, User } from "@repo/ui";
 import { useRegistration } from "../hooks/useRegistration";
-import { AuthSuccess } from "./AuthSuccess";
 import { BirthDateField } from "./BirthDateField";
 
 const KEY_ICON = <Key size={16} color="#9CA3AF" strokeWidth={3} />;
@@ -39,30 +38,14 @@ export function MobileRegisterDrawer() {
       )}
 
       {flow.step === "otp" && (
-        <AuthStep key="otp">
-          <StepHeading title="Verify OTP" subtitle={`Sent to ${flow.email}`} onChangeEmail={flow.changeEmail} />
-          <View className="items-center gap-6">
-            <OtpField value={flow.otp} onChange={flow.setOtp} error={flow.error} />
-            <AuthButton
-              label="Verify Code"
-              loadingLabel="Verifying..."
-              isLoading={flow.isLoading}
-              disabled={flow.otp.length !== 6}
-              onPress={flow.verify}
-            />
-            <Pressable
-              onPress={flow.resend}
-              disabled={flow.secondsLeft > 0 || flow.isLoading}
-              hitSlop={14}
-              accessibilityRole="button"
-              className="active:opacity-60"
-            >
-              <Text className="text-[11px] leading-[16.5px] font-bold text-gray-400">
-                {flow.secondsLeft > 0 ? `Resend code in ${flow.secondsLeft}s` : "Resend code"}
-              </Text>
-            </Pressable>
-          </View>
-        </AuthStep>
+        <EmailCodeStep
+          key="otp"
+          email={flow.email}
+          title="Verify Email"
+          onCheck={flow.verify}
+          onResend={flow.resend}
+          onChangeEmail={flow.changeEmail}
+        />
       )}
 
       {flow.step === "details" && (
@@ -130,7 +113,7 @@ export function MobileRegisterDrawer() {
       )}
 
       {flow.step === "success" && (
-        <AuthSuccess
+        <StepsDone
           title="Perfect!"
           subtitle="Your account is ready for culinary exploration."
           buttonLabel="Log In Now"

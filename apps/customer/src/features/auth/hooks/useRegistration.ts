@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, Keyboard } from "react-native";
-import { router } from "expo-router";
 import { authApi } from "@repo/api";
-import { useAuthForm } from "@repo/app-ui";
+import { useAuthForm, useAuthSheet } from "@repo/app-ui";
 import { emailVerificationSchema, getErrorMessage, userInfoSchema } from "@repo/lib";
-import { useAuthDrawer } from "../context/AuthDrawerContext";
 import { ageOn } from "../utils/ageOn";
 
 type Step = "email" | "details" | "otp" | "success";
 
-/** The server sends no second code sooner than that. */
-const RESEND_AFTER_S = 45;
 const BEFORE: Partial<Record<Step, Step>> = { details: "email", otp: "details" };
 const EMPTY = { fullName: "", phoneNumber: "", dateOfBirth: "", password: "", confirmPassword: "" };
 
@@ -28,21 +24,19 @@ const getInfoIssues = (values: typeof EMPTY) =>
 
 /** Email, details, then the code that the server sends once the account exists. */
 export function useRegistration() {
-  const { animateExit } = useAuthDrawer();
+  const { goTo: goToPage } = useAuthSheet();
   const [step, setStep] = useState<Step>("email");
   const emailForm = useAuthForm({ email: "" }, getEmailIssues);
   const info = useAuthForm(EMPTY, getInfoIssues);
-  const [otp, setOtp] = useState("");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
   const email = emailForm.values.email.trim();
 
   const goTo = useCallback((next: Step) => {
     setError(undefined);
     setStep(next);
   }, []);
-  const backToLogin = useCallback(() => animateExit(() => router.replace("/(public)/login")), [animateExit]);
+  const backToLogin = useCallback(() => goToPage("/(public)/login"), [goToPage]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -53,12 +47,6 @@ export function useRegistration() {
     });
     return () => sub.remove();
   }, [step, goTo, backToLogin]);
-
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [secondsLeft]);
 
   const run = async (action: () => Promise<unknown>, onDone: () => void) => {
     if (isLoading) return;
@@ -91,46 +79,27 @@ export function useRegistration() {
           phoneNumber: phoneNumber.trim(),
           age: dateOfBirth ? ageOn(new Date(), dateOfBirth) : undefined,
         }),
-      () => {
-        setOtp("");
-        setSecondsLeft(RESEND_AFTER_S);
-        setStep("otp");
-      },
+      () => setStep("otp"),
     );
   };
 
-  const verify = () => {
-    if (otp.length === 6)
-      void run(
-        () => authApi.verifyEmailOtp(email, otp),
-        () => setStep("success"),
-      );
+  const verify = async (code: string) => {
+    await authApi.verifyEmailOtp(email, code);
+    setStep("success");
   };
-
-  const resend = () =>
-    void run(
-      () => authApi.resendVerification(email),
-      () => {
-        setOtp("");
-        setSecondsLeft(RESEND_AFTER_S);
-      },
-    );
 
   return {
     step,
     email,
     emailForm,
     info,
-    otp,
-    setOtp,
     error,
     isLoading,
-    secondsLeft,
     backToLogin,
     changeEmail: useCallback(() => goTo("email"), [goTo]),
     submitEmail,
     submitInfo,
     verify,
-    resend,
+    resend: () => authApi.resendVerification(email),
   };
 }

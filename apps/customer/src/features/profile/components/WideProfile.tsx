@@ -1,12 +1,23 @@
 import React from "react";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bell, CreditCard, HelpCircle, LogOut, MapPin, MotiView, Pressable, ShieldCheck, User } from "@repo/ui";
+import {
+  Bell,
+  CreditCard,
+  HelpCircle,
+  LogOut,
+  MapPin,
+  MotiView,
+  PieChart,
+  Pressable,
+  ShieldCheck,
+  User,
+} from "@repo/ui";
 import type { LucideIcon } from "@repo/ui";
 import { RailContext, webTiming } from "@repo/app-ui";
 import { TABLET_HEADER } from "@/shared/tablet";
 
-export type ProfileSection = "personal" | "addresses" | "payment" | "notifications" | "security" | "help";
+export type ProfileSection = "personal" | "addresses" | "payment" | "spending" | "notifications" | "security" | "help";
 
 interface WideProfileProps {
   /** With the name and the photo. */
@@ -24,6 +35,7 @@ const SECTIONS: { id: ProfileSection; label: string; icon: LucideIcon }[] = [
   { id: "personal", label: "Personal Info", icon: User },
   { id: "addresses", label: "Saved Addresses", icon: MapPin },
   { id: "payment", label: "Wallet & Payment", icon: CreditCard },
+  { id: "spending", label: "Spending", icon: PieChart },
 ];
 const APP_SECTIONS: typeof SECTIONS = [
   { id: "notifications", label: "Notification Settings", icon: Bell },

@@ -7,7 +7,7 @@ import type {
   WalletTransactionResponse,
 } from "@repo/types";
 import type { InboxItem } from "@repo/types/restaurant-contract/notifications";
-import { answer, refuse, type Data, type Params } from "./mockTools";
+import { answer, pageOf, refuse, type Data, type Params } from "./mockTools";
 import { PAY_WITHIN_MS, TRANSFER_MS, createTopUpMock, sampleTransfer } from "./topUpMock";
 
 /** When an order gets that far, in seconds. */
@@ -55,6 +55,20 @@ const DRIVER: OrderDriver = {
  */
 export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (order: OrderResponse) => void) {
   let placed: OrderResponse[] = [];
+  // Some months of meals for the report of the spending
+  const start = clock();
+  const older = (): OrderResponse[] => {
+    const meals = mockDb.getMyCustomerOrders("orderStatus:'DELIVERED'");
+    return Array.from({ length: meals.length ? 26 : 0 }, (_, i) => {
+      const time = start - (16 + i * 4.3) * 24 * HOUR - (i % 5) * HOUR;
+      return {
+        ...meals[(i * 3) % meals.length]!,
+        id: 900 - i,
+        createdAt: new Date(time).toISOString(),
+        deliveredAt: new Date(time + 35 * 60_000).toISOString(),
+      };
+    });
+  };
 
   const now = (order: OrderResponse): OrderResponse => {
     if (order.orderStatus === "CANCELLED") return order;
@@ -196,7 +210,6 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
     toppedUp = [row, ...toppedUp];
   });
 
-  const start = clock();
   let readUntil = start - 24 * HOUR;
   /** Newest first. */
   const inbox = (): InboxItem[] => {
@@ -274,6 +287,11 @@ export function createCustomerMock(clock: () => number = Date.now, onPlaced?: (o
     if (paid) return answer(transferOf(Number(paid)));
     if (route === "/orders/my-customer") {
       const filter = params.filter ?? "";
+      // Between two days: the sample data itself does not know of these
+      if (filter.includes("createdAt")) {
+        const all = [...placed.map(now), ...mockDb.getMyCustomerOrders(), ...older()];
+        return pageOf(all, params);
+      }
       const own = placed.map(now).filter((order) => !filter || filter.includes(`'${order.orderStatus}'`));
       const result = [...own, ...mockDb.getMyCustomerOrders(filter).map(plain)];
       return answer({ meta: { page: 1, pageSize: result.length, pages: 1, total: result.length }, result });

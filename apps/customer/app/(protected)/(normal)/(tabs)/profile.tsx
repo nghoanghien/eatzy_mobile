@@ -2,7 +2,18 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bell, CreditCard, HelpCircle, LogOut, MapPin, MotiView, ShieldCheck, User, useLoading } from "@repo/ui";
+import {
+  Bell,
+  CreditCard,
+  HelpCircle,
+  LogOut,
+  MapPin,
+  MotiView,
+  PieChart,
+  ShieldCheck,
+  User,
+  useLoading,
+} from "@repo/ui";
 import {
   FadeUp,
   ProfileCard,
@@ -23,6 +34,7 @@ import { HelpSection, NotificationSection, SecuritySection } from "@/features/pr
 import PaymentMethodsSection from "@/features/profile/components/sections/PaymentMethodsSection";
 import PersonalInfoSection from "@/features/profile/components/sections/PersonalInfoSection";
 import SavedAddressesSection from "@/features/profile/components/sections/SavedAddressesSection";
+import { SpendingSection } from "@/features/profile/components/sections/SpendingSection";
 import WalletManageView from "@/features/profile/components/sections/WalletManageView";
 import { mockCustomerProfile } from "@/features/profile/data/mockProfileData";
 import { useCustomerAddresses } from "@/features/profile/hooks/useCustomerAddresses";
@@ -38,6 +50,7 @@ const SUB_PAGES = [
   "personal",
   "addresses",
   "payment",
+  "spending",
   "topup",
   "withdraw",
   "notifications",
@@ -49,6 +62,7 @@ const SECTION_META: Record<ProfileSection, { title: string; subtitle: string }> 
   personal: { title: "PERSONAL INFO", subtitle: "Manage your biography and profile" },
   addresses: { title: "SAVED ADDRESSES", subtitle: "Your delivery locations" },
   payment: { title: "WALLET & PAYMENT", subtitle: "Manage your balance and transactions" },
+  spending: { title: "SPENDING", subtitle: "What you paid for your orders" },
   notifications: { title: "NOTIFICATIONS", subtitle: "How Eatzy gets your attention" },
   security: { title: "SECURITY & PRIVACY", subtitle: "Your account and your data" },
   help: { title: "HELP CENTER", subtitle: "We are here for you" },
@@ -190,6 +204,9 @@ function ProfilePage() {
             isPanel
           />
         </WidePage>
+        <WidePage isOpen={shown === "spending"} isPrepared={false}>
+          <SpendingSection shell={shellOf("spending")} />
+        </WidePage>
         {APP_PAGES.map(({ id, Section }) => (
           <WidePage key={id} isOpen={shown === id} isPrepared={isPrepared}>
             <Section shell={shellOf(id)} />
@@ -235,6 +252,12 @@ function ProfilePage() {
               label="Wallet & Payment"
               subLabel="Top-up, History"
               onPress={() => openSection("payment")}
+            />
+            <ProfileMenuItem
+              icon={<PieChart size={20} color="#4B5563" />}
+              label="Spending"
+              subLabel="By week, By month"
+              onPress={() => openSection("spending")}
             />
           </View>
         </FadeUp>
@@ -286,6 +309,9 @@ function ProfilePage() {
           shell={shellOf("payment")}
           onOpenManage={(type) => openWallet(type === "TOPUP" ? "topup" : "withdraw")}
         />
+      </SlidePage>
+      <SlidePage away={awayOf("spending")} isOpen={section === "spending"} isPrepared={isPrepared}>
+        <SpendingSection shell={shellOf("spending")} />
       </SlidePage>
       {APP_PAGES.map(({ id, Section }) => (
         <SlidePage key={id} away={awayOf(id)} isOpen={section === id} isPrepared={isPrepared}>

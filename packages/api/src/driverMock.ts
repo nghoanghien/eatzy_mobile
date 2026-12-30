@@ -7,6 +7,7 @@ import type {
   OrderResponse,
   WalletTransactionResponse,
 } from "@repo/types";
+import { createApplicantMock } from "./applicantMock";
 import { answer, documentsOf, find, nextId, pageOf, queryOf, refuse, sent, type Data, type Params } from "./mockTools";
 import { createTopUpMock } from "./topUpMock";
 
@@ -32,9 +33,14 @@ const STEPS: StepOf = {
 
 /**
  * The backend as one driver sees it, for the mock mode. While the driver is online, orders come in one after the other
- * and go through all their states.
+ * and go through all their states. Any other address than the one of the sample driver is somebody who still has to
+ * apply.
  */
-export function createDriverMock(clock: () => number = Date.now, onAccepted?: (order: OrderResponse) => void) {
+export function createDriverMock(
+  clock: () => number = Date.now,
+  onAccepted?: (order: OrderResponse) => void,
+  readEmail: () => string | undefined = () => undefined,
+) {
   const seed = createAdminSeed(clock());
   const iso = (time: number) => new Date(time).toISOString();
 
@@ -51,6 +57,13 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
     kycEligible: true,
     kycRevisionState: { activeRevisionNumber: 1, legacyApproved: false, pendingRevision: null },
   };
+  const applicant = createApplicantMock({
+    id: ME.id,
+    clock,
+    readEmail: () => (readEmail() === ME.email ? undefined : readEmail()),
+    papers: { ...driver },
+    onApproved: (approved) => Object.assign(driver, approved),
+  });
   let revisions: DriverKycRevision[] = [
     {
       id: 1,
@@ -207,6 +220,7 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
         id: 24_900 + count,
         orderStatus: "PREPARING",
         createdAt: iso(now - 4 * 60_000),
+        preparingAt: iso(now - 3 * 60_000),
         deliveredAt: undefined,
         assignedAt: iso(now),
         driverOfferExpiresAt: iso(now + OFFER_MS),
@@ -310,6 +324,10 @@ export function createDriverMock(clock: () => number = Date.now, onAccepted?: (o
     const isGet = method === "GET";
     let match: string[] | undefined;
     catchUp();
+
+    // ---- Somebody who has not been approved yet
+    const applied = applicant(route, method, data);
+    if (applied !== undefined) return applied;
 
     // ---- Orders
     if (route === "/orders/my-driver") {

@@ -12,7 +12,7 @@ export {
   setMockMode,
 } from "./http";
 export { SAMPLE_DRIVER_PLACE } from "./driverMock";
-export { getCurrentAppRole, setAppRole, setSampleAdmin, handleMockRequest } from "./mockAdapter";
+export { getCurrentAppRole, setAppRole, setSampleUser, handleMockRequest } from "./mockAdapter";
 export { authApi } from "./auth";
 export { newPasswordIssues, passwordMessage, type PasswordResetApi } from "./password";
 export { SAMPLE_OTP, sampleSocket } from "./mockAdapter";

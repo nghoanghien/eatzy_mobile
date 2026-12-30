@@ -14,10 +14,10 @@ export const SAMPLE_OTP = "123456";
 
 /** Made on the first request: the other apps never need it. */
 let adminMock: ReturnType<typeof createAdminMock> | null = null;
-/** The admins of the sample data have different pages. Only the app knows who is signed in. */
-let readSampleAdmin: () => number | undefined = () => undefined;
-export const setSampleAdmin = (read: typeof readSampleAdmin) => {
-  readSampleAdmin = read;
+/** What is answered depends on who is signed in, for the admins and the drivers. Only the app knows that. */
+let readSampleUser: () => { id: number; email: string } | null = () => null;
+export const setSampleUser = (read: typeof readSampleUser) => {
+  readSampleUser = read;
 };
 let driverMock: ReturnType<typeof createDriverMock> | null = null;
 let customerMock: ReturnType<typeof createCustomerMock> | null = null;
@@ -79,12 +79,16 @@ export async function handleMockRequest(url: string, method: string = "GET", dat
   await new Promise((r) => setTimeout(r, 40));
 
   if (role === "superAdmin") {
-    adminMock ??= createAdminMock(undefined, () => readSampleAdmin());
+    adminMock ??= createAdminMock(undefined, () => readSampleUser()?.id);
     const found = adminMock(url, normalizedMethod, data, params);
     if (found !== undefined) return found;
   }
   if (role === "driver") {
-    driverMock ??= createDriverMock(Date.now, ({ id }) => setTimeout(() => sampleChat().greet(id), CUSTOMER_GREETS_MS));
+    driverMock ??= createDriverMock(
+      Date.now,
+      ({ id }) => setTimeout(() => sampleChat().greet(id), CUSTOMER_GREETS_MS),
+      () => readSampleUser()?.email,
+    );
     const found = driverMock(url, normalizedMethod, data, params);
     if (found !== undefined) return found;
   }

@@ -117,3 +117,36 @@ test("a driver can top up the wallet", () => {
   assert.equal(ask("/wallets/my-wallet").balance, before + 500_000);
   assert.equal(ask("/wallet-transactions/my-transactions").result[0].transactionType, "DEPOSIT");
 });
+
+test("a new driver applies, sends one paper again and is approved", () => {
+  let now = Date.parse("2026-12-27T05:00:00Z");
+  let email: string | undefined;
+  const call = createDriverMock(
+    () => now,
+    undefined,
+    () => email,
+  );
+  const ask = (url: string, method = "GET", data?: any) => (call(`/api/v1${url}`, method, data) as any).data;
+  assert.equal(call("/api/v1/auth/login", "POST", { username: "driver@eatzy.vn" }), undefined);
+  assert.equal(ask("/auth/login", "POST", { username: "new@example.test" }).user.role.name, "DRIVER");
+  email = "new@example.test";
+  assert.throws(() => ask("/driver-profiles/my-profile"), /^Error: No driver profile found/);
+
+  const user = { id: 3, name: "An", phoneNumber: "0901234567", address: "1 Lê Lợi" };
+  ask("/driver-profiles", "POST", { user, vehicle_brand: "Honda", national_id_front: "file:///a.jpg" });
+  assert.throws(() => ask("/driver-profiles", "POST", { user }), isRefused(400));
+  const { id, ...waiting } = ask("/driver-profiles/my-profile");
+  assert.equal(waiting.driver_license_status, "PENDING");
+  assert.doesNotMatch(waiting.national_id_front, /^file:/);
+
+  now += 13_000;
+  assert.equal(ask("/driver-profiles/my-profile").driver_license_status, "REJECTED");
+  ask("/driver-profiles", "PUT", { id, driver_license_image: "file:///b.jpg" });
+  assert.equal(ask("/driver-profiles/my-profile").driver_license_status, "PENDING");
+  now += 13_000;
+  const driver = ask("/driver-profiles/my-profile");
+  assert.equal(driver.kycEligible, true);
+  assert.equal(driver.user.name, "An");
+  ask("/driver-profiles/go-online", "POST");
+  assert.equal(ask("/driver-profiles/my-profile/status").status, "AVAILABLE");
+});

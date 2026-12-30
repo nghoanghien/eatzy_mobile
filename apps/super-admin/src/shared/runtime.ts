@@ -1,4 +1,4 @@
-import { setAppRole, setMockMode, setSampleAdmin } from "@repo/api";
+import { setAppRole, setMockMode, setSampleUser } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { getEnv } from "@repo/config";
 import { setGlobalErrorNotifier } from "@repo/lib";
@@ -11,6 +11,6 @@ import { useAuthStore } from "@repo/store";
 export function configureApiRuntime(): void {
   setAppRole("superAdmin");
   setMockMode(getEnv().EXPO_PUBLIC_ENABLE_MOCK);
-  setSampleAdmin(() => useAuthStore.getState().user?.id);
+  setSampleUser(() => useAuthStore.getState().user);
   setGlobalErrorNotifier((message) => sileo.error({ title: "That did not work", description: message }));
 }

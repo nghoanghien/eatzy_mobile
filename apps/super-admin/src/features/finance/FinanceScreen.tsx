@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { walletApi } from "@repo/api";
-import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
+import { ItemSheet, useIsTablet, useItemSheetHandle } from "@repo/app-ui";
 import type { WalletTransactionResponse } from "@repo/types";
 import { Download, Wallet } from "@repo/ui";
 import { type FilterGroup, ListPage, type TableOptions, useFilters } from "@repo/app-ui/kit";
@@ -12,6 +12,7 @@ import { TransactionCard, TransactionShimmer } from "./TransactionCard";
 import { TransactionDetails } from "./TransactionDetails";
 import { TYPE_OPTIONS } from "./transaction";
 import { TRANSACTION_COLUMNS } from "./transactionTable";
+import { TransferQueue } from "./TransferQueue";
 
 const GROUPS: FilterGroup[] = [
   { id: "status", label: "Status", options: TRANSACTION_OPTIONS },
@@ -33,6 +34,7 @@ export function FinanceScreen() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("createdAt,desc");
   const filters = useFilters(GROUPS);
+  const isTablet = useIsTablet();
   // The server looks for a text in the description and the type only
   const wanted = search.trim();
   const isNumber = /^\d+$/.test(wanted);
@@ -73,6 +75,8 @@ export function FinanceScreen() {
         searchPlaceholder="Search ID, type or description"
         filters={filters}
         table={table}
+        header={isTablet ? null : <TransferQueue />}
+        aside={<TransferQueue isButton />}
         sort={{ fields: SORTS, value: sort, onChange: setSort }}
         actions={[{ icon: Download, label: "Export CSV", onPress: () => openExport(EXPORT), isMain: true }]}
       />

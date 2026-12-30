@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 687 1024">
+  <!-- The pattern behind the login and under photos. scripts/patterns.mjs makes tall.jpg and wide.jpg out of it. -->
+  <defs>
+    <filter id="hand" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="1" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="7" />
+    </filter>
+    <g id="shapes">
+      <g id="helmet"><path d="M-74 26C-82-46-28-80 14-76C64-70 84-24 78 12L72 44Q30 60-14 52L-20 30Q-50 34-74 26M-4-22C22-38 62-32 78-10L76 18C50 26 22 24 0 14Q-10-6-4-22M-60-24C-50-50-26-62-4-62M-14 52Q20 66 40 58M10-14L30-20"/><circle cx="-30" cy="4" r="7"/></g>
+      <g id="scooter"><circle cx="-72" cy="56" r="26"/><circle cx="-72" cy="56" r="11"/><circle cx="92" cy="56" r="26"/><circle cx="92" cy="56" r="11"/><path d="M-46 52H36C52 46 54 0 62-44M-34 40H26C40 32 44-4 48-30M62-44L92 56M74-4Q100 14 112 34M62-44L44-60H24M62-44l14-10M-96 34C-108 12-100-2-84-4H-26q12 2 8 14L-34 40M-100-4H-20q8-10-2-14H-96"/><circle cx="72" cy="-34" r="9"/><rect x="-122" y="-90" width="74" height="70" rx="9"/><path d="M-122-68H-48M-85-32c-6-10-14-15-14-22a14 14 0 0 1 28 0c0 7-8 12-14 22"/><path d="M24-60v-18"/><circle cx="24" cy="-86" r="8"/></g>
+      <g id="pin"><path d="M0 54C-14 22-42 2-42-26A42 42 0 1 1 42-26C42 2 14 22 0 54"/><circle cy="-26" r="17"/><path d="M-28-34q4-16 18-20"/><ellipse cy="58" rx="20" ry="5"/></g>
+      <g id="compass"><circle r="48"/><circle r="39"/><path d="M-20 20L-7-7L20-20L7 7ZM-7-7L7 7M0-39v7M0 32v7M-39 0h7M32 0h7M-8-48v-9H8v9"/></g>
+      <g id="light"><rect x="-24" y="-66" width="48" height="122" rx="15"/><circle cy="-42" r="13"/><circle cy="-5" r="13"/><circle cy="32" r="13"/><path d="M-5 56V104M5 56V104M-24-50h-12l6 14h6M24-50h12l-6 14h-6M-24-12h-12l6 14h6M24-12h12l-6 14h-6"/></g>
+      <g id="phone"><rect x="-40" y="-74" width="80" height="148" rx="14"/><rect x="-33" y="-60" width="66" height="116" rx="5"/><path d="M-33 20L-8 4L6 22L33 2M-33-22L-4-34L12-14L33-28M-8 4L-4-34M-8 65H8"/><path d="M16 0c-5-8-11-12-11-18a11 11 0 0 1 22 0c0 6-6 10-11 18"/></g>
+      <g id="box"><path d="M0-56L60-28V34L0 64L-60 34V-28ZM-60-28L0 2L60-28M0 2V64M-30-42L30-13V8L42 2V-19M-48 26L-28 36M-48 14L-34 21"/></g>
+      <g id="key"><circle cx="-40" r="24"/><circle cx="-46" r="8"/><path d="M-17-6H56l10 8-10 8H44l-6-6-6 6-6-6-6 6H-18M-50-23C-70-50-96-30-84-8"/></g>
+      <g id="fuel"><rect x="-36" y="-60" width="66" height="112" rx="9"/><rect x="-24" y="-46" width="42" height="32" rx="5"/><path d="M-46 52H40M30-6h10q8 2 8 10V26q0 10 9 10t9-10V-22L50-40M-3 6c-7 9-12 14-12 20a12 12 0 0 0 24 0c0-6-5-11-12-20"/></g>
+      <g id="wheel"><circle r="68"/><circle r="58"/><circle r="46"/><circle r="13"/><circle r="5"/><path d="M0-13V-46M0 13V46M-13 0H-46M13 0H46M9-9L33-33M-9 9L-33 33M-9-9L-33-33M9 9L33 33"/></g>
+      <g id="cloud"><path d="M-44 20C-74 20-72-18-44-18C-40-50 4-54 14-28C40-38 62 0 36 20ZM-30 34l-6 14M-8 34l-6 14M14 34l-6 14M34 34l-6 14"/></g>
+      <g id="note"><rect x="-62" y="-34" width="124" height="68" rx="9"/><rect x="-53" y="-25" width="106" height="50" rx="5"/><circle r="17"/><path d="M-5 6q5 5 10 0t-5-7-5-7 10 0M0-12v3M0 9v3M-40 0h6M34 0h6"/></g>
+      <g id="turn"><path d="M0-56L56 0L0 56L-56 0ZM0-45L45 0L0 45L-45 0ZM-14 20V-2q0-8 8-8H16M6-22L18-10L6 2M0 56V100"/></g>
+      <g id="town"><path d="M-84 60V-8H-46V60M-46 60V-56H0V60M0 60V-26L24-44L48-26V60M48 60V6H86V60M-98 60H98M-74 6h6M-62 6h6M-74 22h6M-62 22h6M-74 38h6M-62 38h6M-36-42h8M-18-42h8M-36-24h8M-18-24h8M-36-6h8M-18-6h8M-36 12h8M-18 12h8M-36 30h8M-18 30h8M14-14h20M14 2h20M14 18h20M18 60V38H32V60M58 20h6M72 20h6M58 36h6M72 36h6"/></g>
+      <g id="glove"><path d="M-30 60V4L-34-34q8-10 14 0L-14-4V-54q8-12 16 0V-6L4-58q9-10 16 0L18-4L24-44q9-8 14 2L34 8C52-10 62 0 54 12L30 40V60ZM-34 60H36V80H-34ZM-34 70H36"/></g>
+      <g id="route"><path stroke-dasharray="9 10" d="M-90 40C-60-30-10 50 20-6S80-50 96-20"/><circle cx="-94" cy="48" r="8"/><circle cx="98" cy="-14" r="8"/></g>
+      <g id="bolt"><path d="M8-40L-20 6H0L-8 40L20-8H0Z"/></g>
+      <g id="nut"><path d="M-16-9L0-18L16-9V9L0 18L-16 9Z"/><circle r="7"/></g>
+    </g>
+    <g id="logo" stroke="none"><path d="M-37-46v24q0 13 12 16v33h10v-33q12-3 12-16v-24h-6v22h-5v-22h-6v22h-5v-22h-6v22h-6zM19-48c-24 0-27 42-7 46v29h14v-29c20-4 17-46-7-46z"/><text x="0" y="86" text-anchor="middle" font-family="Montserrat, Inter, Segoe UI, Arial" font-weight="700" font-size="62" letter-spacing="-1">my.Eatzy</text></g>
+  </defs>
+  <g id="tall">
+    <rect width="687" height="1024" fill="#161616" />
+    <g filter="url(#hand)" fill="none" stroke="#4B4B4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-60 560C120 470 210 610 350 590S560 700 760 560" stroke-width="92"/><path d="M-60 560C120 470 210 610 350 590S560 700 760 560" stroke-width="87.500" stroke="#161616"/><path d="M-60 560C120 470 210 610 350 590S560 700 760 560" stroke-width="2.400" stroke-dasharray="26 22"/>
+      <use href="#helmet" transform="translate(115 85) rotate(-10) scale(1.05)"/>
+      <use href="#pin" transform="translate(330 70) rotate(8) scale(0.95)"/>
+      <use href="#light" transform="translate(590 95) rotate(10)"/>
+      <use href="#cloud" transform="translate(470 60) scale(0.8)"/>
+      <use href="#route" transform="translate(190 205) rotate(-10) scale(0.62)"/>
+      <use href="#compass" transform="translate(70 250) rotate(14) scale(0.95)"/>
+      <use href="#turn" transform="translate(605 290) rotate(-6) scale(0.95)"/>
+      <use href="#key" transform="translate(130 390) rotate(-24) scale(0.95)"/>
+      <use href="#nut" transform="translate(225 330) rotate(12)"/>
+      <use href="#box" transform="translate(585 455) rotate(-6) scale(0.9)"/>
+      <use href="#bolt" transform="translate(440 395) rotate(12) scale(0.8)"/>
+      <use href="#wheel" transform="translate(85 690)"/>
+      <use href="#scooter" transform="translate(365 762) rotate(-4) scale(1.08)"/>
+      <use href="#phone" transform="translate(600 765) rotate(14)"/>
+      <use href="#town" transform="translate(130 900) rotate(-3) scale(1.12)"/>
+      <use href="#fuel" transform="translate(345 935) rotate(6) scale(1.02)"/>
+      <use href="#note" transform="translate(500 905) rotate(-16) scale(0.95)"/>
+      <use href="#glove" transform="translate(625 925) rotate(14) scale(0.95)"/>
+      <use href="#pin" transform="translate(470 1010) rotate(-8) scale(0.6)"/>
+      <use href="#bolt" transform="translate(190 790) rotate(-10) scale(0.7)"/>
+      <use href="#cloud" transform="translate(300 430) scale(0.75)"/>
+    </g>
+    <use href="#logo" transform="translate(348 222) scale(.92)" fill="#565654" />
+  </g>
+  <g id="wide">
+    <rect width="1024" height="687" fill="#161616" />
+    <g filter="url(#hand)" fill="none" stroke="#4B4B4A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-60 470C160 380 250 560 470 520S800 640 1100 430" stroke-width="92"/><path d="M-60 470C160 380 250 560 470 520S800 640 1100 430" stroke-width="87.500" stroke="#161616"/><path d="M-60 470C160 380 250 560 470 520S800 640 1100 430" stroke-width="2.400" stroke-dasharray="26 22"/>
+      <use href="#town" transform="translate(130 95) rotate(-3) scale(1.15)"/>
+      <use href="#helmet" transform="translate(345 95) rotate(-8) scale(0.95)"/>
+      <use href="#cloud" transform="translate(505 60) scale(0.8)"/>
+      <use href="#compass" transform="translate(640 80) rotate(14) scale(0.9)"/>
+      <use href="#light" transform="translate(800 110) rotate(8)"/>
+      <use href="#note" transform="translate(945 70) rotate(14) scale(0.95)"/>
+      <use href="#pin" transform="translate(70 265) rotate(-8) scale(0.9)"/>
+      <use href="#key" transform="translate(240 250) rotate(-20) scale(0.9)"/>
+      <use href="#route" transform="translate(400 215) rotate(-6) scale(0.8)"/>
+      <use href="#turn" transform="translate(930 240) rotate(8) scale(0.9)"/>
+      <use href="#box" transform="translate(780 300) rotate(-6) scale(0.85)"/>
+      <use href="#nut" transform="translate(690 200) rotate(12)"/>
+      <use href="#scooter" transform="translate(135 612) rotate(-3) scale(0.86)"/>
+      <use href="#fuel" transform="translate(345 625) rotate(6) scale(0.78)"/>
+      <use href="#wheel" transform="translate(500 655) scale(0.85)"/>
+      <use href="#glove" transform="translate(655 640) rotate(-10) scale(0.72)"/>
+      <use href="#pin" transform="translate(800 640) rotate(8) scale(0.72)"/>
+      <use href="#cloud" transform="translate(935 640) scale(0.9)"/>
+      <use href="#bolt" transform="translate(330 320) rotate(12) scale(0.8)"/>
+    </g>
+    <use href="#logo" transform="translate(512 325) scale(1.05)" fill="#565654" />
+  </g>
+</svg>

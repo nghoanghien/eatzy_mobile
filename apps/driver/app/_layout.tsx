@@ -38,6 +38,7 @@ import {
   configureHaptics,
   configureKeyboardRoom,
   configureOverlayTransition,
+  configurePatterns,
   configureUiSound,
   installWebText,
 } from "@repo/ui";
@@ -53,6 +54,10 @@ configureOverlayTransition({ Transition: OverlayTransition, Coverable: OverlayCo
 // Nor does the keyboard wait for it
 configureKeyboardRoom(NativeKeyboardRoom);
 configureApiRuntime();
+configurePatterns({
+  vertical: require("../assets/pattern/tall.jpg"),
+  horizontal: require("../assets/pattern/wide.jpg"),
+});
 configureHaptics({ isEnabled: () => useAppSettingsStore.getState().hapticsEnabled });
 configureUiSound((name) => {
   const { soundEnabled, soundVolume } = useAppSettingsStore.getState();

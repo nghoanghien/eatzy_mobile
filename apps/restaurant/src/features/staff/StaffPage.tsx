@@ -62,7 +62,7 @@ export function StaffPage({ isOpen, onBack }: { isOpen: boolean; onBack: () => v
             onButtonPress={() => void reload()}
           />
         ) : !staff || isReloading ? (
-          <View className="gap-2">
+          <View className="gap-1">
             {[0, 1, 2].map((row) => (
               <ShimmerBox key={row} tone="gray100" className="h-[92px] rounded-[28px]" />
             ))}
@@ -77,7 +77,7 @@ export function StaffPage({ isOpen, onBack }: { isOpen: boolean; onBack: () => v
             onButtonPress={() => open(NEW)}
           />
         ) : (
-          <View className="gap-2">
+          <View className="gap-1">
             {staff.map((member, i) => (
               <FadeUp key={member.id} delay={Math.min(i, 6) * 40}>
                 <StaffCard member={member} onOpen={() => open({ id: member.id, member })} />

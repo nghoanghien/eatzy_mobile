@@ -56,6 +56,7 @@ export * from "./restaurant/mappers/restaurant.mapper";
 
 // Order module exports
 export { orderApi, type AdminDashboard, type AdminDashboardStats } from "./order";
+export { deliveredBetween, type LoadOrders } from "./order/delivered";
 export * from "./order/mappers/order.mapper";
 
 // Wallet module exports

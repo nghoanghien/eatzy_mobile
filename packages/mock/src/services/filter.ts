@@ -1,10 +1,10 @@
 /**
- * The part of the backend's filter language that the apps use: `~` and `~~` (contains), `:`, `!=`, `>=`, `<=`, `>`, `<`, `in [...]`, `is (not) null`, `and`, `or` and brackets, over paths such as `owner.isActive`.
+ * The part of the backend's filter language that the apps use: `~` and `~~` (contains), `:`, `!=`, `>=` or `>:`, `<=` or `<:`, `>`, `<`, `in [...]`, `is (not) null`, `and`, `or` and brackets, over paths such as `owner.isActive`.
  */
 type Value = string | number | boolean;
 export type Predicate = (row: unknown) => boolean;
 
-const TOKEN = /\s*(?:'((?:[^'\\]|\\.)*)'|(>=|<=|!=|~~|[~:><()[\],])|([\w.%-]+))/y;
+const TOKEN = /\s*(?:'((?:[^'\\]|\\.)*)'|(>=|<=|>:|<:|!=|~~|[~:><()[\],])|([\w.%-]+))/y;
 
 interface Token {
   kind: "text" | "mark" | "word";
@@ -46,6 +46,10 @@ export const valueAt = (row: unknown, path: string): unknown =>
     const fields = value as Record<string, unknown> | null | undefined;
     return fields?.[key] ?? fields?.[snake(key)];
   }, row);
+
+const TIME = /^\d{4}-\d\d-\d\d[\dT:.Z]*$/;
+/** Times are compared as such, everything else as a number. */
+const sizeOf = (value: unknown) => (typeof value === "string" && TIME.test(value) ? Date.parse(value) : Number(value));
 
 export function compileFilter(source?: string | null): Predicate {
   if (!source?.trim()) return () => true;
@@ -111,13 +115,15 @@ export function compileFilter(source?: string | null): Predicate {
         case "!=":
           return String(found) !== String(wanted);
         case ">=":
-          return Number(found) >= Number(wanted);
+        case ">:":
+          return sizeOf(found) >= sizeOf(wanted);
         case "<=":
-          return Number(found) <= Number(wanted);
+        case "<:":
+          return sizeOf(found) <= sizeOf(wanted);
         case ">":
-          return Number(found) > Number(wanted);
+          return sizeOf(found) > sizeOf(wanted);
         case "<":
-          return Number(found) < Number(wanted);
+          return sizeOf(found) < sizeOf(wanted);
         default:
           throw new SyntaxError(`Unknown operator ${operator} in filter: ${source}`);
       }
@@ -128,8 +134,6 @@ export function compileFilter(source?: string | null): Predicate {
   if (at < tokens.length) throw new SyntaxError(`Unexpected ${tokens[at]!.value} in filter: ${source}`);
   return predicate;
 }
-
-const TIME = /^\d{4}-\d\d-\d\d[\dT:.Z]*$/;
 
 /** `field,asc` or `field,desc`. */
 export function compareBy(sort?: string | null): (a: unknown, b: unknown) => number {

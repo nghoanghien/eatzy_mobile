@@ -42,6 +42,7 @@ import {
   configureHaptics,
   configureKeyboardRoom,
   configureOverlayTransition,
+  configurePatterns,
   configureUiSound,
   installWebText,
 } from "@repo/ui";
@@ -68,6 +69,10 @@ configureUiSound((name) => {
 configureAlertSound({
   isEnabled: () => useAppSettingsStore.getState().soundEnabled,
   getVolume: () => useAppSettingsStore.getState().soundVolume,
+});
+configurePatterns({
+  vertical: require("../assets/pattern/tall.jpg"),
+  horizontal: require("../assets/pattern/wide.jpg"),
 });
 installRestaurantAudio();
 installRestaurantDeviceDiagnostics();

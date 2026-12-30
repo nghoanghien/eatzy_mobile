@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { sileo, tabTarget } from "@repo/app-ui";
+import { sileo, tabTarget, useAuthSheet } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
 import { FIRST_TAB } from "@/features/navigation/tabs";
 import { logoutAtEpoch } from "@/features/profile/logout";
@@ -9,6 +9,7 @@ import { restaurantApi, restaurantSession } from "@/services/restaurant-api";
 import { accessQuery } from "./access";
 
 export function useLogin() {
+  const { goTo } = useAuthSheet();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isBusy = useRef(false);
@@ -29,7 +30,7 @@ export function useLogin() {
       await client.prefetchQuery(accessQuery(epoch, user.id));
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
       tabTarget.set(FIRST_TAB);
-      router.replace("/orders");
+      goTo("/orders");
     } catch (failure) {
       if (!(failure instanceof Error && failure.name === "CanceledError")) setError(getErrorMessage(failure));
     } finally {

@@ -1,11 +1,9 @@
 import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
-import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, useAuthForm, useAuthSheet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
 import { restaurantConfig } from "@/services/restaurant-api";
-import { AuthHero } from "./AuthHero";
 import { useLogin } from "./session";
 
 export const SLOGAN = "Manage with Eatzy, Cook easy!";
@@ -24,6 +22,7 @@ const SAMPLES = ["restaurant.a", "manager.a", "cashier.a", "kitchen.a"].map((nam
 const SAMPLE_PASSWORD = "eatzy123";
 
 export function LoginScreen() {
+  const { goTo } = useAuthSheet();
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -38,7 +37,7 @@ export function LoginScreen() {
   };
 
   return (
-    <AuthHero>
+    <View>
       <Text className="text-sm font-bold tracking-tight text-gray-400 opacity-60">{SLOGAN}</Text>
       <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
@@ -80,7 +79,7 @@ export function LoginScreen() {
         />
       </View>
       <Pressable
-        onPress={() => router.push("/forgot-password")}
+        onPress={() => goTo("/forgot-password")}
         hitSlop={12}
         accessibilityRole="button"
         className="mt-3 flex-row items-center gap-1 self-end px-4 active:opacity-60"
@@ -108,6 +107,6 @@ export function LoginScreen() {
           </Pressable>
         ) : null}
       </View>
-    </AuthHero>
+    </View>
   );
 }

@@ -1,14 +1,14 @@
-import { BadgeCheck, Bike, FileText, FileWarning, IdCard, User, Wallet, type LucideIcon } from "@repo/ui";
+import { BadgeCheck, Bike, FileText, FileWarning, IdCard, User, Wallet, VN_PROVINCES, type LucideIcon } from "@repo/ui";
 import { atLeast, type FormField, type FormValues } from "@/shared/form/fields";
-import { VN_BANKS, VN_PROVINCES } from "@/shared/form/vn";
+import { VN_BANKS } from "@/shared/form/vn";
 import { ageOf, dayOf } from "./application";
 
 export interface RegisterStep {
   id: string;
   /** Under its number at the top. */
   name: string;
+  /** On the card with its fields. */
   title: string;
-  subtitle: string;
   icon: LucideIcon;
   fields: readonly FormField[];
 }
@@ -23,7 +23,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "personal",
     name: "Personal",
     title: "Personal Profile",
-    subtitle: "Who you are",
     icon: User,
     fields: [
       {
@@ -69,6 +68,8 @@ export const STEPS: readonly RegisterStep[] = [
         label: "Province / city",
         placeholder: "Where you will drive",
         options: VN_PROVINCES,
+        // A draft may still hold one from before they were merged
+        check: (value) => (VN_PROVINCES.includes(value) ? undefined : "Choose one of the new provinces"),
       },
     ],
   },
@@ -76,7 +77,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "kyc",
     name: "Identity",
     title: "Identity Vault",
-    subtitle: "Government documents",
     icon: IdCard,
     fields: [
       {
@@ -108,7 +108,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "license",
     name: "License",
     title: "Driver Permit",
-    subtitle: "Your driving license",
     icon: BadgeCheck,
     fields: [
       {
@@ -141,7 +140,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "vehicle",
     name: "Vehicle",
     title: "Fleet Asset",
-    subtitle: "What you will drive",
     icon: Bike,
     fields: [
       {
@@ -170,7 +168,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "criminal",
     name: "Record",
     title: "Criminal Record",
-    subtitle: "Your certificate of conduct",
     icon: FileWarning,
     fields: [
       {
@@ -194,7 +191,6 @@ export const STEPS: readonly RegisterStep[] = [
     id: "bank",
     name: "Payout",
     title: "Payout Protocol",
-    subtitle: "Bank and tax",
     icon: Wallet,
     fields: [
       { kind: "select", id: "bankName", label: "Bank", placeholder: "Choose your bank", options: VN_BANKS },
@@ -233,7 +229,7 @@ export const STEPS: readonly RegisterStep[] = [
       },
     ],
   },
-  { id: "terms", name: "Submit", title: "Final Protocol", subtitle: "Check and send", icon: FileText, fields: [] },
+  { id: "terms", name: "Submit", title: "Your Application", icon: FileText, fields: [] },
 ];
 
 export const START: FormValues = { gender: "male", idType: "CCCD", licenseClass: "A1", vehicleType: "SCOOTER" };

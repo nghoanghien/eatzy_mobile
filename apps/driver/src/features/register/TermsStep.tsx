@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { Card, InfoRow } from "@repo/app-ui/kit";
 import { Bike, Check, Landmark, MapPin, Phone, Pressable, User } from "@repo/ui";
 import type { FormValues } from "@/shared/form/fields";
+import type { RegisterStep } from "./steps";
 
 const TERMS = [
   {
@@ -20,15 +21,16 @@ const TERMS = [
 export const isAgreed = (values: FormValues) => TERMS.every(({ id }) => values[id] === "yes");
 
 interface TermsStepProps {
+  step: RegisterStep;
   values: FormValues;
   onChange: (id: string, value: string) => void;
 }
 
 /** What was filled in, at a glance, and the two things to agree with. */
-export function TermsStep({ values, onChange }: TermsStepProps) {
+export function TermsStep({ step, values, onChange }: TermsStepProps) {
   return (
     <>
-      <Card title="Your application">
+      <Card title={step.title} icon={step.icon}>
         <InfoRow icon={User} label="Name" value={values.fullName} />
         <InfoRow icon={Phone} label="Phone number" value={values.phone} />
         <InfoRow icon={MapPin} label="Address" value={`${values.address}, ${values.city}`} />

@@ -194,19 +194,10 @@ function Application() {
             transition={{ type: "spring", stiffness: 300, damping: 30, mass: 0.5 }}
             className="gap-4"
           >
-            <View className="flex-row items-center gap-4 px-2 pb-1 pt-3">
-              <View className="h-14 w-14 items-center justify-center rounded-[22px] bg-[#1A1A1A]">
-                <step.icon size={26} color="#A3E635" />
-              </View>
-              <View className="flex-1">
-                <Text className="text-2xl font-black tracking-tight text-[#1A1A1A]">{step.title}</Text>
-                <Text className="mt-0.5 text-[13px] font-medium text-gray-400">{step.subtitle}</Text>
-              </View>
-            </View>
             {isLast ? (
-              <TermsStep values={values} onChange={(id, value) => void change(id, value)} />
+              <TermsStep step={step} values={values} onChange={(id, value) => void change(id, value)} />
             ) : (
-              <Card>
+              <Card title={step.title} icon={step.icon}>
                 <View className="gap-5">
                   <FormFields
                     fields={step.fields}

@@ -3,6 +3,8 @@ import type { RestaurantCategory } from "@repo/models";
 export interface ExtendedCategory extends RestaurantCategory {
   imageUrl?: string;
   backgroundImage?: string;
+  /** As the server calls it. */
+  image?: string;
   itemCount?: number;
 }
 
@@ -12,8 +14,8 @@ export const MOCK_CATEGORIES: ExtendedCategory[] = [
     name: "Phở & Bún",
     slug: "pho-bun",
     description: "Món nước truyền thống, nước dùng thanh ngọt thơm lừng",
-    imageUrl: "https://images.unsplash.com/photo-1582878826629-297527132b04?w=500&q=80",
-    backgroundImage: "https://images.unsplash.com/photo-1582878826629-297527132b04?w=1920&q=80",
+    imageUrl: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=500&q=80",
+    backgroundImage: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=1920&q=80",
     itemCount: 42,
   },
   {

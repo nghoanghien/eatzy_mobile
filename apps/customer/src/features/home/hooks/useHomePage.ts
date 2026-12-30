@@ -3,24 +3,24 @@ import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstac
 import { Image } from 'expo-image';
 import { restaurantApi } from '@repo/api';
 import { queueBuild, type QueuedBuild } from '@repo/app-ui';
-import type { RestaurantMagazine } from '@repo/types';
+import type { RestaurantCategory, RestaurantMagazine } from '@repo/types';
 import { useDeliveryLocationStore } from '@/store/deliveryLocationStore';
 import { DEFAULT_LOCATION_HCMC } from '@repo/hooks';
 import { mapMagazineToRestaurantWithMenu } from '@/features/search/utils/mappers';
 import { useRestaurantTypes } from '@/features/restaurant/hooks/useRestaurantTypes';
 
-// Helper to get category background (still static or needs DB field)
-const getCategoryBackgroundImage = (slug: string) => {
-  // Mapping from static data or fallback
+/** The photo that the admins gave the category; else one that comes with the app. */
+const backgroundOf = (category?: RestaurantCategory) => {
+  if (category?.image) return category.image;
   const backgrounds: Record<string, string> = {
-    'pho': 'https://images.unsplash.com/photo-1582878826629-297527132b04?w=1200&q=75',
+    'pho': 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=1200&q=75',
     'sushi': 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200&q=75',
     'barbecue': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&q=75',
     'burger': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200&q=75',
     'pasta': 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=1200&q=75',
-    'breakfast': 'https://images.unsplash.com/photo-1533089862017-5614ec45e25a?w=1200&q=75',
+    'breakfast': 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=1200&q=75',
   };
-  return backgrounds[slug] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=75';
+  return backgrounds[category?.slug ?? ''] || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=75';
 };
 
 const PAGE_SIZE = 10;
@@ -122,7 +122,7 @@ export function useHomePage() {
   const restaurantsInCategory = mappedRestaurants;
   const activeRestaurant = restaurantsInCategory[activeRestaurantIndex];
 
-  const backgroundImage = getCategoryBackgroundImage(activeCategory?.slug || '');
+  const backgroundImage = backgroundOf(activeCategory);
 
   const { latitude, longitude } = locationCoords;
   const loadedAhead = useRef(new Set<string>());
@@ -135,7 +135,7 @@ export function useHomePage() {
       await queryClient.prefetchInfiniteQuery(options);
       const first = queryClient.getQueryData(options.queryKey)?.pages[0]?.result.slice(0, PHOTOS) ?? [];
       const photos = first.flatMap(({ coverImageUrl, avatarUrl }) => coverImageUrl || avatarUrl || []);
-      if (photos.length > 0) void Image.prefetch(photos, "memory-disk");
+      void Image.prefetch([backgroundOf(categoriesData![index]), ...photos], "memory-disk");
       if (first.length > 0) loadedAhead.current.add(JSON.stringify(options.queryKey));
     };
     // The nearest first, and one after the other: the page that is shown comes before them

@@ -114,7 +114,7 @@ export const MOCK_DISHES: Dish[] = [
     name: "Phở Bò Tái Lăn Hà Nội",
     description: "Thịt bò tươi xào lăn nhanh trên lửa lớn cùng tỏi gừng, nước dùng đậm đà ngập tràn hành hoa.",
     price: 75000,
-    imageUrl: "https://images.unsplash.com/photo-1582878826629-297527132b04?w=600&q=80",
+    imageUrl: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600&q=80",
     restaurantId: "102",
     menuCategoryId: "mcat-102-1",
     availableQuantity: 80,

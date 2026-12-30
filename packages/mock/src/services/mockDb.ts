@@ -123,7 +123,7 @@ class MockDatabase {
         address: "110 Lê Thị Hồng Gấm, Phường Nguyễn Thái Bình, Quận 1, TP.HCM",
         description: "Phở tái lăn xào lăn lửa lớn béo ngậy chuẩn vị Hà Thành",
         averageRating: 4.9,
-        imageUrl: "https://images.unsplash.com/photo-1582878826629-297527132b04?w=600",
+        imageUrl: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=600",
         status: "OPEN",
         restaurantTypes: [{ id: 1, name: "Phở & Bún" }],
       },
@@ -348,7 +348,7 @@ class MockDatabase {
             id: 301,
             name: "Phở Bò Tái Lăn Hà Nội",
             price: 75000,
-            image: "https://images.unsplash.com/photo-1582878826629-297527132b04?w=400&q=80",
+            image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=400&q=80",
           },
           quantity: 2,
           totalPrice: 170000,
@@ -673,7 +673,7 @@ class MockDatabase {
 
   // =================== CATEGORIES ===================
   getCategories(): ExtendedCategory[] {
-    return MOCK_CATEGORIES;
+    return MOCK_CATEGORIES.map((category) => ({ ...category, image: category.backgroundImage }));
   }
 
   // =================== DISHES & MENUS ===================

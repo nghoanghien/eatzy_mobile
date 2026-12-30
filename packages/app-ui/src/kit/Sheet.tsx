@@ -1,7 +1,15 @@
 import React, { type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import { AppModal, useIsFilled } from "..";
-import { KeyboardAwareScreen, LoadingSpinner, Pressable, X, type LucideIcon, type useOverlayState } from "@repo/ui";
+import {
+  ChevronLeft,
+  KeyboardAwareScreen,
+  LoadingSpinner,
+  Pressable,
+  X,
+  type LucideIcon,
+  type useOverlayState,
+} from "@repo/ui";
 
 export interface SheetState {
   name?: string;
@@ -29,6 +37,8 @@ interface SheetProps {
   icon?: LucideIcon;
   /** Next to the title, in front of the close button. */
   aside?: ReactNode;
+  /** One step further inside: a button in front of the title and the one of the system lead back from there. */
+  onBack?: () => void;
   height?: DimensionValue;
   /** Stays at the bottom, below what scrolls. */
   footer?: ReactNode;
@@ -71,7 +81,7 @@ export function Sheet({ footer, isForm, children, ...frame }: SheetProps) {
  * `Filled`, with a `SheetBody` of its own.
  */
 export function SheetFrame(props: SheetFrameProps) {
-  const { sheet, title, subtitle, icon, aside, height = "92%", maxWidth, children } = props;
+  const { sheet, title, subtitle, icon, aside, onBack, height = "92%", maxWidth, children } = props;
   return (
     <AppModal
       visible={sheet.isOpen}
@@ -79,11 +89,12 @@ export function SheetFrame(props: SheetFrameProps) {
       backdropName={sheet.backdropName}
       keepMounted={sheet.isPrepared}
       onClose={sheet.close}
+      onRequestClose={onBack ?? sheet.close}
       height={height}
       maxWidth={maxWidth}
       isBlurred
     >
-      <SheetHeader title={title} subtitle={subtitle} icon={icon} aside={aside} onClose={sheet.close} />
+      <SheetHeader title={title} subtitle={subtitle} icon={icon} aside={aside} onBack={onBack} onClose={sheet.close} />
       {children}
     </AppModal>
   );
@@ -111,14 +122,15 @@ export function SheetBody({ footer, isForm, children }: Pick<SheetProps, "footer
   );
 }
 
-interface SheetHeaderProps extends Pick<SheetProps, "title" | "subtitle" | "icon" | "aside"> {
+interface SheetHeaderProps extends Pick<SheetProps, "title" | "subtitle" | "icon" | "aside" | "onBack"> {
   onClose: () => void;
 }
 
 /** In the colour of the sheet and without a line below it, like that of an order in the customer app. */
-export function SheetHeader({ title, subtitle, icon: Icon, aside, onClose }: SheetHeaderProps) {
+export function SheetHeader({ title, subtitle, icon: Icon, aside, onBack, onClose }: SheetHeaderProps) {
   return (
     <View className="flex-row items-center gap-3 px-6 pb-3 pt-6">
+      {onBack ? <RoundButton icon={ChevronLeft} label="Back" onPress={onBack} /> : null}
       {Icon ? (
         <View
           className="h-10 w-10 items-center justify-center rounded-2xl bg-[#1A1A1A]"

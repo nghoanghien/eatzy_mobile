@@ -185,6 +185,33 @@ export function ChoiceField<T extends string>({ options, value, onChange, disabl
   );
 }
 
+interface ChoicesFieldProps<T extends string> extends LabelledProps {
+  options: readonly { value: T; label: string }[];
+  values: readonly T[];
+  onChange: (values: T[]) => void;
+}
+
+/** Any number out of a few, all of them in view. */
+export function ChoicesField<T extends string>({ options, values, onChange, ...rest }: ChoicesFieldProps<T>) {
+  return (
+    <Labelled {...rest}>
+      <View className="flex-row flex-wrap gap-2">
+        {options.map(({ value, label }) => {
+          const isOn = values.includes(value);
+          return (
+            <Choice
+              key={value}
+              label={label}
+              isOn={isOn}
+              onPress={() => onChange(isOn ? values.filter((one) => one !== value) : [...values, value])}
+            />
+          );
+        })}
+      </View>
+    </Labelled>
+  );
+}
+
 interface StepperFieldProps extends LabelledProps {
   value: number;
   onChange: (value: number) => void;

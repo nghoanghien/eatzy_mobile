@@ -1,15 +1,13 @@
 import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
-import { AuthButton, AuthField, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, useAuthForm, useAuthSheet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import { SAMPLE_PASSWORD } from "@repo/mock";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
-import { AuthHero } from "./AuthHero";
 import { useLogin } from "./session";
 
-export const SLOGAN = "Manage and monitor the whole system";
+export const SLOGAN = "Manage the whole system";
 
 const WRONG: Record<string, string> = {
   email: "Enter a valid email address",
@@ -25,6 +23,7 @@ const getIssues = (values: { email: string; password: string }) =>
 const SAMPLES = ["superadmin@eatzy.vn", "finance.admin@eatzy.vn", "partner.admin@eatzy.vn"];
 
 export function LoginScreen() {
+  const { goTo } = useAuthSheet();
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -40,7 +39,7 @@ export function LoginScreen() {
   };
 
   return (
-    <AuthHero>
+    <View>
       <Text className="text-sm font-bold tracking-tight text-gray-400 opacity-60">{SLOGAN}</Text>
       <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
@@ -83,7 +82,7 @@ export function LoginScreen() {
         />
       </View>
       <Pressable
-        onPress={() => router.push("/forgot-password")}
+        onPress={() => goTo("/forgot-password")}
         hitSlop={12}
         accessibilityRole="button"
         className="mt-3 flex-row items-center gap-1 self-end px-4 active:opacity-60"
@@ -110,6 +109,6 @@ export function LoginScreen() {
           </Pressable>
         ) : null}
       </View>
-    </AuthHero>
+    </View>
   );
 }

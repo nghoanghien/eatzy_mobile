@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import { authApi, setAccessToken } from "@repo/api";
-import { sileo, tabTarget } from "@repo/app-ui";
+import { sileo, tabTarget, useAuthSheet } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
 import { useAuthStore } from "@repo/store";
 import { firstPage } from "@/features/navigation/pages";
 import { areasOf, isAdminAccount } from "./access";
 
 export function useLogin() {
+  const { goTo } = useAuthSheet();
   const queryClient = useQueryClient();
   const setLogin = useAuthStore((s) => s.setLogin);
   const { mutate, isPending, error } = useMutation({
@@ -31,7 +32,7 @@ export function useLogin() {
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
       const first = firstPage(areasOf(user));
       tabTarget.set(first);
-      router.replace(`/${first}` as Href);
+      goTo(`/${first}` as Href);
     },
     // Shown in the form
     meta: { skipGlobalError: true },

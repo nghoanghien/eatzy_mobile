@@ -24,6 +24,7 @@ import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import {
   AppModal,
   CancellationAlert,
+  isCancelled,
   LogisticsInfo,
   OrderItemsList,
   OrderNotes,
@@ -162,7 +163,7 @@ const OrderDetail = memo(function OrderDetail({
     () =>
       order && (
         <>
-          {order.orderStatus === "CANCELLED" && <CancellationAlert reason={order.cancellationReason} />}
+          {isCancelled(order) && <CancellationAlert reason={order.cancellationReason} />}
           <OrderPlaces order={order} onLeave={onClose} />
           <OrderItemsList order={order} />
         </>

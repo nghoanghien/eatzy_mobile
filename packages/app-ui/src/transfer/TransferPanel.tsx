@@ -61,7 +61,7 @@ interface TransferPanelProps {
 export const TransferPanel = memo(function TransferPanel(props: TransferPanelProps) {
   const { payment, words, over, pictureName, returnTo, onDone } = props;
   const [isLate, setIsLate] = useState(false);
-  if (payment?.status === "PAID") return <Paid text={words.paid(formatVnd(payment.amount))} onDone={onDone} />;
+  if (payment?.status === "PAID") return <TransferPaid text={words.paid(formatVnd(payment.amount))} onDone={onDone} />;
   if (payment && !payment.transfer) return over;
   const endsAt = payment?.expiresAt ? Date.parse(payment.expiresAt) : null;
 
@@ -335,7 +335,7 @@ function Detail({ label, value, copied = value, what, isLast }: DetailProps) {
 }
 
 /** The money is there. */
-function Paid({ text, onDone }: { text: string; onDone: () => void }) {
+export function TransferPaid({ text, onDone }: { text: string; onDone: () => void }) {
   const [pop] = useState(() => new Animated.Value(0));
   const done = useRef(onDone);
   done.current = onDone;

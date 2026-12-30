@@ -24,7 +24,7 @@ const driverOf = ({ driver }: Order) => driver?.name ?? "Your driver";
 const DONE = ["DELIVERED", "CANCELLED", "REJECTED"];
 
 const STAGES: Record<string, Stage> = {
-  UNPAID: { status: "Waiting for your transfer", short: "Unpaid", icon: "qrcode", step: 1 },
+  UNPAID: { status: "Waiting for your payment", short: "Unpaid", icon: "qrcode", step: 1 },
   PENDING: {
     status: "Waiting for the store",
     short: "Waiting",

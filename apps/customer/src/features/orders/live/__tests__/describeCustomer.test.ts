@@ -23,7 +23,7 @@ test("a new order is on the card but is no news to who placed it", () => {
 
 test("a transfer that arrived is news, one that is awaited is on the card", () => {
   const unpaid = order(7, "PENDING", { paymentMethod: "SEPAY", workflowStatus: "WAITING_PAYMENT" });
-  assert.equal(describeCustomer([], [unpaid]).card?.status, "Waiting for your transfer");
+  assert.equal(describeCustomer([], [unpaid]).card?.status, "Waiting for your payment");
   const { news } = describeCustomer([unpaid], [{ ...unpaid, workflowStatus: "ACTIVE" }]);
   assert.deepEqual(
     news.map(({ title }) => title),

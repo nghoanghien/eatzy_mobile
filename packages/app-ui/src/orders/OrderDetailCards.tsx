@@ -24,6 +24,7 @@ import {
 } from "@repo/ui";
 import { Scrim } from "../ui/Scrim";
 import { useIsTablet } from "../ui/wide";
+import { paymentStateOf } from "./paymentState";
 
 const SHADOW = { boxShadow: "0 4px 25px rgba(0,0,0,0.04)" } as const;
 const SMALL_SHADOW = { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" } as const;
@@ -322,8 +323,15 @@ export function LogisticsInfo({ order }: { order: OrderResponse }) {
   );
 }
 
+const PAYMENT_LOOKS = {
+  PAID: { label: "Paid", box: "bg-lime-50 border-lime-100", text: "text-lime-600", icon: "#65A30D" },
+  REFUNDED: { label: "Refunded", box: "bg-blue-50 border-blue-100", text: "text-blue-600", icon: "#2563EB" },
+  CANCELLED: { label: "Not charged", box: "bg-gray-50 border-gray-200", text: "text-gray-500", icon: "#6B7280" },
+  UNPAID: { label: "Unpaid", box: "bg-orange-50 border-orange-100", text: "text-orange-600", icon: "#EA580C" },
+} as const;
+
 export function PaymentSummary({ order }: { order: OrderResponse }) {
-  const paid = order.paymentStatus === "PAID";
+  const { label: state, box, text, icon } = PAYMENT_LOOKS[paymentStateOf(order)];
   return (
     <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100/50" style={SHADOW}>
       <View className="px-6 pt-4 flex-row items-center gap-2.5">
@@ -355,11 +363,11 @@ export function PaymentSummary({ order }: { order: OrderResponse }) {
             <Text className="text-[10px] font-black uppercase tracking-widest text-gray-400">Status</Text>
           </View>
           <View
-            className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${paid ? "bg-lime-50 border-lime-100" : "bg-orange-50 border-orange-100"}`}
+            className={`flex-row items-center gap-1.5 px-3 py-1 rounded-full border ${box}`}
           >
-            <CheckCircle2 size={12} color={paid ? "#65A30D" : "#EA580C"} strokeWidth={3} />
-            <Text className={`text-[10px] font-bold uppercase ${paid ? "text-lime-600" : "text-orange-600"}`}>
-              {paid ? "Paid" : "Unpaid"}
+            <CheckCircle2 size={12} color={icon} strokeWidth={3} />
+            <Text className={`text-[10px] font-bold uppercase ${text}`}>
+              {state}
             </Text>
           </View>
         </View>

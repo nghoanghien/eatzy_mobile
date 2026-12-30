@@ -4,8 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { orderApi } from "@repo/api";
 import { sileo } from "@repo/app-ui";
 import { useGoHome } from "@/hooks/useGoHome";
-import { Linking } from "react-native";
-import { awaitsTransfer } from "@/features/bank-transfer/awaitsTransfer";
+import { awaitsPayment } from "@/features/bank-transfer/awaitsTransfer";
 import { showPlacedOrder } from "@/features/orders/openOrders";
 import type { CreateOrderRequest, OrderResponse } from "@repo/types";
 
@@ -46,15 +45,14 @@ export function useCreateOrder(options: UseCreateOrderOptions = {}) {
       // Invalidate cart queries since cart items become order
       queryClient.invalidateQueries({ queryKey: ["carts"] });
 
-      // The order itself says that it worked, and the QR code of a transfer opens on it; anything else needs words
+      // The order itself says that it worked, and the way to pay opens on it; anything else needs words
       showPlacedOrder(data, goHome);
-      if (data.workflowStatus === "WAITING_PAYMENT" && !awaitsTransfer(data)) {
+      if (data.workflowStatus === "WAITING_PAYMENT" && !awaitsPayment(data)) {
         sileo.info({
           title: options.restaurantName || "Order received",
           description: `We got order #${data.id}. Please complete the payment.`,
         });
       }
-      if (data.vnpayPaymentUrl) void Linking.openURL(data.vnpayPaymentUrl);
 
       options.onSuccess?.(data);
     },

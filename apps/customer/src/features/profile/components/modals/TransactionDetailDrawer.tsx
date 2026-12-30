@@ -7,6 +7,7 @@ import { OrderDetailShimmer } from "@/components/shimmer";
 import {
   AppModal,
   CancellationAlert,
+  isCancelled,
   LogisticsInfo,
   OrderItemsList,
   OrderNotes,
@@ -119,7 +120,7 @@ function TransactionDetailDrawer({ first }: TransactionDetailDrawerProps, ref: R
               </View>
             ) : order ? (
               <View className="gap-3 p-3 bg-[#F8F9FA]">
-                {order.orderStatus === "CANCELLED" && <CancellationAlert reason={order.cancellationReason} />}
+                {isCancelled(order) && <CancellationAlert reason={order.cancellationReason} />}
                 <OrderPlaces order={order} onLeave={onClose} />
                 <OrderItemsList order={order} />
                 <LogisticsInfo order={order} />

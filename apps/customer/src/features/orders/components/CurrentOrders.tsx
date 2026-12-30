@@ -30,8 +30,9 @@ import { CurrentOrderCardShimmer } from "@/components/shimmer";
 import { DrawerHeader } from "@/components/ui/DrawerHeader";
 import { PageTitle } from "@/components/ui/PageTitle";
 import { useMobileBackHandler } from "@/hooks/useMobileBackHandler";
-import { awaitsTransfer, stageOf } from "@/features/bank-transfer/awaitsTransfer";
+import { awaitsPayment, awaitsVnpay, stageOf } from "@/features/bank-transfer/awaitsTransfer";
 import TransferSheet, { type TransferSheetHandle } from "@/features/bank-transfer/TransferSheet";
+import VnpaySheet from "@/features/vnpay/VnpaySheet";
 import { ORDERS_OVERLAY, useUIStore } from "@/store/uiStore";
 import { useCurrentOrders } from "../hooks/useCurrentOrders";
 import { pendingOpenOrder } from "../openOrders";
@@ -114,7 +115,11 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
   const isPrepared = useIdleReady(2200);
   const cancelSheet = useRef<CancelOrderHandle>(null);
   const transferSheet = useRef<TransferSheetHandle>(null);
-  const pay = useCallback((order: OrderResponse) => transferSheet.current?.open(order), []);
+  const vnpaySheet = useRef<TransferSheetHandle>(null);
+  const pay = useCallback(
+    (order: OrderResponse) => (awaitsVnpay(order) ? vnpaySheet : transferSheet).current?.open(order),
+    [],
+  );
 
   const activeOrder = orders.find((o) => o.id === activeOrderId) ?? orders[0] ?? null;
 
@@ -169,7 +174,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
         isAsked.current = true;
         if (order) setPlaced(order);
         // Placed a moment ago: what is left to do comes up by itself, over the order that has slid in by then
-        if (order && awaitsTransfer(order)) setTimeout(() => pay(order), SLIDE_MS * 2);
+        if (order && awaitsPayment(order)) setTimeout(() => pay(order), SLIDE_MS * 2);
         jumpTo("DETAIL");
         setActiveOrderId(pending);
         setView("DETAIL");
@@ -474,6 +479,7 @@ function CurrentOrders({ open, onClose = stay }: CurrentOrdersProps) {
     <>
       <CancelOrderSheet ref={cancelSheet} isPrepared={isPrepared && isOrderShown} onCancelled={handleCancelled} />
       <TransferSheet ref={transferSheet} isPrepared={isPrepared && isOrderShown} />
+      <VnpaySheet ref={vnpaySheet} />
     </>
   );
 

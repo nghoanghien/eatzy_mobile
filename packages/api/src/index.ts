@@ -18,6 +18,7 @@ export { newPasswordIssues, passwordMessage, type PasswordResetApi } from "./pas
 export { SAMPLE_OTP, sampleSocket } from "./mockAdapter";
 export { cartApi } from "./cart";
 export { bankTransferApi } from "./bank-transfer";
+export { paymentApi } from "./payment";
 export { voucherApi } from "./voucher";
 export { toVoucherWriteRequest, type VoucherFormInput } from "./voucher-write";
 export { driverKycFields, makeDriverKycSubmission, isConflict, makeDriverProfilePatch } from "./driver-kyc";

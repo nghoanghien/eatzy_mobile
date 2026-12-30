@@ -5,8 +5,9 @@ import { formatVnd } from "@repo/lib";
 import { MapPin, MessageSquare, Package, ShieldCheck, User, XCircle, Pressable } from "@repo/ui";
 import { Scrim } from "@repo/app-ui";
 import { useOrderChatCount } from "@repo/app-ui/chat";
-import { awaitsTransfer } from "@/features/bank-transfer/awaitsTransfer";
+import { awaitsTransfer, awaitsVnpay } from "@/features/bank-transfer/awaitsTransfer";
 import { TransferCard } from "@/features/bank-transfer/TransferCard";
+import { VnpayCard } from "@/features/vnpay/VnpayCard";
 import { openOrderChat } from "@/features/messages/Messages";
 import { DriverSearch } from "./DriverSearch";
 
@@ -14,7 +15,7 @@ interface OrderDetailsContentProps {
   order: OrderResponse;
   /** Asks why, and then cancels it. */
   onCancel: () => void;
-  /** Shows the QR code of one that is still to be paid. */
+  /** Shows how to pay one that is still to be paid. */
   onPay?: (order: OrderResponse) => void;
   /** Without the way to cancel it (history / read-only usage). */
   readOnly?: boolean;
@@ -58,6 +59,7 @@ export default function OrderDetailsContent({
   return (
     <View className="gap-3 pb-4">
       {onPay && awaitsTransfer(order) ? <TransferCard order={order} onPress={onPay} /> : null}
+      {onPay && awaitsVnpay(order) ? <VnpayCard order={order} onPress={onPay} /> : null}
 
       {/* Driver card */}
       {isSearchShown ? (

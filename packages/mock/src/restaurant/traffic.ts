@@ -3,6 +3,10 @@ import { SAMPLE_DISHES } from "./sample";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** How long the store has been working already. */
+const PAST_DAYS = 120;
 /** From one new order to the next, unless so many are waiting already. */
 const FIRST_ORDER = 25 * SECOND;
 const NEXT_ORDER = 75 * SECOND;
@@ -45,7 +49,18 @@ export class Traffic {
       order.paymentStatus = "PAID";
     }
     for (const [status, minutes] of FIRST) this.add(status, now() - minutes * MINUTE);
+    for (let day = 1; day <= PAST_DAYS; day++)
+      for (let n = 0; n < 1 + (day % 3); n++) this.addPast(now() - day * DAY - n * 3 * HOUR);
     this.nextOrder = now() + FIRST_ORDER;
+  }
+
+  /** One that was delivered and paid long ago, for the reports. */
+  private addPast(time: number) {
+    const id = this.add("DELIVERED", time);
+    const order = this.orders.find((one) => one.id === id)!;
+    order.paymentStatus = "PAID";
+    order.deliveredAt = new Date(time + 35 * MINUTE).toISOString();
+    order.driver = { id: 301 + (id % DRIVERS.length), name: at(DRIVERS, id) };
   }
 
   private mine() {

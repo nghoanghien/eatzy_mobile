@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { ItemSheet, useItemSheetHandle } from "@repo/app-ui";
+import { View } from "react-native";
+import { ItemSheet, SlidePage, useBackHandler, useIdleReady, useItemSheetHandle, useSlidePages } from "@repo/app-ui";
 import {
   ListPage,
   dateOf,
@@ -7,17 +8,20 @@ import {
   endsOf,
   timeOf,
   useFilters,
+  useNavStore,
   type FilterGroup,
   type FilterValues,
   type TableOptions,
 } from "@repo/app-ui/kit";
-import { FileText } from "@repo/ui";
+import { BarChart3, FileText } from "@repo/ui";
+import { useStoreAccess } from "@/features/auth/hooks/useStoreAccess";
 import { OrderRow, OrderRowShimmer, cancelledRibbon } from "@/features/orders/components/OrderRow";
 import type { RestaurantOrder } from "@/features/orders/types/order.types";
 import { mapOrderResponseToRestaurantOrder } from "@/features/orders/utils/order.mappers";
 import { restaurantApi } from "@/services/restaurant-api";
 import { useStoreList } from "@/shared/useStoreList";
 import { emptyHistoryFilters, historyFilter } from "./history";
+import { EarningsPage } from "./EarningsPage";
 import { HistoryDetails } from "./HistoryDetails";
 import { HISTORY_COLUMNS } from "./historyTable";
 
@@ -81,6 +85,8 @@ function questionOf(values: FilterValues, search: string) {
     .join(" and ");
 }
 
+const PAGES = ["earnings"] as const;
+
 export const isDone = (order: RestaurantOrder) => order.rawOrderStatus === "DELIVERED";
 
 export function HistoryPage() {
@@ -110,24 +116,51 @@ export function HistoryPage() {
   );
   const table = useMemo<TableOptions<RestaurantOrder>>(() => ({ columns: HISTORY_COLUMNS, onPress: open }), [open]);
 
+  // Money is not for everybody at the store
+  const hasEarnings = useStoreAccess().may("VIEW_INSIGHTS");
+  const [isEarnings, setIsEarnings] = useState(false);
+  const isPrepared = useIdleReady(1200);
+  const { open: slideTo, awayOf } = useSlidePages(PAGES);
+  const showEarnings = (isOpen: boolean) => {
+    slideTo(isOpen ? PAGES : []);
+    // The bar leaves together with the page that comes in
+    requestAnimationFrame(() => {
+      useNavStore.getState().setNavVisible(!isOpen);
+      setIsEarnings(isOpen);
+    });
+  };
+  useBackHandler(isEarnings, () => showEarnings(false));
+
   return (
-    <>
-      <ListPage
-        title="Order history"
-        noun="order"
-        icon={FileText}
-        shimmer={<OrderRowShimmer />}
-        list={list}
-        renderItem={renderItem}
-        search={search}
-        onSearch={setSearch}
-        searchPlaceholder="Search ID or customer"
-        filters={filters}
-        table={table}
-      />
+    <View className="flex-1 overflow-hidden">
+      <View collapsable={false} className="flex-1">
+        <ListPage
+          title="Order history"
+          noun="order"
+          icon={FileText}
+          shimmer={<OrderRowShimmer />}
+          list={list}
+          renderItem={renderItem}
+          search={search}
+          onSearch={setSearch}
+          searchPlaceholder="Search ID or customer"
+          filters={filters}
+          table={table}
+          actions={
+            hasEarnings
+              ? [{ icon: BarChart3, label: "Earnings", text: "Earnings", onPress: () => showEarnings(true) }]
+              : undefined
+          }
+        />
+      </View>
+      {hasEarnings ? (
+        <SlidePage away={awayOf("earnings")} isOpen={isEarnings} isPrepared={isPrepared}>
+          <EarningsPage onBack={() => showEarnings(false)} />
+        </SlidePage>
+      ) : null}
       <ItemSheet handle={details} first={list.rows[0]} delay={4000}>
         {(sheet) => <HistoryDetails sheet={sheet} order={sheet.item} />}
       </ItemSheet>
-    </>
+    </View>
   );
 }

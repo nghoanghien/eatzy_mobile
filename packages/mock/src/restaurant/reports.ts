@@ -68,7 +68,7 @@ export function reportRevenue(orders: RestaurantOrderDto[]): RevenueRow[] {
       ),
       commissionAmount: snapshotSum(paid, "restaurantCommissionAmount"),
       netRevenue: snapshotSum(paid, "restaurantNetEarning"),
-      totalOrders: created.length,
+      totalOrders: created.filter((row) => row.orderStatus === "DELIVERED").length,
     };
   });
 }

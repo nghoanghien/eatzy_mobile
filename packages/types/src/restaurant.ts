@@ -42,7 +42,21 @@ export type RestaurantCategory = {
   id: string;
   name: string;
   slug?: string;
+  /** Behind the Home page of the customers while it is open. */
+  image?: string | null;
 };
+
+/** A type of food, as the admins look after them: one of the lists of the Home page. */
+export type FoodType = {
+  id: number;
+  name: string;
+  /** Unique, and stays when the name changes. */
+  slug: string;
+  image?: string | null;
+  displayOrder?: number;
+};
+
+export type FoodTypeWrite = Partial<FoodType>;
 
 export type Review = {
   id: string;
@@ -81,6 +95,8 @@ export type Restaurant = {
   /** The server sends only `ownerId`; the app looks up the rest. */
   owner?: RestaurantOwner;
   restaurantTypes?: RestaurantType;
+  /** All of them, for the admins; `restaurantTypes` is only the first. */
+  foodTypes?: RestaurantType[];
 
   // Legacy/UI fields
   categories?: RestaurantCategory[];
@@ -111,6 +127,8 @@ export type UpdateRestaurantRequest = {
   coverImageUrl?: string;
   latitude?: number;
   longitude?: number;
+  /** All that it is to have from now on. Only an admin can change them. */
+  restaurantTypes?: { id: number }[];
 };
 
 export type UpdateStoreRequest = UpdateRestaurantRequest;

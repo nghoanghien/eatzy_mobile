@@ -5,7 +5,7 @@ export * from "./feedback";
 export * from "./auth";
 export * from "./tailwind";
 export * from "./themes";
-export * from "./data/vietnamAdministrative";
+export * from "./data/provinces";
 export * from "./recipes";
 export * from "./forms";
 export * from "./headers";

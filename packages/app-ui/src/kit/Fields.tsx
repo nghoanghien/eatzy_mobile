@@ -324,9 +324,11 @@ interface DateFieldProps extends LabelledProps {
   canClear?: boolean;
   /** Years after this one to choose from. */
   yearsAhead?: number;
+  /** The year that opens while nothing is chosen, when that is not this one. */
+  startYear?: number;
 }
 
-export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: DateFieldProps) {
+export function DateField({ value, onChange, canClear, yearsAhead, startYear, ...rest }: DateFieldProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const box = useRef<View>(null);
   return (
@@ -339,7 +341,9 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
           }}
           accessibilityRole="button"
           accessibilityLabel={rest.label}
-          className="h-14 flex-row items-center gap-3 rounded-3xl border border-gray-200 bg-white px-5"
+          className={`h-14 flex-row items-center gap-3 rounded-3xl border bg-white px-5 ${
+            rest.error ? "border-red-300" : "border-gray-200"
+          }`}
         >
           <CalendarDays size={18} color="#6B7280" />
           <Text className={`flex-1 text-[15px] font-bold ${value ? "text-[#1A1A1A]" : "text-gray-400"}`}>
@@ -359,6 +363,7 @@ export function DateField({ value, onChange, canClear, yearsAhead, ...rest }: Da
         onClose={() => setAnchor(null)}
 
         yearsAhead={yearsAhead}
+        startYear={startYear}
       />
     </Labelled>
   );
@@ -459,7 +464,9 @@ export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProp
         disabled={isPreparing}
         accessibilityRole="button"
         accessibilityLabel={`${uri ? "Change" : "Choose"} ${rest.label}`}
-        className="w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed border-gray-300 bg-white active:scale-[0.98]"
+        className={`w-full items-center justify-center overflow-hidden rounded-[24px] border border-dashed bg-white active:scale-[0.98] ${
+          rest.error ? "border-red-300" : "border-gray-300"
+        }`}
         style={{ aspectRatio: ratio }}
       >
         {isPreparing ? (

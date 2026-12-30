@@ -21,9 +21,13 @@ export const placeholderImages = {
 };
 
 /** The patterns as they lie behind a photo (web: `opacity-40` on zinc-900), in one picture: one plain view draws it. */
-const DARK_PATTERNS = {
+let darkPatterns = {
   vertical: require("../assets/placeholders/vertical_placeholder_dark.jpg"),
   horizontal: require("../assets/placeholders/horizontal_placeholder_dark.jpg"),
+};
+/** An app with a pattern of its own says so when it starts. */
+export const configurePatterns = (patterns: { vertical: number; horizontal: number }) => {
+  darkPatterns = patterns;
 };
 
 // Pleasant warm/dark placeholder blurhash for Eatzy
@@ -169,7 +173,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
         }}
       >
         {/* Stays below the photo: one that was loaded out of sight only fades in once it is scrolled to */}
-        <Image source={DARK_PATTERNS[shape]} resizeMode="cover" fadeDuration={0} style={styles.pattern} />
+        <Image source={darkPatterns[shape]} resizeMode="cover" fadeDuration={0} style={styles.pattern} />
         {normalizedSource ? (
           <ExpoImage
             source={normalizedSource}

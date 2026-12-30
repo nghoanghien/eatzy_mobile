@@ -30,6 +30,8 @@ interface DatePickerPopoverProps {
   onClose: () => void;
   /** Years after this one in the list: none for a date of birth. */
   yearsAhead?: number;
+  /** The year that opens while nothing is chosen, when that is not this one. */
+  startYear?: number;
 }
 
 /** Calendar card opening above or below a field, with month and year lists (web `PremiumDatePicker`). */
@@ -47,12 +49,13 @@ function Popover({
   onChange,
   onClose,
   yearsAhead = 0,
+  startYear,
 }: Omit<DatePickerPopoverProps, "anchor"> & { anchor: Anchor }) {
   const selected = parseDate(value);
   const today = new Date();
   const [view, setView] = useState<"calendar" | "month" | "year">("calendar");
   const [shown, setShown] = useState({
-    year: selected?.year ?? today.getFullYear(),
+    year: selected?.year ?? startYear ?? today.getFullYear(),
     month: selected?.month ?? today.getMonth(),
   });
   const isAbove = anchor.y > 380;

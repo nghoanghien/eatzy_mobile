@@ -18,10 +18,10 @@ interface StageInfo {
 }
 
 export const STAGES: Record<Stage, StageInfo> = {
-  DRIVER_ASSIGNED: { title: "Heading to the store", slide: "Waiting for the restaurant", goesTo: "store", done: 1 },
+  DRIVER_ASSIGNED: { title: "To the store", slide: "Waiting for the restaurant", goesTo: "store", done: 1 },
   READY: { title: "Order is ready", slide: "Slide when picked up", goesTo: "store", done: 1 },
   PICKED_UP: { title: "Delivering", slide: "Slide when you arrive", goesTo: "customer", done: 2 },
-  ARRIVED: { title: "At the delivery point", slide: "Slide when delivered", goesTo: "customer", done: 3 },
+  ARRIVED: { title: "At the door", slide: "Slide when delivered", goesTo: "customer", done: 3 },
 };
 export const STEP_NAMES = ["Accepted", "Taken", "Arrived"] as const;
 

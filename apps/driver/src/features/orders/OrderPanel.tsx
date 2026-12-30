@@ -3,6 +3,7 @@ import { BackHandler, Linking, ScrollView, StyleSheet, Text, View, type LayoutCh
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
+  runOnUI,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
@@ -18,9 +19,10 @@ import type { OrderResponse } from "@repo/types";
 import { Check, ChevronLeft, Compass, MotiView, Package, Phone, Pressable, type LucideIcon } from "@repo/ui";
 import { home } from "@/features/home/homeStore";
 import { CustomerCard } from "./CustomerCard";
-import { EarningCard } from "./EarningCard";
+import { EarningLine } from "./EarningCard";
 import { OrderContent } from "./OrderContent";
 import { RouteLines } from "./RouteLines";
+import { StageCard, StageHint } from "./StageCard";
 import { STAGES, STEP_NAMES, isWorking, paymentOf, stageOf, type Stage } from "./driverOrder";
 import { useLiveOrders } from "./useLiveOrders";
 
@@ -36,6 +38,8 @@ const SPARE = 60;
 /** Dragged so far, or thrown so fast that it would get there, the panel opens or closes. */
 const DRAG_TO_TURN = 70;
 const THROW_SECONDS = 0.15;
+/** Thrown faster, it would swing too far past its place. */
+const MOST_SPEED = 1200;
 /** The part of the way up in which what floats above the panel fades out. */
 const GONE_FROM = 0.05;
 const GONE_AT = 0.6;
@@ -97,33 +101,54 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
   const isMeasured = view === "detail" || heights[view] !== undefined;
   const top = useSharedValue(screen);
   const rest = useSharedValue(screen);
+  const from = useSharedValue(screen);
+  const briefTop = screen - HANDLE - (heights.brief ?? 0);
+  const mainTop = screen - HANDLE - (heights.main ?? 0);
   useEffect(() => {
     if (!isMeasured) return;
-    // Not read back from `rest`: here a shared value still has what it had before
     const place = screen - height;
+    runOnUI(() => {
+      // Most of the time it is on its way there already
+      if (rest.value === place) return;
+      rest.value = place;
+      top.value = withSpring(place, SPRING);
+    })();
+  }, [height, isMeasured, rest, screen, top]);
+
+  /** It moves at once, and does not wait until the other view is drawn. */
+  const turn = (next: "brief" | "main") => {
+    const place = next === "brief" ? briefTop : mainTop;
     rest.value = place;
     top.value = withSpring(place, SPRING);
-  }, [height, isMeasured, rest, screen, top]);
+    setView(next);
+  };
 
   // The list in the details scrolls by itself, and the slider moves sideways
   const drag = Gesture.Pan()
     .enabled(view !== "detail")
     .activeOffsetY([-10, 10])
     .failOffsetX([-16, 16])
+    .onStart(() => {
+      from.value = top.value;
+    })
     .onUpdate(({ translationY }) => {
       const isTurning = isOpen ? translationY > 0 : translationY < 0;
-      top.value = rest.value + (isTurning ? translationY : translationY / 6);
+      top.value = from.value + (isTurning ? translationY : translationY / 6);
     })
     .onEnd(({ translationY, velocityY }) => {
       const reach = translationY + velocityY * THROW_SECONDS;
-      if (isOpen ? reach > DRAG_TO_TURN : reach < -DRAG_TO_TURN) runOnJS(setView)(isOpen ? "brief" : "main");
-      else top.value = withSpring(rest.value, SPRING);
+      const isTurned = isOpen ? reach > DRAG_TO_TURN : reach < -DRAG_TO_TURN;
+      if (isTurned) rest.value = isOpen ? briefTop : mainTop;
+      // On from the speed of the finger
+      const velocity = Math.min(MOST_SPEED, Math.max(-MOST_SPEED, velocityY));
+      top.value = withSpring(rest.value, { ...SPRING, velocity });
+      if (isTurned) runOnJS(setView)(isOpen ? "brief" : "main");
     });
   const place = useAnimatedStyle(() => ({ transform: [{ translateY: top.value }] }));
 
   // What floats above it goes with the finger, not only once that has let go
   const way = (heights.main ?? 0) - (heights.brief ?? 0);
-  const start = screen - HANDLE - (heights.brief ?? 0);
+  const start = briefTop;
   const openness = useDerivedValue(() => {
     if (way <= 0) return isOpen ? 1 : 0;
     const part = (start - top.value) / way;
@@ -150,7 +175,7 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
             <View className="absolute inset-0 bg-white/60" />
           </View>
           <Pressable
-            onPress={() => setView(isOpen ? "brief" : "main")}
+            onPress={() => turn(isOpen ? "brief" : "main")}
             accessibilityRole="button"
             accessibilityLabel={isOpen ? "Make the order smaller" : "Show all of the order"}
             className="items-center justify-center"
@@ -161,10 +186,10 @@ export function OrderPanel({ order, buttons }: OrderPanelProps) {
 
           <View className="flex-1">
             <Layer isOn={view === "brief"} y={10} onLayout={measure("brief")}>
-              <Brief order={order} bottom={bottom} onPress={() => setView("main")} />
+              <Brief order={order} bottom={bottom} onPress={() => turn("main")} />
             </Layer>
             <Layer isOn={view === "main"} x={view === "detail" ? -20 : 0} onLayout={measure("main")}>
-              <Main order={order} bottom={bottom} onDetails={() => setView("detail")} />
+              <Main order={order} bottom={bottom} onDetails={() => setView("detail")} onStep={() => turn("brief")} />
             </Layer>
             <Layer isOn={view === "detail"} x={20}>
               {view === "detail" ? (
@@ -255,16 +280,12 @@ function Layer({
   );
 }
 
-const Title = ({ order, aside }: { order: OrderResponse; aside?: string }) => (
+const Title = ({ order, aside }: { order: OrderResponse; aside?: ReactNode }) => (
   <View className="flex-row items-center justify-between border-b border-gray-200/70 px-6 pb-4 pt-1">
     <Text numberOfLines={1} className="h-8 flex-1 text-xl font-bold leading-8 tracking-tight text-[#1A1A1A]">
       {STAGES[stageOf(order)].title}
     </Text>
-    {aside ? (
-      <View className="rounded-full bg-gray-200/50 px-3 py-1.5">
-        <Text className="text-sm font-bold text-[#555555]">{aside}</Text>
-      </View>
-    ) : null}
+    {aside}
   </View>
 );
 
@@ -297,7 +318,7 @@ function Brief({ order, bottom, onPress }: { order: OrderResponse; bottom: numbe
   const items = (order.orderItems ?? []).reduce((sum, item) => sum + item.quantity, 0);
   return (
     <Pressable onPress={onPress} accessibilityHint="Shows all of the order">
-      <Title order={order} />
+      <Title order={order} aside={<StageHint order={order} />} />
       <View className="gap-5 px-6 pt-4" style={{ paddingBottom: bottom }}>
         <Steps done={done} />
         <View className="gap-1 px-2">
@@ -319,7 +340,15 @@ function Brief({ order, bottom, onPress }: { order: OrderResponse; bottom: numbe
   );
 }
 
-function Main({ order, bottom, onDetails }: { order: OrderResponse; bottom: number; onDetails: () => void }) {
+interface MainProps {
+  order: OrderResponse;
+  bottom: number;
+  onDetails: () => void;
+  /** The slider is through. */
+  onStep: () => void;
+}
+
+function Main({ order, bottom, onDetails, onStep }: MainProps) {
   const { refresh } = useLiveOrders();
   const [isBusy, setIsBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -330,6 +359,7 @@ function Main({ order, bottom, onDetails }: { order: OrderResponse; bottom: numb
   const goOn = async () => {
     const step = NEXT_STEP[stage];
     if (!step || isBusy) return;
+    onStep();
     setIsBusy(true);
     try {
       await step(order.id);
@@ -345,10 +375,20 @@ function Main({ order, bottom, onDetails }: { order: OrderResponse; bottom: numb
 
   return (
     <View>
-      <Title order={order} aside={paymentOf(order.paymentMethod)} />
-      <View className="gap-6 px-6 pt-6" style={{ paddingBottom: bottom }}>
-        <RouteLines order={order} />
-        <EarningCard order={order} label="Your net income" showsType />
+      <Title
+        order={order}
+        aside={
+          <View className="rounded-full bg-gray-200/50 px-3 py-1.5">
+            <Text className="text-sm font-bold text-[#555555]">{paymentOf(order.paymentMethod)}</Text>
+          </View>
+        }
+      />
+      <View className="gap-5 px-5 pt-5" style={{ paddingBottom: bottom }}>
+        <StageCard order={order} onDetails={onDetails} />
+        <View className="px-1">
+          <RouteLines order={order} only={isWaiting ? undefined : STAGES[stage].goesTo} />
+        </View>
+        <EarningLine order={order} />
         <View className="flex-row gap-2">
           <Action icon={Package} label="Details" onPress={onDetails} />
           <Action icon={Phone} label="Call customer" onPress={() => call(order.customer?.phoneNumber)} />

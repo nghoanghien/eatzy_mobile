@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { EatzyMapView, RouteLine, type CameraPadding, type LngLat } from "@repo/ui";
 import { MAPBOX_CONFIG } from "@repo/config";
 import { useDirectionsRoute } from "@repo/hooks";
@@ -20,6 +20,8 @@ export interface OrderTrackingMapProps {
   recenterKey?: number;
   /** What a drawn map is called. */
   drawnCaption?: string;
+  /** Told what is left of the leg being driven, each time that the way is found again. Keep it the same function. */
+  onWay?: (left: { meters: number; seconds: number } | null) => void;
 }
 
 /** Leaves room for the status card above and the order panel below. */
@@ -34,6 +36,7 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
   padding = PADDING,
   recenterKey,
   drawnCaption,
+  onWay,
 }) => {
   const isPickingUp = orderStatus === "driver_heading_to_restaurant" && Boolean(driverLocation);
   const isDelivering = orderStatus === "delivering" && Boolean(driverLocation);
@@ -49,6 +52,12 @@ export const OrderTrackingMap: React.FC<OrderTrackingMapProps> = ({
 
   const pickupLine = isPickingUp ? (pickup.route?.coordinates ?? []) : [];
   const deliveryLine = orderStatus === "delivered" ? [] : (delivery.route?.coordinates ?? []);
+
+  const leg = isPickingUp ? pickup.route : isDelivering ? delivery.route : null;
+  const { distanceMeters: meters, durationSeconds: seconds } = leg ?? {};
+  useEffect(() => {
+    onWay?.(meters !== undefined && seconds !== undefined ? { meters, seconds } : null);
+  }, [meters, seconds, onWay]);
 
   const fitPoints = useMemo<LngLat[]>(
     () => [restaurantLocation, customerLocation, driverLocation].filter((point): point is LngLat => !!point),

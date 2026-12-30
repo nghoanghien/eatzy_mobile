@@ -9,7 +9,7 @@ import { useDriverPosition } from "@/features/online/driverPosition";
 import { PANEL_WIDTH } from "@/features/orders/OrderPanel";
 import { STAGES, stageOf } from "@/features/orders/driverOrder";
 import { useLiveOrders } from "@/features/orders/useLiveOrders";
-import { useHomeStore } from "./homeStore";
+import { home, useHomeStore } from "./homeStore";
 
 /** Two numbers rather than a list: the map moves only when one of them changes. */
 const usePoint = (lng?: number | null, lat?: number | null) =>
@@ -52,6 +52,7 @@ export function HomeScreen() {
         }
         padding={padding}
         recenterKey={recenterKey}
+        onWay={home.setWay}
         drawnCaption="Sample map"
       />
     </View>

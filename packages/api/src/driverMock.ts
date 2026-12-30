@@ -122,6 +122,17 @@ export function createDriverMock(
     };
   });
   const waiting = done.slice(64, 120);
+  // Some months of trips for the report of the earnings. The wallet only tells of the last ones
+  const older = done.slice(120, 320).map((order, at): OrderResponse => {
+    const time = clock() - (6 + at * 0.6) * 24 * HOUR - (at % 7) * HOUR;
+    return {
+      ...mine(order, at),
+      orderStatus: "DELIVERED",
+      driverNetEarning: order.driverNetEarning || Math.round(order.deliveryFee * 0.8),
+      createdAt: iso(time),
+      deliveredAt: iso(time + 35 * 60_000),
+    };
+  });
 
   const transactions: WalletTransactionResponse[] = [];
   let balance = 1_250_000;
@@ -235,7 +246,7 @@ export function createDriverMock(
     } else if (live?.orderStatus === "DRIVER_ASSIGNED" && now >= readyAt) live = { ...live, orderStatus: "READY" };
   };
 
-  const ordersOf = () => (live ? [live, ...history] : history);
+  const ordersOf = () => [...(live ? [live] : []), ...history, ...older];
 
   function step(id: string, action: string) {
     if (!live || live.id !== Number(id)) refuse(404, "This order is no longer yours.");
@@ -338,7 +349,7 @@ export function createDriverMock(
     if ((match = at(/^\/orders\/(\d+)\/driver\/([a-z-]+)$/))) return step(match[0]!, match[1]!);
     if (isGet && (match = at(/^\/orders\/(\d+)$/))) return answer(find(ordersOf(), match[0]));
     if (at(/^\/earnings\/driver\/(\d+)\/total$/)) {
-      const total = history.reduce((sum, order) => sum + (order.driverNetEarning ?? 0), 0);
+      const total = [...history, ...older].reduce((sum, order) => sum + (order.driverNetEarning ?? 0), 0);
       return answer({ driverId: ME.id, totalEarnings: total });
     }
 

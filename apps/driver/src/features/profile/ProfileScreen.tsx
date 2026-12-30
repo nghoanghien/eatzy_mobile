@@ -23,6 +23,7 @@ import {
   LogOut,
   MotiView,
   Shield,
+  TrendingUp,
   User,
   useSwipeConfirmation,
   type LucideIcon,
@@ -31,6 +32,7 @@ import { useLogout } from "@/features/auth/session";
 import { HEADER_HEIGHT, PageTop } from "@/features/navigation/DriverHeader";
 import { BankPage } from "./BankPage";
 import { DocumentsPage } from "./DocumentsPage";
+import { EarningsPage } from "./EarningsPage";
 import { HelpPage } from "./HelpPage";
 import { NotificationsPage } from "./NotificationsPage";
 import { PersonalPage } from "./PersonalPage";
@@ -40,6 +42,7 @@ import { useMyProfile } from "./useMyProfile";
 
 const PAGES = {
   personal: PersonalPage,
+  earnings: EarningsPage,
   vehicle: VehiclePage,
   bank: BankPage,
   documents: DocumentsPage,
@@ -89,6 +92,7 @@ export function ProfileScreen() {
   const pending = profile?.kycRevisionState?.pendingRevision;
   const account: Entry[] = [
     { id: "personal", icon: User, label: "Personal Info" },
+    { id: "earnings", icon: TrendingUp, label: "Earnings", subLabel: "By week, by month" },
     { id: "vehicle", icon: Bike, label: "Vehicle" },
     { id: "bank", icon: Landmark, label: "Bank Account" },
     { id: "documents", icon: FileText, label: "Documents", subLabel: pending ? "Waiting for review" : undefined },

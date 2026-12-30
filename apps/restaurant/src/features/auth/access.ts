@@ -24,6 +24,9 @@ function keptAccess(userId?: number): StoreAccess | undefined {
   }
 }
 
+/** Somebody whose store was open on this phone before. */
+export const wasAtWork = (userId?: number) => !!keptAccess(userId);
+
 export async function readAccess(signal?: AbortSignal): Promise<StoreAccess> {
   try {
     return await restaurantApi.staff.access(signal);

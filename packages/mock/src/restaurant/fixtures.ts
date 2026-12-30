@@ -9,6 +9,8 @@ export type MockAccount = {
   user: SessionUser;
   password: string;
   restaurantId?: number;
+  /** Signed up, but the code from the email has not been entered. */
+  isUnconfirmed?: boolean;
   /** Works for the store. Without it the account owns it. */
   staff?: { id: number; role: StaffRole; isActive: boolean; createdAt: string };
 };

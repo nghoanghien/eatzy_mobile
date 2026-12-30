@@ -5,6 +5,7 @@ import { walletApi } from "@repo/api";
 import type { Restaurant } from "@repo/types";
 import {
   Building2,
+  Check,
   Clock,
   Globe,
   ImageWithFallback,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   Star,
   Wallet,
+  X,
 } from "@repo/ui";
 import {
   Avatar,
@@ -35,6 +37,9 @@ interface StoreDetailsProps {
   sheet: SheetState & { isInUse: boolean };
   store: Restaurant | null;
   onEdit: (store: Restaurant) => void;
+  /** Of a store that waits for the decision. */
+  onApprove: (store: Restaurant) => void;
+  onReject: (store: Restaurant) => void;
 }
 
 const STARS = [
@@ -45,7 +50,7 @@ const STARS = [
   { star: 1, key: "oneStarCount" },
 ] as const;
 
-export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
+export function StoreDetails({ sheet, store, onEdit, onApprove, onReject }: StoreDetailsProps) {
   const ownerId = store?.ownerId;
   const wallet = useQuery({
     queryKey: ["admin-wallet", ownerId],
@@ -55,6 +60,10 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
   });
   if (!store) return null;
 
+  const leaveFor = (open: (store: Restaurant) => void) => {
+    sheet.close();
+    open(store);
+  };
   const average = store.averageRating ?? 0;
   const most = Math.max(1, ...STARS.map(({ key }) => store[key] ?? 0));
   const balance = wallet.isLoading ? "..." : wallet.data ? vnd(wallet.data.balance) : "--";
@@ -64,14 +73,14 @@ export function StoreDetails({ sheet, store, onEdit }: StoreDetailsProps) {
       sheet={sheet}
       title="Store Profile"
       footer={
-        <Button
-          label="Edit"
-          icon={Pencil}
-          onPress={() => {
-            sheet.close();
-            onEdit(store);
-          }}
-        />
+        store.status === "PENDING" ? (
+          <>
+            <Button label="Reject" icon={X} look="plain" onPress={() => leaveFor(onReject)} />
+            <Button label="Approve" icon={Check} onPress={() => onApprove(store)} />
+          </>
+        ) : (
+          <Button label="Edit" icon={Pencil} onPress={() => leaveFor(onEdit)} />
+        )
       }
     >
       <View className="overflow-hidden rounded-[32px] bg-white">

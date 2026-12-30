@@ -82,3 +82,17 @@ export function validateStorePatch(input: unknown): StorePatch {
     );
   return result.data;
 }
+
+/** What somebody sends in to open a store. An administrator looks at it. */
+export type StoreApplication = StorePatch & { typeId?: number };
+
+/** As the server takes it: the kind of food goes as a list. */
+export function applicationToWire({ typeId, ...patch }: StoreApplication) {
+  const { name, address, contactPhone, latitude } = patch;
+  if (!name || !address || !contactPhone || latitude === undefined)
+    throw new RestaurantApiError("Fill in the name, the phone number and the place of the store.", 400);
+  return { ...validateStorePatch(patch), ...(typeId === undefined ? {} : { restaurantTypes: [{ id: typeId }] }) };
+}
+
+/** These wait for an administrator, or for their owner: the store itself cannot be used yet. */
+export const isUndecided = ({ status }: { status: string }) => status === "PENDING" || status === "REJECTED";

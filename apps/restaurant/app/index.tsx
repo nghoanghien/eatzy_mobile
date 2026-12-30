@@ -4,11 +4,14 @@ import { Redirect, router } from "expo-router";
 import { EmptyState, useSplashHold } from "@repo/app-ui";
 import { CloudOff, Pressable, Text } from "@repo/ui";
 import { useRestaurantSession } from "@/features/auth";
+import { wasAtWork } from "@/features/auth/access";
+import { firstPage } from "@/features/auth/application";
 import { restoreSession } from "@/features/auth/restore";
 
 /** Entry point: the splash stays on screen while the last session is restored. */
 export default function Index() {
-  const { status } = useRestaurantSession();
+  const { status, user } = useRestaurantSession();
+  const [page, setPage] = useState<Awaited<ReturnType<typeof firstPage>> | null>(null);
   const [state, setState] = useState<"checking" | "signed-out" | "offline">("checking");
   // Until the page it leads to has taken its place
   useSplashHold(state !== "offline" || status === "authenticated");
@@ -22,7 +25,16 @@ export default function Index() {
   }, []);
   useEffect(check, [check]);
 
-  if (status === "authenticated") return <Redirect href="/orders" />;
+  const isSignedIn = status === "authenticated";
+  const userId = user?.id;
+  useEffect(() => {
+    if (!isSignedIn) return;
+    // Who had a store last time does not wait for the server
+    if (wasAtWork(userId)) setPage("/orders");
+    else void firstPage().then(setPage);
+  }, [isSignedIn, userId]);
+
+  if (isSignedIn && page) return <Redirect href={page} />;
   if (state === "signed-out") return <Redirect href="/login" />;
   return (
     <View className="flex-1 items-center justify-center bg-[#F7F7F7] px-6">

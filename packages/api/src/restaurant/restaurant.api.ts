@@ -67,6 +67,13 @@ export const restaurantApi = {
     return http.post<IBackendRes<ResRestaurantDTO>>("/api/v1/restaurants", restaurant);
   },
 
+  /** Of a store that somebody applied with. */
+  approveRestaurant: (id: number) => http.post<IBackendRes<ResRestaurantDTO>>(`/api/v1/restaurants/${id}/approve`),
+
+  /** The owner reads the reason, and can apply again. */
+  rejectRestaurant: (id: number, reason: string) =>
+    http.post<IBackendRes<ResRestaurantDTO>>(`/api/v1/restaurants/${id}/reject`, { reason }),
+
   // Delete restaurant
   deleteRestaurant: (id: number) => {
     return http.delete<IBackendRes<void>>(`/api/v1/restaurants/${id}`);

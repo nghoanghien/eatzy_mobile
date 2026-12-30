@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { restaurantApi } from "@repo/api";
 import { ItemSheet, useIsPageVisible, useItemSheetHandle } from "@repo/app-ui";
 import type { Restaurant } from "@repo/types";
-import { Eye, Lock, LockOpen, Pencil, Plus, Store, Trash2, useSwipeConfirmation } from "@repo/ui";
+import { Check, Eye, Lock, LockOpen, Pencil, Plus, Store, Trash2, useSwipeConfirmation, X } from "@repo/ui";
 import {
   ActionSheet,
   type FilterGroup,
@@ -18,15 +18,14 @@ import { useAdminMutation } from "@/hooks/useAdminMutation";
 import { STORE_OPTIONS } from "@/shared/labels";
 import { all, contains, either, oneOf } from "@/shared/query";
 import { useUIStore } from "@/store/uiStore";
+import { RejectSheet } from "./RejectSheet";
 import { StoreCard } from "./StoreCard";
 import { StoreDetails } from "./StoreDetails";
 import { StoreForm } from "./StoreForm";
 import { STORE_COLUMNS } from "./storeTable";
 import { NEW_STORE, type StoreRow, loadStores, lockedOwnerIds } from "./store";
 
-const GROUPS: FilterGroup[] = [
-  { id: "status", label: "Store status", options: STORE_OPTIONS.filter(({ value }) => value !== "REJECTED") },
-];
+const GROUPS: FilterGroup[] = [{ id: "status", label: "Store status", options: STORE_OPTIONS }];
 
 const NO_ACTIONS: RowAction[] = [];
 
@@ -58,6 +57,7 @@ export function RestaurantsScreen() {
   const { handle: actionsSheet, open: openActions } = useItemSheetHandle<Restaurant>();
   const { handle: detailsSheet, open: openDetails } = useItemSheetHandle<Restaurant>();
   const { handle: formSheet, open: openForm } = useItemSheetHandle<StoreRow>();
+  const { handle: rejectSheet, open: openReject } = useItemSheetHandle<Restaurant>();
   /** The row as it is now, also after it was changed. */
   const latest = (item: Restaurant | null) => list.rows.find(({ id }) => id === item?.id) ?? item;
 
@@ -67,6 +67,27 @@ export function RestaurantsScreen() {
     refreshes: ["admin-restaurants", "admin-dashboard"],
     success: { title: "Store deleted" },
   });
+  const { run: approve } = useAdminMutation((id: number) => restaurantApi.approveRestaurant(id), {
+    refreshes: ["admin-restaurants", "admin-dashboard"],
+    success: { title: "Store approved", description: "Its owner can open it now." },
+  });
+  const { run: reject, isPending: isRejecting } = useAdminMutation(
+    ({ id, reason }: { id: number; reason: string }) => restaurantApi.rejectRestaurant(id, reason),
+    {
+      refreshes: ["admin-restaurants", "admin-dashboard"],
+      success: { title: "Store rejected", description: "Its owner has been told why." },
+    },
+  );
+  const askToApprove = (store: Restaurant) =>
+    confirm({
+      title: "Approve the store?",
+      description: `"${store.name}" can open and take orders from then on.`,
+      confirmText: "Slide to approve",
+      type: "success",
+      onConfirm: async () => {
+        await approve(Number(store.id));
+      },
+    });
 
   // The dashboard has a button to add a store
   const isVisible = useIsPageVisible();
@@ -82,6 +103,12 @@ export function RestaurantsScreen() {
     const isActive = owner?.isActive !== false;
     return [
       { icon: Eye, label: "View profile", onPress: () => openDetails(store) },
+      ...(store.status === "PENDING"
+        ? [
+            { icon: Check, label: "Approve", tone: "lime" as const, onPress: () => askToApprove(store) },
+            { icon: X, label: "Reject", tone: "amber" as const, onPress: () => openReject(store) },
+          ]
+        : []),
       { icon: Pencil, label: "Edit", tone: "lime", onPress: () => openForm(store) },
       ...(owner
         ? [
@@ -115,8 +142,8 @@ export function RestaurantsScreen() {
   const table = useMemo<TableOptions<Restaurant>>(
     () => ({
       columns: STORE_COLUMNS,
-      // The profile opens with a tap on the row
-      actions: (item) => latestActions.current(item).slice(1),
+      // The profile opens with a tap on the row. A store that waits has more to do than there is room for
+      actions: (item) => latestActions.current(item).slice(1, 4),
       actionCount: 3,
       onPress: openDetails,
     }),
@@ -151,7 +178,28 @@ export function RestaurantsScreen() {
         }}
       </ItemSheet>
       <ItemSheet handle={detailsSheet} first={list.rows[0]} delay={3500} isInstant>
-        {(sheet) => <StoreDetails sheet={sheet} store={latest(sheet.item)} onEdit={openForm} />}
+        {(sheet) => (
+          <StoreDetails
+            sheet={sheet}
+            store={latest(sheet.item)}
+            onEdit={openForm}
+            onApprove={askToApprove}
+            onReject={openReject}
+          />
+        )}
+      </ItemSheet>
+      <ItemSheet handle={rejectSheet} first={null} delay={0} isKeyed>
+        {(sheet, key) =>
+          sheet.item ? (
+            <RejectSheet
+              key={key}
+              sheet={sheet}
+              store={sheet.item}
+              isSaving={isRejecting}
+              onReject={(reason) => reject({ id: Number(sheet.item!.id), reason })}
+            />
+          ) : null
+        }
       </ItemSheet>
       <ItemSheet handle={formSheet} first={NEW_STORE} delay={2000} isKeyed>
         {(sheet, formKey) =>

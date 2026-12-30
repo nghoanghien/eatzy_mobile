@@ -21,6 +21,7 @@ const STORE: Labels = {
   OPEN: { label: "Open", tone: "green" },
   CLOSED: { label: "Closed", tone: "gray" },
   PENDING: { label: "Pending", tone: "amber" },
+  APPROVED: { label: "Approved", tone: "blue" },
   LOCKED: { label: "Locked", tone: "red" },
   REJECTED: { label: "Rejected", tone: "red" },
 };

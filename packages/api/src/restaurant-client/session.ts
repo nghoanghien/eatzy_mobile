@@ -292,19 +292,25 @@ export class RestaurantSession {
     return unwrap(response, request.decode, request.isPlain);
   }
 
-  /** A forgotten password: by the email address and a code, without a session. */
-  private async recover(
-    step: "forgot" | "check" | "reset",
-    body: Record<string, string>,
-  ): Promise<void> {
+  /** Without a session. */
+  private async post(path: string, body: Record<string, string>): Promise<unknown> {
     const { epoch } = this.snapshot;
-    unwrap(
-      await this.send(
-        { method: "POST", path: `/api/v1/auth/password/${step}`, body },
-        epoch,
-      ),
-      () => undefined,
-    );
+    return unwrap(await this.send({ method: "POST", path, body }, epoch), (data) => data);
+  }
+
+  /** An account for the owner of a store. It can be used once the code from the email has been entered. */
+  register = (credentials: { email: string; password: string }) =>
+    this.post("/api/v1/auth/register/restaurant", credentials);
+  async verifyEmail(email: string, otpCode: string): Promise<void> {
+    const answer = await this.post("/api/v1/email/verify-otp", { email, otpCode });
+    if ((answer as { success?: unknown } | null)?.success !== true)
+      throw new RestaurantApiError("Your email address could not be confirmed.", 400);
+  }
+  resendCode = (email: string) => this.post("/api/v1/email/resend", { email });
+
+  /** A forgotten password: by the email address and a code. */
+  private async recover(step: "forgot" | "check" | "reset", body: Record<string, string>): Promise<void> {
+    await this.post(`/api/v1/auth/password/${step}`, body);
   }
   forgotPassword = (email: string) => this.recover("forgot", { email });
   checkPasswordCode = (email: string, code: string) =>

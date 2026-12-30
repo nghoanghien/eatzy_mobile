@@ -1,4 +1,4 @@
-export type RestaurantStatus = 'OPEN' | 'CLOSED' | 'LOCKED' | 'PENDING' | 'REJECTED';
+export type RestaurantStatus = 'OPEN' | 'CLOSED' | 'LOCKED' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface OpeningHour {
   day: string;

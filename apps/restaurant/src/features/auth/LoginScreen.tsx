@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
-import { AuthButton, AuthField, useAuthForm, useAuthSheet, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, AuthSheetHeader, useAuthForm, useAuthSheet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
 import { restaurantConfig } from "@/services/restaurant-api";
@@ -38,7 +38,7 @@ export function LoginScreen() {
 
   return (
     <View>
-      <Text className="text-sm font-bold tracking-tight text-gray-400 opacity-60">{SLOGAN}</Text>
+      <AuthSheetHeader slogan={SLOGAN} action="Join us" onAction={() => goTo("/register")} className="" />
       <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
       {error ? (

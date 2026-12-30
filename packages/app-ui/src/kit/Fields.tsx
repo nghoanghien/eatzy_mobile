@@ -448,6 +448,8 @@ interface ImageFieldProps extends LabelledProps {
 export function ImageField({ uri, onChange, ratio = 1, ...rest }: ImageFieldProps) {
   const [isPreparing, setIsPreparing] = useState(false);
   const pick = async () => {
+    // Else the page goes back to the field that was typed in, once the photos close
+    Keyboard.dismiss();
     try {
       const picked = await pickImage(ratio, () => setIsPreparing(true));
       if (picked) onChange(picked);

@@ -76,6 +76,7 @@ function decodeRestaurantFields(value: unknown, requireStatus: boolean) {
     "avatarUrl",
     "coverImageUrl",
     "schedule",
+    "rejectionReason",
   ]) {
     if (value[key] !== undefined) {
       if (typeof value[key] !== "string") invalidResponse();
@@ -123,6 +124,13 @@ function decodeRestaurantFields(value: unknown, requireStatus: boolean) {
 }
 export const decodeRestaurant: Decoder<RestaurantDto> = (value) =>
   decodeRestaurantFields(value, true) as RestaurantDto;
+export const decodeStoreTypes: Decoder<{ id: number; name: string }[]> = (value) => {
+  if (!isRecord(value) || !Array.isArray(value.result)) invalidResponse();
+  return value.result.map((row: unknown) => {
+    if (!isRecord(row) || !positiveId(row.id) || typeof row.name !== "string") invalidResponse();
+    return { id: row.id, name: row.name };
+  });
+};
 export const decodeRestaurantMutation: Decoder<
   import("./web-wire").ResRestaurantDTO
 > = (value) =>

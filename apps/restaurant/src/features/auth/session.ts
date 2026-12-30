@@ -7,13 +7,33 @@ import { FIRST_TAB } from "@/features/navigation/tabs";
 import { logoutAtEpoch } from "@/features/profile/logout";
 import { restaurantApi, restaurantSession } from "@/services/restaurant-api";
 import { accessQuery } from "./access";
+import { firstPage } from "./application";
+
+/** Signs in, and gives back the page to go on with. */
+export function useSignIn() {
+  const client = useQueryClient();
+  return async (email: string, password: string) => {
+    await restaurantApi.auth.login({ username: email.trim(), password });
+    const { epoch, status, user } = restaurantSession.getSnapshot();
+    if (status !== "authenticated" || user?.role.name !== "RESTAURANT") {
+      throw new Error("This account does not belong to a store.");
+    }
+    const page = await firstPage();
+    if (page === "/orders") {
+      // The pages differ from one role to another. When this fails they ask again
+      await client.prefetchQuery(accessQuery(epoch, user.id));
+      tabTarget.set(FIRST_TAB);
+    }
+    return { page, user };
+  };
+}
 
 export function useLogin() {
   const { goTo } = useAuthSheet();
+  const signIn = useSignIn();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isBusy = useRef(false);
-  const client = useQueryClient();
 
   const login = async ({ email, password }: { email: string; password: string }) => {
     if (isBusy.current) return;
@@ -21,16 +41,9 @@ export function useLogin() {
     setIsLoading(true);
     setError(null);
     try {
-      await restaurantApi.auth.login({ username: email.trim(), password });
-      const { epoch, status, user } = restaurantSession.getSnapshot();
-      if (status !== "authenticated" || user?.role.name !== "RESTAURANT") {
-        throw new Error("This account does not belong to a store.");
-      }
-      // The pages differ from one role to another. When this fails they ask again
-      await client.prefetchQuery(accessQuery(epoch, user.id));
+      const { page, user } = await signIn(email, password);
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
-      tabTarget.set(FIRST_TAB);
-      goTo("/orders");
+      goTo(page);
     } catch (failure) {
       if (!(failure instanceof Error && failure.name === "CanceledError")) setError(getErrorMessage(failure));
     } finally {

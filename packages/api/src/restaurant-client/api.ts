@@ -4,6 +4,7 @@ import {
   decodePage,
   decodeRestaurant,
   decodeRestaurantMutation,
+  decodeStoreTypes,
   positiveId,
 } from "@repo/types/restaurant-contract/decoders";
 import { RestaurantApiError } from "@repo/types/restaurant-contract/errors";
@@ -12,7 +13,9 @@ import { RestaurantSession } from "./session";
 import { decodeInboxPage } from "@repo/types/restaurant-contract/notifications";
 import { decodeVoid } from "@repo/types/restaurant-contract/decoders";
 import {
+  applicationToWire,
   validateStorePatch,
+  type StoreApplication,
   type StorePatch,
 } from "@repo/types/restaurant-contract/store";
 import {
@@ -549,6 +552,41 @@ export function createRestaurantApi(session: RestaurantSession) {
           method: "PUT",
           path: "/api/v1/notifications/read-all",
           decode: decodeVoid,
+        }),
+    },
+    /** To open a store. */
+    application: {
+      /** The store of who is signed in, or `null` as long as they have none. */
+      mine: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurants/my-restaurant",
+          signal,
+          decode: (value) => (value === undefined || value === null ? null : decodeRestaurant(value)),
+        }),
+      send: async (application: StoreApplication) =>
+        session.request({
+          method: "POST",
+          path: "/api/v1/restaurants",
+          body: applicationToWire(application),
+          decode: () => undefined,
+        }),
+      /** After it was refused: it is looked at again. */
+      sendAgain: async (application: StoreApplication) =>
+        session.request({
+          method: "PUT",
+          path: "/api/v1/restaurants/my-restaurant",
+          body: applicationToWire(application),
+          decode: () => undefined,
+        }),
+      /** The kinds of food a store can have. */
+      types: (signal?: AbortSignal) =>
+        session.request({
+          method: "GET",
+          path: "/api/v1/restaurant-types",
+          query: { page: 0, size: 100 },
+          signal,
+          decode: decodeStoreTypes,
         }),
     },
     restaurant: {

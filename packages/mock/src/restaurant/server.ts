@@ -18,6 +18,7 @@ import { MockReviews } from "./reviews";
 import { MockAdvisor } from "./advisor";
 import { MockOps } from "./ops";
 import { handleStaff, requireRight, RIGHTS, roleOf } from "./staff";
+import { MockSignUp } from "./signup";
 import { Traffic } from "./traffic";
 import { validateStorePatch } from "@repo/types/restaurant-contract/store";
 import { ContractValidationError } from "@repo/types/restaurant-contract/schema";
@@ -81,6 +82,7 @@ export class RestaurantMockServer {
   private reviews: MockReviews;
   private advisor: MockAdvisor;
   private ops: MockOps;
+  readonly signUp: MockSignUp;
   private eventOnline = true;
   private eventListeners = new Set<{
     token: string;
@@ -94,6 +96,7 @@ export class RestaurantMockServer {
     this.reviews = new MockReviews(now, this.db.orders);
     this.advisor = new MockAdvisor(now);
     this.ops = new MockOps(now);
+    this.signUp = new MockSignUp(now, () => this.db);
   }
 
   connectEvents: ConnectEvents = (token, event, state) => {
@@ -369,6 +372,8 @@ export class RestaurantMockServer {
           throw new RestaurantApiError("Wrong email or password.", 401);
         if (account.staff?.isActive === false)
           throw new RestaurantApiError("This account is locked.", 401);
+        if (account.isUnconfirmed)
+          throw new RestaurantApiError("This account is not active yet.", 401);
         const id = ++this.sequence;
         const session: MockSession = {
           id,
@@ -423,6 +428,8 @@ export class RestaurantMockServer {
           throw new RestaurantApiError("That code is not right", 400);
         return this.reply(200, null);
       }
+      const signedUp = this.signUp.anonymous(request, url.pathname);
+      if (signedUp) return this.reply(signedUp.status, signedUp.data);
 
       const token = authorization?.startsWith("Bearer ")
         ? authorization.slice(7)
@@ -471,6 +478,8 @@ export class RestaurantMockServer {
         this.inbox.read(session.userId, Number(readNotification[1]));
         return { status: 204, headers: {} };
       }
+      const applied = this.signUp.owner(request, url.pathname, account);
+      if (applied) return this.reply(applied.status, applied.data);
       if (account.user.role.name !== "RESTAURANT" || !account.restaurantId)
         throw new RestaurantApiError(
           "You cannot use the data of a store.",

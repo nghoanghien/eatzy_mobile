@@ -24,7 +24,10 @@ export type PageParams = {
 };
 
 // Detail wire DTO; UI-only aggregates are computed after decoding.
-export type RestaurantDto = import("./web-wire").BackendRestaurantDetailDTO;
+export type RestaurantDto = import("./web-wire").BackendRestaurantDetailDTO & {
+  /** Why an administrator refused the store. */
+  rejectionReason?: string;
+};
 // Workflow metadata is optional compatibility data, absent from the web order DTO.
 export type RestaurantOrderDto = OrderResponse & {
   workflowStatus?: string;

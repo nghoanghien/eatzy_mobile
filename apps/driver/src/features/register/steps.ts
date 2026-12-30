@@ -47,6 +47,7 @@ export const STEPS: readonly RegisterStep[] = [
         kind: "date",
         id: "dob",
         label: "Date of birth",
+        startYear: new Date().getFullYear() - 25,
         check: (value) => (ageOf(value) >= 18 ? undefined : "A driver is at least 18 years old"),
       },
       {

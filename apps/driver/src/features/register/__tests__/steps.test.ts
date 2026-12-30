@@ -14,7 +14,7 @@ describe("a form described by its fields", () => {
   it("asks for everything that is not optional", () => {
     assert.deepEqual(issuesOf(FIELDS, {}), {
       name: "Fill in this field",
-      born: "Choose one",
+      born: "Choose a date",
       photo: "Choose a photo",
     });
   });

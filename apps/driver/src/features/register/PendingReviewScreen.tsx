@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -9,7 +9,7 @@ import { ShimmerBox, sileo, tabTarget, usePageSide } from "@repo/app-ui";
 import { Button, ImageField, uploadImage } from "@repo/app-ui/kit";
 import { getErrorMessage } from "@repo/lib";
 import type { DriverProfile, VerificationStatus } from "@repo/types";
-import { CheckCircle, Clock, MotiView } from "@repo/ui";
+import { AlertTriangle, CheckCircle, Clock, MotiView } from "@repo/ui";
 import { isApproved, myApplication } from "@/features/auth/application";
 import { useLogout } from "@/features/auth/session";
 import { FIRST_TAB } from "@/features/navigation/tabs";
@@ -55,6 +55,12 @@ const HEADINGS = {
     "Application in Review",
     "An administrator checks your documents. This page shows the result as soon as it is there: come back any time.",
   ],
+} as const;
+
+const LOOKS = {
+  ready: { icon: CheckCircle, back: "bg-lime-500", ink: "#FFFFFF", glow: "0 20px 50px rgba(120,200,65,0.3)" },
+  refused: { icon: AlertTriangle, back: "bg-red-50", ink: "#DC2626", glow: "0 20px 50px rgba(220,38,38,0.15)" },
+  waiting: { icon: Clock, back: "bg-[#1A1A1A]", ink: "#A3E635", glow: "0 20px 50px rgba(120,200,65,0.3)" },
 } as const;
 
 interface RefusedProps {
@@ -110,12 +116,18 @@ export function PendingReviewScreen() {
     meta: { skipGlobalError: true },
   });
   const isReady = !!application && isApproved(application);
-  const isRefused = PAPERS.some(({ name }) => application?.[`${name}_status` as Field] === "REJECTED");
-  const [title, text] = HEADINGS[isRefused ? "refused" : isReady ? "ready" : "waiting"];
+  const statusOf = ({ name }: Paper) => application?.[`${name}_status` as Field] as VerificationStatus | undefined;
+  const isRefused = PAPERS.some((paper) => statusOf(paper) === "REJECTED");
+  // Those that wait for the driver come first
+  const papers = [...PAPERS].sort((a, b) => Number(statusOf(b) === "REJECTED") - Number(statusOf(a) === "REJECTED"));
+  const state = isRefused ? "refused" : isReady ? "ready" : "waiting";
+  const [title, text] = HEADINGS[state];
 
   useEffect(() => {
-    if (application === null) router.replace("/register");
+    if (application === null) router.replace("/application");
   }, [application]);
+
+  const { icon: Icon } = LOOKS[state];
 
   const replace = async (photos: Partial<Record<Field, string>>) => {
     if (!application) return;
@@ -136,25 +148,21 @@ export function PendingReviewScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F7F7F7]">
+    <View className="flex-1 bg-[#F7F7F7]" style={{ paddingTop: insets.top }}>
       <StatusBar style="dark" />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 32, paddingHorizontal: side, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingTop: 32, paddingHorizontal: side, paddingBottom: 24 }}
       >
         <MotiView
-          key={isReady ? "ready" : "waiting"}
+          key={state}
           from={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className={`h-20 w-20 items-center justify-center self-center rounded-full ${isReady ? "bg-lime-500" : "bg-[#1A1A1A]"}`}
-          style={{ boxShadow: "0 20px 50px rgba(120,200,65,0.3)" }}
+          className={`h-20 w-20 items-center justify-center self-center rounded-full ${LOOKS[state].back}`}
+          style={{ boxShadow: LOOKS[state].glow }}
         >
-          {isReady ? (
-            <CheckCircle size={40} color="#FFFFFF" strokeWidth={2.5} />
-          ) : (
-            <Clock size={38} color="#A3E635" strokeWidth={2.5} />
-          )}
+          <Icon size={38} color={LOOKS[state].ink} strokeWidth={2.5} />
         </MotiView>
         <Text className="mt-6 text-center text-3xl font-black tracking-tight text-[#1A1A1A]">{title}</Text>
         <Text className="mt-2 px-4 text-center text-sm font-medium leading-5 text-gray-500">{text}</Text>
@@ -165,8 +173,8 @@ export function PendingReviewScreen() {
         ) : null}
         <View className="mt-8 gap-3">
           {application
-            ? PAPERS.map((paper) => {
-                const status = application[`${paper.name}_status` as Field] as VerificationStatus | undefined;
+            ? papers.map((paper) => {
+                const status = statusOf(paper);
                 return (
                   <View key={paper.name} className="gap-4 rounded-[28px] border border-gray-100 bg-white p-4">
                     <View className="flex-row items-center justify-between px-1">
@@ -182,7 +190,10 @@ export function PendingReviewScreen() {
             : PAPERS.map(({ name }) => <ShimmerBox key={name} tone="gray100" className="h-16 rounded-[28px]" />)}
         </View>
       </ScrollView>
-      <View className="flex-row gap-3 pt-3" style={{ paddingHorizontal: side, paddingBottom: insets.bottom + 16 }}>
+      <View
+        className="flex-row gap-3 rounded-t-[32px] bg-white pt-4"
+        style={[styles.footer, { paddingHorizontal: side + 4, paddingBottom: insets.bottom + 12 }]}
+      >
         {isReady ? (
           <Button label="Start Driving" onPress={start} />
         ) : (
@@ -192,3 +203,8 @@ export function PendingReviewScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  /** As below the application itself. */
+  footer: { boxShadow: "0 -4px 20px rgba(0,0,0,0.05)" },
+});

@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { authApi, setAccessToken } from "@repo/api";
-import { sileo, tabTarget } from "@repo/app-ui";
+import { sileo, tabTarget, useAuthSheet } from "@repo/app-ui";
 import { getErrorMessage } from "@repo/lib";
 import { useAuthStore, useDriverStore } from "@repo/store";
 import { FIRST_TAB } from "@/features/navigation/tabs";
 import { leaveDuty } from "@/features/online/leaveDuty";
+import { clearDraft } from "@/features/register/draftStore";
 import { firstPage } from "./application";
 
 /** Signs in and stays where it is. */
@@ -24,10 +25,12 @@ export async function signOut() {
     // Signed out on this phone all the same
   }
   setAccessToken(null);
+  clearDraft();
   useAuthStore.getState().clearAuth();
 }
 
 export function useLogin() {
+  const { goTo } = useAuthSheet();
   const queryClient = useQueryClient();
   const { mutate, isPending, error } = useMutation({
     mutationFn: async (input: { email: string; password: string }) => {
@@ -39,7 +42,7 @@ export function useLogin() {
     onSuccess: ({ user, page }) => {
       sileo.success({ title: "Logged in", description: `Welcome back, ${user.name}` });
       tabTarget.set(FIRST_TAB);
-      router.replace(page);
+      goTo(page);
     },
     // Shown in the form
     meta: { skipGlobalError: true },

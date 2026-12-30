@@ -1,9 +1,11 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Check, MotiView, Pressable } from "@repo/ui";
 import { STEPS } from "./steps";
 
 const WIDTH = 76;
+/** How far the bar is scrolled for a step to be in the middle. */
+const placeOf = (index: number) => Math.max(0, index - 1.8) * WIDTH;
 
 interface StepBarProps {
   index: number;
@@ -15,13 +17,16 @@ interface StepBarProps {
 /** The steps at the top of the page, with a line that fills up as they are done. */
 export function StepBar({ index, reached, onOpen }: StepBarProps) {
   const scroller = useRef<ScrollView>(null);
+  const [start] = useState({ x: placeOf(index), y: 0 });
   useEffect(() => {
-    scroller.current?.scrollTo({ x: Math.max(0, index - 1.8) * WIDTH, animated: true });
+    scroller.current?.scrollTo({ x: placeOf(index), animated: true });
   }, [index]);
 
   return (
     <ScrollView
       ref={scroller}
+      // A draft may open at a later step
+      contentOffset={start}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0 }}

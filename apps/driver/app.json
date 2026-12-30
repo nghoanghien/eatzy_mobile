@@ -62,6 +62,7 @@
         "backgroundColor": "#0B0C0E"
       },
       "package": "com.eatzy.driver",
+      "allowBackup": false,
       "backgroundColor": "#0B0C0E",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",

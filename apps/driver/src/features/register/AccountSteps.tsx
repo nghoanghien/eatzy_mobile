@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import { Keyboard, Text, View, type TextInput } from "react-native";
-import { router } from "expo-router";
 import { authApi } from "@repo/api";
 import {
   AuthButton,
@@ -12,10 +11,11 @@ import {
   NewPasswordFields,
   StepHeading,
   StepsDone,
+  useAuthSheet,
+  useBackHandler,
   useEmailForm,
   useNewPassword,
 } from "@repo/app-ui";
-import { AuthHero } from "@/features/auth/AuthHero";
 import { firstPage } from "@/features/auth/application";
 import { SLOGAN } from "@/features/auth/LoginScreen";
 import { signIn, signOut } from "@/features/auth/session";
@@ -29,7 +29,8 @@ const messageOf = (error: unknown) => {
  * An account comes first: an email address with a password, and the code that was sent to it. The documents need
  * somebody who is signed in.
  */
-export function AccountSteps({ onReady }: { onReady: () => void }) {
+export function AccountSteps() {
+  const { goTo } = useAuthSheet();
   const [step, setStep] = useState<"account" | "code" | "done">("account");
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
@@ -39,6 +40,9 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
   const passwordRef = useRef<TextInput>(null);
   const email = emailForm.values.email.trim();
   const isReady = emailForm.isValid && passwordForm.isValid;
+  const toLogin = () => goTo("/login");
+  const toDocuments = () => goTo("/application");
+  useBackHandler(true, step === "account" ? toLogin : step === "code" ? () => setStep("account") : toDocuments);
 
   /** On to the documents, or to where an application that was already sent stands. */
   const enter = async () => {
@@ -48,8 +52,8 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
       throw new Error("This email address belongs to another kind of account. Please use another one.");
     }
     const page = await firstPage();
-    if (page === "/register") setStep("done");
-    else router.replace(page);
+    if (page === "/application") setStep("done");
+    else goTo(page);
   };
 
   /** The address has an account already. With the right password it is theirs, so they go on from where it is. */
@@ -97,12 +101,8 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
   };
 
   return (
-    <AuthHero>
-      <AuthSheetHeader
-        slogan={SLOGAN}
-        action={step === "done" ? undefined : "Log in"}
-        onAction={() => router.replace("/login")}
-      />
+    <View>
+      <AuthSheetHeader slogan={SLOGAN} action={step === "done" ? undefined : "Log in"} onAction={toLogin} />
       {step === "account" ? (
         <AuthStep key="account">
           <StepHeading title="Become a Partner" subtitle="Start with an account. We'll send a code to your email." />
@@ -142,9 +142,9 @@ export function AccountSteps({ onReady }: { onReady: () => void }) {
           title="Access Granted"
           subtitle="Next we need a few documents. Have your ID, license and vehicle papers at hand."
           buttonLabel="Start My Application"
-          onPress={onReady}
+          onPress={toDocuments}
         />
       )}
-    </AuthHero>
+    </View>
   );
 }

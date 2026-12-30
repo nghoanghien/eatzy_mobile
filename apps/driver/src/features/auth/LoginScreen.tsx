@@ -1,11 +1,9 @@
 import React, { useRef } from "react";
 import { Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
 import { isMockModeEnabled } from "@repo/api";
-import { AuthButton, AuthField, AuthSheetHeader, useAuthForm, webTiming } from "@repo/app-ui";
+import { AuthButton, AuthField, AuthSheetHeader, useAuthForm, useAuthSheet, webTiming } from "@repo/app-ui";
 import { loginSchema } from "@repo/lib";
 import { AlertCircle, ChevronRight, DottedText, Key, MotiView, Pressable } from "@repo/ui";
-import { AuthHero } from "./AuthHero";
 import { useLogin } from "./session";
 
 export const SLOGAN = "Drive with Eatzy, earn easy!";
@@ -19,10 +17,15 @@ const getIssues = (values: { email: string; password: string }) =>
     .safeParse({ ...values, email: values.email.trim() })
     .error?.issues.map(({ path, message }) => ({ path, message: WRONG[String(path[0])] ?? message }));
 
-/** Opens the sample data. */
-const SAMPLE = { email: "driver@eatzy.vn", password: "eatzy123" };
+/** They open the sample data. */
+const SAMPLES = [
+  { label: "Use the sample account", email: "driver@eatzy.vn" },
+  { label: "Use a new driver", email: "newdriver@eatzy.vn" },
+] as const;
+const SAMPLE_PASSWORD = "eatzy123";
 
 export function LoginScreen() {
+  const { goTo } = useAuthSheet();
   const { login, isLoading, error } = useLogin();
   const form = useAuthForm({ email: "", password: "" }, getIssues);
   const passwordRef = useRef<TextInput>(null);
@@ -30,14 +33,14 @@ export function LoginScreen() {
   const submit = () => {
     if (form.isValid && !isLoading) login(form.values);
   };
-  const fillSample = () => {
-    form.setValue("email", SAMPLE.email);
-    form.setValue("password", SAMPLE.password);
+  const fillSample = (email: string) => {
+    form.setValue("email", email);
+    form.setValue("password", SAMPLE_PASSWORD);
   };
 
   return (
-    <AuthHero>
-      <AuthSheetHeader slogan={SLOGAN} action="Join us" onAction={() => router.push("/register")} className="" />
+    <View>
+      <AuthSheetHeader slogan={SLOGAN} action="Join us" onAction={() => goTo("/register")} className="" />
       <Text className="mb-9 mt-9 text-5xl font-black leading-[56px] tracking-tighter text-gray-900">Log in</Text>
 
       {error ? (
@@ -78,12 +81,12 @@ export function LoginScreen() {
         />
       </View>
       <Pressable
-        onPress={() => router.push("/forgot-password")}
+        onPress={() => goTo("/forgot-password")}
         hitSlop={12}
         accessibilityRole="button"
         className="mt-3 flex-row items-center gap-1 self-end px-4 active:opacity-60"
       >
-        <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Forgot password?</Text>
+        <Text className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Forgot password</Text>
         <ChevronRight size={12} color="#9CA3AF" strokeWidth={3} />
       </Pressable>
 
@@ -96,16 +99,21 @@ export function LoginScreen() {
           onPress={submit}
         />
         {isMockModeEnabled() ? (
-          <Pressable
-            onPress={fillSample}
-            hitSlop={14}
-            accessibilityRole="button"
-            className="self-center active:opacity-60"
-          >
-            <DottedText className="text-xs font-bold text-gray-400">Use the sample account</DottedText>
-          </Pressable>
+          <View className="flex-row justify-center gap-6">
+            {SAMPLES.map(({ label, email }) => (
+              <Pressable
+                key={email}
+                onPress={() => fillSample(email)}
+                hitSlop={8}
+                accessibilityRole="button"
+                className="active:opacity-60"
+              >
+                <DottedText className="text-xs font-bold text-gray-400">{label}</DottedText>
+              </Pressable>
+            ))}
+          </View>
         ) : null}
       </View>
-    </AuthHero>
+    </View>
   );
 }

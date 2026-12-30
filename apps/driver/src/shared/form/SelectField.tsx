@@ -40,8 +40,8 @@ export function SelectField({ label, value, options, placeholder, onChange, isRe
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value || placeholder}`}
-        className={`h-14 flex-row items-center gap-3 rounded-3xl border bg-gray-50 px-5 active:scale-[0.98] ${
-          error ? "border-red-300" : "border-gray-100"
+        className={`h-14 flex-row items-center gap-3 rounded-3xl border bg-white px-5 active:scale-[0.98] ${
+          error ? "border-red-300" : "border-gray-200"
         }`}
       >
         <Text

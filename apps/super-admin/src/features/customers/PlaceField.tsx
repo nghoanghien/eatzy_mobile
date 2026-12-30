@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { FlatList, Text, TextInput, View } from "react-native";
 import { AppModal } from "@repo/app-ui";
-import { Check, ChevronDown, Pressable, Search, vietnamAdministrative, X, useOverlayState } from "@repo/ui";
+import { Check, ChevronDown, Pressable, Search, VN_PROVINCES, X, useOverlayState } from "@repo/ui";
 import { Labelled } from "@repo/app-ui/kit";
 
 /** Without accents and capitals, so that "ha noi" finds "Hà Nội". */
@@ -21,80 +21,28 @@ interface PlaceFieldProps {
   onChange: (value: string) => void;
 }
 
-interface Place {
-  code: string;
-  name: string;
-}
-
-/** Province, then district and ward where the list has them. What is chosen is kept as one line of text. */
+/** The province or city. A place that was saved before the list was renewed stays until another one is chosen. */
 export function PlaceField({ label, value, onChange }: PlaceFieldProps) {
-  const { provinces, districts, wards } = vietnamAdministrative;
-  const [province, setProvince] = useState<Place | null>(null);
-  const [district, setDistrict] = useState<Place | null>(null);
-  const [ward, setWard] = useState<Place | null>(null);
-  const say = (...parts: (Place | null)[]) =>
-    onChange(
-      parts
-        .filter((place): place is Place => !!place)
-        .map(({ name }) => name)
-        .join(", "),
-    );
-  const districtsHere = province ? (districts[province.code] ?? []) : [];
-  const wardsHere = district ? (wards[district.code] ?? []) : [];
-
+  const isOld = !!value && !VN_PROVINCES.includes(value);
   return (
-    <Labelled label={label} hint={value ? `Saved: ${value}` : "No hometown yet"}>
-      <View className="gap-2">
-        <PlacePicker
-          title="Province or city"
-          places={provinces}
-          chosen={province}
-          onChoose={(next) => {
-            setProvince(next);
-            setDistrict(null);
-            setWard(null);
-            say(next);
-          }}
-        />
-        {districtsHere.length > 0 ? (
-          <PlacePicker
-            title="District"
-            places={districtsHere}
-            chosen={district}
-            onChoose={(next) => {
-              setDistrict(next);
-              setWard(null);
-              say(next, province);
-            }}
-          />
-        ) : null}
-        {wardsHere.length > 0 ? (
-          <PlacePicker
-            title="Ward"
-            places={wardsHere}
-            chosen={ward}
-            onChoose={(next) => {
-              setWard(next);
-              say(next, district, province);
-            }}
-          />
-        ) : null}
-      </View>
+    <Labelled label={label} hint={isOld ? `Saved: ${value}` : value ? undefined : "No hometown yet"}>
+      <PlacePicker title="Province or city" places={VN_PROVINCES} chosen={value} onChoose={onChange} />
     </Labelled>
   );
 }
 
 interface PlacePickerProps {
   title: string;
-  places: Place[];
-  chosen: Place | null;
-  onChoose: (place: Place) => void;
+  places: readonly string[];
+  chosen: string;
+  onChoose: (place: string) => void;
 }
 
 function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
   const { name, isOpen, setIsOpen } = useOverlayState();
   const [text, setText] = useState("");
-  const shown = useMemo(() => places.filter((place) => hasWord(place.name, text)), [places, text]);
+  const shown = useMemo(() => places.filter((place) => hasWord(place, text)), [places, text]);
+  const isListed = places.includes(chosen);
   const close = () => {
     setIsOpen(false);
     setText("");
@@ -105,10 +53,10 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
         onPress={() => setIsOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={title}
-        className="h-14 flex-row items-center rounded-3xl border border-gray-100 bg-gray-50 px-5"
+        className="h-14 flex-row items-center rounded-3xl border border-gray-200 bg-white px-5"
       >
-        <Text className={`flex-1 text-[15px] font-bold ${chosen ? "text-[#1A1A1A]" : "text-gray-400"}`}>
-          {chosen?.name ?? title}
+        <Text className={`flex-1 text-[15px] font-bold ${isListed ? "text-[#1A1A1A]" : "text-gray-400"}`}>
+          {isListed ? chosen : title}
         </Text>
         <ChevronDown size={18} color="#9CA3AF" />
       </Pressable>
@@ -135,7 +83,7 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
         </View>
         <FlatList
           data={shown}
-          keyExtractor={({ code }) => code}
+          keyExtractor={(place) => place}
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="px-3 pb-6"
           renderItem={({ item }) => (
@@ -146,8 +94,8 @@ function PlacePicker({ title, places, chosen, onChoose }: PlacePickerProps) {
               }}
               className="flex-row items-center justify-between rounded-2xl px-4 py-3.5 active:bg-gray-50"
             >
-              <Text className="flex-1 text-[15px] font-semibold text-gray-900">{item.name}</Text>
-              {item.code === chosen?.code ? <Check size={18} color="#65A30D" strokeWidth={3} /> : null}
+              <Text className="flex-1 text-[15px] font-semibold text-gray-900">{item}</Text>
+              {item === chosen ? <Check size={18} color="#65A30D" strokeWidth={3} /> : null}
             </Pressable>
           )}
           ListEmptyComponent={

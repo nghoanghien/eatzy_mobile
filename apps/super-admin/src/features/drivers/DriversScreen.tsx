@@ -69,7 +69,7 @@ export function DriversScreen() {
   const filters = useFilters(GROUPS);
   const { status, account, approved, vehicle } = filters.values;
   const list = useAdminList("admin-drivers", load, {
-    size: 15,
+    size: 5,
     sort,
     filter: all([
       contains(["user.name", "user.email", "nationalIdNumber"], search),
